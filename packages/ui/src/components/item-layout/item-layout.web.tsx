@@ -27,6 +27,7 @@ interface ItemLayoutProps {
   showChevron?: boolean;
   titleLeft: ReactNode;
   titleRight?: ReactNode;
+  wrap?: boolean;
 }
 export function ItemLayout({
   captionLeft,
@@ -39,9 +40,17 @@ export function ItemLayout({
   showChevron,
   titleLeft,
   titleRight,
+  wrap,
 }: ItemLayoutProps) {
   const content = (
-    <Flex alignItems="center" justifyContent="space-between" width="100%" gap={columnGap}>
+    <Flex
+      alignItems="center"
+      justifyContent="space-between"
+      width="100%"
+      columnGap={columnGap}
+      rowGap={wrap ? gap : columnGap}
+      flexWrap={wrap ? 'wrap' : undefined}
+    >
       <Stack
         alignItems="start"
         flexGrow={2}

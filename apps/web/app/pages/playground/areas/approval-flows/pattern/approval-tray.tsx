@@ -1,10 +1,9 @@
-import type { ReactNode } from 'react';
+import type { ComponentProps, ReactNode } from 'react';
 
 import { css } from 'leather-styles/css';
 import { Box, Flex, Stack, styled } from 'leather-styles/jsx';
-import { Dialog } from 'radix-ui';
 
-import { CloseIcon, IconButton } from '@leather.io/ui';
+import { CloseIcon, IconButton, Sheet } from '@leather.io/ui';
 
 import { hiddenScrollbar } from './approval-shell';
 import { approvalContentInsetStyle } from './approval-spacing';
@@ -13,6 +12,39 @@ import { approvalDivider, approvalSurface } from './approval-surface';
 const trayHeaderEdge = css({
   '[data-approval-containers=interactive] &': { borderBottomWidth: 0 },
 });
+
+const trayFooterPadding = {
+  pt: 'space.03',
+  pb: 'space.05',
+  style: approvalContentInsetStyle,
+  className: approvalDivider,
+} satisfies ComponentProps<typeof Box>;
+
+interface ApprovalTrayHeaderProps {
+  title: string;
+  onClose?(): void;
+}
+
+function ApprovalTrayHeader({ title, onClose }: ApprovalTrayHeaderProps) {
+  return (
+    <Flex
+      alignItems="center"
+      justifyContent="space-between"
+      style={approvalContentInsetStyle}
+      py="space.04"
+      borderBottomWidth={1}
+      borderColor="ink.border-default"
+      className={trayHeaderEdge}
+    >
+      <styled.h2 textStyle="label.01">{title}</styled.h2>
+      {onClose ? (
+        <IconButton icon={<CloseIcon variant="small" />} aria-label="Close" onClick={onClose} />
+      ) : (
+        <CloseIcon variant="small" />
+      )}
+    </Flex>
+  );
+}
 
 interface ApprovalTrayProps {
   title: string;
@@ -29,49 +61,30 @@ export function ApprovalTray({
   footer,
   onDismiss,
 }: ApprovalTrayProps) {
-  const heading = <styled.h2 textStyle="label.01">{title}</styled.h2>;
-  const panel = (
-    <Stack
-      gap="0"
-      bg="ink.background-primary"
-      borderTopRadius="lg"
-      borderTopWidth={1}
-      borderColor="ink.border-default"
-      style={{ maxHeight }}
-      overflow="hidden"
-    >
-      <Flex
-        alignItems="center"
-        justifyContent="space-between"
-        style={approvalContentInsetStyle}
-        py="space.04"
-        borderBottomWidth={1}
-        borderColor="ink.border-default"
-        className={trayHeaderEdge}
-      >
-        {onDismiss ? <Dialog.Title asChild>{heading}</Dialog.Title> : heading}
-        {onDismiss ? (
-          <IconButton icon={<CloseIcon variant="small" />} aria-label="Close" onClick={onDismiss} />
-        ) : (
-          <CloseIcon variant="small" />
-        )}
-      </Flex>
-      <Box overflowY="auto" className={hiddenScrollbar} pb={footer ? 'space.02' : 'space.05'}>
-        {children}
-      </Box>
-      {footer && (
-        <Box
-          flexShrink={0}
-          style={approvalContentInsetStyle}
-          pt="space.03"
-          pb="space.05"
-          className={approvalDivider}
-        >
-          {footer}
-        </Box>
-      )}
-    </Stack>
+  const body = (
+    <Box overflowY="auto" className={hiddenScrollbar} pb={footer ? 'space.02' : 'space.05'}>
+      {children}
+    </Box>
   );
+
+  if (onDismiss) {
+    return (
+      <Sheet
+        variant="contained-drawer"
+        isShowing
+        onClose={onDismiss}
+        title={title}
+        containedMaxHeight={maxHeight}
+        header={<ApprovalTrayHeader title={title} />}
+        footer={footer}
+        footerProps={{ ...trayFooterPadding, display: 'block', p: undefined }}
+        wrapChildren={false}
+      >
+        {body}
+      </Sheet>
+    );
+  }
+
   return (
     <Flex
       position="absolute"
@@ -79,27 +92,24 @@ export function ApprovalTray({
       direction="column"
       justifyContent="flex-end"
       bg="ink.background-overlay"
-      zIndex={onDismiss ? 10 : undefined}
     >
-      {onDismiss ? (
-        <Dialog.Root
-          open
-          onOpenChange={open => {
-            if (!open) onDismiss();
-          }}
-        >
-          <Dialog.Content
-            asChild
-            aria-describedby={undefined}
-            onCloseAutoFocus={event => event.preventDefault()}
-            onEscapeKeyDown={event => event.stopPropagation()}
-          >
-            {panel}
-          </Dialog.Content>
-        </Dialog.Root>
-      ) : (
-        panel
-      )}
+      <Stack
+        gap="0"
+        bg="ink.background-primary"
+        borderTopRadius="lg"
+        borderTopWidth={1}
+        borderColor="ink.border-default"
+        style={{ maxHeight }}
+        overflow="hidden"
+      >
+        <ApprovalTrayHeader title={title} />
+        {body}
+        {footer && (
+          <Box flexShrink={0} {...trayFooterPadding}>
+            {footer}
+          </Box>
+        )}
+      </Stack>
     </Flex>
   );
 }
