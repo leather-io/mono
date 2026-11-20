@@ -3,9 +3,8 @@ import { type ReactNode, isValidElement } from 'react';
 import { Box, Flex, Stack, styled } from 'leather-styles/jsx';
 
 import {
-  ArrowDownIcon,
-  ArrowUpIcon,
   Badge,
+  BlockchainActivityIndicatorIcon,
   CheckmarkIcon,
   ChevronRightIcon,
   ExternalLinkIcon,
@@ -130,16 +129,22 @@ function splitQualifier(qualifier?: string): SplitQualifier {
 
 const outgoingAssetLabel = /^(You send|You sent|You pay|You paid|You lock|Leaves)/;
 const incomingAssetLabel = /^(You receive|You received|You get|You unlock|Arrives)/;
+const assetDirectionIconSize = 13;
+const assetDirectionIconStyle = {
+  '& svg': { color: 'inherit' },
+  '& [fill="#12100F" i]': { fill: 'currentColor' },
+  '& svg path:not([fill="#12100F" i])': { fill: 'ink.background-primary' },
+};
 
-function assetDirectionIcon({
+function assetDirectionIndicator({
   direction,
   label,
 }: Pick<DirectionAssetRowProps, 'direction' | 'label'>) {
   if (direction === 'out' || (direction === 'neutral' && outgoingAssetLabel.test(label))) {
-    return <ArrowUpIcon variant="small" color="ink.text-subdued" />;
+    return 'sent';
   }
   if (direction === 'in' || (direction === 'neutral' && incomingAssetLabel.test(label))) {
-    return <ArrowDownIcon variant="small" color="ink.text-subdued" />;
+    return 'received';
   }
   return undefined;
 }
@@ -159,11 +164,21 @@ export function HandshakeAssetRow({
 }: DirectionAssetRowProps) {
   const { meta, caption } = splitQualifier(qualifier);
   const fiatLine = estimateSource ? estimateLine(fiat, estimateSource) : fiat;
+  const indicator = assetDirectionIndicator({ direction, label });
   return (
     <Stack gap="space.03" minWidth={0} data-approval-zone="asset">
       <HandshakeLabelRow
         label={label}
-        icon={assetDirectionIcon({ direction, label })}
+        icon={
+          indicator && (
+            <styled.span display="inline-flex" css={assetDirectionIconStyle}>
+              <BlockchainActivityIndicatorIcon
+                indicator={indicator}
+                size={assetDirectionIconSize}
+              />
+            </styled.span>
+          )
+        }
         trailing={
           estimateSource ? <Badge label="Estimate" variant="info" outlined flexShrink={0} /> : meta
         }
