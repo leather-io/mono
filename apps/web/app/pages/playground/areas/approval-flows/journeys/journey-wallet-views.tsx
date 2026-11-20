@@ -36,10 +36,12 @@ import {
 } from '../pattern/approval-rows';
 import { ApprovalIntent, ApprovalSection, ApprovalShell } from '../pattern/approval-shell';
 import { approvalContentInsetStyle } from '../pattern/approval-spacing';
+import { ApprovalPanel } from '../pattern/approval-tray';
 import type { ApprovalAccount, ApprovalRequester } from '../pattern/approval-types';
 import { account1, btcAccount1, ledgerAccount, mainnet, vaultAccount } from '../scenarios/fixtures';
+import { JourneyBridgeProgress, type JourneyBridgeProgressProps } from './journey-bridge-progress';
 import type { JourneyDefinition, JourneyFeeSpeed, JourneyStep } from './journey-types';
-import { isJourneyFeeAffordable, journeyFeeFiat } from './journey-world';
+import { isJourneyFeeAffordable, journeyFeeFiat, journeyOutcomeMovements } from './journey-world';
 
 interface JourneyViewProviderProps {
   children: ReactNode;
@@ -159,7 +161,10 @@ function JourneyRequestFacts({
       )}
       {step.recipient && (
         <ApprovalSection label="Recipient">
-          <ApprovalRecipientRow address={<AddressDisplayer address={step.recipient} />} />
+          <ApprovalRecipientRow
+            address={<AddressDisplayer address={step.recipient} />}
+            caption={step.memo ? `Memo: ${step.memo}` : undefined}
+          />
         </ApprovalSection>
       )}
       {step.name && (
@@ -189,6 +194,26 @@ function JourneyRequestFacts({
           {step.note}
         </ApprovalNote>
       )}
+      {step.deployment && step.contractName && (
+        <ApprovalSection label="Contract">
+          <ApprovalRow
+            label="Contract ID"
+            value={
+              <ApprovalIdentifier principal>
+                {`${account.address}.${step.contractName}`}
+              </ApprovalIdentifier>
+            }
+          />
+          <ApprovalRow
+            label="Clarity version"
+            value={`Clarity ${step.deployment.clarityVersion}`}
+          />
+          <ApprovalRow
+            label="Code"
+            value={<ApprovalPanel mono>{step.deployment.code}</ApprovalPanel>}
+          />
+        </ApprovalSection>
+      )}
       <ApprovalSection label="Details" divided collapsible summary="Method and contract">
         <ApprovalRow
           label="Method"
@@ -200,7 +225,9 @@ function JourneyRequestFacts({
             value={<ApprovalIdentifier>{step.functionName}</ApprovalIdentifier>}
           />
         )}
-        {step.contractName && <ApprovalRow label="Contract" value={step.contractName} />}
+        {step.contractName && !step.deployment && (
+          <ApprovalRow label="Contract" value={step.contractName} />
+        )}
       </ApprovalSection>
     </>
   );
@@ -351,9 +378,10 @@ interface JourneyOutcomeViewProps {
   state: 'pending' | 'confirmed' | 'failed' | 'signed';
   entry?: 'app' | 'activity' | 'wallet';
   onBack?(): void;
-  signer?: 'software' | 'ledger';
+  signer?: 'software' | 'ledger' | null;
   feePaid?: boolean;
   receiptId?: string;
+  bridge?: JourneyBridgeProgressProps;
 }
 
 function outcomeTitle(state: JourneyOutcomeViewProps['state']) {
@@ -361,6 +389,15 @@ function outcomeTitle(state: JourneyOutcomeViewProps['state']) {
   if (state === 'pending') return 'Transaction sent';
   if (state === 'failed') return 'Transaction failed';
   return 'Transaction confirmed';
+}
+
+function journeyAppOutcomeTitle(
+  definition: JourneyDefinition,
+  step: JourneyStep,
+  state: JourneyOutcomeViewProps['state']
+) {
+  if (step.kind === 'connect') return `Connected to ${definition.appName}`;
+  return outcomeTitle(state);
 }
 
 function outcomeNote(step: JourneyStep, state: JourneyOutcomeViewProps['state'], feePaid: boolean) {
@@ -380,11 +417,12 @@ function outcomeNote(step: JourneyStep, state: JourneyOutcomeViewProps['state'],
 interface JourneyWalletResultProps {
   definition: JourneyDefinition;
   step: JourneyStep;
-  account: ApprovalAccount;
+  account?: ApprovalAccount;
   receiptId?: string;
   state: JourneyOutcomeViewProps['state'];
   entry: 'activity' | 'wallet';
   feePaid: boolean;
+  bridge?: JourneyBridgeProgressProps;
   onBack?(): void;
 }
 
@@ -403,12 +441,13 @@ function JourneyWalletResult({
   state,
   entry,
   feePaid,
+  bridge,
   onBack,
 }: JourneyWalletResultProps) {
   const isActivity = entry === 'activity';
-  const note = outcomeNote(step, state, feePaid);
+  const note = bridge ? undefined : outcomeNote(step, state, feePaid);
   const status = state === 'signed' ? 'pending' : state;
-  const movements = step.outcomeMovements ?? step.movements;
+  const movements = journeyOutcomeMovements(step, bridge?.receipt.bridgeStatus);
   const paidFee = state === 'confirmed' || (state === 'failed' && feePaid) ? step.fee : undefined;
   return (
     <ApprovalOptionsProvider titleStyle="current" isSolo>
@@ -436,7 +475,7 @@ function JourneyWalletResult({
           {isActivity && (
             <styled.p role="status" textStyle="caption.01" color="ink.text-subdued">
               <styled.span className={historyStatusText[status]}>
-                {walletStatusLabels[state]}
+                {bridge ? 'Bridge deposit' : walletStatusLabels[state]}
               </styled.span>
               {' · Just now · demo'}
             </styled.p>
@@ -447,6 +486,11 @@ function JourneyWalletResult({
             </styled.p>
           )}
         </Stack>
+        {bridge && (
+          <ApprovalSection label="Bridge progress">
+            <JourneyBridgeProgress {...bridge} />
+          </ApprovalSection>
+        )}
         {state === 'confirmed' && step.kind !== 'connect' && movements.length > 0 && (
           <ApprovalSection label="What moved">
             {journeyMovementRows({ ...step, movements }, true)}
@@ -466,8 +510,11 @@ function JourneyWalletResult({
               speed={paidFee.speed}
             />
           )}
-          <ApprovalRow label="Account" value={account.vault?.name ?? account.name} />
-          {account.vault && <ApprovalRow label="Signed by" value={account.name} />}
+          <ApprovalRow
+            label="Account"
+            value={account?.vault?.name ?? account?.name ?? 'Original account unavailable'}
+          />
+          {account?.vault && <ApprovalRow label="Signed by" value={account.name} />}
           {step.name && <ApprovalRow label="Name" value={step.name} />}
           <ApprovalRow label="Action" value={step.title} />
           <ApprovalRow label="App" value={definition.appName} />
@@ -492,8 +539,9 @@ export function JourneyOutcomeView({
   feePaid = true,
   receiptId,
   entry = 'app',
+  bridge,
 }: JourneyOutcomeViewProps) {
-  const account = journeyAccount(definition, step, signer);
+  const account = signer === null ? undefined : journeyAccount(definition, step, signer);
   if (entry !== 'app') {
     return (
       <JourneyWalletResult
@@ -504,12 +552,15 @@ export function JourneyOutcomeView({
         state={state}
         entry={entry}
         feePaid={feePaid}
+        bridge={bridge}
         onBack={onBack}
       />
     );
   }
   const historyState = state === 'signed' ? 'pending' : state;
   const signatureLabel = state === 'signed' ? 'Signed · not broadcast' : undefined;
+  const outcomeDetail = bridge ? undefined : outcomeNote(step, state, feePaid);
+  const movements = journeyOutcomeMovements(step, bridge?.receipt.bridgeStatus);
   return (
     <JourneyViewProvider>
       <ApprovalHistoryShell
@@ -525,23 +576,21 @@ export function JourneyOutcomeView({
         <ApprovalHistoryHeader account={account} onBack={onBack} />
         <ApprovalHistoryStatus
           title={
-            step.kind === 'connect' ? `Connected to ${definition.appName}` : outcomeTitle(state)
+            bridge ? 'Bitcoin bridge deposit' : journeyAppOutcomeTitle(definition, step, state)
           }
           date="Just now · demo"
           requester={journeyRequester(definition)}
           statusLabel={step.kind === 'connect' ? 'Connected' : signatureLabel}
-          note={
-            step.kind === 'connect'
-              ? 'Public account shared. No funds moved.'
-              : outcomeNote(step, state, feePaid)
-          }
+          note={step.kind === 'connect' ? 'Public account shared. No funds moved.' : outcomeDetail}
         />
-        {state === 'confirmed' && step.kind !== 'connect' && (
+        {bridge && (
+          <ApprovalSection label="Bridge progress">
+            <JourneyBridgeProgress {...bridge} />
+          </ApprovalSection>
+        )}
+        {state === 'confirmed' && step.kind !== 'connect' && movements.length > 0 && (
           <ApprovalSection label="What moved">
-            {journeyMovementRows(
-              { ...step, movements: step.outcomeMovements ?? step.movements },
-              true
-            )}
+            {journeyMovementRows({ ...step, movements }, true)}
           </ApprovalSection>
         )}
         {(state === 'confirmed' || (state === 'failed' && feePaid)) && step.fee && (
@@ -555,8 +604,11 @@ export function JourneyOutcomeView({
           </ApprovalSection>
         )}
         <ApprovalSection label="Details" divided>
-          <ApprovalRow label="Account" value={account.vault?.name ?? account.name} />
-          {account.vault && <ApprovalRow label="Signed by" value={account.name} />}
+          <ApprovalRow
+            label="Account"
+            value={account?.vault?.name ?? account?.name ?? 'Original account unavailable'}
+          />
+          {account?.vault && <ApprovalRow label="Signed by" value={account.name} />}
           {step.recipient && (
             <ApprovalRecipientRow address={<AddressDisplayer address={step.recipient} />} />
           )}

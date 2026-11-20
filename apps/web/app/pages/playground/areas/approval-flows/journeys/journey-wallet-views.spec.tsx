@@ -133,6 +133,25 @@ describe('Journey request continuity', () => {
     expect(document.querySelector('[role="status"]')?.textContent).toContain('Confirmed');
   });
 
+  test('Activity details describe the original signer or show that it was unavailable', () => {
+    function receiptText(signer: 'ledger' | null) {
+      return documentOf(
+        renderToStaticMarkup(
+          <JourneyOutcomeView
+            definition={definition}
+            step={request}
+            state="failed"
+            entry="activity"
+            signer={signer}
+          />
+        )
+      ).body.textContent;
+    }
+    expect(receiptText('ledger')).toContain('Account 2');
+    expect(receiptText(null)).toContain('Original account unavailable');
+    expect(receiptText(null)).not.toContain('Account 1');
+  });
+
   test('an in-wallet submission receipt can open Activity before confirmation', () => {
     const document = documentOf(
       renderToStaticMarkup(

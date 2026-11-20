@@ -11,6 +11,8 @@ import { ApprovalDirectionProvider } from '../pattern/approval-direction';
 import { ApprovalLedgerDevice } from '../pattern/approval-ledger-device';
 import { ApprovalLedgerSheet } from '../pattern/approval-ledger-sheet';
 import { ApprovalOptionsProvider } from '../pattern/approval-options';
+import { type JourneyBridgeControl, activeBridgeReceipt, bridgeStatus } from './journey-bridge';
+import { JourneyBridgeProgress } from './journey-bridge-progress';
 import { journeyDefinitions } from './journey-definitions';
 import { journeyHandoff, journeySubmissionFeedback } from './journey-handoff';
 import { catalogReturnUrl, prototypeUrl, testerUrl } from './journey-navigation';
@@ -60,7 +62,7 @@ interface JourneyControlProps {
 function requestAction(
   run: JourneyRun,
   dispatch: JourneyDispatch,
-  type: 'approve' | 'device-approved' | 'reject' | 'confirm' | 'continue'
+  type: 'approve' | 'device-approved' | 'reject' | 'continue' | JourneyBridgeControl
 ) {
   if (!run.requestId) return;
   dispatch({
@@ -83,6 +85,7 @@ interface JourneyWalletSurfaceProps extends WalletSurfaceProps {
   isRefreshing?: boolean;
   onViewActivity?(): void;
   receiptEntry?: 'app' | 'wallet';
+  showBridgeDemoControls?: boolean;
 }
 
 function JourneyWalletSurface({
@@ -95,6 +98,7 @@ function JourneyWalletSurface({
   isRefreshing,
   onViewActivity,
   receiptEntry,
+  showBridgeDemoControls,
 }: JourneyWalletSurfaceProps) {
   function onReject() {
     requestAction(run, dispatch, 'reject');
@@ -110,7 +114,17 @@ function JourneyWalletSurface({
       speed,
     });
   }
-  const feedbackTone = isRefreshing ? 'waiting' : 'success';
+  const receipt = activeBridgeReceipt(run);
+  const status = receipt ? bridgeStatus(receipt) : undefined;
+  const bridge = receipt
+    ? {
+        receipt,
+        onAction: (action: JourneyBridgeControl) => requestAction(run, dispatch, action),
+        showDemoControls: showBridgeDemoControls,
+      }
+    : undefined;
+  const feedbackTone = isRefreshing || status === 'notified' ? 'waiting' : 'success';
+  const tone = status === 'notification-failed' ? 'warning' : feedbackTone;
   if (run.stage === 'review' || run.stage === 'device' || feedback) {
     return (
       <Box height="100%" position="relative">
@@ -129,7 +143,8 @@ function JourneyWalletSurface({
         {feedback && (
           <JourneySubmissionFeedback
             {...feedback}
-            tone={onViewActivity ? 'warning' : feedbackTone}
+            tone={tone}
+            progress={bridge && <JourneyBridgeProgress {...bridge} />}
             inline={isRefreshing}
             onViewActivity={onViewActivity}
           />
@@ -183,6 +198,7 @@ function JourneyWalletSurface({
         feePaid={run.feePaid}
         receiptId={run.requestId}
         entry={receiptEntry}
+        bridge={bridge}
         onBack={onBack}
       />
     );
@@ -222,16 +238,24 @@ function StageMessage({ run, step }: { run: JourneyRun; step: JourneyStep }) {
       : 'Submission failed · no fee paid',
     rejected: 'Canceled in Leather · nothing sent',
   };
+  const bridgeReceipt = activeBridgeReceipt(run);
+  const bridgeMessage =
+    bridgeReceipt && bridgeStatus(bridgeReceipt) !== 'credited'
+      ? 'Bridge deposit in progress'
+      : undefined;
   return (
     <styled.p
       role="status"
       textStyle="label.02"
       color={run.stage === 'failed' ? 'red.action-primary-default' : 'ink.text-primary'}
     >
-      {messages[run.stage]}
+      {bridgeMessage ?? messages[run.stage]}
     </styled.p>
   );
 }
+
+const demoBitcoinConfirmationDelay = 1800;
+const demoBridgeCreditDelay = 1800;
 
 interface JourneySiteProps extends WalletSurfaceProps {
   participant: boolean;
@@ -273,14 +297,17 @@ function JourneySite({ run, dispatch, definition, step, participant }: JourneySi
   const submittedRequestId = run.stage === 'pending' || isSettled ? run.requestId : undefined;
   const isHandingOff = Boolean(submittedRequestId && completedHandoff !== submittedRequestId);
   const isBridgeAttention = destination === 'bridge-attention';
+  const bridgeReceipt = activeBridgeReceipt(run);
+  const bridgePhase = bridgeReceipt ? bridgeStatus(bridgeReceipt) : undefined;
   const feedback =
     isHandingOff && (delay > 0 || isBridgeAttention)
-      ? journeySubmissionFeedback(run.stage, step, destination)
+      ? journeySubmissionFeedback(run.stage, step, destination, bridgePhase)
       : undefined;
+  const walletReceiptId = run.stage === 'failed' ? run.requestId : submittedRequestId;
   const showWalletReceipt =
     isWalletSend &&
-    submittedRequestId !== undefined &&
-    submittedRequestId !== dismissedReceipt &&
+    walletReceiptId !== undefined &&
+    walletReceiptId !== dismissedReceipt &&
     destination === 'wallet-receipt';
   const balances = journeyBalances(definition, run);
   const firstMovement = step.movements[0];
@@ -311,6 +338,23 @@ function JourneySite({ run, dispatch, definition, step, participant }: JourneySi
   }, [participant, run, dispatch, isHandingOff, isBridgeAttention]);
 
   useEffect(() => {
+    if (!participant || !bridgeReceipt) return;
+    if (bridgeReceipt.status === 'pending') {
+      const timeout = window.setTimeout(
+        () => requestAction(run, dispatch, 'confirm'),
+        demoBitcoinConfirmationDelay
+      );
+      return () => window.clearTimeout(timeout);
+    }
+    if (bridgePhase !== 'notified') return;
+    const timeout = window.setTimeout(
+      () => requestAction(run, dispatch, 'credit-sbtc'),
+      demoBridgeCreditDelay
+    );
+    return () => window.clearTimeout(timeout);
+  }, [participant, bridgeReceipt, bridgePhase, run, dispatch]);
+
+  useEffect(() => {
     if (!submittedRequestId || !isHandingOff || destination === 'bridge-attention') return;
 
     function finishHandoff() {
@@ -335,7 +379,12 @@ function JourneySite({ run, dispatch, definition, step, participant }: JourneySi
     setWalletVisible(true);
   }
 
+  function runBridgeAction(action: JourneyBridgeControl) {
+    requestAction(run, dispatch, action);
+  }
+
   function closeWallet() {
+    if (isBridgeAttention && submittedRequestId) setCompletedHandoff(submittedRequestId);
     if (!walletBrowsing && (run.stage === 'review' || run.stage === 'device'))
       requestAction(run, dispatch, 'reject');
     setWalletVisible(false);
@@ -657,7 +706,7 @@ function JourneySite({ run, dispatch, definition, step, participant }: JourneySi
                 isRefreshing={delay > 0}
                 receiptEntry="wallet"
                 onBack={() => {
-                  if (showWalletReceipt) setDismissedReceipt(submittedRequestId);
+                  if (showWalletReceipt) setDismissedReceipt(walletReceiptId);
                   else requestAction(run, dispatch, 'reject');
                 }}
               />
@@ -673,7 +722,9 @@ function JourneySite({ run, dispatch, definition, step, participant }: JourneySi
                 platform={walletPlatform}
                 initialTab={run.transactions.length ? 'activity' : 'tokens'}
                 initialScreen={
-                  new URLSearchParams(window.location.search).get('send') === '1' && canRequest
+                  new URLSearchParams(window.location.search).get('send') === '1' &&
+                  canRequest &&
+                  run.transactions.length === 0
                     ? 'send'
                     : 'home'
                 }
@@ -687,6 +738,9 @@ function JourneySite({ run, dispatch, definition, step, participant }: JourneySi
               <JourneyButton onClick={() => requestAction(run, dispatch, 'confirm')}>
                 Confirm transaction
               </JourneyButton>
+              {step.chain === 'stacks' && (
+                <JourneyButton onClick={() => fail(true)}>Fail on chain · fee paid</JourneyButton>
+              )}
               <JourneyButton onClick={() => fail(false)}>Fail submission · no fee</JourneyButton>
             </Flex>
           )}
@@ -844,7 +898,14 @@ function JourneySite({ run, dispatch, definition, step, participant }: JourneySi
                   <JourneyButton onClick={openWallet}>Open Leather</JourneyButton>
                 </Stack>
               )}
-              {run.stage === 'pending' && (
+              {bridgeReceipt && (
+                <JourneyBridgeProgress
+                  receipt={bridgeReceipt}
+                  onAction={runBridgeAction}
+                  showDemoControls={!participant}
+                />
+              )}
+              {run.stage === 'pending' && !bridgeReceipt && (
                 <Stack gap="space.04">
                   <styled.p textStyle="body.02">
                     {step.waits ?? 'Your request was submitted. It is not confirmed yet.'}
@@ -880,20 +941,23 @@ function JourneySite({ run, dispatch, definition, step, participant }: JourneySi
                   )}
                 </Stack>
               )}
-              {isSettled && !isFinished && !isHandingOff && (
-                <Stack gap="space.03">
-                  <styled.p textStyle="body.02">
-                    {step.kind === 'connect'
-                      ? 'You can now continue in the app. Spending still needs a separate approval.'
-                      : step.note}
-                  </styled.p>
-                  <Button data-journey-request="" onClick={continueJourney}>
-                    {run.stepIndex + 1 < definition.steps.length
-                      ? `Continue: ${definition.steps[run.stepIndex + 1]?.title}`
-                      : 'Finish journey'}
-                  </Button>
-                </Stack>
-              )}
+              {isSettled &&
+                !isFinished &&
+                !isHandingOff &&
+                (!bridgeReceipt || bridgePhase === 'credited') && (
+                  <Stack gap="space.03">
+                    <styled.p textStyle="body.02">
+                      {step.kind === 'connect'
+                        ? 'You can now continue in the app. Spending still needs a separate approval.'
+                        : step.note}
+                    </styled.p>
+                    <Button data-journey-request="" onClick={continueJourney}>
+                      {run.stepIndex + 1 < definition.steps.length
+                        ? `Continue: ${definition.steps[run.stepIndex + 1]?.title}`
+                        : 'Finish journey'}
+                    </Button>
+                  </Stack>
+                )}
               {isFinished && (
                 <JourneyButton onClick={() => chooseJourney(run.journeyId)}>
                   Try again from the start
@@ -940,6 +1004,8 @@ function JourneySite({ run, dispatch, definition, step, participant }: JourneySi
               initialTab={walletTab}
               platform={walletPlatform}
               onReturnToApp={closeWallet}
+              onBridgeAction={runBridgeAction}
+              showBridgeDemoControls={!participant}
             />
           ) : (
             <JourneyWalletSurface
@@ -950,6 +1016,7 @@ function JourneySite({ run, dispatch, definition, step, participant }: JourneySi
               onBack={closeWallet}
               feedback={feedback}
               isRefreshing={destination === 'app-receipt'}
+              showBridgeDemoControls={!participant}
               onViewActivity={isBridgeAttention ? () => openWalletBrowser('activity') : undefined}
             />
           )}

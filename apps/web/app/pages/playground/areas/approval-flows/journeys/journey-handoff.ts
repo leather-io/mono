@@ -1,3 +1,4 @@
+import type { JourneyBridgeStatus } from './journey-bridge';
 import type { JourneyRun } from './journey-state';
 import type { JourneyDefinition, JourneyStep } from './journey-types';
 
@@ -34,12 +35,22 @@ export function journeyHandoff(definition: JourneyDefinition, step: JourneyStep)
 export function journeySubmissionFeedback(
   stage: JourneyRun['stage'],
   step: JourneyStep,
-  destination: JourneyHandoff['destination']
+  destination: JourneyHandoff['destination'],
+  bridgeStatus?: JourneyBridgeStatus
 ) {
   if (destination === 'activity') {
     return { label: 'Swap initiated', detail: 'Follow its progress in Activity.' };
   }
   if (destination === 'bridge-attention') {
+    if (bridgeStatus === 'credited') {
+      return { label: 'sBTC credited', detail: 'Both sides of the bridge are complete.' };
+    }
+    if (bridgeStatus === 'notified') {
+      return {
+        label: 'Bridge notification sent',
+        detail: 'sBTC is credited after Bitcoin confirms and the bridge finishes processing.',
+      };
+    }
     return {
       label: 'Swap needs attention',
       detail: 'Bitcoin was submitted. The sBTC bridge notification did not complete.',

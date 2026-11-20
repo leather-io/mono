@@ -1,6 +1,7 @@
 import { Stack, styled } from 'leather-styles/jsx';
 
 import contractCallCapture from '../captures/01-stx-call-contract.png';
+import deployContractCapture from '../captures/03-stx-deploy-contract.png';
 import signTransactionCapture from '../captures/04-stx-sign-transaction.png';
 import stacksTransferCapture from '../captures/06-stx-transfer-stx.png';
 import bitcoinTransferCapture from '../captures/07-send-transfer.png';
@@ -19,6 +20,7 @@ function referenceFor(step: JourneyStep) {
     return step.chain === 'bitcoin' ? bitcoinMessageCapture : stacksMessageCapture;
   }
   if (step.method.includes('SIP-018')) return stacksMessageCapture;
+  if (step.method.includes('stx_deployContract')) return deployContractCapture;
   if (step.method.includes('stx_signTransaction')) return signTransactionCapture;
   if (step.method.includes('stx_transferStx')) {
     return stacksTransferCapture;

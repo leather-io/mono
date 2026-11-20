@@ -1,3 +1,11 @@
+import {
+  type JourneyBridgeAction,
+  type JourneyBridgeStatus,
+  activeBridgeReceipt,
+  bridgeStatus,
+  isBridgeAttentionJourney,
+  nextBridgeStatus,
+} from './journey-bridge';
 import type { JourneyFeeSpeed } from './journey-types';
 
 export type JourneyKind = 'connect' | 'message' | 'proposal' | 'sign' | 'transaction' | 'broadcast';
@@ -13,6 +21,7 @@ type JourneyStage =
   | 'rejected';
 
 type JourneyActionType =
+  | JourneyBridgeAction
   | 'configure'
   | 'select-fee'
   | 'request'
@@ -37,6 +46,8 @@ export interface JourneyTransaction {
   feePaid: boolean;
   feeSpeed?: JourneyFeeSpeed;
   amounts: Record<string, string>;
+  signer?: JourneySigner;
+  bridgeStatus?: JourneyBridgeStatus;
 }
 
 export interface JourneyRun {
@@ -75,6 +86,11 @@ interface JourneyRequestAction extends JourneyEventContext {
   requestId: string;
 }
 
+interface JourneyBridgeEvent extends JourneyEventContext {
+  type: JourneyBridgeAction;
+  requestId: string;
+}
+
 interface JourneyFailureEvent extends JourneyEventContext {
   type: 'fail';
   requestId: string;
@@ -96,6 +112,7 @@ interface JourneyConfigureEvent extends JourneyEventContext {
 export type JourneyEvent =
   | JourneyRequestEvent
   | JourneyRequestAction
+  | JourneyBridgeEvent
   | JourneyFailureEvent
   | JourneyFeeEvent
   | JourneyConfigureEvent;
@@ -165,12 +182,16 @@ function settleApproval(run: JourneyRun, event: JourneyEvent): JourneyRun {
       feePaid: false,
       feeSpeed: run.feeSpeed,
       amounts: { ...run.amounts },
+      signer: run.signer,
+      ...(isBridgeAttentionJourney(run.journeyId) ? { bridgeStatus: 'notification-failed' } : {}),
     };
     return recordTransition(
       run,
       event,
       { stage: 'pending', transactions: [...run.transactions, transaction] },
-      'Transaction submitted; waiting for confirmation'
+      transaction.bridgeStatus
+        ? 'Bitcoin deposit submitted; bridge notification failed'
+        : 'Transaction submitted; waiting for confirmation'
     );
   }
   if (run.requestKind === 'proposal') {
@@ -244,6 +265,23 @@ export function reduceJourneyRun(run: JourneyRun, event: JourneyEvent): JourneyR
       'Request rejected; no fee paid'
     );
   }
+  const bridgeReceipt = activeBridgeReceipt(run);
+  if (event.type === 'retry-bridge-notification' || event.type === 'credit-sbtc') {
+    if (!bridgeReceipt) return run;
+    const status = nextBridgeStatus(bridgeReceipt, event.type);
+    if (!status) return run;
+    const transactions = run.transactions.map(transaction =>
+      transaction.requestId === bridgeReceipt.requestId
+        ? { ...transaction, bridgeStatus: status }
+        : transaction
+    );
+    return recordTransition(
+      run,
+      event,
+      { transactions },
+      status === 'credited' ? 'sBTC credited' : 'Bridge notification retried'
+    );
+  }
   if (event.type === 'confirm') {
     if (run.stage !== 'pending') return run;
     const transactions = run.transactions.map(transaction =>
@@ -255,11 +293,11 @@ export function reduceJourneyRun(run: JourneyRun, event: JourneyEvent): JourneyR
       run,
       event,
       { stage: 'confirmed', feePaid: true, transactions },
-      'Transaction confirmed'
+      bridgeReceipt ? 'Bitcoin deposit confirmed' : 'Transaction confirmed'
     );
   }
   if (event.type === 'fail') {
-    if (run.stage !== 'pending') return run;
+    if (run.stage !== 'pending' || bridgeReceipt) return run;
     const feePaid = event.feePaid ?? false;
     const label = feePaid
       ? 'Transaction failed; only the fee was paid'
@@ -272,6 +310,7 @@ export function reduceJourneyRun(run: JourneyRun, event: JourneyEvent): JourneyR
     return recordTransition(run, event, { stage: 'failed', feePaid, transactions }, label);
   }
   if (run.stage !== 'confirmed' && run.stage !== 'signed') return run;
+  if (bridgeReceipt && bridgeStatus(bridgeReceipt) !== 'credited') return run;
   const completedSteps = run.completedSteps.includes(run.stepIndex)
     ? run.completedSteps
     : [...run.completedSteps, run.stepIndex];
@@ -342,7 +381,9 @@ function isJourneyLogEntry(value: unknown): value is JourneyLogEntry {
     value.type === 'reject' ||
     value.type === 'confirm' ||
     value.type === 'fail' ||
-    value.type === 'continue';
+    value.type === 'continue' ||
+    value.type === 'retry-bridge-notification' ||
+    value.type === 'credit-sbtc';
   return (
     typeof value.id === 'string' &&
     validType &&
@@ -360,6 +401,11 @@ function isJourneyTransaction(value: unknown): value is JourneyTransaction {
     (value.status === 'pending' || value.status === 'confirmed' || value.status === 'failed') &&
     typeof value.feePaid === 'boolean' &&
     isOptionalFeeSpeed(value.feeSpeed) &&
+    (value.signer === undefined || value.signer === 'software' || value.signer === 'ledger') &&
+    (value.bridgeStatus === undefined ||
+      value.bridgeStatus === 'notification-failed' ||
+      value.bridgeStatus === 'notified' ||
+      value.bridgeStatus === 'credited') &&
     isRecord(value.amounts) &&
     Object.values(value.amounts).every(amount => typeof amount === 'string')
   );

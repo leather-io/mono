@@ -5,13 +5,14 @@ import { Flex, Stack } from 'leather-styles/jsx';
 import { findJourneyDefinition } from '../journeys/journey-definitions';
 import type { JourneyDefinition, JourneyFeeSpeed, JourneyStep } from '../journeys/journey-types';
 import { JourneyApprovalView, JourneyOutcomeView } from '../journeys/journey-wallet-views';
+import { resolveJourney } from '../journeys/journey-world';
 import { ApprovalExampleFrame } from './approval-example-frame';
 import { PreviewSelect } from './primitive-state-examples';
 
 const paymentJourney = findJourneyDefinition('app-btc-send');
-const paymentStep = paymentJourney?.steps.find(step => step.id === 'pay');
 const sendJourney = findJourneyDefinition('internal-send');
-const sendStep = sendJourney?.steps.find(step => step.id === 'send');
+const stacksPaymentJourney = findJourneyDefinition('app-stacks-transfer');
+const stacksSendJourney = resolveJourney('internal-send:stx');
 const limitedSendBalances = [{ symbol: 'BTC', amount: '0.001013' }];
 
 interface ReviewExample {
@@ -50,12 +51,13 @@ const receiptEntries: { value: ReceiptEntry; label: string }[] = [
   { value: 'activity', label: 'Activity details' },
 ];
 
-type ReceiptState = 'pending' | 'confirmed' | 'failed';
+type ReceiptExample = 'pending' | 'confirmed' | 'failed-fee-paid' | 'failed-no-fee';
 
-const receiptStates: { value: ReceiptState; label: string }[] = [
+const receiptStates: { value: ReceiptExample; label: string }[] = [
   { value: 'confirmed', label: 'Confirmed' },
   { value: 'pending', label: 'Pending' },
-  { value: 'failed', label: 'Failed' },
+  { value: 'failed-fee-paid', label: 'Failed · STX fee paid' },
+  { value: 'failed-no-fee', label: 'Failed · no fee' },
 ];
 
 interface ReviewPreviewProps {
@@ -109,11 +111,15 @@ export function ApprovalReviewExample() {
 
 export function ApprovalReceiptExample() {
   const [entry, setEntry] = useState<ReceiptEntry>('app');
-  const [state, setState] = useState<ReceiptState>('confirmed');
+  const [state, setState] = useState<ReceiptExample>('confirmed');
   const isAppReceipt = entry === 'app';
-  const definition = isAppReceipt ? paymentJourney : sendJourney;
-  const step = isAppReceipt ? paymentStep : sendStep;
+  const paysFailedFee = state === 'failed-fee-paid';
+  const appJourney = paysFailedFee ? stacksPaymentJourney : paymentJourney;
+  const walletJourney = paysFailedFee ? stacksSendJourney : sendJourney;
+  const definition = isAppReceipt ? appJourney : walletJourney;
+  const step = definition?.steps.find(item => item.kind === 'transaction');
   if (!definition || !step) return null;
+  const isFailed = state === 'failed-fee-paid' || state === 'failed-no-fee';
 
   function switchWalletReceiptView() {
     setEntry(entry === 'wallet' ? 'activity' : 'wallet');
@@ -139,7 +145,8 @@ export function ApprovalReceiptExample() {
         <JourneyOutcomeView
           definition={definition}
           step={step}
-          state={state}
+          state={isFailed ? 'failed' : state}
+          feePaid={state === 'confirmed' || state === 'failed-fee-paid'}
           entry={entry}
           receiptId={isAppReceipt ? undefined : 'demo-wallet-send'}
           onBack={isAppReceipt ? undefined : switchWalletReceiptView}

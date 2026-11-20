@@ -102,7 +102,7 @@ export function ApprovalHistoryShell({ state, children, footer }: ApprovalHistor
 
 interface ApprovalHistoryHeaderProps {
   onBack?(): void;
-  account: ApprovalAccount;
+  account?: ApprovalAccount;
 }
 
 export function ApprovalHistoryHeader({ account, onBack }: ApprovalHistoryHeaderProps) {

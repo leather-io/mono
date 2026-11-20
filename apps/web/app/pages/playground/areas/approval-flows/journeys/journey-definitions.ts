@@ -1,3 +1,4 @@
+import { stxRecipient } from '../scenarios/fixtures';
 import type { JourneyDefinition, JourneyFeeChoice, JourneyStep } from './journey-types';
 
 const appTransactionFee = {
@@ -416,6 +417,65 @@ export const journeyDefinitions: JourneyDefinition[] = [
     ],
   },
   {
+    id: 'app-stacks-transfer',
+    title: 'Send STX for an app',
+    category: 'apps',
+    appName: 'Demo invoice app',
+    origin: 'https://invoices.example',
+    description: 'Connect a Stacks account and review a direct STX payment requested by an app.',
+    goal: 'Verify the recipient, invoice memo, amount and fee before Leather submits the payment.',
+    steps: [
+      connectStep(),
+      {
+        id: 'pay-invoice',
+        kind: 'transaction',
+        title: 'Send 25 STX',
+        primaryLabel: 'Send',
+        method: 'stx_transferStx',
+        chain: 'stacks',
+        movements: [{ symbol: 'STX', amount: '25', direction: 'out', fiat: '$20.31' }],
+        recipient: stxRecipient,
+        memo: 'Invoice 0042',
+        fee: appTransactionFee,
+        feeChoices: stacksFeeChoices,
+        waits: 'The app receives the submitted transaction. The payment is pending in Activity.',
+      },
+    ],
+  },
+  {
+    id: 'app-stacks-deploy',
+    title: 'Deploy a Stacks contract',
+    category: 'apps',
+    appName: 'Demo contract studio',
+    origin: 'https://contracts.example',
+    description: 'Connect a Stacks account and review a Clarity contract before deploying it.',
+    goal: 'Check the contract ID, Clarity version and code. Only the network fee is spent.',
+    steps: [
+      connectStep(),
+      {
+        id: 'deploy-contract',
+        kind: 'transaction',
+        title: 'Deploy greeting-board',
+        primaryLabel: 'Deploy',
+        method: 'stx_deployContract',
+        chain: 'stacks',
+        movements: [],
+        contractName: 'greeting-board',
+        deployment: {
+          clarityVersion: 3,
+          code: `(define-data-var greeting (string-ascii 64) "Hello, Stacks")
+
+(define-read-only (get-greeting)
+  (ok (var-get greeting)))`,
+        },
+        fee: { amount: '0.012', symbol: 'STX' },
+        note: 'A deployment publishes the contract under your account. Its name and code are permanent.',
+        waits:
+          'The app receives the submitted transaction. The contract is deployed after confirmation.',
+      },
+    ],
+  },
+  {
     id: 'internal-swap',
     title: 'Swap inside Leather',
     category: 'wallet',
@@ -457,6 +517,7 @@ export const journeyDefinitions: JourneyDefinition[] = [
             method: 'Leather · Bitcoin bridge deposit',
             chain: 'bitcoin',
             movements: [{ symbol: 'BTC', amount: '0.001', direction: 'out' }],
+            bridgeCredit: { symbol: 'sBTC', amount: '0.001', direction: 'in' },
             fee: { ...bitcoinTransactionFee },
             feeChoices: bitcoinFeeChoices,
             note: 'The Bitcoin deposit starts the bridge. sBTC is credited in a later step.',

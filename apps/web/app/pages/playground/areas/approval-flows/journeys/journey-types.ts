@@ -24,6 +24,11 @@ export interface JourneyFeeChoice {
   amount: string;
 }
 
+interface JourneyContractDeployment {
+  clarityVersion: number;
+  code: string;
+}
+
 export interface JourneyStep {
   id: string;
   kind: JourneyStepKind;
@@ -33,12 +38,15 @@ export interface JourneyStep {
   chain: 'bitcoin' | 'stacks';
   movements: JourneyMovement[];
   outcomeMovements?: JourneyMovement[];
+  bridgeCredit?: JourneyMovement;
   fee?: JourneyFee;
   feeChoices?: JourneyFeeChoice[];
   functionName?: string;
   contractName?: string;
+  deployment?: JourneyContractDeployment;
   message?: string;
   recipient?: string;
+  memo?: string;
   name?: string;
   note?: string;
   protection?: string;

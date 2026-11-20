@@ -158,8 +158,14 @@ describe(reduceJourneyRun.name, () => {
       requestId: 'request-a',
       feePaid: true,
     });
-    const retry = request(failed, 'transaction', 'request-b');
-    const succeeded = respond(respond(retry, 'approve'), 'confirm');
+    const switched = reduceJourneyRun(failed, {
+      ...context(failed),
+      type: 'configure',
+      signer: 'ledger',
+    });
+    const retry = request(switched, 'transaction', 'request-b');
+    const device = respond(retry, 'approve');
+    const succeeded = respond(respond(device, 'device-approved'), 'confirm');
     expect(succeeded.transactions).toEqual([
       {
         requestId: 'request-a',
@@ -167,6 +173,7 @@ describe(reduceJourneyRun.name, () => {
         status: 'failed',
         feePaid: true,
         amounts: { swap: '25' },
+        signer: 'software',
       },
       {
         requestId: 'request-b',
@@ -174,6 +181,7 @@ describe(reduceJourneyRun.name, () => {
         status: 'confirmed',
         feePaid: true,
         amounts: { swap: '25' },
+        signer: 'ledger',
       },
     ]);
     expect(retry.feePaid).toBe(false);
@@ -268,6 +276,19 @@ describe(isJourneyRun.name, () => {
     );
     expect(isJourneyRun(ready)).toBe(true);
     expect(isJourneyRun(active)).toBe(true);
+  });
+
+  test('accepts older receipts without a saved signer', () => {
+    const pending = respond(request(createRun()), 'approve');
+    expect(
+      isJourneyRun({
+        ...pending,
+        transactions: pending.transactions.map(transaction => ({
+          ...transaction,
+          signer: undefined,
+        })),
+      })
+    ).toBe(true);
   });
 
   test('rejects invalid persisted state and incomplete request context', () => {

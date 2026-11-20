@@ -18,6 +18,7 @@ import {
 import { AccountAvatar } from '../pattern/approval-identity';
 import { activityListSummary } from '../scenarios/activity-list-fixtures';
 import { account1, ledgerAccount, vaultAccount } from '../scenarios/fixtures';
+import { type JourneyBridgeControl, activeBridgeReceipt } from './journey-bridge';
 import type { JourneyRun } from './journey-state';
 import type { JourneyDefinition } from './journey-types';
 import { type JourneySendDraft, JourneyWalletSend } from './journey-wallet-send';
@@ -38,6 +39,8 @@ interface JourneyWalletBrowserProps {
   initialScreen?: 'home' | 'send';
   onChooseSendAsset?(journeyId: string): void;
   onReviewSend?(draft: JourneySendDraft): void;
+  onBridgeAction?(action: JourneyBridgeControl): void;
+  showBridgeDemoControls?: boolean;
 }
 
 function tokenIcon(symbol: string, indicator?: ReactElement) {
@@ -63,6 +66,8 @@ export function JourneyWalletBrowser({
   initialScreen = 'home',
   onChooseSendAsset,
   onReviewSend,
+  onBridgeAction,
+  showBridgeDemoControls,
 }: JourneyWalletBrowserProps) {
   const [tab, setTab] = useState(initialTab);
   const [sendScreen, setSendScreen] = useState<'assets' | 'form' | undefined>(
@@ -71,6 +76,7 @@ export function JourneyWalletBrowser({
   const [receiptId, setReceiptId] = useState<string>();
   const receipt = run.transactions.find(item => item.requestId === receiptId);
   const originalStep = receipt && definition.steps[receipt.stepIndex];
+  const isViewingReceipt = Boolean(receipt && originalStep);
   const signer = run.signer === 'ledger' ? ledgerAccount : account1;
   const account =
     definition.category === 'vaults' ? { ...signer, vault: vaultAccount.vault } : signer;
@@ -173,10 +179,19 @@ export function JourneyWalletBrowser({
               definition={definition}
               step={effectiveStep(originalStep, receipt.amounts, receipt.feeSpeed)}
               state={receipt.status}
-              signer={run.signer}
+              signer={receipt.signer ?? null}
               feePaid={receipt.feePaid}
               receiptId={receipt.requestId}
               entry="activity"
+              bridge={
+                originalStep.bridgeCredit && receipt.status !== 'failed'
+                  ? {
+                      receipt,
+                      onAction: receipt === activeBridgeReceipt(run) ? onBridgeAction : undefined,
+                      showDemoControls: showBridgeDemoControls,
+                    }
+                  : undefined
+              }
               onBack={() => {
                 setReceiptId(undefined);
                 setTab('activity');
@@ -246,7 +261,7 @@ export function JourneyWalletBrowser({
                 step.method === 'stx_transferStx' ||
                 definition.id === 'internal-send';
               const transfer = step.movements[0];
-              const summary =
+              const requestedSummary =
                 isPlainTransfer && transfer
                   ? {
                       amount: `${transfer.direction === 'in' ? '+' : '−'}${transfer.amount} ${transfer.symbol}`,
@@ -254,6 +269,13 @@ export function JourneyWalletBrowser({
                       direction: transfer.direction === 'in' ? 'in' : 'out',
                     }
                   : netSummary;
+              const failedFee = item.status === 'failed' && item.feePaid ? step.fee : undefined;
+              const feeSummary = failedFee && {
+                amount: `−${failedFee.amount} ${failedFee.symbol}`,
+                caption: 'Fee paid',
+                direction: 'out',
+              };
+              const summary = item.status === 'failed' ? feeSummary : requestedSummary;
               const confirmedIndicator = isPlainTransfer ? 'sent' : 'function';
               const indicator = item.status === 'confirmed' ? confirmedIndicator : item.status;
               const indicatorIcon = (
@@ -309,37 +331,39 @@ export function JourneyWalletBrowser({
   return (
     <Flex
       data-wallet-platform={platform}
-      data-wallet-screen={sendScreen ?? (receipt && originalStep ? 'details' : tab)}
+      data-wallet-screen={sendScreen ?? (isViewingReceipt ? 'details' : tab)}
       direction="column"
       height="100%"
       minHeight="0"
       bg="ink.background-primary"
       color="ink.text-primary"
     >
-      <Flex
-        as="header"
-        alignItems="center"
-        justifyContent="space-between"
-        gap="space.03"
-        px="space.05"
-        py="space.04"
-        borderBottomWidth={1}
-        borderColor="ink.border-default"
-        flexShrink={0}
-      >
-        <Flex alignItems="center" gap="space.03" minWidth="0">
-          <AccountAvatar account={account} size="md" />
-          <Stack gap="space.01" minWidth="0">
-            <styled.span textStyle="label.02">{account.vault?.name ?? account.name}</styled.span>
-            <styled.span textStyle="caption.02" color="ink.text-subdued">
-              {accountCaption}
-            </styled.span>
-          </Stack>
+      {!isViewingReceipt && (
+        <Flex
+          as="header"
+          alignItems="center"
+          justifyContent="space-between"
+          gap="space.03"
+          px="space.05"
+          py="space.04"
+          borderBottomWidth={1}
+          borderColor="ink.border-default"
+          flexShrink={0}
+        >
+          <Flex alignItems="center" gap="space.03" minWidth="0">
+            <AccountAvatar account={account} size="md" />
+            <Stack gap="space.01" minWidth="0">
+              <styled.span textStyle="label.02">{account.vault?.name ?? account.name}</styled.span>
+              <styled.span textStyle="caption.02" color="ink.text-subdued">
+                {accountCaption}
+              </styled.span>
+            </Stack>
+          </Flex>
+          <styled.span textStyle="caption.02" color="ink.text-subdued">
+            Mainnet
+          </styled.span>
         </Flex>
-        <styled.span textStyle="caption.02" color="ink.text-subdued">
-          Mainnet
-        </styled.span>
-      </Flex>
+      )}
       {walletContent()}
       {platform === 'mobile' && <Box flexShrink={0}>{navigation}</Box>}
     </Flex>
