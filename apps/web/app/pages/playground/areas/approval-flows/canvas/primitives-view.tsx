@@ -385,14 +385,14 @@ export function PrimitivesView() {
         <Grid columns={{ base: 1, md: 2 }} gap="space.07" alignItems="start">
           <PrimitiveExample
             title="Approval review"
-            description="Change the fee to test the selection sheet, fiat amount, and confirmation footer together."
+            description="Compare wallet sends, app payments, signing, access, and unrestricted calls. Open the fee sheet on editable requests."
             component="JourneyApprovalView · ApprovalHeader · ApprovalFooter"
           >
             <ApprovalReviewExample />
           </PrimitiveExample>
           <PrimitiveExample
             title="Receipt"
-            description="Transaction history with status, movement, and grouped details."
+            description="Compare the app receipt, wallet receipt, and Activity details."
             component="JourneyOutcomeView · ApprovalHistoryShell"
           >
             <ApprovalReceiptExample />
@@ -422,7 +422,7 @@ export function PrimitivesView() {
           </PrimitiveExample>
           <PrimitiveExample
             title="Ledger"
-            description="Choose a device state to review the hardware approval sheet."
+            description="Open Sign on Ledger to inspect the hardware sheet and choose a device state."
             component="ApprovalLedgerSheet · ApprovalLedgerDevice"
           >
             <ApprovalDeviceExample />

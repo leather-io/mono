@@ -74,7 +74,7 @@ export function ApprovalTray({
         isShowing
         onClose={onDismiss}
         title={title}
-        containedMaxHeight={maxHeight}
+        containedMaxHeight={`min(${maxHeight}, var(--approval-preview-overlay-height, 100%))`}
         header={<ApprovalTrayHeader title={title} />}
         footer={footer}
         footerProps={{ ...trayFooterPadding, display: 'block', p: undefined }}

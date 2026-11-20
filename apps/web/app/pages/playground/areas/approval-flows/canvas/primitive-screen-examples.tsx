@@ -1,14 +1,54 @@
-import { type ReactNode, useState } from 'react';
+import { useState } from 'react';
 
-import { Box, Stack } from 'leather-styles/jsx';
+import { Flex, Stack } from 'leather-styles/jsx';
 
 import { findJourneyDefinition } from '../journeys/journey-definitions';
-import type { JourneyFeeSpeed } from '../journeys/journey-types';
+import type { JourneyDefinition, JourneyFeeSpeed, JourneyStep } from '../journeys/journey-types';
 import { JourneyApprovalView, JourneyOutcomeView } from '../journeys/journey-wallet-views';
+import { ApprovalExampleFrame } from './approval-example-frame';
 import { PreviewSelect } from './primitive-state-examples';
 
 const paymentJourney = findJourneyDefinition('app-btc-send');
 const paymentStep = paymentJourney?.steps.find(step => step.id === 'pay');
+const sendJourney = findJourneyDefinition('internal-send');
+const sendStep = sendJourney?.steps.find(step => step.id === 'send');
+const limitedSendBalances = [{ symbol: 'BTC', amount: '0.001013' }];
+
+interface ReviewExample {
+  value: string;
+  label: string;
+  journey: string;
+  step: string;
+  hasLimitedFeeBalance?: boolean;
+}
+
+const reviewExamples: ReviewExample[] = [
+  { value: 'app-payment', label: 'App payment', journey: 'app-btc-send', step: 'pay' },
+  { value: 'wallet-send', label: 'Wallet send', journey: 'internal-send', step: 'send' },
+  {
+    value: 'wallet-send-limited',
+    label: 'Wallet send · limited fee balance',
+    journey: 'internal-send',
+    step: 'send',
+    hasLimitedFeeBalance: true,
+  },
+  { value: 'connect', label: 'Connect to an app', journey: 'connect', step: 'connect' },
+  { value: 'sign', label: 'Sign a Bitcoin transaction', journey: 'psbt-sign', step: 'sign-psbt' },
+  {
+    value: 'unrestricted',
+    label: 'Contract call without limits',
+    journey: 'generic-unrestricted',
+    step: 'call',
+  },
+];
+
+type ReceiptEntry = 'app' | 'wallet' | 'activity';
+
+const receiptEntries: { value: ReceiptEntry; label: string }[] = [
+  { value: 'app', label: 'App receipt' },
+  { value: 'wallet', label: 'Wallet receipt' },
+  { value: 'activity', label: 'Activity details' },
+];
 
 type ReceiptState = 'pending' | 'confirmed' | 'failed';
 
@@ -18,62 +58,92 @@ const receiptStates: { value: ReceiptState; label: string }[] = [
   { value: 'failed', label: 'Failed' },
 ];
 
-interface ApprovalExampleFrameProps {
-  children: ReactNode;
+interface ReviewPreviewProps {
+  definition: JourneyDefinition;
+  request: JourneyStep;
+  hasLimitedFeeBalance: boolean;
 }
 
-function ApprovalExampleFrame({ children }: ApprovalExampleFrameProps) {
-  return (
-    <Box
-      width="100%"
-      maxWidth="popupWidth"
-      height="popupHeight"
-      mx="auto"
-      overflow="hidden"
-      borderWidth={1}
-      borderColor="ink.border-default"
-      borderRadius="sm"
-    >
-      {children}
-    </Box>
-  );
-}
-
-export function ApprovalReviewExample() {
+function ReviewPreview({ definition, request, hasLimitedFeeBalance }: ReviewPreviewProps) {
   const [feeSpeed, setFeeSpeed] = useState<JourneyFeeSpeed>();
-  if (!paymentJourney || !paymentStep) return null;
-  const choice = paymentStep.feeChoices?.find(option => option.speed === feeSpeed);
-  const step =
-    paymentStep.fee && choice
-      ? { ...paymentStep, fee: { ...paymentStep.fee, ...choice } }
-      : paymentStep;
+  const choice = request.feeChoices?.find(option => option.speed === feeSpeed);
+  const step = request.fee && choice ? { ...request, fee: { ...request.fee, ...choice } } : request;
 
   return (
     <ApprovalExampleFrame>
       <JourneyApprovalView
-        definition={paymentJourney}
+        definition={definition}
         step={step}
         signer="software"
         onFeeChange={setFeeSpeed}
+        feeBalances={hasLimitedFeeBalance ? limitedSendBalances : undefined}
       />
     </ApprovalExampleFrame>
   );
 }
 
-export function ApprovalReceiptExample() {
-  const [state, setState] = useState<ReceiptState>('confirmed');
-  if (!paymentJourney || !paymentStep) return null;
+export function ApprovalReviewExample() {
+  const [example, setExample] = useState('app-payment');
+  const selected = reviewExamples.find(option => option.value === example);
+  const definition = selected && findJourneyDefinition(selected.journey);
+  const request = definition?.steps.find(step => step.id === selected?.step);
+  if (!selected || !definition || !request) return null;
 
   return (
     <Stack gap="space.03">
       <PreviewSelect
-        label="Receipt state"
-        value={state}
-        options={receiptStates}
-        onChange={setState}
+        label="Review example"
+        value={example}
+        options={reviewExamples}
+        onChange={setExample}
       />
+      <ReviewPreview
+        key={example}
+        definition={definition}
+        request={request}
+        hasLimitedFeeBalance={selected.hasLimitedFeeBalance ?? false}
+      />
+    </Stack>
+  );
+}
+
+export function ApprovalReceiptExample() {
+  const [entry, setEntry] = useState<ReceiptEntry>('app');
+  const [state, setState] = useState<ReceiptState>('confirmed');
+  const isAppReceipt = entry === 'app';
+  const definition = isAppReceipt ? paymentJourney : sendJourney;
+  const step = isAppReceipt ? paymentStep : sendStep;
+  if (!definition || !step) return null;
+
+  function switchWalletReceiptView() {
+    setEntry(entry === 'wallet' ? 'activity' : 'wallet');
+  }
+
+  return (
+    <Stack gap="space.03">
+      <Flex flexWrap="wrap" gap="space.02">
+        <PreviewSelect
+          label="Receipt view"
+          value={entry}
+          options={receiptEntries}
+          onChange={setEntry}
+        />
+        <PreviewSelect
+          label="Receipt state"
+          value={state}
+          options={receiptStates}
+          onChange={setState}
+        />
+      </Flex>
       <ApprovalExampleFrame>
-        <JourneyOutcomeView definition={paymentJourney} step={paymentStep} state={state} />
+        <JourneyOutcomeView
+          definition={definition}
+          step={step}
+          state={state}
+          entry={entry}
+          receiptId={isAppReceipt ? undefined : 'demo-wallet-send'}
+          onBack={isAppReceipt ? undefined : switchWalletReceiptView}
+        />
       </ApprovalExampleFrame>
     </Stack>
   );

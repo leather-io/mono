@@ -18,7 +18,7 @@ const sheetStyle = css({
   left: 0,
   right: 0,
   height: '86%',
-  maxHeight: 'calc(100% - 64px)',
+  maxHeight: 'min(calc(100% - 64px), var(--approval-preview-overlay-height, 100%))',
   display: 'flex',
   flexDirection: 'column',
   minHeight: 0,

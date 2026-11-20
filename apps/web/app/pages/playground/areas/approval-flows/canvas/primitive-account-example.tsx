@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 
-import { Box, Flex, styled } from 'leather-styles/jsx';
+import { Flex, styled } from 'leather-styles/jsx';
 
 import { Button } from '@leather.io/ui';
 
@@ -15,6 +15,7 @@ import { ApprovalIdentifier } from '../pattern/approval-rows';
 import { ApprovalSection, ApprovalShell } from '../pattern/approval-shell';
 import { ApprovalTray } from '../pattern/approval-tray';
 import { account1, ledgerAccount } from '../scenarios/fixtures';
+import { ApprovalExampleFrame } from './approval-example-frame';
 
 const accounts = [account1, ledgerAccount];
 
@@ -26,7 +27,7 @@ export function ApprovalAccountChoiceExample() {
 
   function closeAccountPicker() {
     setIsOpen(false);
-    requestAnimationFrame(() => trigger.current?.focus({ preventScroll: true }));
+    requestAnimationFrame(() => trigger.current?.focus());
   }
 
   function applyAccount() {
@@ -37,16 +38,7 @@ export function ApprovalAccountChoiceExample() {
   return (
     <ApprovalDirectionProvider direction={handshakeDirection}>
       <ApprovalOptionsProvider titleStyle="current" containers="interactive">
-        <Box
-          width="100%"
-          maxWidth="popupWidth"
-          height="336px"
-          mx="auto"
-          overflow="hidden"
-          borderWidth={1}
-          borderColor="ink.border-default"
-          borderRadius="sm"
-        >
+        <ApprovalExampleFrame>
           <ApprovalShell
             isBackgroundInert={isOpen}
             overlay={
@@ -111,7 +103,7 @@ export function ApprovalAccountChoiceExample() {
               </styled.button>
             </ApprovalSection>
           </ApprovalShell>
-        </Box>
+        </ApprovalExampleFrame>
       </ApprovalOptionsProvider>
     </ApprovalDirectionProvider>
   );
