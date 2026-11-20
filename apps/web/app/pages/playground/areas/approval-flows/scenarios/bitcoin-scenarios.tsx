@@ -5,7 +5,11 @@ import { Flex, Stack, styled } from 'leather-styles/jsx';
 import { AddressDisplayer, Badge, BtcAvatarIcon, LockIcon } from '@leather.io/ui';
 
 import { cautionShown, decided, detailsOpened, resulted, viewed } from '../approval-flows.events';
-import { HandshakeLabelRow, HandshakeValueRow } from '../directions/handshake-primitives';
+import {
+  HandshakeLabelRow,
+  HandshakeLabeledRow,
+  HandshakeValueRow,
+} from '../directions/handshake-primitives';
 import { useApprovalDirection } from '../pattern/approval-direction';
 import { ApprovalFooter } from '../pattern/approval-footer';
 import { truncateMiddle } from '../pattern/approval-format';
@@ -99,7 +103,7 @@ function SourceRow({ type, address, amount, warning }: SourceRowProps) {
   const isHandshake = useApprovalDirection()?.id === 'handshake';
   if (isHandshake) {
     return (
-      <Stack gap="space.02" py="space.02" minWidth={0}>
+      <HandshakeLabeledRow py="space.02">
         <HandshakeLabelRow label={type} />
         <HandshakeValueRow icon={<BtcAvatarIcon size="md" />}>
           <Stack gap="0" minWidth={0}>
@@ -116,7 +120,7 @@ function SourceRow({ type, address, amount, warning }: SourceRowProps) {
             )}
           </Stack>
         </HandshakeValueRow>
-      </Stack>
+      </HandshakeLabeledRow>
     );
   }
   return (

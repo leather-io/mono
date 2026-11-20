@@ -21,6 +21,7 @@ import {
 } from '../approval-flows.events';
 import {
   HandshakeLabelRow,
+  HandshakeLabeledRow,
   HandshakeTile,
   HandshakeValueRow,
 } from '../directions/handshake-primitives';
@@ -225,7 +226,7 @@ function ProtectedCoinRow({ title, coins, amount }: ProtectedCoinRowProps) {
   const isHandshake = useApprovalDirection()?.id === 'handshake';
   if (isHandshake) {
     return (
-      <Stack gap="space.02" py="space.02" minWidth={0}>
+      <HandshakeLabeledRow py="space.02">
         <HandshakeLabelRow label={title} />
         <HandshakeValueRow
           icon={
@@ -243,7 +244,7 @@ function ProtectedCoinRow({ title, coins, amount }: ProtectedCoinRowProps) {
             </styled.span>
           </Stack>
         </HandshakeValueRow>
-      </Stack>
+      </HandshakeLabeledRow>
     );
   }
   return (
@@ -503,7 +504,7 @@ function MultiRecipientRow({ recipient, position }: MultiRecipientRowProps) {
   const isHandshake = useApprovalDirection()?.id === 'handshake';
   if (isHandshake) {
     return (
-      <Stack gap="space.02" py="space.02" minWidth={0} data-approval-zone="recipient">
+      <HandshakeLabeledRow py="space.02" data-approval-zone="recipient">
         <HandshakeLabelRow
           label="Recipient"
           trailing={
@@ -523,7 +524,7 @@ function MultiRecipientRow({ recipient, position }: MultiRecipientRowProps) {
             <AddressDisplayer address={recipient.address} textStyle="code" />
           </Stack>
         </HandshakeValueRow>
-      </Stack>
+      </HandshakeLabeledRow>
     );
   }
   return (

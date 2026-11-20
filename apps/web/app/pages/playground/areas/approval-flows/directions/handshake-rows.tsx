@@ -41,6 +41,7 @@ import {
   HandshakeActionCue,
   HandshakeAddress,
   HandshakeLabelRow,
+  HandshakeLabeledRow,
   HandshakeTile,
   HandshakeValueRow,
   handshakeFilledRow,
@@ -166,7 +167,7 @@ export function HandshakeAssetRow({
   const fiatLine = estimateSource ? estimateLine(fiat, estimateSource) : fiat;
   const indicator = assetDirectionIndicator({ direction, label });
   return (
-    <Stack gap="space.03" minWidth={0} data-approval-zone="asset">
+    <HandshakeLabeledRow data-approval-zone="asset">
       <HandshakeLabelRow
         label={label}
         icon={
@@ -205,7 +206,7 @@ export function HandshakeAssetRow({
           )}
         </Stack>
       </HandshakeValueRow>
-    </Stack>
+    </HandshakeLabeledRow>
   );
 }
 
@@ -223,7 +224,7 @@ export function HandshakeRecipientRow({
   context,
 }: HandshakeRecipientRowProps) {
   return (
-    <Stack gap="space.03" minWidth={0} data-approval-zone="recipient">
+    <HandshakeLabeledRow data-approval-zone="recipient">
       <HandshakeLabelRow
         label={label === 'To' ? 'Recipient' : label}
         trailing={context ? <ApprovalIdentityContextBadge context={context} /> : metadata}
@@ -249,7 +250,7 @@ export function HandshakeRecipientRow({
           )}
         </Stack>
       </HandshakeValueRow>
-    </Stack>
+    </HandshakeLabeledRow>
   );
 }
 
@@ -270,12 +271,10 @@ export function HandshakeFeeRow({
   const isInteractive = isHandshakeAction(action);
   const [summary, ...notes] = Array.isArray(caption) ? caption : [caption];
   return (
-    <Stack
-      gap="space.03"
+    <HandshakeLabeledRow
       py={isInteractive ? 'space.03' : 'space.02'}
       px={isInteractive ? 'space.04' : '0'}
       className={isInteractive ? handshakeFilledRow : undefined}
-      minWidth={0}
       data-approval-zone="fee"
     >
       <HandshakeLabelRow label={label} trailing={action && <HandshakeAction action={action} />} />
@@ -304,34 +303,34 @@ export function HandshakeFeeRow({
           )}
         </Stack>
       </HandshakeValueRow>
-    </Stack>
+    </HandshakeLabeledRow>
   );
 }
 
 export function HandshakeRow({ label, value, caption, action }: DirectionRowProps) {
   const isInteractive = isHandshakeAction(action);
   return (
-    <Stack
-      gap="space.01"
+    <HandshakeLabeledRow
       px={isInteractive ? 'space.04' : '0'}
       py={isInteractive ? 'space.03' : 'space.02'}
       minHeight="36px"
-      minWidth={0}
       className={isInteractive ? handshakeFilledRow : undefined}
     >
       <HandshakeLabelRow
         label={label === 'To' ? 'Recipient' : label}
         trailing={isInteractive ? <HandshakeAction action={action} /> : action}
       />
-      <Box textStyle="label.02" minWidth={0} overflowWrap="anywhere">
-        <HandshakeAddress>{value}</HandshakeAddress>
-      </Box>
-      {caption && (
-        <styled.span textStyle="caption.01" color="ink.text-subdued" textWrapStyle="pretty">
-          <ApprovalLinesText lines={caption} />
-        </styled.span>
-      )}
-    </Stack>
+      <Stack gap="space.01" minWidth={0}>
+        <Box textStyle="label.02" minWidth={0} overflowWrap="anywhere">
+          <HandshakeAddress>{value}</HandshakeAddress>
+        </Box>
+        {caption && (
+          <styled.span textStyle="caption.01" color="ink.text-subdued" textWrapStyle="pretty">
+            <ApprovalLinesText lines={caption} />
+          </styled.span>
+        )}
+      </Stack>
+    </HandshakeLabeledRow>
   );
 }
 
@@ -385,12 +384,10 @@ export function HandshakeAccountPicker({
   isConnected,
 }: DirectionAccountPickerProps) {
   return (
-    <Stack
-      gap="space.03"
+    <HandshakeLabeledRow
       px="space.04"
       py="space.03"
       className={handshakeFilledRow}
-      minWidth={0}
       data-approval-zone="account-picker"
     >
       <HandshakeLabelRow label="Account" trailing={<HandshakeActionCue label="Change" />} />
@@ -410,7 +407,7 @@ export function HandshakeAccountPicker({
           </styled.span>
         </Stack>
       </HandshakeValueRow>
-    </Stack>
+    </HandshakeLabeledRow>
   );
 }
 
@@ -522,7 +519,7 @@ export function HandshakeChoice({
         cursor={isDisabled ? 'not-allowed' : 'pointer'}
         onClick={onSelect}
       >
-        <Stack gap={icon || value ? 'space.03' : 'space.01'} flex="1" minWidth={0}>
+        <HandshakeLabeledRow flex="1">
           <HandshakeLabelRow
             label={
               <Flex alignItems="center" gap="space.02" flexWrap="wrap">
@@ -555,7 +552,7 @@ export function HandshakeChoice({
               </Stack>
             </HandshakeValueRow>
           )}
-        </Stack>
+        </HandshakeLabeledRow>
       </styled.button>
       {isSelected && children && (
         <Box px="space.04" pb="space.03" style={{ paddingLeft: icon ? '60px' : undefined }}>

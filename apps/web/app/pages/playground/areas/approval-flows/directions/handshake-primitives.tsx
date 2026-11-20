@@ -1,7 +1,7 @@
 import { type ReactNode, cloneElement, isValidElement } from 'react';
 
 import { css, cx } from 'leather-styles/css';
-import { Flex, styled } from 'leather-styles/jsx';
+import { Flex, Stack, styled } from 'leather-styles/jsx';
 
 import {
   AddressDisplayer,
@@ -37,6 +37,13 @@ export const handshakeOutline = css({
 
 export const handshakeFilledRow = cx(handshakeInteractiveSurface, tactilePress);
 
+export const HandshakeLabeledRow = styled(Stack, {
+  base: {
+    gap: 'space.03',
+    minWidth: 0,
+  },
+});
+
 interface HandshakeLabelRowProps {
   label: ReactNode;
   icon?: ReactNode;
@@ -45,10 +52,17 @@ interface HandshakeLabelRowProps {
 
 export function HandshakeLabelRow({ label, icon, trailing }: HandshakeLabelRowProps) {
   return (
-    <Flex alignItems="center" justifyContent="space-between" gap="space.03" minWidth={0}>
+    <Flex
+      alignItems="center"
+      justifyContent="space-between"
+      gap="space.03"
+      minWidth={0}
+      css={{ '& [data-approval-action-cue]': { minHeight: '0' } }}
+    >
       <styled.span
         display="inline-flex"
         alignItems="center"
+        alignSelf="flex-end"
         gap="space.01"
         textStyle="label.03"
         color="ink.text-subdued"
@@ -87,7 +101,7 @@ export function HandshakeValueRow({ icon, children }: HandshakeValueRowProps) {
       gap="space.03"
       alignItems="flex-start"
       minWidth={0}
-      css={{ '& > :last-child': { minHeight: '36px', justifyContent: 'center' } }}
+      css={{ '& > :last-child': { minHeight: '36px' } }}
     >
       {icon && (
         <Flex
@@ -147,6 +161,7 @@ export function HandshakeActionCue({ label, kind = 'change' }: HandshakeActionCu
       color="ink.text-primary"
       flexShrink={0}
       whiteSpace="nowrap"
+      data-approval-action-cue
     >
       {kind === 'copy' && <CopyIcon variant="small" />}
       {label}

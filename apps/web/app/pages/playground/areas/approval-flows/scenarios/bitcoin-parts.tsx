@@ -2,7 +2,11 @@ import { Box, Flex, Stack, styled } from 'leather-styles/jsx';
 
 import { AddressDisplayer, Badge } from '@leather.io/ui';
 
-import { HandshakeLabelRow, HandshakeValueRow } from '../directions/handshake-primitives';
+import {
+  HandshakeLabelRow,
+  HandshakeLabeledRow,
+  HandshakeValueRow,
+} from '../directions/handshake-primitives';
 import { useApprovalDirection } from '../pattern/approval-direction';
 import { truncateMiddle } from '../pattern/approval-format';
 import { ExactAmount } from '../pattern/approval-rows';
@@ -41,7 +45,7 @@ export function PsbtLegRow({ index, tag, address, amount, caption }: PsbtLegRowP
   const isHandshake = useApprovalDirection()?.id === 'handshake';
   if (isHandshake) {
     return (
-      <Stack gap="space.02" py="space.02" minWidth={0}>
+      <HandshakeLabeledRow py="space.02">
         <HandshakeLabelRow
           label={<LegTagBadge tag={tag} />}
           trailing={
@@ -67,7 +71,7 @@ export function PsbtLegRow({ index, tag, address, amount, caption }: PsbtLegRowP
             )}
           </Stack>
         </HandshakeValueRow>
-      </Stack>
+      </HandshakeLabeledRow>
     );
   }
   return (
