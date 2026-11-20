@@ -3,6 +3,7 @@ import { type ReactNode, useState } from 'react';
 import { Box, Stack } from 'leather-styles/jsx';
 
 import { findJourneyDefinition } from '../journeys/journey-definitions';
+import type { JourneyFeeSpeed } from '../journeys/journey-types';
 import { JourneyApprovalView, JourneyOutcomeView } from '../journeys/journey-wallet-views';
 import { PreviewSelect } from './primitive-state-examples';
 
@@ -39,11 +40,22 @@ function ApprovalExampleFrame({ children }: ApprovalExampleFrameProps) {
 }
 
 export function ApprovalReviewExample() {
+  const [feeSpeed, setFeeSpeed] = useState<JourneyFeeSpeed>();
   if (!paymentJourney || !paymentStep) return null;
+  const choice = paymentStep.feeChoices?.find(option => option.speed === feeSpeed);
+  const step =
+    paymentStep.fee && choice
+      ? { ...paymentStep, fee: { ...paymentStep.fee, ...choice } }
+      : paymentStep;
 
   return (
     <ApprovalExampleFrame>
-      <JourneyApprovalView definition={paymentJourney} step={paymentStep} signer="software" />
+      <JourneyApprovalView
+        definition={paymentJourney}
+        step={step}
+        signer="software"
+        onFeeChange={setFeeSpeed}
+      />
     </ApprovalExampleFrame>
   );
 }

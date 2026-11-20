@@ -2,12 +2,11 @@ import { type ReactNode, useState } from 'react';
 
 import { Box, Flex, Grid, Stack, styled } from 'leather-styles/jsx';
 
-import { AddressDisplayer, BtcAvatarIcon, CheckmarkCircleIcon } from '@leather.io/ui';
+import { AddressDisplayer, BtcAvatarIcon, CheckmarkCircleIcon, Popover } from '@leather.io/ui';
 
 import { handshakeDirection } from '../directions/handshake-direction';
 import { handshakeOutline } from '../directions/handshake-primitives';
 import {
-  HandshakeAccountPicker,
   HandshakeAssetRow,
   HandshakeCheckRow,
   HandshakeChoice,
@@ -24,12 +23,13 @@ import { ApprovalArgumentRow } from '../pattern/approval-argument-row';
 import { ApprovalDirectionProvider } from '../pattern/approval-direction';
 import { ApprovalFingerprint } from '../pattern/approval-fingerprint';
 import { ApprovalIdentityContextBadge } from '../pattern/approval-identity-context';
-import { ApprovalRowAction, ExactAmount } from '../pattern/approval-rows';
+import { ExactAmount } from '../pattern/approval-rows';
 import { ApprovalSigners } from '../pattern/approval-signers';
 import type { ApprovalAccount } from '../pattern/approval-types';
 import { activityListExamples } from '../scenarios/activity-list-fixtures';
 import { ActivityListRow } from './activity-list-view';
 import { useCanvasSettings } from './canvas-settings';
+import { ApprovalAccountChoiceExample } from './primitive-account-example';
 import { ApprovalReceiptExample, ApprovalReviewExample } from './primitive-screen-examples';
 import { PrimitiveSpacingControls } from './primitive-spacing-controls';
 import { ApprovalDeviceExample, ApprovalStatesExample } from './primitive-state-examples';
@@ -95,14 +95,12 @@ function PrimitiveExample({ title, description, component, children }: Primitive
 }
 
 export function PrimitivesView() {
-  const { theme } = useCanvasSettings();
-  const [accountIndex, setAccountIndex] = useState(0);
-  const [feeSpeed, setFeeSpeed] = useState<'standard' | 'fast'>('standard');
+  const { theme, update } = useCanvasSettings();
   const [isDetailOpen, setDetailOpen] = useState(true);
   const [isAdvancedOpen, setAdvancedOpen] = useState(true);
   const [isNotificationOn, setNotificationOn] = useState(true);
   const [selectedAccount, setSelectedAccount] = useState(0);
-  const account = exampleAccounts[accountIndex];
+  const account = exampleAccounts[0];
   if (!account) return null;
   return (
     <Stack
@@ -168,42 +166,34 @@ export function PrimitivesView() {
           </Stack>
         </PrimitiveExample>
         <PrimitiveExample
-          title="Change a value"
-          description="Fees and accounts share the Change cue. Compact account addresses keep the first and last four characters. Click to try another value."
-          component="HandshakeFeeRow · HandshakeAccountPicker · HandshakeActionCue"
+          title="Fee and account"
+          description="A fixed fee shows the amount and fiat equivalent. Change account opens a selection sheet."
+          component="HandshakeFeeRow · ApprovalAccountPicker · ApprovalTray"
         >
           <Stack gap="space.03">
-            <styled.button
-              type="button"
-              width="100%"
-              textAlign="left"
-              aria-label={`Change network fee, currently ${feeSpeed}`}
-              onClick={() => setFeeSpeed(current => (current === 'standard' ? 'fast' : 'standard'))}
-            >
+            <Box className={handshakeOutline} px="space.04">
               <HandshakeFeeRow
                 label="Network fee"
-                amount={feeSpeed === 'standard' ? '0.00001200 BTC' : '0.00001800 BTC'}
-                fiat={feeSpeed === 'standard' ? '$0.77' : '$1.16'}
-                caption={feeSpeed === 'standard' ? 'Standard (≈30m)' : 'Fast (≈10m)'}
-                speed={feeSpeed}
-                action={<ApprovalRowAction label="Change" />}
+                amount={<ExactAmount value="0.00001200" symbol="BTC" />}
+                fiat="$1.32"
+                speed="standard"
               />
-            </styled.button>
-            <styled.button
-              type="button"
-              width="100%"
-              textAlign="left"
-              aria-label={`Change account, currently ${account.name}`}
-              onClick={() => setAccountIndex(current => (current + 1) % exampleAccounts.length)}
+            </Box>
+            <styled.a
+              href="#approval-screens"
+              color="ink.text-primary"
+              textStyle="label.03"
+              textDecoration="underline"
             >
-              <HandshakeAccountPicker account={account} caption={account.address} />
-            </styled.button>
+              Try changing the fee in Approval review
+            </styled.a>
+            <ApprovalAccountChoiceExample />
           </Stack>
         </PrimitiveExample>
         <PrimitiveExample
-          title="Disclosure"
-          description="Request details shows a standalone fact. Advanced shows grouped label–value pairs."
-          component="HandshakeDisclosureRow · HandshakeSection · HandshakeRow"
+          title="Interaction cues"
+          description="Vertical chevrons expand this screen, ellipsis opens a popover or sheet, and a right chevron opens another view."
+          component="ApprovalInteractionIndicator · HandshakeDisclosureRow · HandshakeSection"
         >
           <Stack gap="space.03">
             <styled.button
@@ -217,6 +207,8 @@ export function PrimitivesView() {
               <HandshakeDisclosureRow
                 label="Request details"
                 caption="Who is asking and what they need"
+                presentation="inline"
+                isExpanded={isDetailOpen}
               />
             </styled.button>
             {isDetailOpen && (
@@ -234,6 +226,24 @@ export function PrimitivesView() {
               <HandshakeRow label="Network" value="Bitcoin mainnet" />
               <HandshakeRow label="Account type" value="Software account" />
             </HandshakeSection>
+            <Popover.Root>
+              <Popover.Trigger asChild>
+                <styled.button type="button" width="100%" textAlign="left">
+                  <HandshakeDisclosureRow label="Network information" presentation="overlay" />
+                </styled.button>
+              </Popover.Trigger>
+              <Popover.Content align="start" aria-label="Network information">
+                <styled.p textStyle="body.02">Bitcoin mainnet</styled.p>
+              </Popover.Content>
+            </Popover.Root>
+            <styled.button
+              type="button"
+              width="100%"
+              textAlign="left"
+              onClick={() => update({ view: 'viewer', screen: 'activity-row-nft-mint' })}
+            >
+              <HandshakeDisclosureRow label="Open Activity details" presentation="view" />
+            </styled.button>
           </Stack>
         </PrimitiveExample>
         <PrimitiveExample
@@ -375,7 +385,7 @@ export function PrimitivesView() {
         <Grid columns={{ base: 1, md: 2 }} gap="space.07" alignItems="start">
           <PrimitiveExample
             title="Approval review"
-            description="Requester, action, amount, recipient, fee, and confirmation footer in context."
+            description="Change the fee to test the selection sheet, fiat amount, and confirmation footer together."
             component="JourneyApprovalView · ApprovalHeader · ApprovalFooter"
           >
             <ApprovalReviewExample />

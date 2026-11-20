@@ -1,3 +1,5 @@
+import type { JourneyFeeSpeed } from './journey-types';
+
 export type JourneyKind = 'connect' | 'message' | 'proposal' | 'sign' | 'transaction' | 'broadcast';
 type JourneySigner = 'software' | 'ledger';
 type JourneyStage =
@@ -12,6 +14,7 @@ type JourneyStage =
 
 type JourneyActionType =
   | 'configure'
+  | 'select-fee'
   | 'request'
   | 'approve'
   | 'device-approved'
@@ -32,6 +35,7 @@ export interface JourneyTransaction {
   stepIndex: number;
   status: 'pending' | 'confirmed' | 'failed';
   feePaid: boolean;
+  feeSpeed?: JourneyFeeSpeed;
   amounts: Record<string, string>;
 }
 
@@ -51,6 +55,7 @@ export interface JourneyRun {
   requestId?: string;
   requestKind?: JourneyKind;
   feePaid?: boolean;
+  feeSpeed?: JourneyFeeSpeed;
 }
 
 interface JourneyEventContext {
@@ -76,6 +81,12 @@ interface JourneyFailureEvent extends JourneyEventContext {
   feePaid?: boolean;
 }
 
+interface JourneyFeeEvent extends JourneyEventContext {
+  type: 'select-fee';
+  requestId: string;
+  speed: JourneyFeeSpeed;
+}
+
 interface JourneyConfigureEvent extends JourneyEventContext {
   type: 'configure';
   signer?: JourneySigner;
@@ -86,6 +97,7 @@ export type JourneyEvent =
   | JourneyRequestEvent
   | JourneyRequestAction
   | JourneyFailureEvent
+  | JourneyFeeEvent
   | JourneyConfigureEvent;
 
 interface CreateJourneyRunOptions {
@@ -151,6 +163,7 @@ function settleApproval(run: JourneyRun, event: JourneyEvent): JourneyRun {
       stepIndex: run.stepIndex,
       status: 'pending',
       feePaid: false,
+      feeSpeed: run.feeSpeed,
       amounts: { ...run.amounts },
     };
     return recordTransition(
@@ -207,6 +220,11 @@ export function reduceJourneyRun(run: JourneyRun, event: JourneyEvent): JourneyR
     );
   }
   if (!run.requestId || event.requestId !== run.requestId) return run;
+  if (event.type === 'select-fee') {
+    if (run.stage !== 'review' || run.requestKind !== 'transaction' || run.feeSpeed === event.speed)
+      return run;
+    return recordTransition(run, event, { feeSpeed: event.speed }, 'Network fee updated');
+  }
   if (event.type === 'approve') {
     if (run.stage !== 'review') return run;
     if (run.signer === 'ledger' && run.requestKind !== 'broadcast' && run.requestKind !== 'connect')
@@ -267,6 +285,7 @@ export function reduceJourneyRun(run: JourneyRun, event: JourneyEvent): JourneyR
       requestId: undefined,
       requestKind: undefined,
       feePaid: undefined,
+      feeSpeed: undefined,
     },
     'Next step started'
   );
@@ -282,6 +301,10 @@ function isNonNegativeInteger(value: unknown): value is number {
 
 function isFiniteNumber(value: unknown): value is number {
   return typeof value === 'number' && Number.isFinite(value);
+}
+
+function isOptionalFeeSpeed(value: unknown): boolean {
+  return value === undefined || value === 'slow' || value === 'standard' || value === 'fast';
 }
 
 function isJourneyKind(value: unknown): value is JourneyKind {
@@ -312,6 +335,7 @@ function isJourneyLogEntry(value: unknown): value is JourneyLogEntry {
   if (!isRecord(value)) return false;
   const validType =
     value.type === 'configure' ||
+    value.type === 'select-fee' ||
     value.type === 'request' ||
     value.type === 'approve' ||
     value.type === 'device-approved' ||
@@ -335,6 +359,7 @@ function isJourneyTransaction(value: unknown): value is JourneyTransaction {
     isNonNegativeInteger(value.stepIndex) &&
     (value.status === 'pending' || value.status === 'confirmed' || value.status === 'failed') &&
     typeof value.feePaid === 'boolean' &&
+    isOptionalFeeSpeed(value.feeSpeed) &&
     isRecord(value.amounts) &&
     Object.values(value.amounts).every(amount => typeof amount === 'string')
   );
@@ -368,6 +393,7 @@ export function isJourneyRun(value: unknown): value is JourneyRun {
     isRecord(value.amounts) &&
     Object.values(value.amounts).every(amount => typeof amount === 'string') &&
     (value.feePaid === undefined || typeof value.feePaid === 'boolean') &&
+    isOptionalFeeSpeed(value.feeSpeed) &&
     validRequest
   );
 }

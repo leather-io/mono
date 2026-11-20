@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { type ReactNode, type Ref, useEffect, useRef, useState } from 'react';
 
 import { Box, Stack, styled } from 'leather-styles/jsx';
 
@@ -14,6 +14,7 @@ import {
 
 import { handshakeDirection } from '../directions/handshake-direction';
 import { ApprovalDirectionProvider } from '../pattern/approval-direction';
+import { ApprovalFeePicker } from '../pattern/approval-fee-picker';
 import { ApprovalFooter } from '../pattern/approval-footer';
 import { ApprovalHeader } from '../pattern/approval-header';
 import {
@@ -37,7 +38,8 @@ import { ApprovalIntent, ApprovalSection, ApprovalShell } from '../pattern/appro
 import { approvalContentInsetStyle } from '../pattern/approval-spacing';
 import type { ApprovalAccount, ApprovalRequester } from '../pattern/approval-types';
 import { account1, btcAccount1, ledgerAccount, mainnet, vaultAccount } from '../scenarios/fixtures';
-import type { JourneyDefinition, JourneyStep } from './journey-types';
+import type { JourneyDefinition, JourneyFeeSpeed, JourneyStep } from './journey-types';
+import { isJourneyFeeAffordable, journeyFeeFiat } from './journey-world';
 
 interface JourneyViewProviderProps {
   children: ReactNode;
@@ -125,9 +127,16 @@ function journeyMovementRows(step: JourneyStep, isOutcome = false) {
 interface JourneyRequestFactsProps {
   step: JourneyStep;
   account: ApprovalAccount;
+  onEditFee?(): void;
+  feeTriggerRef?: Ref<HTMLButtonElement>;
 }
 
-function JourneyRequestFacts({ step, account }: JourneyRequestFactsProps) {
+function JourneyRequestFacts({
+  step,
+  account,
+  onEditFee,
+  feeTriggerRef,
+}: JourneyRequestFactsProps) {
   if (step.kind === 'connect') {
     return (
       <>
@@ -166,7 +175,10 @@ function JourneyRequestFacts({ step, account }: JourneyRequestFactsProps) {
           <ApprovalFeeRow
             label={step.kind === 'proposal' || step.kind === 'sign' ? 'Fee if broadcast' : 'Fee'}
             amount={<ExactAmount value={step.fee.amount} symbol={step.fee.symbol} />}
+            fiat={journeyFeeFiat(step.fee)}
             speed={step.fee.speed}
+            onEdit={onEditFee}
+            editTriggerRef={feeTriggerRef}
           />
         </ApprovalSection>
       )}
@@ -200,7 +212,15 @@ interface JourneyApprovalViewProps {
   signer: 'software' | 'ledger';
   onApprove?(): void;
   onReject?(): void;
+  onFeeChange?(speed: JourneyFeeSpeed): void;
+  feeBalances?: { symbol: string; amount: string }[];
 }
+
+const feeSpeedLabels: Record<JourneyFeeSpeed, string> = {
+  slow: 'Slow',
+  standard: 'Standard',
+  fast: 'Fast',
+};
 
 export function JourneyApprovalView({
   definition,
@@ -208,7 +228,30 @@ export function JourneyApprovalView({
   signer,
   onApprove,
   onReject,
+  onFeeChange,
+  feeBalances,
 }: JourneyApprovalViewProps) {
+  const [isFeePickerRequested, setFeePickerRequested] = useState(false);
+  const feeTriggerRef = useRef<HTMLButtonElement>(null);
+  const restoreFeeFocus = useRef(false);
+  const fee = step.fee;
+  const feeChoices = step.feeChoices ?? [];
+  const canEditFee = Boolean(
+    onFeeChange && step.kind === 'transaction' && fee && feeChoices.length > 1
+  );
+  const isFeePickerOpen = isFeePickerRequested && canEditFee;
+
+  useEffect(() => {
+    if (isFeePickerOpen || !restoreFeeFocus.current) return;
+    restoreFeeFocus.current = false;
+    feeTriggerRef.current?.focus();
+  }, [isFeePickerOpen]);
+
+  function dismissFeePicker() {
+    restoreFeeFocus.current = true;
+    setFeePickerRequested(false);
+  }
+
   const account = journeyAccount(definition, step, signer);
   const isConnect = step.kind === 'connect';
   const footerMovement =
@@ -223,6 +266,30 @@ export function JourneyApprovalView({
   return (
     <JourneyViewProvider isConnect={isConnect} hasLaunch={onApprove !== undefined}>
       <ApprovalShell
+        isBackgroundInert={isFeePickerOpen}
+        overlay={
+          fee && isFeePickerOpen ? (
+            <ApprovalFeePicker
+              options={feeChoices.map(choice => {
+                const option = { ...fee, ...choice };
+                return {
+                  speed: choice.speed,
+                  label: feeSpeedLabels[choice.speed],
+                  amount: <ExactAmount value={choice.amount} symbol={fee.symbol} />,
+                  fiat: journeyFeeFiat(option),
+                  isDisabled: feeBalances && !isJourneyFeeAffordable(step, option, feeBalances),
+                };
+              })}
+              selectedSpeed={fee.speed ?? 'standard'}
+              onSelect={speed => {
+                const choice = feeChoices.find(item => item.speed === speed);
+                if (choice) onFeeChange?.(choice.speed);
+                dismissFeePicker();
+              }}
+              onDismiss={dismissFeePicker}
+            />
+          ) : undefined
+        }
         footer={
           <ApprovalFooter
             primaryLabel={primaryLabel}
@@ -247,10 +314,11 @@ export function JourneyApprovalView({
                 : undefined
             }
             secondaryTotal={
-              step.fee
+              fee
                 ? {
                     label: isDeferredTransfer ? 'Fee if broadcast' : 'Fee',
-                    amount: <ExactAmount value={step.fee.amount} symbol={step.fee.symbol} />,
+                    amount: <ExactAmount value={fee.amount} symbol={fee.symbol} />,
+                    caption: journeyFeeFiat(fee),
                   }
                 : undefined
             }
@@ -266,7 +334,12 @@ export function JourneyApprovalView({
           network={mainnet}
         />
         <ApprovalIntent title={step.title} />
-        <JourneyRequestFacts step={step} account={account} />
+        <JourneyRequestFacts
+          step={step}
+          account={account}
+          onEditFee={canEditFee ? () => setFeePickerRequested(true) : undefined}
+          feeTriggerRef={feeTriggerRef}
+        />
       </ApprovalShell>
     </JourneyViewProvider>
   );
@@ -389,6 +462,7 @@ function JourneyWalletResult({
             <ApprovalFeeRow
               label="Fee paid"
               amount={<ExactAmount value={paidFee.amount} symbol={paidFee.symbol} />}
+              fiat={journeyFeeFiat(paidFee)}
               speed={paidFee.speed}
             />
           )}
@@ -475,6 +549,7 @@ export function JourneyOutcomeView({
             <ApprovalFeeRow
               label="Fee paid"
               amount={<ExactAmount value={step.fee.amount} symbol={step.fee.symbol} />}
+              fiat={journeyFeeFiat(step.fee)}
               speed={step.fee.speed}
             />
           </ApprovalSection>

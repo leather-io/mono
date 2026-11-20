@@ -3,7 +3,13 @@ import BigNumber from 'bignumber.js';
 import type { ActivityListBalance } from '../scenarios/activity-list-fixtures';
 import { findJourneyDefinition } from './journey-definitions';
 import type { JourneyRun, JourneyTransaction } from './journey-state';
-import type { JourneyDefinition, JourneyMovement, JourneyStep } from './journey-types';
+import type {
+  JourneyDefinition,
+  JourneyFee,
+  JourneyFeeSpeed,
+  JourneyMovement,
+  JourneyStep,
+} from './journey-types';
 
 const openingBalances = [
   { symbol: 'BTC', amount: '0.0842153' },
@@ -12,6 +18,31 @@ const openingBalances = [
   { symbol: 'USDCx', amount: '500' },
 ];
 const demoPrices: Record<string, number> = { BTC: 109778, STX: 0.8124, sBTC: 109778, USDCx: 1 };
+
+export function journeyFeeFiat({ amount, symbol }: JourneyFee) {
+  const price = demoPrices[symbol];
+  if (price === undefined) return undefined;
+  const value = new BigNumber(amount.replaceAll(',', '')).multipliedBy(price);
+  if (!value.isFinite()) return undefined;
+  if (value.gt(0) && value.lt(0.01)) return '< $0.01';
+  return `$${value.toFormat(2)}`;
+}
+
+export function isJourneyFeeAffordable(
+  step: JourneyStep,
+  fee: JourneyFee,
+  balances: { symbol: string; amount: string }[]
+) {
+  const balance = balances.find(item => item.symbol === fee.symbol);
+  if (!balance) return false;
+  const spent = step.movements
+    .filter(movement => movement.direction === 'out' && movement.symbol === fee.symbol)
+    .reduce(
+      (total, movement) => total.plus(movement.amount.replaceAll(',', '')),
+      new BigNumber(fee.amount)
+    );
+  return spent.lte(balance.amount.replaceAll(',', ''));
+}
 
 export function resolveJourney(id: string): JourneyDefinition | undefined {
   const [definitionId, variantId] = id.split(':');
@@ -23,11 +54,17 @@ export function resolveJourney(id: string): JourneyDefinition | undefined {
     : definition;
 }
 
-export function effectiveStep(step: JourneyStep, amounts: Record<string, string>): JourneyStep {
+export function effectiveStep(
+  step: JourneyStep,
+  amounts: Record<string, string>,
+  feeSpeed?: JourneyFeeSpeed
+): JourneyStep {
   const recipient = amounts['field:recipient'] ?? step.recipient;
   const name = amounts['field:name'] ?? step.name;
+  const feeChoice = step.feeChoices?.find(choice => choice.speed === feeSpeed);
   const withFields = {
     ...step,
+    fee: feeChoice && step.fee ? { ...step.fee, ...feeChoice } : step.fee,
     recipient,
     name,
     title: step.name && name ? step.title.replace(step.name, name) : step.title,
@@ -37,10 +74,10 @@ export function effectiveStep(step: JourneyStep, amounts: Record<string, string>
   const amount = amounts[step.id] ?? proposalAmount;
   if (!amount) return withFields;
   const initial = step.movements[0];
-  if (!initial) return step;
+  if (!initial) return withFields;
   const base = new BigNumber(initial.amount.replaceAll(',', ''));
   const replacement = new BigNumber(amount.replaceAll(',', ''));
-  if (!base.isPositive() || !replacement.isPositive() || !replacement.isFinite()) return step;
+  if (!base.isPositive() || !replacement.isPositive() || !replacement.isFinite()) return withFields;
   const ratio = replacement.dividedBy(base);
   return {
     ...withFields,
@@ -115,7 +152,7 @@ export function journeyBalances(definition: JourneyDefinition, run: JourneyRun) 
     const amount = run.transactions.reduce((balance, receipt) => {
       const original = definition.steps[receipt.stepIndex];
       if (!original) return balance;
-      const step = effectiveStep(original, receipt.amounts);
+      const step = effectiveStep(original, receipt.amounts, receipt.feeSpeed);
       const moved =
         receipt.status === 'confirmed'
           ? (step.outcomeMovements ?? step.movements)

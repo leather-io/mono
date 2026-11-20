@@ -8,6 +8,7 @@ import { isValidStacksAddress } from '@leather.io/stacks';
 import { Button } from '@leather.io/ui';
 
 import type { JourneyStep } from './journey-types';
+import { journeyFeeFiat } from './journey-world';
 
 export interface JourneySendDraft {
   amount: string;
@@ -66,6 +67,7 @@ export function JourneyWalletSend({
   const balance = balances.find(item => item.symbol === transfer?.symbol);
   const draft = { amount, recipient: recipient.trim() };
   const error = sendDraftError(step, balances, draft);
+  const feeFiat = step.fee && journeyFeeFiat(step.fee);
 
   return (
     <Stack gap="space.05" p="space.05" height="100%" data-wallet-screen="send">
@@ -138,17 +140,22 @@ export function JourneyWalletSend({
             {error}
           </styled.p>
         )}
-        <Flex
-          justifyContent="space-between"
-          gap="space.03"
-          textStyle="caption.02"
-          color="ink.text-subdued"
-        >
-          <styled.span>Network fee</styled.span>
-          <styled.span>
-            {step.fee?.amount} {step.fee?.symbol}
-          </styled.span>
-        </Flex>
+        {step.fee && (
+          <Flex
+            justifyContent="space-between"
+            gap="space.03"
+            textStyle="caption.02"
+            color="ink.text-subdued"
+          >
+            <styled.span>Network fee</styled.span>
+            <Stack gap="0" alignItems="flex-end" textAlign="right">
+              <styled.span>
+                {step.fee.amount} {step.fee.symbol}
+              </styled.span>
+              {feeFiat && <styled.span>{feeFiat}</styled.span>}
+            </Stack>
+          </Flex>
+        )}
         <Button type="submit" variant="solid" mt="auto">
           Review send
         </Button>

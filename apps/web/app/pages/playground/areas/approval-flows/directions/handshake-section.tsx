@@ -3,7 +3,7 @@ import { Children, Fragment, type ReactNode, isValidElement } from 'react';
 import { css, cx } from 'leather-styles/css';
 import { Box, Flex, Stack, styled } from 'leather-styles/jsx';
 
-import { ArrowDownIcon, ChevronDownIcon } from '@leather.io/ui';
+import { ArrowDownIcon } from '@leather.io/ui';
 
 import { ApprovalChoiceList } from '../pattern/approval-choice';
 import {
@@ -13,6 +13,7 @@ import {
 } from '../pattern/approval-direction';
 import { ApprovalFingerprint } from '../pattern/approval-fingerprint';
 import { ApprovalAccountPicker } from '../pattern/approval-identity';
+import { ApprovalInteractionIndicator } from '../pattern/approval-interaction-indicator';
 import { ApprovalCaution, ApprovalGuarantee, ApprovalNote } from '../pattern/approval-notices';
 import {
   ApprovalAssetRow,
@@ -73,6 +74,7 @@ interface GuaranteeElementProps {
 
 interface ActionElementProps {
   action?: ReactNode;
+  onEdit?(): void;
 }
 
 function flatten(children: ReactNode): ReactNode[] {
@@ -121,6 +123,7 @@ function isStrongGuarantee(child: ReactNode) {
 
 function hasAction(child: ReactNode) {
   if (!isValidElement<ActionElementProps>(child)) return false;
+  if (child.type === ApprovalFeeRow && child.props.onEdit) return true;
   return (
     (child.type === ApprovalFeeRow || child.type === ApprovalRow) &&
     isHandshakeAction(child.props.action)
@@ -418,14 +421,7 @@ function DisclosureSection({ label, summary, isOpen, onToggle, children }: Direc
             </styled.span>
           )}
         </Flex>
-        <Box
-          flexShrink={0}
-          lineHeight={0}
-          transition="transform 220ms cubic-bezier(0.34, 1.4, 0.64, 1)"
-          transform={isOpen ? 'rotate(180deg)' : 'none'}
-        >
-          <ChevronDownIcon variant="small" color="ink.text-subdued" />
-        </Box>
+        <ApprovalInteractionIndicator presentation="inline" isExpanded={isOpen} />
       </styled.button>
       {isOpen && (
         <Stack style={approvalSectionGapStyle} pt="space.03">

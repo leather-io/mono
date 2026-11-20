@@ -19,7 +19,7 @@ import { JourneySourceContext, journeySourceActionLabel } from './journey-source
 import { type JourneyEvent, type JourneyRun, reduceJourneyRun } from './journey-state';
 import { exportJourney, startJourney, useJourneyRun } from './journey-store';
 import { JourneySubmissionFeedback } from './journey-submission-feedback';
-import type { JourneyDefinition, JourneyStep } from './journey-types';
+import type { JourneyDefinition, JourneyFeeSpeed, JourneyStep } from './journey-types';
 import { JourneyWalletBrowser } from './journey-wallet-browser';
 import { JourneyWalletPopover } from './journey-wallet-popover';
 import { JourneyApprovalView, JourneyOutcomeView } from './journey-wallet-views';
@@ -99,17 +99,31 @@ function JourneyWalletSurface({
   function onReject() {
     requestAction(run, dispatch, 'reject');
   }
+  function onFeeChange(speed: JourneyFeeSpeed) {
+    if (!run.requestId) return;
+    dispatch({
+      type: 'select-fee',
+      requestId: run.requestId,
+      runId: run.id,
+      revision: run.revision,
+      at: Date.now(),
+      speed,
+    });
+  }
   const feedbackTone = isRefreshing ? 'waiting' : 'success';
   if (run.stage === 'review' || run.stage === 'device' || feedback) {
     return (
       <Box height="100%" position="relative">
         <Box height="100%" inert={run.stage === 'device' || Boolean(feedback)}>
           <JourneyApprovalView
+            key={run.requestId}
             definition={definition}
             step={step}
             signer={run.signer}
             onApprove={() => requestAction(run, dispatch, 'approve')}
             onReject={onReject}
+            onFeeChange={run.stage === 'review' ? onFeeChange : undefined}
+            feeBalances={journeyBalances(definition, run)}
           />
         </Box>
         {feedback && (
@@ -1000,7 +1014,7 @@ function JourneyAppContent() {
       </Stack>
     );
   }
-  const step = effectiveStep(originalStep, run.amounts);
+  const step = effectiveStep(originalStep, run.amounts, run.feeSpeed);
   if (isWallet)
     return (
       <Box height="100dvh" bg="ink.background-primary" color="ink.text-primary">

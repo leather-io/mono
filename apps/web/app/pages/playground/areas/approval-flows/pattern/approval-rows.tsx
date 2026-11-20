@@ -1,9 +1,9 @@
-import type { ReactNode } from 'react';
+import { type ReactNode, type Ref, useId } from 'react';
 
 import { css } from 'leather-styles/css';
 import { Box, Flex, Stack, styled } from 'leather-styles/jsx';
 
-import { ArrowDownIcon, Badge, ChevronRightIcon, CopyIcon, ExternalLinkIcon } from '@leather.io/ui';
+import { ArrowDownIcon, Badge, CopyIcon } from '@leather.io/ui';
 
 import { HandshakeActionCue } from '../directions/handshake-primitives';
 import {
@@ -23,6 +23,10 @@ import { ApprovalFeeIcon } from './approval-fee-speed';
 import { splitContractId, splitTrailingZeros, truncateMiddle } from './approval-format';
 import { RecipientAvatar } from './approval-identity';
 import type { ApprovalIdentityContext } from './approval-identity-context';
+import {
+  ApprovalInteractionIndicator,
+  type ApprovalPresentation,
+} from './approval-interaction-indicator';
 import { ApprovalRecipientNameBlock } from './approval-recipient-name';
 import { approvalDimmedDigits, approvalInteractiveRow } from './approval-surface';
 
@@ -159,11 +163,14 @@ export function ApprovalContractRow({ label, contractId, caption }: ApprovalCont
 
 interface ApprovalRowActionProps {
   label: string;
+  presentation?: ApprovalPresentation;
 }
 
-export function ApprovalRowAction({ label }: ApprovalRowActionProps) {
+export function ApprovalRowAction({ label, presentation = 'view' }: ApprovalRowActionProps) {
   const direction = useApprovalDirection();
-  if (direction?.id === 'handshake') return <HandshakeActionCue label={label} />;
+  if (direction?.id === 'handshake' || presentation === 'overlay') {
+    return <HandshakeActionCue label={label} kind={presentation} />;
+  }
   return (
     <styled.span
       textStyle="label.03"
@@ -315,6 +322,8 @@ interface ApprovalFeeRowProps {
   caption?: ApprovalLines;
   action?: ReactNode;
   updated?: ReactNode;
+  editTriggerRef?: Ref<HTMLButtonElement>;
+  onEdit?(): void;
 }
 
 function BaselineFeeRow({
@@ -375,13 +384,45 @@ function BaselineFeeRow({
   );
 }
 
-export function ApprovalFeeRow({ label = 'Network fee', updated, ...props }: ApprovalFeeRowProps) {
+export function ApprovalFeeRow({
+  label = 'Network fee',
+  action,
+  updated,
+  editTriggerRef,
+  onEdit,
+  ...props
+}: ApprovalFeeRowProps) {
+  const descriptionId = useId();
   const override = useApprovalDirection()?.FeeRow;
   const Row = override ?? BaselineFeeRow;
-  if (!updated) return <Row label={label} {...props} />;
+  const row = (
+    <Row
+      label={label}
+      action={onEdit ? <ApprovalRowAction label="Change" presentation="overlay" /> : action}
+      {...props}
+    />
+  );
+  const value = onEdit ? (
+    <styled.button
+      type="button"
+      ref={editTriggerRef}
+      width="100%"
+      textAlign="left"
+      cursor="pointer"
+      aria-label="Change fee"
+      aria-describedby={descriptionId}
+      aria-haspopup="dialog"
+      onClick={onEdit}
+    >
+      <Box id={descriptionId}>{row}</Box>
+    </styled.button>
+  ) : (
+    row
+  );
+  if (!updated) return value;
   return (
     <Stack gap="0">
-      <Row label={label} {...props} />
+      {value}
       <ApprovalUpdatedNote note={updated} />
     </Stack>
   );
@@ -431,7 +472,13 @@ export function ApprovalRecipientRow({ label = 'To', ...props }: ApprovalRecipie
   return <Row label={label} {...props} />;
 }
 
-function BaselineDisclosureRow({ label, caption, isExternal }: DirectionDisclosureRowProps) {
+function BaselineDisclosureRow({
+  label,
+  caption,
+  isExternal,
+  presentation = 'overlay',
+  isExpanded,
+}: DirectionDisclosureRowProps) {
   return (
     <Flex
       alignItems="center"
@@ -450,11 +497,11 @@ function BaselineDisclosureRow({ label, caption, isExternal }: DirectionDisclosu
           </styled.span>
         )}
       </Stack>
-      {isExternal ? (
-        <ExternalLinkIcon variant="small" color="ink.text-subdued" />
-      ) : (
-        <ChevronRightIcon variant="small" color="ink.text-subdued" />
-      )}
+      <ApprovalInteractionIndicator
+        presentation={presentation}
+        isExternal={isExternal}
+        isExpanded={isExpanded}
+      />
     </Flex>
   );
 }

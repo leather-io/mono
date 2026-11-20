@@ -3,14 +3,12 @@ import { type ComponentProps, type ReactNode, cloneElement, isValidElement } fro
 import { css, cx } from 'leather-styles/css';
 import { Box, Flex, Stack, styled } from 'leather-styles/jsx';
 
-import {
-  AddressDisplayer,
-  type AddressDisplayerProps,
-  ChevronRightIcon,
-  CopyIcon,
-  Flag,
-} from '@leather.io/ui';
+import { AddressDisplayer, type AddressDisplayerProps, CopyIcon, Flag } from '@leather.io/ui';
 
+import {
+  ApprovalInteractionIndicator,
+  type ApprovalPresentation,
+} from '../pattern/approval-interaction-indicator';
 import { approvalSpacingValue } from '../pattern/approval-spacing';
 import { tactilePress } from './tactile-motion';
 
@@ -163,10 +161,10 @@ export function HandshakeTile({ shape = 'round', children }: HandshakeTileProps)
 
 interface HandshakeActionCueProps {
   label: string;
-  kind?: 'change' | 'copy';
+  kind?: ApprovalPresentation | 'copy';
 }
 
-export function HandshakeActionCue({ label, kind = 'change' }: HandshakeActionCueProps) {
+export function HandshakeActionCue({ label, kind = 'view' }: HandshakeActionCueProps) {
   return (
     <styled.span
       display="inline-flex"
@@ -181,7 +179,7 @@ export function HandshakeActionCue({ label, kind = 'change' }: HandshakeActionCu
     >
       {kind === 'copy' && <CopyIcon variant="small" />}
       {label}
-      {kind === 'change' && <ChevronRightIcon variant="small" color="ink.text-subdued" />}
+      {kind !== 'copy' && <ApprovalInteractionIndicator presentation={kind} />}
     </styled.span>
   );
 }

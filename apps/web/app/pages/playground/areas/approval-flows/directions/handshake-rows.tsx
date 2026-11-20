@@ -6,8 +6,6 @@ import {
   Badge,
   BlockchainActivityIndicatorIcon,
   CheckmarkIcon,
-  ChevronRightIcon,
-  ExternalLinkIcon,
   ShieldIcon,
   Switch,
   UnlockIcon,
@@ -33,6 +31,10 @@ import { ApprovalFeeIcon } from '../pattern/approval-fee-speed';
 import { truncateMiddle } from '../pattern/approval-format';
 import { AccountAvatar } from '../pattern/approval-identity';
 import { ApprovalIdentityContextBadge } from '../pattern/approval-identity-context';
+import {
+  ApprovalInteractionIndicator,
+  type ApprovalPresentation,
+} from '../pattern/approval-interaction-indicator';
 import { ApprovalGuaranteeIcon } from '../pattern/approval-notices';
 import { ApprovalRecipientNameBlock } from '../pattern/approval-recipient-name';
 import { ApprovalCopyAction, ApprovalLinesText, ApprovalRowAction } from '../pattern/approval-rows';
@@ -64,6 +66,7 @@ function StatementLane({ children }: StatementLaneProps) {
 
 interface ActionLabelProps {
   label?: unknown;
+  presentation?: ApprovalPresentation;
 }
 
 interface CopyActionProps {
@@ -79,13 +82,14 @@ export function isHandshakeAction(action: ReactNode) {
 
 interface HandshakeActionProps {
   action: ReactNode;
+  defaultPresentation?: ApprovalPresentation;
 }
 
-export function HandshakeAction({ action }: HandshakeActionProps) {
+export function HandshakeAction({ action, defaultPresentation }: HandshakeActionProps) {
   if (isValidElement<ActionLabelProps>(action) && action.type === ApprovalRowAction) {
-    const { label } = action.props;
+    const { label, presentation } = action.props;
     if (typeof label !== 'string') return action;
-    return <HandshakeActionCue label={label} />;
+    return <HandshakeActionCue label={label} kind={presentation ?? defaultPresentation} />;
   }
   if (isValidElement<CopyActionProps>(action) && action.type === ApprovalCopyAction) {
     const { caption } = action.props;
@@ -277,7 +281,10 @@ export function HandshakeFeeRow({
       className={isInteractive ? handshakeFilledRow : undefined}
       data-approval-zone="fee"
     >
-      <HandshakeLabelRow label={label} trailing={action && <HandshakeAction action={action} />} />
+      <HandshakeLabelRow
+        label={label}
+        trailing={action && <HandshakeAction action={action} defaultPresentation="overlay" />}
+      />
       <HandshakeValueRow
         icon={
           <HandshakeTile>
@@ -382,7 +389,8 @@ export function HandshakeAccountPicker({
   account,
   caption,
   isConnected,
-}: DirectionAccountPickerProps) {
+  presentation,
+}: DirectionAccountPickerProps & { presentation?: ApprovalPresentation }) {
   return (
     <HandshakeLabeledRow
       px="space.04"
@@ -390,7 +398,10 @@ export function HandshakeAccountPicker({
       className={handshakeFilledRow}
       data-approval-zone="account-picker"
     >
-      <HandshakeLabelRow label="Account" trailing={<HandshakeActionCue label="Change" />} />
+      <HandshakeLabelRow
+        label="Account"
+        trailing={<HandshakeActionCue label="Change" kind={presentation} />}
+      />
       <HandshakeValueRow icon={<AccountAvatar account={account} size="md" hasTile />}>
         <Stack gap="0" flex="1" minWidth={0}>
           <Flex alignItems="center" gap="space.02" flexWrap="wrap">
@@ -415,6 +426,8 @@ export function HandshakeDisclosureRow({
   label,
   caption,
   isExternal,
+  presentation = 'overlay',
+  isExpanded,
 }: DirectionDisclosureRowProps) {
   return (
     <Flex
@@ -434,11 +447,11 @@ export function HandshakeDisclosureRow({
           </styled.span>
         )}
       </Stack>
-      {isExternal ? (
-        <ExternalLinkIcon variant="small" color="ink.text-subdued" />
-      ) : (
-        <ChevronRightIcon variant="small" color="ink.text-subdued" />
-      )}
+      <ApprovalInteractionIndicator
+        presentation={presentation}
+        isExternal={isExternal}
+        isExpanded={isExpanded}
+      />
     </Flex>
   );
 }

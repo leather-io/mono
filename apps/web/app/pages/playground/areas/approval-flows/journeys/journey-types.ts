@@ -11,10 +11,17 @@ export interface JourneyMovement {
   fiat?: string;
 }
 
-interface JourneyFee {
+export type JourneyFeeSpeed = Exclude<ApprovalFeeSpeed, 'custom'>;
+
+export interface JourneyFee {
   amount: string;
   symbol: string;
   speed?: ApprovalFeeSpeed;
+}
+
+export interface JourneyFeeChoice {
+  speed: JourneyFeeSpeed;
+  amount: string;
 }
 
 export interface JourneyStep {
@@ -27,6 +34,7 @@ export interface JourneyStep {
   movements: JourneyMovement[];
   outcomeMovements?: JourneyMovement[];
   fee?: JourneyFee;
+  feeChoices?: JourneyFeeChoice[];
   functionName?: string;
   contractName?: string;
   message?: string;

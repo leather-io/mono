@@ -60,6 +60,28 @@ describe(reduceJourneyRun.name, () => {
     expect(respond(device, 'device-approved').stage).toBe('pending');
   });
 
+  test('snapshots the chosen network fee when a reviewed transaction is submitted', () => {
+    const initial = createRun('ledger');
+    const review = request(initial);
+    const feeEvent: JourneyEvent = {
+      ...context(review),
+      type: 'select-fee',
+      requestId: 'request-a',
+      speed: 'fast',
+    };
+    expect(reduceJourneyRun(initial, feeEvent)).toBe(initial);
+    expect(reduceJourneyRun(request(initial, 'sign'), feeEvent).feeSpeed).toBeUndefined();
+    const updated = reduceJourneyRun(review, feeEvent);
+    expect(updated).toMatchObject({ stage: 'review', feeSpeed: 'fast' });
+    expect(isJourneyRun(updated)).toBe(true);
+    const device = respond(updated, 'approve');
+    const pending = respond(device, 'device-approved');
+    expect(pending.transactions[0]).toMatchObject({ feeSpeed: 'fast', status: 'pending' });
+    const confirmed = respond(pending, 'confirm');
+    expect(respond(confirmed, 'continue').feeSpeed).toBeUndefined();
+    expect(confirmed.transactions[0]).toMatchObject({ feeSpeed: 'fast', feePaid: true });
+  });
+
   test.each<JourneyKind>(['message', 'proposal', 'sign'])(
     'returns a %s signature without broadcasting',
     kind => {

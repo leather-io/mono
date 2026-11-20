@@ -1,4 +1,4 @@
-import type { JourneyDefinition, JourneyStep } from './journey-types';
+import type { JourneyDefinition, JourneyFeeChoice, JourneyStep } from './journey-types';
 
 const appTransactionFee = {
   amount: '0.003',
@@ -10,6 +10,16 @@ const bitcoinTransactionFee = {
   symbol: 'BTC',
   speed: 'standard',
 } satisfies NonNullable<JourneyStep['fee']>;
+const bitcoinFeeChoices: JourneyFeeChoice[] = [
+  { speed: 'slow', amount: '0.000008' },
+  { speed: 'standard', amount: bitcoinTransactionFee.amount },
+  { speed: 'fast', amount: '0.000018' },
+];
+const stacksFeeChoices: JourneyFeeChoice[] = [
+  { speed: 'slow', amount: '0.002' },
+  { speed: 'standard', amount: appTransactionFee.amount },
+  { speed: 'fast', amount: '0.006' },
+];
 const bitcoinMessageSteps: JourneyStep[] = [
   {
     id: 'connect',
@@ -108,6 +118,7 @@ function internalBitcoinSendSteps(): JourneyStep[] {
       chain: 'bitcoin',
       movements: [{ symbol: 'BTC', amount: '0.001', direction: 'out', fiat: '$109.78' }],
       fee: { ...bitcoinTransactionFee },
+      feeChoices: bitcoinFeeChoices,
       waits: 'After submission, the send remains pending until Bitcoin confirms it.',
     },
   ];
@@ -128,6 +139,7 @@ function internalStacksSendSteps(symbol: 'STX' | 'sBTC'): JourneyStep[] {
       chain: 'stacks',
       movements: [{ symbol, amount, direction: 'out', fiat }],
       fee: { ...appTransactionFee },
+      feeChoices: stacksFeeChoices,
       functionName: isStx ? undefined : 'transfer',
       contractName: isStx ? undefined : 'sbtc-token-demo',
       note: isStx ? undefined : 'sBTC is on Stacks, not native Bitcoin.',
@@ -338,6 +350,7 @@ export const journeyDefinitions: JourneyDefinition[] = [
         chain: 'bitcoin',
         movements: [{ symbol: 'BTC', amount: '0.0005', direction: 'out', fiat: '$54.89' }],
         fee: bitcoinTransactionFee,
+        feeChoices: bitcoinFeeChoices,
         waits: 'Payment is submitted in this example, then waits for Bitcoin confirmation.',
       },
     ],
@@ -424,6 +437,7 @@ export const journeyDefinitions: JourneyDefinition[] = [
         ],
         fee: appTransactionFee,
         functionName: 'swap',
+        feeChoices: stacksFeeChoices,
         contractName: 'demo-swap-router',
         note: 'Quoted receipt: 0.00073 sBTC. Minimum received: 0.00072 sBTC.',
         protection: 'Below the minimum, the swap fails. The network fee may still be paid.',
@@ -444,6 +458,7 @@ export const journeyDefinitions: JourneyDefinition[] = [
             chain: 'bitcoin',
             movements: [{ symbol: 'BTC', amount: '0.001', direction: 'out' }],
             fee: { ...bitcoinTransactionFee },
+            feeChoices: bitcoinFeeChoices,
             note: 'The Bitcoin deposit starts the bridge. sBTC is credited in a later step.',
             waits: 'Bitcoin was submitted. The sBTC bridge notification did not complete.',
           },

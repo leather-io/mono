@@ -4,7 +4,9 @@ import { type JourneyTransaction, createJourneyRun } from './journey-state';
 import type { JourneyDefinition, JourneyStep } from './journey-types';
 import {
   effectiveStep,
+  isJourneyFeeAffordable,
   journeyBalances,
+  journeyFeeFiat,
   journeyPortfolioValue,
   receiptBalances,
 } from './journey-world';
@@ -94,5 +96,30 @@ describe('Journey account world', () => {
     ]);
     expect(receiptBalances(step, receipt('pending', false))).toEqual([]);
     expect(receiptBalances(step, receipt('failed', true))).toEqual([]);
+  });
+
+  test('uses the review fee tier for charged balances and shows fiat from demo prices', () => {
+    const editableStep: JourneyStep = {
+      ...step,
+      feeChoices: [{ speed: 'fast', amount: '0.006' }],
+    };
+    const paid: JourneyTransaction = { ...receipt('confirmed', true), feeSpeed: 'fast' };
+    const confirmed = {
+      ...createJourneyRun({ id: 'fees', journeyId: 'swap', signer: 'software', startedAt: 0 }),
+      transactions: [paid],
+    };
+    expect(
+      journeyBalances({ ...definition, steps: [editableStep] }, confirmed).find(
+        item => item.symbol === 'STX'
+      )?.amount
+    ).toBe('9,899.994');
+    expect(effectiveStep(step, {}, 'fast').fee).toEqual(step.fee);
+    expect(journeyFeeFiat({ amount: '0.000018', symbol: 'BTC' })).toBe('$1.98');
+    expect(journeyFeeFiat({ amount: '0.006', symbol: 'STX' })).toBe('< $0.01');
+    expect(
+      isJourneyFeeAffordable(editableStep, { amount: '0.006', symbol: 'STX' }, [
+        { symbol: 'STX', amount: '100.005' },
+      ])
+    ).toBe(false);
   });
 });

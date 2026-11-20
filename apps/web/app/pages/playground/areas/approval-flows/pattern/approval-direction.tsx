@@ -1,6 +1,7 @@
 import { type ReactNode, createContext, useContext } from 'react';
 
 import type { ApprovalIdentityContext } from './approval-identity-context';
+import type { ApprovalPresentation } from './approval-interaction-indicator';
 import type { ApprovalContainers } from './approval-options';
 import type { ApprovalAccount, ApprovalNetwork, ApprovalRequester } from './approval-types';
 
@@ -115,6 +116,8 @@ export interface DirectionDisclosureRowProps {
   label: string;
   caption?: string;
   isExternal?: boolean;
+  presentation?: ApprovalPresentation;
+  isExpanded?: boolean;
 }
 
 export interface DirectionSwitchRowProps {

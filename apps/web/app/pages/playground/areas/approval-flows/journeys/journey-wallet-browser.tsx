@@ -90,7 +90,7 @@ export function JourneyWalletBrowser({
   }
 
   const firstStep = definition.steps[0];
-  const sendStep = firstStep ? effectiveStep(firstStep, run.amounts) : undefined;
+  const sendStep = firstStep ? effectiveStep(firstStep, run.amounts, run.feeSpeed) : undefined;
   const canSend = run.stage === 'ready' || run.stage === 'rejected' || run.stage === 'failed';
 
   function chooseSendAsset(symbol: string) {
@@ -171,7 +171,7 @@ export function JourneyWalletBrowser({
           <Box height="calc(100% - 24px)" minHeight="0">
             <JourneyOutcomeView
               definition={definition}
-              step={effectiveStep(originalStep, receipt.amounts)}
+              step={effectiveStep(originalStep, receipt.amounts, receipt.feeSpeed)}
               state={receipt.status}
               signer={run.signer}
               feePaid={receipt.feePaid}
@@ -236,7 +236,7 @@ export function JourneyWalletBrowser({
             {[...run.transactions].reverse().map(item => {
               const original = definition.steps[item.stepIndex];
               if (!original) return null;
-              const step = effectiveStep(original, item.amounts);
+              const step = effectiveStep(original, item.amounts, item.feeSpeed);
               const netSummary = activityListSummary({
                 state: item.status,
                 balances: receiptBalances(step, item),
