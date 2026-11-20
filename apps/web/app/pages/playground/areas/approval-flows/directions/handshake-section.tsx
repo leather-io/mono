@@ -24,6 +24,7 @@ import {
 import { ApprovalSigners } from '../pattern/approval-signers';
 import { ApprovalSwitchRow } from '../pattern/approval-switch-row';
 import { ApprovalPanel } from '../pattern/approval-tray';
+import { handshakeCompactRows } from './handshake-primitives';
 import {
   HandshakeAction,
   handshakeInteractiveSurface,
@@ -198,7 +199,11 @@ function ReadOnlyGroup({ order, children }: ReadOnlyGroupProps) {
     <Rise order={order}>
       <Stack
         gap="space.01"
-        className={cx(handshakeOutline, groupUpdatedInset)}
+        className={cx(
+          handshakeOutline,
+          groupUpdatedInset,
+          children.length > 1 && handshakeCompactRows
+        )}
         px="space.04"
         py="space.02"
         minWidth={0}

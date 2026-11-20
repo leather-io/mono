@@ -37,9 +37,13 @@ export const handshakeOutline = css({
 
 export const handshakeFilledRow = cx(handshakeInteractiveSurface, tactilePress);
 
+export const handshakeCompactRows = css({
+  '--approval-label-value-gap': 'token(spacing.space.02)',
+});
+
 export const HandshakeLabeledRow = styled(Stack, {
   base: {
-    gap: 'space.03',
+    gap: 'var(--approval-label-value-gap, token(spacing.space.03))',
     minWidth: 0,
   },
 });

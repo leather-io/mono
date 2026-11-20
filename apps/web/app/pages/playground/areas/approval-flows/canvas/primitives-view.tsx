@@ -162,7 +162,7 @@ export function PrimitivesView() {
         </PrimitiveExample>
         <PrimitiveExample
           title="Disclosure"
-          description="Filled disclosure controls reveal outlined facts. Open a row or a grouped section."
+          description="Open Request details for a standalone fact or Advanced for a compact list of facts."
           component="HandshakeDisclosureRow · HandshakeSection · HandshakeRow"
         >
           <Stack gap="space.03">
@@ -187,11 +187,12 @@ export function PrimitivesView() {
             <HandshakeSection
               label="Advanced"
               collapsible
-              summary="One detail"
+              summary="Two details"
               isOpen={isAdvancedOpen}
               onToggle={() => setAdvancedOpen(current => !current)}
             >
               <HandshakeRow label="Network" value="Bitcoin mainnet" />
+              <HandshakeRow label="Account type" value="Software account" />
             </HandshakeSection>
           </Stack>
         </PrimitiveExample>
