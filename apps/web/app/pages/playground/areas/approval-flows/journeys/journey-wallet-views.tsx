@@ -34,6 +34,7 @@ import {
   ExactAmount,
 } from '../pattern/approval-rows';
 import { ApprovalIntent, ApprovalSection, ApprovalShell } from '../pattern/approval-shell';
+import { approvalContentInsetStyle } from '../pattern/approval-spacing';
 import type { ApprovalAccount, ApprovalRequester } from '../pattern/approval-types';
 import { account1, btcAccount1, ledgerAccount, mainnet, vaultAccount } from '../scenarios/fixtures';
 import type { JourneyDefinition, JourneyStep } from './journey-types';
@@ -349,7 +350,12 @@ function JourneyWalletResult({
         }
       >
         {isActivity && <ApprovalHistoryHeader account={account} onBack={onBack} />}
-        <Stack gap="space.02" px="space.05" pt={isActivity ? 'space.01' : 'space.06'} pb="space.03">
+        <Stack
+          gap="space.02"
+          style={approvalContentInsetStyle}
+          pt={isActivity ? 'space.01' : 'space.06'}
+          pb="space.03"
+        >
           <styled.h1 textStyle={isActivity ? 'label.02' : 'heading.04'}>
             {isActivity ? 'Transaction details' : outcomeTitle(state)}
           </styled.h1>

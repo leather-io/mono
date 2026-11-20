@@ -22,9 +22,13 @@ import {
   ApprovalRow,
 } from '../pattern/approval-rows';
 import { ApprovalSigners } from '../pattern/approval-signers';
+import {
+  approvalCompactRowsStyle,
+  approvalContentInsetStyle,
+  approvalSectionGapStyle,
+} from '../pattern/approval-spacing';
 import { ApprovalSwitchRow } from '../pattern/approval-switch-row';
 import { ApprovalPanel } from '../pattern/approval-tray';
-import { handshakeCompactRows } from './handshake-primitives';
 import {
   HandshakeAction,
   handshakeInteractiveSurface,
@@ -199,11 +203,8 @@ function ReadOnlyGroup({ order, children }: ReadOnlyGroupProps) {
     <Rise order={order}>
       <Stack
         gap="space.01"
-        className={cx(
-          handshakeOutline,
-          groupUpdatedInset,
-          children.length > 1 && handshakeCompactRows
-        )}
+        className={cx(handshakeOutline, groupUpdatedInset)}
+        style={children.length > 1 ? approvalCompactRowsStyle : undefined}
         px="space.04"
         py="space.02"
         minWidth={0}
@@ -347,12 +348,12 @@ function ChangesSection({ label, trailing, children }: DirectionSectionProps) {
     <styled.section
       data-approval-section={label}
       aria-label={headingLabel ? undefined : label}
-      px="space.05"
+      style={approvalContentInsetStyle}
       py="space.03"
       className={sectionUpdatedInset}
     >
       <Heading label={headingLabel} trailing={trailing} />
-      <Stack gap="space.03">
+      <Stack style={approvalSectionGapStyle}>
         {weak.map((child, index) => (
           <Box key={index}>{child}</Box>
         ))}
@@ -389,7 +390,7 @@ function DisclosureSection({ label, summary, isOpen, onToggle, children }: Direc
   return (
     <styled.section
       data-approval-section={label}
-      px="space.05"
+      style={approvalContentInsetStyle}
       py="space.03"
       className={sectionUpdatedInset}
     >
@@ -427,7 +428,7 @@ function DisclosureSection({ label, summary, isOpen, onToggle, children }: Direc
         </Box>
       </styled.button>
       {isOpen && (
-        <Stack gap="space.03" pt="space.03">
+        <Stack style={approvalSectionGapStyle} pt="space.03">
           {renderFlow(items.filter(child => !isStrongGuarantee(child)))}
           {items.filter(isStrongGuarantee)}
         </Stack>
@@ -443,12 +444,12 @@ function GroupSection({ label, trailing, children }: DirectionSectionProps) {
     <styled.section
       data-approval-section={label}
       aria-label={headingLabel ? undefined : label}
-      px="space.05"
+      style={approvalContentInsetStyle}
       py="space.03"
       className={sectionUpdatedInset}
     >
       <Heading label={headingLabel} trailing={trailing} />
-      <Stack gap="space.03">
+      <Stack style={approvalSectionGapStyle}>
         {renderFlow(items.filter(child => !isStrongGuarantee(child)))}
         {items.some(isStrongGuarantee) && (
           <Stack gap="space.03">{items.filter(isStrongGuarantee)}</Stack>

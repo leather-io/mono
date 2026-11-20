@@ -11,6 +11,12 @@ import type {
   ApprovalHeaderSurface,
   ApprovalTitleStyle,
 } from '../pattern/approval-options';
+import {
+  type ApprovalSpacing,
+  defaultApprovalSpacing,
+  readApprovalSpacing,
+  writeApprovalSpacingParams,
+} from '../pattern/approval-spacing';
 
 type CanvasTheme = 'light' | 'dark';
 export type CanvasView =
@@ -37,6 +43,7 @@ export const formFactorSizes: Record<CanvasFormFactor, CanvasFrameSize> = {
 };
 
 interface CanvasSettings {
+  approvalSpacing: ApprovalSpacing;
   titleStyle: ApprovalTitleStyle;
   headerSurface: ApprovalHeaderSurface;
   headerRadius: ApprovalHeaderRadius;
@@ -84,6 +91,7 @@ function writeDiscardedDirections(ids: string[]) {
 }
 
 const initialCanvasSettings: CanvasSettings = {
+  approvalSpacing: defaultApprovalSpacing,
   titleStyle: 'current',
   headerSurface: 'divider',
   headerRadius: 'md',
@@ -196,6 +204,7 @@ function readInitialSettings(): CanvasSettings {
   const params = new URLSearchParams(window.location.search);
   const view = readView(params.get('view'));
   return {
+    approvalSpacing: readApprovalSpacing(params),
     titleStyle: readTitleStyle(params.get('title')),
     headerSurface: readHeaderSurface(params.get('hsurface')),
     headerRadius: readHeaderRadius(params.get('hradius')),
@@ -265,6 +274,7 @@ function writeSettingsToUrl(settings: CanvasSettings) {
     if (value === null) params.delete(key);
     else params.set(key, value);
   });
+  writeApprovalSpacingParams(params, settings.approvalSpacing);
   const search = params.toString();
   const next = `${window.location.pathname}${search ? `?${search}` : ''}${window.location.hash}`;
   if (next !== `${window.location.pathname}${window.location.search}${window.location.hash}`) {

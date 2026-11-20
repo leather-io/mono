@@ -6,6 +6,7 @@ import { Box, Flex, Stack, styled } from 'leather-styles/jsx';
 import { CloseIcon } from '@leather.io/ui';
 
 import { hiddenScrollbar } from './approval-shell';
+import { approvalContentInsetStyle } from './approval-spacing';
 import { approvalDivider, approvalSurface } from './approval-surface';
 
 const trayHeaderEdge = css({
@@ -43,7 +44,7 @@ export function ApprovalTray({ title, children, maxHeight = '78%', footer }: App
         <Flex
           alignItems="center"
           justifyContent="space-between"
-          px="space.05"
+          style={approvalContentInsetStyle}
           py="space.04"
           borderBottomWidth={1}
           borderColor="ink.border-default"
@@ -56,7 +57,13 @@ export function ApprovalTray({ title, children, maxHeight = '78%', footer }: App
           {children}
         </Box>
         {footer && (
-          <Box flexShrink={0} px="space.05" pt="space.03" pb="space.05" className={approvalDivider}>
+          <Box
+            flexShrink={0}
+            style={approvalContentInsetStyle}
+            pt="space.03"
+            pb="space.05"
+            className={approvalDivider}
+          >
             {footer}
           </Box>
         )}

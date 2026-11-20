@@ -2,25 +2,37 @@ import { type ReactNode, useState } from 'react';
 
 import { Box, Flex, Grid, Stack, styled } from 'leather-styles/jsx';
 
-import { AddressDisplayer, BtcAvatarIcon } from '@leather.io/ui';
+import { AddressDisplayer, BtcAvatarIcon, CheckmarkCircleIcon } from '@leather.io/ui';
 
+import { handshakeDirection } from '../directions/handshake-direction';
 import { handshakeOutline } from '../directions/handshake-primitives';
 import {
   HandshakeAccountPicker,
   HandshakeAssetRow,
+  HandshakeCheckRow,
   HandshakeChoice,
   HandshakeDisclosureRow,
   HandshakeFeeRow,
   HandshakeGuarantee,
+  HandshakePermission,
   HandshakeRecipientRow,
   HandshakeRow,
   HandshakeSwitchRow,
 } from '../directions/handshake-rows';
 import { HandshakeSection } from '../directions/handshake-section';
+import { ApprovalArgumentRow } from '../pattern/approval-argument-row';
+import { ApprovalDirectionProvider } from '../pattern/approval-direction';
+import { ApprovalFingerprint } from '../pattern/approval-fingerprint';
 import { ApprovalIdentityContextBadge } from '../pattern/approval-identity-context';
 import { ApprovalRowAction, ExactAmount } from '../pattern/approval-rows';
+import { ApprovalSigners } from '../pattern/approval-signers';
 import type { ApprovalAccount } from '../pattern/approval-types';
+import { activityListExamples } from '../scenarios/activity-list-fixtures';
+import { ActivityListRow } from './activity-list-view';
 import { useCanvasSettings } from './canvas-settings';
+import { ApprovalReceiptExample, ApprovalReviewExample } from './primitive-screen-examples';
+import { PrimitiveSpacingControls } from './primitive-spacing-controls';
+import { ApprovalDeviceExample, ApprovalStatesExample } from './primitive-state-examples';
 
 const exampleAccounts: ApprovalAccount[] = [
   {
@@ -38,6 +50,16 @@ const exampleAccounts: ApprovalAccount[] = [
     signer: 'ledger',
   },
 ];
+
+const gallerySections = [
+  { id: 'approval-rows', label: 'Rows and details' },
+  { id: 'approval-screens', label: 'Review and activity' },
+  { id: 'approval-states', label: 'States and devices' },
+];
+
+const activityExamples = activityListExamples.filter(example =>
+  ['activity-row-nft-mint', 'activity-row-pending', 'activity-row-failed'].includes(example.id)
+);
 
 interface PrimitiveExampleProps {
   title: string;
@@ -76,8 +98,8 @@ export function PrimitivesView() {
   const { theme } = useCanvasSettings();
   const [accountIndex, setAccountIndex] = useState(0);
   const [feeSpeed, setFeeSpeed] = useState<'standard' | 'fast'>('standard');
-  const [isDetailOpen, setDetailOpen] = useState(false);
-  const [isAdvancedOpen, setAdvancedOpen] = useState(false);
+  const [isDetailOpen, setDetailOpen] = useState(true);
+  const [isAdvancedOpen, setAdvancedOpen] = useState(true);
   const [isNotificationOn, setNotificationOn] = useState(true);
   const [selectedAccount, setSelectedAccount] = useState(0);
   const account = exampleAccounts[accountIndex];
@@ -95,13 +117,31 @@ export function PrimitivesView() {
     >
       <Stack gap="space.03">
         <styled.h1 textStyle="heading.03">Approval primitives</styled.h1>
-        <styled.p textStyle="body.02" color="ink.text-subdued" maxWidth="640px">
-          The same components used in the approval forms. Labels sit above values. Outlined
-          containers hold facts; filled surfaces offer an action. Try the controls to inspect their
-          states, or switch the theme above.
-        </styled.p>
+        <Flex as="nav" aria-label="Approval component index" gap="space.03" flexWrap="wrap">
+          {gallerySections.map(section => (
+            <styled.a
+              key={section.id}
+              href={`#${section.id}`}
+              color="ink.text-primary"
+              textStyle="label.03"
+              textDecoration="underline"
+              textUnderlineOffset="3px"
+            >
+              {section.label}
+            </styled.a>
+          ))}
+        </Flex>
       </Stack>
-      <Grid columns={{ base: 1, md: 2 }} gap="space.07" alignItems="start">
+      <PrimitiveSpacingControls />
+      <Grid
+        as="section"
+        id="approval-rows"
+        aria-label="Rows and details"
+        scrollMarginTop="space.09"
+        columns={{ base: 1, md: 2 }}
+        gap="space.07"
+        alignItems="start"
+      >
         <PrimitiveExample
           title="Asset and recipient"
           description="Labels and short source info share a header. Full addresses use the existing code typography token."
@@ -162,7 +202,7 @@ export function PrimitivesView() {
         </PrimitiveExample>
         <PrimitiveExample
           title="Disclosure"
-          description="Open Request details for a standalone fact or Advanced for a compact list of facts."
+          description="Request details shows a standalone fact. Advanced shows grouped label–value pairs."
           component="HandshakeDisclosureRow · HandshakeSection · HandshakeRow"
         >
           <Stack gap="space.03">
@@ -308,7 +348,101 @@ export function PrimitivesView() {
             />
           </Box>
         </PrimitiveExample>
+        <PrimitiveExample
+          title="Contract arguments"
+          description="Raw values and their decoded amounts in a compact details group."
+          component="ApprovalArgumentRow"
+        >
+          <ApprovalDirectionProvider direction={handshakeDirection}>
+            <HandshakeSection label="Arguments">
+              <ApprovalArgumentRow
+                argument={{
+                  name: 'amount',
+                  type: 'uint',
+                  value: 'u1000000000',
+                  decoded: <ExactAmount value="1,000.000000" symbol="STX" />,
+                }}
+              />
+              <ApprovalArgumentRow
+                argument={{ name: 'provider', type: 'optional', value: 'none' }}
+              />
+            </HandshakeSection>
+          </ApprovalDirectionProvider>
+        </PrimitiveExample>
       </Grid>
+      <Stack as="section" id="approval-screens" gap="space.05" scrollMarginTop="space.09">
+        <styled.h2 textStyle="heading.04">Review and activity</styled.h2>
+        <Grid columns={{ base: 1, md: 2 }} gap="space.07" alignItems="start">
+          <PrimitiveExample
+            title="Approval review"
+            description="Requester, action, amount, recipient, fee, and confirmation footer in context."
+            component="JourneyApprovalView · ApprovalHeader · ApprovalFooter"
+          >
+            <ApprovalReviewExample />
+          </PrimitiveExample>
+          <PrimitiveExample
+            title="Receipt"
+            description="Transaction history with status, movement, and grouped details."
+            component="JourneyOutcomeView · ApprovalHistoryShell"
+          >
+            <ApprovalReceiptExample />
+          </PrimitiveExample>
+          <PrimitiveExample
+            title="Activity rows"
+            description="Confirmed, pending, and failed transactions in the activity list."
+            component="ActivityListRow"
+          >
+            <Stack gap="space.02">
+              {activityExamples.map(example => (
+                <ActivityListRow key={example.id} example={example} />
+              ))}
+            </Stack>
+          </PrimitiveExample>
+        </Grid>
+      </Stack>
+      <Stack as="section" id="approval-states" gap="space.05" scrollMarginTop="space.09">
+        <styled.h2 textStyle="heading.04">States and devices</styled.h2>
+        <Grid columns={{ base: 1, md: 2 }} gap="space.07" alignItems="start">
+          <PrimitiveExample
+            title="Request states"
+            description="Warnings, confirmation, submission feedback, queues, and detail trays."
+            component="ApprovalCaution · ApprovalFooter · ApprovalQueueBar · ApprovalTray"
+          >
+            <ApprovalStatesExample />
+          </PrimitiveExample>
+          <PrimitiveExample
+            title="Ledger"
+            description="Choose a device state to review the hardware approval sheet."
+            component="ApprovalLedgerSheet · ApprovalLedgerDevice"
+          >
+            <ApprovalDeviceExample />
+          </PrimitiveExample>
+          <PrimitiveExample
+            title="Permissions and signers"
+            description="Requested access, signing checks, message fingerprints, and vault progress."
+            component="HandshakePermission · HandshakeCheckRow · ApprovalFingerprint · ApprovalSigners"
+          >
+            <Stack gap="space.03">
+              <HandshakePermission kind="can">
+                See the address of the selected account
+              </HandshakePermission>
+              <HandshakeCheckRow
+                icon={<CheckmarkCircleIcon variant="small" color="green.action-primary-default" />}
+                title="The request matches your network"
+                caption="Bitcoin mainnet"
+              />
+              <ApprovalFingerprint label="Message fingerprint" value="b5f3c527e946d363" />
+              <ApprovalSigners
+                required={2}
+                signers={[
+                  { name: 'Everyday', device: 'extension', status: 'signed' },
+                  { name: 'Savings', device: 'ledger', status: 'waiting' },
+                ]}
+              />
+            </Stack>
+          </PrimitiveExample>
+        </Grid>
+      </Stack>
     </Stack>
   );
 }

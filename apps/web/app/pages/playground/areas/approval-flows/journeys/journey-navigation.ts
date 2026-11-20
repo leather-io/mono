@@ -1,3 +1,5 @@
+import { readApprovalSpacing, writeApprovalSpacingParams } from '../pattern/approval-spacing';
+
 const catalogViews = ['screens', 'viewer', 'frames', 'about', 'primitives', 'activity'];
 
 export function catalogReturnUrl(search: string) {
@@ -22,6 +24,7 @@ export function prototypeUrl(search: string, journeyId?: string, runId?: string)
     const value = current.get(key);
     if (value) params.set(key, value);
   }
+  writeApprovalSpacingParams(params, readApprovalSpacing(current));
   if (journeyId) params.set('journey', journeyId);
   if (runId) params.set('run', runId);
   return `?${params.toString()}`;

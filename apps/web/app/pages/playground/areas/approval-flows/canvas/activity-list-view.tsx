@@ -9,6 +9,7 @@ import {
   ListItemBox,
 } from '@leather.io/ui';
 
+import { type ApprovalSpacing, writeApprovalSpacingParams } from '../pattern/approval-spacing';
 import {
   type ActivityListExample,
   activityListExamples,
@@ -30,8 +31,15 @@ const sbtcAsset: Sip10Asset = {
   imageCanonicalUri: '',
 };
 
-function detailsHref(example: ActivityListExample, theme: string) {
-  return `?view=viewer&screen=${example.id}&direction=handshake&theme=${theme}`;
+function detailsHref(example: ActivityListExample, theme: string, spacing: ApprovalSpacing) {
+  const params = new URLSearchParams({
+    view: 'viewer',
+    screen: example.id,
+    direction: 'handshake',
+    theme,
+  });
+  writeApprovalSpacingParams(params, spacing);
+  return `?${params.toString()}`;
 }
 
 interface ActivityListRowProps {
@@ -39,9 +47,9 @@ interface ActivityListRowProps {
   isMapped?: boolean;
 }
 
-function ActivityListRow({ example, isMapped = false }: ActivityListRowProps) {
-  const { theme } = useCanvasSettings();
-  const href = detailsHref(example, theme);
+export function ActivityListRow({ example, isMapped = false }: ActivityListRowProps) {
+  const { approvalSpacing, theme } = useCanvasSettings();
+  const href = detailsHref(example, theme, approvalSpacing);
   const summary = activityListSummary(example);
   const asset = example.mappedAmount.symbol === 'sBTC' ? sbtcAsset : stxAsset;
   const avatar: BlockchainActivityAvatar = { kind: 'icon', icon: 'contract-call' };

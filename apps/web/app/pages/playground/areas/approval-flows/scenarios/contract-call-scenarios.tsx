@@ -1,6 +1,4 @@
-import type { ReactNode } from 'react';
-
-import { Flex, Stack, styled } from 'leather-styles/jsx';
+import { styled } from 'leather-styles/jsx';
 
 import { Badge, SbtcAvatarIcon, StxAvatarIcon } from '@leather.io/ui';
 
@@ -12,6 +10,7 @@ import {
   resulted,
   viewed,
 } from '../approval-flows.events';
+import { type ApprovalArgument, ApprovalArgumentRow } from '../pattern/approval-argument-row';
 import { ApprovalFooter } from '../pattern/approval-footer';
 import { displayOrigin, truncateMiddle } from '../pattern/approval-format';
 import { ApprovalHeader } from '../pattern/approval-header';
@@ -105,20 +104,7 @@ const swapRawTransaction =
 
 const swapRawTransactionBytes = swapRawTransaction.length / 2;
 
-interface SwapArgumentField {
-  key: string;
-  value: string;
-}
-
-interface SwapArgument {
-  name: string;
-  type: string;
-  value?: string;
-  fields?: SwapArgumentField[];
-  decoded?: ReactNode;
-}
-
-const swapArguments: SwapArgument[] = [
+const swapArguments: ApprovalArgument[] = [
   {
     name: 'amount',
     value: 'u1000000000',
@@ -148,41 +134,6 @@ const swapArguments: SwapArgument[] = [
     ],
   },
 ];
-
-interface ArgumentRowProps {
-  argument: SwapArgument;
-}
-
-function ArgumentRow({ argument }: ArgumentRowProps) {
-  return (
-    <Stack gap="space.01" py="space.02">
-      <Flex justifyContent="space-between" alignItems="baseline" gap="space.03">
-        <styled.span textStyle="label.03">{argument.name}</styled.span>
-        <styled.span textStyle="caption.01" color="ink.text-subdued" flexShrink={0}>
-          {argument.type}
-        </styled.span>
-      </Flex>
-      {argument.value && (
-        <Flex justifyContent="space-between" alignItems="baseline" gap="space.03">
-          <ApprovalIdentifier principal>{argument.value}</ApprovalIdentifier>
-          {argument.decoded && (
-            <styled.span textStyle="caption.01" color="ink.text-subdued" flexShrink={0}>
-              {argument.decoded}
-            </styled.span>
-          )}
-        </Flex>
-      )}
-      {argument.fields?.map(field => (
-        <Flex key={field.key} alignItems="baseline" gap="space.03">
-          <styled.span textStyle="caption.01" color="ink.text-subdued" width="12px" flexShrink={0}>
-            {field.key}
-          </styled.span>
-          <ApprovalIdentifier principal>{field.value}</ApprovalIdentifier>
-        </Flex>
-      ))}
-    </Stack>
-  );
-}
 
 function SwapDetailsTray() {
   return (
@@ -217,7 +168,7 @@ function SwapDetailsTray() {
       </ApprovalSection>
       <ApprovalSection label="Arguments" divided>
         {swapArguments.map(argument => (
-          <ArgumentRow key={argument.name} argument={argument} />
+          <ApprovalArgumentRow key={argument.name} argument={argument} />
         ))}
       </ApprovalSection>
       <ApprovalSection label="Transaction" divided>

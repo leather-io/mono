@@ -20,6 +20,7 @@ import { ScreensMatrix } from './canvas/screens-matrix';
 import { ViewerView } from './canvas/viewer-view';
 import { JourneyApp } from './journeys/journey-app';
 import { LedgerFlowProvider } from './pattern/approval-ledger-device';
+import { approvalSpacingStyle } from './pattern/approval-spacing';
 import { accountScenarios } from './scenarios/account-scenarios';
 import { activityListScenarios } from './scenarios/activity-list-scenarios';
 import { bitcoinScenarios } from './scenarios/bitcoin-scenarios';
@@ -158,12 +159,14 @@ function CanvasBody() {
 }
 
 function ApprovalFlowsCanvas() {
-  const { replayKey } = useCanvasSettings();
+  const { approvalSpacing, replayKey } = useCanvasSettings();
   return (
     <LedgerFlowProvider key={replayKey}>
       <SbtcFeeFlowProvider>
         <CanvasNavigationProvider groups={navigationGroups}>
-          <CanvasBody />
+          <Box display="contents" style={approvalSpacingStyle(approvalSpacing)}>
+            <CanvasBody />
+          </Box>
         </CanvasNavigationProvider>
       </SbtcFeeFlowProvider>
     </LedgerFlowProvider>

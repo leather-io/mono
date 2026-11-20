@@ -1,4 +1,4 @@
-import { type ReactNode, cloneElement, isValidElement } from 'react';
+import { type ComponentProps, type ReactNode, cloneElement, isValidElement } from 'react';
 
 import { css, cx } from 'leather-styles/css';
 import { Flex, Stack, styled } from 'leather-styles/jsx';
@@ -10,6 +10,7 @@ import {
   CopyIcon,
 } from '@leather.io/ui';
 
+import { approvalSpacingValue } from '../pattern/approval-spacing';
 import { tactilePress } from './tactile-motion';
 
 export const handshakeInteractiveSurface = css({
@@ -37,16 +38,18 @@ export const handshakeOutline = css({
 
 export const handshakeFilledRow = cx(handshakeInteractiveSurface, tactilePress);
 
-export const handshakeCompactRows = css({
-  '--approval-label-value-gap': 'token(spacing.space.02)',
-});
-
-export const HandshakeLabeledRow = styled(Stack, {
-  base: {
-    gap: 'var(--approval-label-value-gap, token(spacing.space.03))',
-    minWidth: 0,
-  },
-});
+export function HandshakeLabeledRow({ style, ...props }: ComponentProps<typeof Stack>) {
+  return (
+    <Stack
+      minWidth={0}
+      {...props}
+      style={{
+        rowGap: `var(--approval-label-value-gap, ${approvalSpacingValue('standalone')})`,
+        ...style,
+      }}
+    />
+  );
+}
 
 interface HandshakeLabelRowProps {
   label: ReactNode;

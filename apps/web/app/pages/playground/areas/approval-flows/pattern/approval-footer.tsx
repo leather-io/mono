@@ -24,6 +24,7 @@ import { AccountAvatar, AccountLine } from './approval-identity';
 import { useApprovalOptions } from './approval-options';
 import { ApprovalLinesText } from './approval-rows';
 import { useApprovalAccountSlot, useApprovalSigner } from './approval-shell';
+import { approvalContentInsetStyle } from './approval-spacing';
 
 interface ApprovalTotal {
   label?: string;
@@ -176,7 +177,7 @@ export function ApprovalFooter({
       data-footer-edge={isFadeEdge ? 'fade' : 'gradient'}
       className={isFadeEdge ? fadeFooterEdge : gradientFooterEdge}
       position="relative"
-      px="space.05"
+      style={approvalContentInsetStyle}
       pt="space.03"
       pb="space.05"
       bg="ink.background-primary"

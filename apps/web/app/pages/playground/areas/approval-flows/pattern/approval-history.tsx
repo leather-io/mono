@@ -27,6 +27,7 @@ import {
   ApprovalShell,
   useRegisterApprovalSigner,
 } from './approval-shell';
+import { approvalContentInsetStyle } from './approval-spacing';
 import type { ApprovalAccount, ApprovalNetwork, ApprovalRequester } from './approval-types';
 
 const pendingIndicatorSize = 16;
@@ -69,7 +70,7 @@ function ExplorerFooter() {
       data-approval-zone="footer"
       className={explorerFooter}
       position="relative"
-      px="space.05"
+      style={approvalContentInsetStyle}
       pt="space.01"
       pb="space.05"
       bg="ink.background-primary"
@@ -152,7 +153,7 @@ function BaselineHistoryStatus({
     <Flex
       gap="space.02"
       alignItems="flex-start"
-      px="space.05"
+      style={approvalContentInsetStyle}
       mt="-space.02"
       pb="space.03"
       data-approval-zone="status"

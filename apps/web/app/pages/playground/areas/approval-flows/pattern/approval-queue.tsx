@@ -5,6 +5,7 @@ import { Flex, Stack, styled } from 'leather-styles/jsx';
 import { Badge, ChevronLeftIcon, ChevronRightIcon } from '@leather.io/ui';
 
 import { displayOrigin } from './approval-format';
+import { approvalContentInsetStyle } from './approval-spacing';
 import { approvalInteractiveFill } from './approval-surface';
 
 interface QueueStepButtonProps {
@@ -61,7 +62,7 @@ export function ApprovalQueueBar({
     <Flex
       alignItems="center"
       gap="space.03"
-      px="space.05"
+      style={approvalContentInsetStyle}
       py="space.02"
       className={approvalInteractiveFill}
       data-approval-zone="queue"

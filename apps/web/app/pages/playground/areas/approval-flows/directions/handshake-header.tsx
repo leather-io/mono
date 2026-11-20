@@ -23,6 +23,7 @@ import {
   useApprovalRegisteredIntent,
   useRegisterApprovalIntent,
 } from '../pattern/approval-shell';
+import { approvalContentInsetStyle } from '../pattern/approval-spacing';
 
 interface HandshakeTitleProps {
   intent: DirectionIntentProps;
@@ -142,7 +143,7 @@ export function HandshakeHeader({
   const info = trailing ?? <NetworkChip network={network} />;
   return (
     <styled.header
-      px="space.05"
+      style={approvalContentInsetStyle}
       pt="space.04"
       pb="space.05"
       position="relative"
@@ -189,7 +190,7 @@ export function HandshakeIntent(props: DirectionIntentProps) {
   const hasHeader = useApprovalHasHeader();
   if (hasHeader) return null;
   return (
-    <Box px="space.05" pt="space.04" pb="space.03">
+    <Box style={approvalContentInsetStyle} pt="space.04" pb="space.03">
       <HandshakeTitle intent={props} />
     </Box>
   );
