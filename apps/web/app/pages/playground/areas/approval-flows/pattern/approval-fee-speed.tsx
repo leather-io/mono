@@ -1,23 +1,10 @@
 import type { ReactNode } from 'react';
 
-import {
-  AnimalChameleonIcon,
-  AnimalEagleIcon,
-  AnimalRabbitIcon,
-  AnimalSnailIcon,
-  CoinsStackIcon,
-} from '@leather.io/ui';
+import { CoinsStackIcon, FeeSpeedIcon } from '@leather.io/ui';
 
 import type { ApprovalFeeSpeed } from './approval-direction';
 
 const feeSpeedIconSize = 20;
-
-const feeSpeedIcons: Record<ApprovalFeeSpeed, typeof AnimalRabbitIcon> = {
-  slow: AnimalSnailIcon,
-  standard: AnimalRabbitIcon,
-  fast: AnimalEagleIcon,
-  custom: AnimalChameleonIcon,
-};
 
 interface ApprovalFeeIconProps {
   icon?: ReactNode;
@@ -30,9 +17,9 @@ export function ApprovalFeeIcon({ icon, speed, size }: ApprovalFeeIconProps) {
   if (!speed) {
     return <CoinsStackIcon variant="small" color="ink.text-subdued" width={size} height={size} />;
   }
-  const SpeedIcon = feeSpeedIcons[speed];
   return (
-    <SpeedIcon
+    <FeeSpeedIcon
+      speed={speed}
       color="ink.text-primary"
       width={size ?? feeSpeedIconSize}
       height={size ?? feeSpeedIconSize}

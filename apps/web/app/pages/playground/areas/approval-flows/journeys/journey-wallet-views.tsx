@@ -166,6 +166,7 @@ function JourneyRequestFacts({ step, account }: JourneyRequestFactsProps) {
           <ApprovalFeeRow
             label={step.kind === 'proposal' || step.kind === 'sign' ? 'Fee if broadcast' : 'Fee'}
             amount={<ExactAmount value={step.fee.amount} symbol={step.fee.symbol} />}
+            speed={step.fee.speed}
           />
         </ApprovalSection>
       )}
@@ -388,6 +389,7 @@ function JourneyWalletResult({
             <ApprovalFeeRow
               label="Fee paid"
               amount={<ExactAmount value={paidFee.amount} symbol={paidFee.symbol} />}
+              speed={paidFee.speed}
             />
           )}
           <ApprovalRow label="Account" value={account.vault?.name ?? account.name} />
@@ -473,6 +475,7 @@ export function JourneyOutcomeView({
             <ApprovalFeeRow
               label="Fee paid"
               amount={<ExactAmount value={step.fee.amount} symbol={step.fee.symbol} />}
+              speed={step.fee.speed}
             />
           </ApprovalSection>
         )}

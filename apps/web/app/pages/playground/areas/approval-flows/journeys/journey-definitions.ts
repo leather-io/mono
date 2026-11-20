@@ -1,7 +1,15 @@
 import type { JourneyDefinition, JourneyStep } from './journey-types';
 
-const appTransactionFee = { amount: '0.003', symbol: 'STX' };
-const bitcoinTransactionFee = { amount: '0.000012', symbol: 'BTC' };
+const appTransactionFee = {
+  amount: '0.003',
+  symbol: 'STX',
+  speed: 'standard',
+} satisfies NonNullable<JourneyStep['fee']>;
+const bitcoinTransactionFee = {
+  amount: '0.000012',
+  symbol: 'BTC',
+  speed: 'standard',
+} satisfies NonNullable<JourneyStep['fee']>;
 const bitcoinMessageSteps: JourneyStep[] = [
   {
     id: 'connect',

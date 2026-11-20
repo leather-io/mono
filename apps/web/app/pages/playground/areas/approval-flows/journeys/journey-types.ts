@@ -1,3 +1,5 @@
+import type { ApprovalFeeSpeed } from '../pattern/approval-direction';
+
 type JourneyStepKind = 'connect' | 'message' | 'transaction' | 'proposal' | 'sign' | 'broadcast';
 
 type JourneyCategory = 'wallet' | 'apps' | 'vaults' | 'staking' | 'generic';
@@ -12,6 +14,7 @@ export interface JourneyMovement {
 interface JourneyFee {
   amount: string;
   symbol: string;
+  speed?: ApprovalFeeSpeed;
 }
 
 export interface JourneyStep {

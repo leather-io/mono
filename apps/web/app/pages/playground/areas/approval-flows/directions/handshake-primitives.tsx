@@ -1,13 +1,14 @@
 import { type ComponentProps, type ReactNode, cloneElement, isValidElement } from 'react';
 
 import { css, cx } from 'leather-styles/css';
-import { Flex, Stack, styled } from 'leather-styles/jsx';
+import { Box, Flex, Stack, styled } from 'leather-styles/jsx';
 
 import {
   AddressDisplayer,
   type AddressDisplayerProps,
   ChevronRightIcon,
   CopyIcon,
+  Flag,
 } from '@leather.io/ui';
 
 import { approvalSpacingValue } from '../pattern/approval-spacing';
@@ -103,14 +104,19 @@ interface HandshakeValueRowProps {
 }
 
 export function HandshakeValueRow({ icon, children }: HandshakeValueRowProps) {
+  if (!icon)
+    return (
+      <Box minHeight="36px" minWidth={0}>
+        {children}
+      </Box>
+    );
+
   return (
-    <Flex
-      gap="space.03"
-      alignItems="flex-start"
+    <Flag
+      align="top"
+      width="100%"
       minWidth={0}
-      css={{ '& > :last-child': { minHeight: '36px' } }}
-    >
-      {icon && (
+      img={
         <Flex
           width="32px"
           minHeight="36px"
@@ -121,9 +127,12 @@ export function HandshakeValueRow({ icon, children }: HandshakeValueRowProps) {
         >
           {icon}
         </Flex>
-      )}
-      {children}
-    </Flex>
+      }
+    >
+      <Box minHeight="36px" alignContent="center">
+        {children}
+      </Box>
+    </Flag>
   );
 }
 
