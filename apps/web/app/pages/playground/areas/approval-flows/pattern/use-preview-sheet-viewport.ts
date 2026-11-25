@@ -11,7 +11,7 @@ function fitPreviewSheet(shell: HTMLElement, frame: Element) {
   function update() {
     const bounds = shell.getBoundingClientRect();
     const top = (toolbar?.getBoundingClientRect().bottom ?? 0) + gutter;
-    const bottom = window.innerHeight - gutter;
+    const bottom = window.innerHeight;
     const visibleHeight = Math.max(0, Math.min(bounds.bottom, bottom) - Math.max(bounds.top, top));
     const bottomInset = Math.max(0, bounds.bottom - bottom);
     shell.style.setProperty('--approval-preview-overlay-height', `${visibleHeight}px`);
