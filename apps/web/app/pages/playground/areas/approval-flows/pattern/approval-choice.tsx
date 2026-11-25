@@ -4,15 +4,12 @@ import { css } from 'leather-styles/css';
 import { Box, Flex, Stack, styled } from 'leather-styles/jsx';
 
 import { type DirectionChoiceProps, useApprovalDirection } from './approval-direction';
+import { useApprovalOptions } from './approval-options';
 import { ApprovalLinesText } from './approval-rows';
 import { approvalInteractiveRow } from './approval-surface';
 
 const choiceListDividers = css({
   '& > * + *': { borderTopWidth: 1, borderColor: 'ink.border-default' },
-  '[data-approval-containers=interactive] &': {
-    gap: 'space.02',
-    '& > * + *': { borderTopWidth: 0 },
-  },
 });
 
 const choiceIconOnFill = css({
@@ -25,8 +22,15 @@ interface ApprovalChoiceListProps {
 }
 
 export function ApprovalChoiceList({ label, children }: ApprovalChoiceListProps) {
+  const { containers } = useApprovalOptions();
+  const isInteractive = containers === 'interactive';
   return (
-    <Stack gap="0" role="radiogroup" aria-label={label} className={choiceListDividers}>
+    <Stack
+      gap={isInteractive ? 'space.02' : '0'}
+      role="radiogroup"
+      aria-label={label}
+      className={isInteractive ? undefined : choiceListDividers}
+    >
       {children}
     </Stack>
   );

@@ -2,6 +2,10 @@
   display: contents;
 }
 
+.interactiveTray > [data-state='open'] {
+  padding-bottom: var(--approval-preview-overlay-bottom, 0px);
+}
+
 .interactiveTray > [data-state='open'],
 .trayFrame {
   overflow: clip;

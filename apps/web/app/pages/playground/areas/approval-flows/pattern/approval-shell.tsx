@@ -33,6 +33,7 @@ import { type ApprovalTitleStyle, useApprovalOptions } from './approval-options'
 import { ExactAmount } from './approval-rows';
 import { approvalDivider, approvalInteractiveTrigger } from './approval-surface';
 import type { ApprovalAccount } from './approval-types';
+import { usePreviewSheetViewport } from './use-preview-sheet-viewport';
 
 interface ApprovalSignerValue {
   signer?: ApprovalAccount;
@@ -144,6 +145,7 @@ export function ApprovalShell({
   const [intent, setIntentState] = useState<DirectionIntentProps | undefined>();
   const { hasLaunch, containers, isConnect } = useApprovalOptions();
   const [isLaunchDone, setLaunchDone] = useState(false);
+  const shellRef = usePreviewSheetViewport(Boolean(overlay));
   const hasAccountSlot = Children.toArray(children).some(isAccountSlotSection);
   const isLaunching = hasLaunch && !isLaunchDone;
   return (
@@ -166,6 +168,7 @@ export function ApprovalShell({
     >
       <ApprovalLaunchStateProvider isLaunching={isLaunching}>
         <Flex
+          ref={shellRef}
           direction="column"
           height="100%"
           position="relative"

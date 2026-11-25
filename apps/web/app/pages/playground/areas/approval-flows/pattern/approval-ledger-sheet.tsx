@@ -16,7 +16,7 @@ interface ApprovalLedgerSheetProps {
 
 const sheetStyle = css({
   position: 'absolute',
-  bottom: 0,
+  bottom: 'var(--approval-preview-overlay-bottom, 0px)',
   left: 0,
   right: 0,
   height: '86%',
