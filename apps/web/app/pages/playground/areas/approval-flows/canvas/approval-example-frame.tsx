@@ -7,24 +7,25 @@ import { token } from 'leather-styles/tokens';
 const previewGutter = token('spacing.space.04');
 const previewFrameStyles = css({
   '--approval-preview-overlay-height': `max(0px, calc(100dvh - var(--canvas-toolbar-height, 0px) - 2 * ${previewGutter}))`,
-  '& [role=dialog]': { scrollMarginBlockEnd: 'space.04' },
+  scrollMarginBlockEnd: 'space.04',
 });
 
 function revealPreviewOverlay(event: FocusEvent<HTMLDivElement>) {
   if (!(event.target instanceof HTMLElement)) return;
+  const frame = event.currentTarget;
   const overlay = event.target.closest('[role=dialog]');
-  if (!overlay || !event.currentTarget.contains(overlay)) return;
+  if (!(overlay instanceof HTMLElement) || !frame.contains(overlay)) return;
   if (event.relatedTarget instanceof Node && overlay.contains(event.relatedTarget)) return;
 
   requestAnimationFrame(() => {
     if (!overlay.isConnected) return;
-    const bounds = overlay.getBoundingClientRect();
+    const bottom = frame.getBoundingClientRect().bottom;
+    const top = bottom - overlay.offsetHeight;
     const toolbar = document.querySelector('[data-canvas-sticky]');
     const toolbarBottom = toolbar?.getBoundingClientRect().bottom ?? 0;
     const gutter = Number.parseFloat(previewGutter);
-    if (bounds.top >= toolbarBottom + gutter && bounds.bottom <= window.innerHeight - gutter)
-      return;
-    overlay.scrollIntoView({ block: 'end', inline: 'nearest', behavior: 'instant' });
+    if (top >= toolbarBottom + gutter && bottom <= window.innerHeight - gutter) return;
+    frame.scrollIntoView({ block: 'end', inline: 'nearest', behavior: 'instant' });
   });
 }
 
