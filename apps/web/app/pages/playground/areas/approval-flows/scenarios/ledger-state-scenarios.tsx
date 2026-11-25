@@ -25,7 +25,6 @@ import {
   ApprovalDisclosureRow,
   ApprovalFeeRow,
   ApprovalIdentifier,
-  ApprovalRecipientRow,
   ApprovalRow,
   ApprovalRowAction,
   ExactAmount,
@@ -34,7 +33,6 @@ import { ApprovalIntent, ApprovalSection, ApprovalShell } from '../pattern/appro
 import { ApprovalSigners } from '../pattern/approval-signers';
 import { ApprovalPanel } from '../pattern/approval-tray';
 import type { ApprovalAccount } from '../pattern/approval-types';
-import { depositAddress } from './bitcoin-parts';
 import {
   account1,
   bitflow,
@@ -55,7 +53,6 @@ import {
 import type { Scenario } from './scenario';
 
 const sentTxId = '9f2c6a1e4b7d3f80c5a2e9d1b6f4a3c8e7d2b5a9f1c4e6d8b3a7f2e5c9d1a4b6';
-const explorerHost = 'mempool.space';
 
 const signedTxId = '0x4bd152f541752c587d1312d1a32e07777a9747718e21f592fa1e56bfa2af78f5';
 const rejectedTxId = 'c8a1e5d0f2b94c7e8a3d6f1b0e2c5a9d7f4b8e1c3a6d9f2b5e8c1a4d7f0b3e6a';
@@ -152,92 +149,6 @@ function PendingRingIcon() {
         <path d="M12 3a9 9 0 1 1-9 9" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
       </svg>
     </Box>
-  );
-}
-
-type SendStepState = 'done' | 'current' | 'upcoming';
-
-interface SendStep {
-  label: string;
-  state: SendStepState;
-}
-
-const sendSteps: SendStep[] = [
-  { label: 'Submitted', state: 'done' },
-  { label: 'Pending', state: 'current' },
-  { label: 'Confirmed', state: 'upcoming' },
-];
-
-interface SendStepDotProps {
-  state: SendStepState;
-}
-
-function SendStepDot({ state }: SendStepDotProps) {
-  if (state === 'done') {
-    return <CheckmarkCircleIcon variant="small" color="ink.text-primary" />;
-  }
-  return (
-    <Box
-      width="16px"
-      height="16px"
-      borderRadius="round"
-      borderWidth={state === 'current' ? 2 : 1}
-      borderColor={state === 'current' ? 'ink.text-primary' : 'ink.text-subdued'}
-      bg="ink.background-primary"
-    />
-  );
-}
-
-function SendProgress() {
-  return (
-    <Stack
-      gap="space.02"
-      py="space.02"
-      role="list"
-      aria-label="Progress"
-      data-approval-zone="progress"
-    >
-      <Box position="relative" height="16px">
-        <Box
-          position="absolute"
-          top="7px"
-          left="8px"
-          right="8px"
-          height="2px"
-          bg="ink.border-default"
-          borderRadius="round"
-        />
-        <Box
-          position="absolute"
-          top="7px"
-          left="8px"
-          height="2px"
-          bg="ink.text-primary"
-          borderRadius="round"
-          style={{ width: 'calc(50% - 8px)' }}
-        />
-        <Flex position="relative" justifyContent="space-between">
-          {sendSteps.map(step => (
-            <Box key={step.label} lineHeight={0}>
-              <SendStepDot state={step.state} />
-            </Box>
-          ))}
-        </Flex>
-      </Box>
-      <Flex justifyContent="space-between">
-        {sendSteps.map(step => (
-          <styled.span
-            key={step.label}
-            role="listitem"
-            aria-current={step.state === 'current' ? 'step' : undefined}
-            textStyle={step.state === 'current' ? 'label.03' : 'caption.01'}
-            color={step.state === 'upcoming' ? 'ink.text-subdued' : 'ink.text-primary'}
-          >
-            {step.label}
-          </styled.span>
-        ))}
-      </Flex>
-    </Stack>
   );
 }
 
@@ -571,51 +482,25 @@ export const ledgerStateScenarios: Scenario[] = [
   {
     id: 'result-sent',
     family: 'state',
-    label: 'Sent, waiting to confirm',
-    method: 'sendTransfer · broadcast, pending',
+    label: 'Bitcoin transfer submitted',
+    method: 'sendTransfer · broadcast acknowledged',
     refs: ['#2587'],
     events: [resulted('broadcast')],
-    note: 'One result screen follows a send from submitted to pending to confirmed, with the progress line moving and the transaction ID to copy and open in an explorer. While it is pending, Speed up re-sends it with a higher fee: replace-by-fee on Bitcoin, the same nonce with a higher fee on Stacks. Once it confirms, the last step fills, Speed up goes and the line above the buttons reads Can’t be undone. Today the window closes on broadcast and the only trace is a pending row in Activity.',
+    note: 'A successful broadcast returns the transaction ID to the requesting app. Confirmation and any later fee increase belong in transaction details.',
     render() {
       return (
-        <ApprovalShell
-          footer={
-            <ApprovalFooter
-              primaryLabel="Close"
-              secondaryLabel="Speed up"
-              signerLabel="Sent from"
-              reversibility="replaceable"
-            />
-          }
-        >
+        <ApprovalShell footer={<ApprovalFooter primaryLabel="Close" single />}>
           <ApprovalHeader requester={gamma} account={btcSigner} network={mainnet} />
           <ApprovalIntent
-            icon={<PendingRingIcon />}
-            title="Sending 0.003 BTC"
-            kind="Broadcast to the Bitcoin network. It confirms when a miner puts it in a block, usually within 30 min at this fee."
+            icon={<CheckmarkCircleIcon color="ink.text-primary" />}
+            title="Transfer submitted"
+            kind="The Bitcoin network accepted your transaction. The transaction ID was returned to the app."
           />
           <ApprovalSection>
-            <SendProgress />
-          </ApprovalSection>
-          <ApprovalSection label="What you sent">
             <ApprovalRow
               label="Transaction ID"
               value={<ApprovalIdentifier>{truncateMiddle(sentTxId, 6)}</ApprovalIdentifier>}
               action={<ApprovalCopyAction />}
-            />
-            <ApprovalDisclosureRow label={`View on ${explorerHost}`} isExternal />
-            <ApprovalAssetRow
-              icon={<BtcAvatarIcon size="md" />}
-              label="You sent"
-              qualifier="Exactly"
-              amount={<ExactAmount value="0.00300000" symbol="BTC" />}
-              fiat="$329.33"
-            />
-            <ApprovalRecipientRow address={<AddressDisplayer address={depositAddress} />} />
-            <ApprovalRow
-              label="Network fee"
-              value={<ExactAmount value="0.00000765" symbol="BTC" />}
-              caption="5 sat/vB"
             />
           </ApprovalSection>
         </ApprovalShell>

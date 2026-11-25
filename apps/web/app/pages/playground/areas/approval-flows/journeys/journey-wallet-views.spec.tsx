@@ -5,7 +5,7 @@ import { describe, expect, test } from 'vitest';
 
 import { createJourneyCatalogScenario } from './journey-catalog';
 import type { JourneyDefinition, JourneyStep } from './journey-types';
-import { JourneyApprovalView, JourneyOutcomeView } from './journey-wallet-views';
+import { JourneyApprovalView, JourneyWalletReceipt } from './journey-wallet-views';
 
 const request: JourneyStep = {
   id: 'distinctive-request',
@@ -32,14 +32,6 @@ const definition: JourneyDefinition = {
 
 function documentOf(markup: string) {
   return new JSDOM(markup).window.document;
-}
-
-function renderOutcome(state: 'pending' | 'confirmed' | 'failed' | 'signed', feePaid = true) {
-  return documentOf(
-    renderToStaticMarkup(
-      <JourneyOutcomeView definition={definition} step={request} state={state} feePaid={feePaid} />
-    )
-  );
 }
 
 describe('Journey request continuity', () => {
@@ -117,18 +109,6 @@ describe('Journey request continuity', () => {
       )
     );
     expect(staticReview.querySelector('button[aria-haspopup="dialog"]')).toBeNull();
-    const receipt = documentOf(
-      renderToStaticMarkup(
-        <JourneyOutcomeView
-          definition={definition}
-          step={connectRequest}
-          state="confirmed"
-          signer="ledger"
-        />
-      )
-    );
-    expect(receipt.body.textContent).toContain('Shared address');
-    expect(receipt.body.textContent).toContain('Account 2');
   });
 
   test('vault approval identifies the vault funds separately from the personal signer', () => {
@@ -146,92 +126,37 @@ describe('Journey request continuity', () => {
     );
   });
 
-  test('pending and signed outcomes do not present confirmed balance changes or a paid fee', () => {
-    for (const state of ['pending', 'signed']) {
-      if (state !== 'pending' && state !== 'signed') continue;
-      const document = renderOutcome(state);
-      expect(document.querySelector('[data-approval-section="What moved"]')).toBeNull();
-      expect(document.querySelector('[data-approval-section="Fee paid"]')).toBeNull();
-      expect(document.body.textContent).not.toContain('View in explorer');
-    }
-  });
-
-  test('wallet Activity details keep wallet navigation instead of an app-return action', () => {
+  test('acknowledges an in-wallet submission and returns to the wallet', () => {
     const document = documentOf(
       renderToStaticMarkup(
-        <JourneyOutcomeView
+        <JourneyWalletReceipt
           definition={definition}
           step={request}
-          state="confirmed"
-          entry="activity"
-        />
-      )
-    );
-    expect(document.querySelector('button[aria-label="Back"]')).not.toBeNull();
-    expect(document.body.textContent).not.toContain('Back to app');
-    expect(document.body.textContent).not.toContain('View in explorer');
-    expect(document.querySelector('[data-approval-section="What moved"]')).not.toBeNull();
-    expect(document.querySelector('h1')?.textContent).toBe('Transaction details');
-    expect(document.querySelector('[role="status"]')?.textContent).toContain('Confirmed');
-  });
-
-  test('Activity details describe the original signer or show that it was unavailable', () => {
-    function receiptText(signer: 'ledger' | null) {
-      return documentOf(
-        renderToStaticMarkup(
-          <JourneyOutcomeView
-            definition={definition}
-            step={request}
-            state="failed"
-            entry="activity"
-            signer={signer}
-          />
-        )
-      ).body.textContent;
-    }
-    expect(receiptText('ledger')).toContain('Account 2');
-    expect(receiptText(null)).toContain('Original account unavailable');
-    expect(receiptText(null)).not.toContain('Account 1');
-  });
-
-  test('an in-wallet submission receipt can open Activity before confirmation', () => {
-    const document = documentOf(
-      renderToStaticMarkup(
-        <JourneyOutcomeView
-          definition={definition}
-          step={request}
-          state="pending"
-          entry="wallet"
+          signer="ledger"
           onBack={() => undefined}
         />
       )
     );
     expect(document.querySelector('h1')?.textContent).toBe('Transaction sent');
-    expect(document.querySelector('button')?.textContent).toBe('View activity');
-    expect(document.body.textContent).toContain('Waiting for confirmation.');
-    expect(document.body.textContent).not.toContain('Back to app');
-    expect(document.body.textContent).not.toContain('Fee paid');
-    expect(document.querySelector('[data-approval-section="What moved"]')).toBeNull();
+    expect(document.querySelector('button')?.textContent).toBe('Done');
+    expect(document.body.textContent).toContain('Submitted to the network.');
+    expect(document.body.textContent).toContain('Account 2');
+    expect(document.body.textContent).not.toContain('View activity');
   });
 
-  test('a confirmed outcome shows movements and the paid fee', () => {
-    const document = renderOutcome('confirmed');
-    expect(document.querySelector('[data-approval-section="What moved"]')?.textContent).toContain(
-      '83.142'
+  test('shows a recoverable failure when reopening a cached failed wallet send', () => {
+    const document = documentOf(
+      renderToStaticMarkup(
+        <JourneyWalletReceipt
+          definition={definition}
+          step={request}
+          signer="software"
+          failed
+          onBack={() => undefined}
+        />
+      )
     );
-    expect(document.querySelector('[data-approval-section="Fee paid"]')?.textContent).toContain(
-      '0.007'
-    );
-  });
-
-  test('a failed confirmed call shows only its fee while a pre-broadcast failure shows no fee', () => {
-    const failedCall = renderOutcome('failed');
-    expect(failedCall.querySelector('[data-approval-section="What moved"]')).toBeNull();
-    expect(failedCall.querySelector('[data-approval-section="Fee paid"]')?.textContent).toContain(
-      '0.007'
-    );
-    const stoppedRequest = renderOutcome('failed', false);
-    expect(stoppedRequest.querySelector('[data-approval-section="Fee paid"]')).toBeNull();
-    expect(stoppedRequest.body.textContent).toContain('No assets moved and no fee was paid.');
+    expect(document.querySelector('h1')?.textContent).toBe('Transaction failed');
+    expect(document.body.textContent).toContain('No assets moved and no fee was paid.');
   });
 });

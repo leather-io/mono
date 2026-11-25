@@ -35,6 +35,16 @@ describe(testerUrl.name, () => {
 });
 
 describe(catalogReturnUrl.name, () => {
+  test('falls back from old Activity views and preserves live approval deep links', () => {
+    expect(catalogReturnUrl('?catalog=%3Fview%3Dactivity')).toBe('?view=screens');
+    expect(catalogReturnUrl('?catalog=%3Fview%3Dviewer%26screen%3Dactivity-row-nft-mint')).toBe(
+      '?view=screens'
+    );
+    expect(
+      catalogReturnUrl('?catalog=%3Fview%3Dviewer%26screen%3Dconnect-walletconnect%26activity%3Don')
+    ).toBe('?view=viewer&screen=connect-walletconnect');
+  });
+
   test('uses the screen catalog for absent, external or recursive return targets', () => {
     expect(catalogReturnUrl('')).toBe('?view=screens');
     expect(catalogReturnUrl('?catalog=https%3A%2F%2Fexample.com')).toBe('?view=screens');

@@ -18,7 +18,6 @@ import {
   ExactAmount,
 } from '../pattern/approval-rows';
 import { ApprovalIntent, ApprovalSection, ApprovalShell } from '../pattern/approval-shell';
-import { SbtcDepositHistory } from './activity-histories';
 import { depositAddress } from './bitcoin-parts';
 import {
   account1,
@@ -45,9 +44,6 @@ export const sbtcScenarios: Scenario[] = [
       resulted('broadcast'),
     ],
     note: 'A deposit read as a bridge instead of a plain send: what leaves on Bitcoin, what arrives on Stacks, and the Stacks account it arrives at, marked as yours. The deposit address is a Taproot address with two scripts inside: one lets the sBTC signers take the BTC and mint sBTC to a Stacks address, with a maximum fee they may keep; the other lets you take it back if they never do. Leather can only read those details if the app sends both scripts with the request; Leather then rebuilds the address, checks it matches, and reads the Stacks address and maximum fee out of the deposit script. Numbers follow the Stacks docs: minting usually takes 1 to 2 Bitcoin blocks, the default reclaim wait is 950 blocks, and the minimum deposit is 0.001 BTC. The 0.00004 BTC signer fee is an example value; the library default is 0.0008 BTC. Reclaiming needs a transaction from you, which Leather would need to offer. Today the same request shows as a send to an unknown address.',
-    history() {
-      return <SbtcDepositHistory />;
-    },
     render() {
       return (
         <ApprovalShell

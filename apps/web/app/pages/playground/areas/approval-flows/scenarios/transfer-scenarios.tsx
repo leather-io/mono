@@ -21,7 +21,6 @@ import {
   ExactAmount,
 } from '../pattern/approval-rows';
 import { ApprovalIntent, ApprovalSection, ApprovalShell } from '../pattern/approval-shell';
-import { TransferStxHistory } from './activity-histories';
 import {
   account1Sbtc,
   account1Stx,
@@ -64,9 +63,6 @@ export const transferScenarios: Scenario[] = [
       resulted('broadcast'),
     ],
     note: 'Exact amounts, never “1.23M STX”. The amount leads the screen, trailing zeros are dimmed rather than dropped, and the recipient is a full grouped address because people compare it character by character.',
-    history() {
-      return <TransferStxHistory />;
-    },
     render() {
       return (
         <ApprovalShell

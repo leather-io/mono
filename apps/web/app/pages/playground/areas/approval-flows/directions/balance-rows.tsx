@@ -15,7 +15,6 @@ import type {
 import { ApprovalEstimateSource, ApproxAmount } from '../pattern/approval-estimate';
 import { ApprovalFeeIcon } from '../pattern/approval-fee-speed';
 import { truncateMiddle } from '../pattern/approval-format';
-import { useApprovalHistoryState } from '../pattern/approval-history-state';
 import { AccountAvatar } from '../pattern/approval-identity';
 import {
   ApprovalRecipientNameNotes,
@@ -285,9 +284,8 @@ export function BalanceFeeRow({
 }
 
 export function BalanceAccountBlock({ account }: DirectionAccountBlockProps) {
-  const signingVerb = useApprovalHistoryState() ? 'signed' : 'signing';
   const identity = account.vault
-    ? `${signingVerb} as ${account.name}`
+    ? `signing as ${account.name}`
     : truncateMiddle(account.address, 4);
   const caption = account.signer === 'ledger' ? `${identity} · Ledger` : identity;
   return (

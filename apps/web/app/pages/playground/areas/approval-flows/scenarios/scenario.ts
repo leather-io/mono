@@ -25,5 +25,4 @@ export interface Scenario {
   captureId?: string;
   events?: ApprovalEvent[];
   render(): ReactNode;
-  history?(): ReactNode;
 }

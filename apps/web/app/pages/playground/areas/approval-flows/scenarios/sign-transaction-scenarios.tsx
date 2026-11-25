@@ -31,7 +31,6 @@ import {
 } from '../pattern/approval-rows';
 import { ApprovalIntent, ApprovalSection, ApprovalShell } from '../pattern/approval-shell';
 import { ApprovalSigners } from '../pattern/approval-signers';
-import { VaultCosignHistory } from './activity-histories';
 import {
   account1Sbtc,
   account1Stx,
@@ -134,9 +133,6 @@ export const signTransactionScenarios: Scenario[] = [
     captureId: '05-stx-sign-transaction-multisig',
     refs: ['#2587'],
     note: 'A co-signer sees the vault the funds leave, that their account is a signer, and how close it is to its threshold, in the same Signers block as a Bitcoin vault spend; fee and nonce come from the proposed transaction and are read-only, because changing either voids the signatures already collected. Today both rows are hidden, the total shows a Leather estimate that is not what gets signed, and nothing checks that Leather’s key belongs to the transaction. The Signers block lists each member with their device and status against the 2 of 3 threshold, which lives here rather than in the header. It needs app.leather.io to send the signatures collected so far, since today each co-signer gets the unsigned proposal, and a member then broadcasts it from app.leather.io. Decline proposal sits in that block, away from the two buttons: it is recorded for every signer, while Cancel only closes this window, which is all the popup offers today.',
-    history() {
-      return <VaultCosignHistory />;
-    },
     render() {
       return (
         <ApprovalShell

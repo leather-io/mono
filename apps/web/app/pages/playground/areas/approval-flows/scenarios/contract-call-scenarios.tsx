@@ -29,7 +29,6 @@ import {
 import { ApprovalIntent, ApprovalSection, ApprovalShell } from '../pattern/approval-shell';
 import { ApprovalPanel, ApprovalTray } from '../pattern/approval-tray';
 import type { ApprovalRequester } from '../pattern/approval-types';
-import { StakeHistory, SwapHistory } from './activity-histories';
 import {
   account1,
   account1Stx,
@@ -292,9 +291,6 @@ export const contractCallScenarios: Scenario[] = [
       resulted('broadcast'),
     ],
     note: 'The headline is written by Leather from the decoded call, never by the site. Post conditions become the “what moves” block, phrased as limits, with one line saying the limits are enforced on-chain. Today the title flips between “Sign contract” and “Sign transaction” on whether post conditions exist, and the total shows only the fee, in US dollars; arguments and the raw transaction now sit one tap away.',
-    history() {
-      return <SwapHistory />;
-    },
     render() {
       return (
         <ApprovalShell
@@ -557,9 +553,6 @@ export const contractCallScenarios: Scenario[] = [
     method: 'stx_callContract · pox-5 stake · deny mode',
     refs: ['#2587', '#2710'],
     note: 'Staking locks STX in your account rather than sending it, so the row says You lock and the footer separates the fee that is spent from the 5,000 STX that is locked; today the total shows only the fee. The period reads Up to 12 cycles because the stake can be ended early, and an unstake takes effect at the end of a cycle. The period, start cycle and payout come from the call’s arguments (a BTC payout would read Paid in BTC to bc1…); the pool name needs the web app’s pool list shared with the extension, which does not exist yet. Locking is not a transfer, so the strict line covers only the fee and a Staking action line, from the new staking post condition (SIP-045), says it must stake exactly 5,000 STX, as on Register the bond on Stacks.',
-    history() {
-      return <StakeHistory />;
-    },
     render() {
       return <StakeScreen />;
     },

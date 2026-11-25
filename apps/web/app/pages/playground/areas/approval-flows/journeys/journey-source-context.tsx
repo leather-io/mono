@@ -139,10 +139,6 @@ export function JourneySourceContext({
   const receiving = actionStep.movements.filter(item => item.direction === 'in');
   const isSwap = definition.id === 'bitflow-swap' || definition.id === 'internal-swap';
   const supplied = balances.find(item => item.symbol === 'z-sBTC');
-  const hasConfirmedName = run.transactions.some(receipt => {
-    const original = definition.steps[receipt.stepIndex];
-    return original?.id === 'register' && receipt.status === 'confirmed';
-  });
 
   return (
     <Stack
@@ -203,16 +199,10 @@ export function JourneySourceContext({
               <ContextFact label="Collateral" value="Existing demo position" />
             )}
             {definition.id === 'bns-register' && (
-              <>
-                <ContextFact
-                  label="Name"
-                  value={actionStep.name ?? upcoming?.name ?? 'fab-demo.btc'}
-                />
-                <ContextFact
-                  label="Status"
-                  value={hasConfirmedName ? 'Registered' : 'Registration incomplete'}
-                />
-              </>
+              <ContextFact
+                label="Name"
+                value={actionStep.name ?? upcoming?.name ?? 'fab-demo.btc'}
+              />
             )}
             {definition.id === 'vault' && (
               <ContextFact label="Approval threshold" value="2 of 3 signers" />

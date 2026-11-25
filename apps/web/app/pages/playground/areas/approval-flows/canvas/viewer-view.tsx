@@ -101,14 +101,10 @@ function StepButtons({ index, count }: StepButtonsProps) {
   );
 }
 
-interface ViewerTogglesProps {
-  hasHistory: boolean;
-}
-
-function ViewerToggles({ hasHistory }: ViewerTogglesProps) {
-  const { showToday, showActivity, update } = useCanvasSettings();
+function TodayToggle() {
+  const { showToday, update } = useCanvasSettings();
   return (
-    <Flex gap="space.02" alignItems="center" flexWrap="wrap">
+    <Flex>
       <ViewerButton
         isPressed={showToday}
         onClick={() => update({ showToday: !showToday })}
@@ -116,15 +112,6 @@ function ViewerToggles({ hasHistory }: ViewerTogglesProps) {
       >
         Today <Kbd>t</Kbd>
       </ViewerButton>
-      {hasHistory && (
-        <ViewerButton
-          isPressed={showActivity}
-          onClick={() => update({ showActivity: !showActivity })}
-          title="Show the same request as it later appears in activity details"
-        >
-          Then in activity <Kbd>a</Kbd>
-        </ViewerButton>
-      )}
     </Flex>
   );
 }
@@ -190,7 +177,7 @@ function ViewerSidePanel({ entry, index, count }: ViewerPanelProps) {
       <ViewerIssues scenario={entry.scenario} />
       <ViewerWhy scenarioId={entry.scenario.id} />
       <StepButtons index={index} count={count} />
-      <ViewerToggles hasHistory={entry.scenario.history !== undefined} />
+      <TodayToggle />
       <ViewerDecisions scenarioId={entry.scenario.id} />
       <ViewerMeasurement events={entry.scenario.events} directionId={direction} />
     </Stack>
@@ -205,7 +192,7 @@ function ViewerInfoBar({ entry, index, count }: ViewerPanelProps) {
         <ScreenMeta entry={entry} index={index} count={count} />
       </Box>
       <StepButtons index={index} count={count} />
-      <ViewerToggles hasHistory={entry.scenario.history !== undefined} />
+      <TodayToggle />
       <styled.p
         width="100%"
         textStyle="caption.01"
@@ -229,39 +216,24 @@ interface StageItem {
   id: string;
   caption: string;
   direction?: ApprovalDirection;
-  isHistory?: boolean;
 }
 
 interface StageOptions {
   isCompare: boolean;
   showToday: boolean;
-  showActivity: boolean;
-}
-
-const activityCaption = 'Then in activity';
-
-function toHistoryItem(direction: ApprovalDirection, caption: string): StageItem {
-  return { id: `${direction.id}-activity`, caption, direction, isHistory: true };
 }
 
 function toStageItems(
   scenario: Scenario,
   selected: ApprovalDirection,
   compared: ApprovalDirection[],
-  { isCompare, showToday, showActivity }: StageOptions
+  { isCompare, showToday }: StageOptions
 ): StageItem[] {
-  const hasActivity = showActivity && scenario.history !== undefined;
-  if (hasActivity && isCompare) {
-    return compared.map(direction =>
-      toHistoryItem(direction, `${direction.name} · ${activityCaption.toLowerCase()}`)
-    );
-  }
   const today: StageItem[] =
     showToday && scenario.captureId
       ? [{ id: 'today', caption: 'Today · real capture, 4 Aug 2026' }]
       : [];
   const directions = isCompare ? compared : [selected];
-  const histories = hasActivity ? [toHistoryItem(selected, activityCaption)] : [];
   return [
     ...today,
     ...directions.map(direction => ({
@@ -269,7 +241,6 @@ function toStageItems(
       caption: isCompare ? direction.name : 'Approval',
       direction,
     })),
-    ...histories,
   ];
 }
 
@@ -279,8 +250,7 @@ interface ViewerStageProps {
 }
 
 function ViewerStage({ scenario, selected }: ViewerStageProps) {
-  const { theme, isViewerCompare, showToday, showActivity, formFactor, update } =
-    useCanvasSettings();
+  const { theme, isViewerCompare, showToday, formFactor, update } = useCanvasSettings();
   const frameSize = formFactorSizes[formFactor];
   const stageRef = useRef<HTMLDivElement>(null);
   const { width, height } = useElementSize(stageRef);
@@ -288,7 +258,6 @@ function ViewerStage({ scenario, selected }: ViewerStageProps) {
   const items = toStageItems(scenario, selected, compared, {
     isCompare: isViewerCompare,
     showToday,
-    showActivity,
   });
   const count = items.length;
   const showCaptions = count > 1;
@@ -346,8 +315,7 @@ function ViewerStage({ scenario, selected }: ViewerStageProps) {
                     width={frameSize.width}
                     height={frameSize.height}
                     isInteractive
-                    isSolo={!isViewerCompare && !item.isHistory}
-                    isHistory={item.isHistory}
+                    isSolo={!isViewerCompare}
                   />
                 ) : (
                   <ScaledCapture captureId={scenario.captureId} scale={scale} isScrollable />

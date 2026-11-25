@@ -4,15 +4,14 @@ import {
   ActivityAssetRow,
   ActivityFeeRow,
   ActivityGuarantee,
-  ActivityHistoryStatus,
   ActivityRecipientRow,
   ActivitySection,
 } from './activity-rows';
 
 export const activityDirection: ApprovalDirection = {
   id: 'activity',
-  name: 'Activity',
-  description: 'The approval reads like the activity details screen it becomes after signing.',
+  name: 'Asset movements',
+  description: 'Groups the assets you authorize by what leaves or enters your account.',
   inspiration: 'Leather activity details, Phantom, Rainbow',
   Section(props) {
     return <ActivitySection {...props} />;
@@ -31,8 +30,5 @@ export const activityDirection: ApprovalDirection = {
   },
   AccountBlock(props) {
     return <ActivityAccountBlock {...props} />;
-  },
-  HistoryStatus(props) {
-    return <ActivityHistoryStatus {...props} />;
   },
 };

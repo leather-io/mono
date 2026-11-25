@@ -19,14 +19,8 @@ export type ApprovalAssetDirection = 'out' | 'in' | 'neutral';
 
 export type ApprovalFeeSpeed = 'slow' | 'standard' | 'fast' | 'custom';
 
-export type ApprovalHistoryState = 'confirmed' | 'pending' | 'failed';
-
-export const whatMovesLabel = 'What moves';
-
-export const whatMovedLabel = 'What moved';
-
 export function isWhatMovesLabel(label?: string) {
-  return label === whatMovesLabel || label === whatMovedLabel;
+  return label === 'What moves';
 }
 
 export interface DirectionSectionProps {
@@ -160,15 +154,6 @@ export interface DirectionIntentProps {
   icon?: ReactNode;
 }
 
-export interface DirectionHistoryStatusProps {
-  state: ApprovalHistoryState;
-  label: string;
-  preposition: string;
-  date: string;
-  note?: ReactNode;
-  actions?: ReactNode;
-}
-
 interface ApprovalDirectionOptionOverrides {
   containers?: ApprovalContainers;
 }
@@ -194,7 +179,6 @@ export interface ApprovalDirection {
   SwitchRow?(props: DirectionSwitchRowProps): ReactNode;
   Choice?(props: DirectionChoiceProps): ReactNode;
   AccountBlock?(props: DirectionAccountBlockProps): ReactNode;
-  HistoryStatus?(props: DirectionHistoryStatusProps): ReactNode;
 }
 
 const ApprovalDirectionContext = createContext<ApprovalDirection | undefined>(undefined);

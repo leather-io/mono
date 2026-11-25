@@ -31,7 +31,6 @@ import { ApprovalIntent, ApprovalSection, ApprovalShell } from '../pattern/appro
 import { ApprovalSigners } from '../pattern/approval-signers';
 import { ApprovalPanel, ApprovalTray } from '../pattern/approval-tray';
 import type { ApprovalAccount, ApprovalRequester } from '../pattern/approval-types';
-import { MarketplacePsbtHistory, SegwitSendHistory } from './activity-histories';
 import { bitcoinPsbtExtraScenarios, bitcoinSendExtraScenarios } from './bitcoin-extra-scenarios';
 import { PsbtLegRow, depositAddress } from './bitcoin-parts';
 import {
@@ -372,9 +371,6 @@ export const bitcoinScenarios: Scenario[] = [
     method: 'sendTransfer',
     refs: ['#2738'],
     note: 'The same send when every coin comes from Native SegWit: no caution appears, and Spending from folds into one quiet row with Edit sources, so the address that pays is still named. Today the screen shows one address next to a combined balance and never says which coins are spent. It needs Leather to build the transaction once, before this screen, so the source and fee shown are the ones signed; today coin selection runs again when you press Approve.',
-    history() {
-      return <SegwitSendHistory />;
-    },
     render() {
       return (
         <ApprovalShell
@@ -508,9 +504,6 @@ export const bitcoinScenarios: Scenario[] = [
       resulted('signed'),
     ],
     note: 'Leather only signs here, so the title starts with Sign and a quiet note says gamma.io decides whether and when to broadcast. The headline and What moves come from the net effect on your own addresses, with the fee read from the transaction and counted once, and the seller’s input, already signed with SINGLE|ANYONECANPAY, is spelled out in the tray. The fee row is locked rather than editable: Leather signs the trade exactly as gamma.io built it and changes fees only on transactions it builds itself. Today the title is “Approve transaction”, the fee sits inside “You’ll transfer”, and outputs without an address are hidden.',
-    history() {
-      return <MarketplacePsbtHistory />;
-    },
     render() {
       return <MarketplacePsbt />;
     },

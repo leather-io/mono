@@ -19,6 +19,7 @@ import {
   type CanvasThumbSize,
   type CanvasView,
   activeDirectionsFor,
+  isRetiredActivityTarget,
   useCanvasSettings,
 } from './canvas-settings';
 import { ConceptPicker } from './concept-picker';
@@ -244,7 +245,8 @@ function focusVisibleSearch() {
 
 function readHashTarget() {
   const hash = window.location.hash.replace('#', '');
-  return hash ? decodeURIComponent(hash) : null;
+  const id = hash ? decodeURIComponent(hash) : null;
+  return isRetiredActivityTarget(id) ? null : id;
 }
 
 function readInitialJump(view: CanvasView): PendingJump | null {
@@ -270,7 +272,6 @@ export function CanvasNavigationProvider({ groups, children }: CanvasNavigationP
     thumbSize,
     showToday,
     isViewerCompare,
-    showActivity,
     discardedDirections,
     update,
     replay,
@@ -569,7 +570,6 @@ export function CanvasNavigationProvider({ groups, children }: CanvasNavigationP
         }
         if (key === 'c') update({ isViewerCompare: !isViewerCompare });
         if (key === 't') update({ showToday: !showToday });
-        if (key === 'a') update({ showActivity: !showActivity });
         if (key === 'Escape') closeViewer();
         return;
       }
@@ -607,7 +607,6 @@ export function CanvasNavigationProvider({ groups, children }: CanvasNavigationP
     setIssuesOpen,
     setRailCollapsed,
     setShortcutsOpen,
-    showActivity,
     showToday,
     thumbSize,
     update,
@@ -838,7 +837,6 @@ const shortcuts: Shortcut[] = [
   },
   { keys: ['c'], label: 'Compare directions', group: 'view', modes: screenModes },
   { keys: ['t'], label: 'Today’s real capture', group: 'view', modes: ['matrix', 'viewer'] },
-  { keys: ['a'], label: 'Then in activity', group: 'view', modes: ['viewer'] },
   { keys: ['-', '='], label: 'Smaller, larger thumbnails', group: 'view', modes: ['grid'] },
   { keys: ['r'], label: 'Replay the launch', group: 'launch', modes: allModes },
 ];

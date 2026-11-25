@@ -1,9 +1,8 @@
 import BigNumber from 'bignumber.js';
 
-import type { ActivityListBalance } from '../scenarios/activity-list-fixtures';
 import type { JourneyBridgeStatus } from './journey-bridge';
 import { findJourneyDefinition } from './journey-definitions';
-import type { JourneyRun, JourneyTransaction } from './journey-state';
+import type { JourneyRun } from './journey-state';
 import type {
   JourneyDefinition,
   JourneyFee,
@@ -98,7 +97,7 @@ export function effectiveStep(
   };
 }
 
-export function journeyOutcomeMovements(step: JourneyStep, bridgeStatus?: JourneyBridgeStatus) {
+function journeyOutcomeMovements(step: JourneyStep, bridgeStatus?: JourneyBridgeStatus) {
   const movements = step.outcomeMovements ?? step.movements;
   if (bridgeStatus === 'credited' && step.bridgeCredit) return [...movements, step.bridgeCredit];
   return movements;
@@ -108,37 +107,6 @@ function movementValue(movement: JourneyMovement) {
   const value = new BigNumber(movement.amount.replaceAll(',', ''));
   if (!value.isFinite() || movement.direction === 'neutral') return new BigNumber(0);
   return movement.direction === 'out' ? value.negated() : value;
-}
-
-export function receiptBalances(
-  step: JourneyStep,
-  receipt: JourneyTransaction
-): ActivityListBalance[] {
-  if (receipt.status !== 'confirmed') return [];
-  const movements = journeyOutcomeMovements(step, receipt.bridgeStatus);
-  const symbols = [
-    ...new Set([...movements.map(item => item.symbol), ...(step.fee ? [step.fee.symbol] : [])]),
-  ];
-  return symbols.flatMap(symbol => {
-    const moved = movements
-      .filter(item => item.symbol === symbol)
-      .reduce((sum, movement) => sum.plus(movementValue(movement)), new BigNumber(0));
-    const fee =
-      step.fee?.symbol === symbol && receipt.feePaid
-        ? new BigNumber(step.fee.amount)
-        : new BigNumber(0);
-    const net = moved.minus(fee);
-    if (net.isZero()) return [];
-    const price = demoPrices[symbol];
-    return [
-      {
-        symbol,
-        amount: net.abs().toFormat(),
-        direction: net.isPositive() ? 'in' : 'out',
-        fiat: price === undefined ? '' : `$${net.abs().multipliedBy(price).toFormat(2)}`,
-      },
-    ];
-  });
 }
 
 export function journeyBalances(definition: JourneyDefinition, run: JourneyRun) {
@@ -162,14 +130,18 @@ export function journeyBalances(definition: JourneyDefinition, run: JourneyRun) 
       const original = definition.steps[receipt.stepIndex];
       if (!original) return balance;
       const step = effectiveStep(original, receipt.amounts, receipt.feeSpeed);
+      const isLaterApproval =
+        receipt.status === 'pending' &&
+        run.completedSteps.includes(receipt.stepIndex) &&
+        run.stepIndex < definition.steps.length;
       const moved =
-        receipt.status === 'confirmed'
+        receipt.status === 'confirmed' || isLaterApproval
           ? journeyOutcomeMovements(step, receipt.bridgeStatus)
               .filter(item => item.symbol === opening.symbol)
               .reduce((sum, movement) => sum.plus(movementValue(movement)), new BigNumber(0))
           : new BigNumber(0);
       const fee =
-        receipt.feePaid && step.fee?.symbol === opening.symbol
+        (receipt.feePaid || isLaterApproval) && step.fee?.symbol === opening.symbol
           ? new BigNumber(step.fee.amount)
           : new BigNumber(0);
       return balance.plus(moved).minus(fee);

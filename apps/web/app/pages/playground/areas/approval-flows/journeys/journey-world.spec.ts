@@ -8,7 +8,6 @@ import {
   journeyBalances,
   journeyFeeFiat,
   journeyPortfolioValue,
-  receiptBalances,
 } from './journey-world';
 
 const step: JourneyStep = {
@@ -67,7 +66,7 @@ describe('Journey account world', () => {
       journeyBalances(definition, confirmed).find(item => item.symbol === 'sBTC')?.amount
     ).toBe('0.011');
   });
-  test('wallet priced balance follows the same confirmed ledger as the Activity receipt', () => {
+  test('wallet priced balance reflects cached booked transactions', () => {
     const initial = createJourneyRun({
       id: 'portfolio',
       journeyId: 'swap',
@@ -83,19 +82,19 @@ describe('Journey account world', () => {
     ).toBe('$18,995.30');
   });
 
-  test('includes the fee in the account-net activity summary and omits pending or failed summaries', () => {
-    expect(
-      receiptBalances(step, receipt('confirmed', true)).map(item => [
-        item.symbol,
-        item.amount,
-        item.direction,
-      ])
-    ).toEqual([
-      ['STX', '100.003', 'out'],
-      ['sBTC', '0.001', 'in'],
-    ]);
-    expect(receiptBalances(step, receipt('pending', false))).toEqual([]);
-    expect(receiptBalances(step, receipt('failed', true))).toEqual([]);
+  test('reuses the submitted movement as context for a later approval', () => {
+    const next = { ...step, id: 'withdraw' };
+    const run = {
+      ...createJourneyRun({ id: 'later', journeyId: 'swap', signer: 'software', startedAt: 0 }),
+      transactions: [receipt('pending', false)],
+      completedSteps: [0],
+      stepIndex: 1,
+    };
+    expect(journeyBalances({ ...definition, steps: [step, next] }, run)).toContainEqual({
+      symbol: 'sBTC',
+      amount: '0.011',
+    });
+    expect(journeyBalances(definition, run)).toContainEqual({ symbol: 'sBTC', amount: '0.01' });
   });
 
   test('uses the review fee tier for charged balances and shows fiat from demo prices', () => {

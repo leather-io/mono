@@ -26,12 +26,10 @@ import { ApprovalIdentityContextBadge } from '../pattern/approval-identity-conte
 import { ExactAmount } from '../pattern/approval-rows';
 import { ApprovalSigners } from '../pattern/approval-signers';
 import type { ApprovalAccount } from '../pattern/approval-types';
-import { activityListExamples } from '../scenarios/activity-list-fixtures';
-import { ActivityListRow } from './activity-list-view';
 import { useCanvasSettings } from './canvas-settings';
 import { ApprovalAccountChoiceExample } from './primitive-account-example';
 import { ApprovalFeeMotionExample } from './primitive-fee-motion-example';
-import { ApprovalReceiptExample, ApprovalReviewExample } from './primitive-screen-examples';
+import { ApprovalReviewExample } from './primitive-screen-examples';
 import { PrimitiveSpacingControls } from './primitive-spacing-controls';
 import { ApprovalDeviceExample, ApprovalStatesExample } from './primitive-state-examples';
 
@@ -54,14 +52,10 @@ const exampleAccounts: ApprovalAccount[] = [
 
 const gallerySections = [
   { id: 'approval-rows', label: 'Rows and details' },
-  { id: 'approval-screens', label: 'Review and activity' },
+  { id: 'approval-screens', label: 'Approval review' },
   { id: 'approval-states', label: 'States and devices' },
   { id: 'fee-icon-motion', label: 'Fee icon motion' },
 ];
-
-const activityExamples = activityListExamples.filter(example =>
-  ['activity-row-nft-mint', 'activity-row-pending', 'activity-row-failed'].includes(example.id)
-);
 
 interface PrimitiveExampleProps {
   title: string;
@@ -247,9 +241,9 @@ export function PrimitivesView() {
               type="button"
               width="100%"
               textAlign="left"
-              onClick={() => update({ view: 'viewer', screen: 'activity-row-nft-mint' })}
+              onClick={() => update({ view: 'viewer', screen: 'contract-call-known' })}
             >
-              <HandshakeDisclosureRow label="Open Activity details" presentation="view" />
+              <HandshakeDisclosureRow label="Open approval review" presentation="view" />
             </styled.button>
           </Stack>
         </PrimitiveExample>
@@ -388,32 +382,14 @@ export function PrimitivesView() {
         </PrimitiveExample>
       </Grid>
       <Stack as="section" id="approval-screens" gap="space.05" scrollMarginTop="space.09">
-        <styled.h2 textStyle="heading.04">Review and activity</styled.h2>
+        <styled.h2 textStyle="heading.04">Approval review</styled.h2>
         <Grid columns={{ base: 1, md: 2 }} gap="space.07" alignItems="start">
           <PrimitiveExample
-            title="Approval review"
+            title="Request examples"
             description="Compare wallet sends, app payments, signing, access, and unrestricted calls. Open the fee sheet on editable requests."
             component="JourneyApprovalView · ApprovalHeader · ApprovalFooter"
           >
             <ApprovalReviewExample />
-          </PrimitiveExample>
-          <PrimitiveExample
-            title="Receipt"
-            description="Compare the app receipt, wallet receipt, and Activity details."
-            component="JourneyOutcomeView · ApprovalHistoryShell"
-          >
-            <ApprovalReceiptExample />
-          </PrimitiveExample>
-          <PrimitiveExample
-            title="Activity rows"
-            description="Confirmed, pending, and failed transactions in the activity list."
-            component="ActivityListRow"
-          >
-            <Stack gap="space.02">
-              {activityExamples.map(example => (
-                <ActivityListRow key={example.id} example={example} />
-              ))}
-            </Stack>
           </PrimitiveExample>
         </Grid>
       </Stack>

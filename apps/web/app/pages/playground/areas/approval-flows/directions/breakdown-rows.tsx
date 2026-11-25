@@ -16,7 +16,6 @@ import type {
 import { ApprovalEstimateSource, ApproxAmount } from '../pattern/approval-estimate';
 import { ApprovalFeeIcon } from '../pattern/approval-fee-speed';
 import { truncateMiddle } from '../pattern/approval-format';
-import { useApprovalHistoryState } from '../pattern/approval-history-state';
 import { AccountAvatar, RecipientAvatar } from '../pattern/approval-identity';
 import { ApprovalGuaranteeIcon } from '../pattern/approval-notices';
 import { ApprovalRecipientNameBlock } from '../pattern/approval-recipient-name';
@@ -43,7 +42,6 @@ const nodeGlyph: Record<LedgerOperator, string> = {
 
 const feeMarkIconSize = 16;
 const exactlyThisCaption = 'Gets exactly what you send';
-const exactlyThisPastCaption = 'Got exactly what you sent';
 
 const LedgerOperatorContext = createContext<LedgerOperator | undefined>(undefined);
 
@@ -347,7 +345,6 @@ export function BreakdownRecipientStop({
   caption,
   isSameAmount,
 }: BreakdownRecipientStopProps) {
-  const isConfirmed = useApprovalHistoryState() === 'confirmed';
   return (
     <Stack gap="space.01" py="space.02" minWidth={0} data-approval-zone="recipient">
       <Flex justifyContent="space-between" alignItems="baseline" gap="space.03" pt="2px">
@@ -356,7 +353,7 @@ export function BreakdownRecipientStop({
         </styled.span>
         {isSameAmount && (
           <styled.span textStyle="caption.01" color="ink.text-subdued" textAlign="right">
-            {isConfirmed ? exactlyThisPastCaption : exactlyThisCaption}
+            {exactlyThisCaption}
           </styled.span>
         )}
       </Flex>

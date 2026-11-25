@@ -2,7 +2,6 @@ import { Box, Flex } from 'leather-styles/jsx';
 
 import { AboutNavigationProvider, AboutRail, AboutSectionPicker } from './canvas/about-navigation';
 import { AboutView } from './canvas/about-view';
-import { ActivityListView } from './canvas/activity-list-view';
 import {
   CanvasNarrowNavigation,
   type CanvasNavGroup,
@@ -22,7 +21,6 @@ import { JourneyApp } from './journeys/journey-app';
 import { LedgerFlowProvider } from './pattern/approval-ledger-device';
 import { approvalSpacingStyle } from './pattern/approval-spacing';
 import { accountScenarios } from './scenarios/account-scenarios';
-import { activityListScenarios } from './scenarios/activity-list-scenarios';
 import { bitcoinScenarios } from './scenarios/bitcoin-scenarios';
 import { connectScenarios } from './scenarios/connect-scenarios';
 import { contractCallScenarios } from './scenarios/contract-call-scenarios';
@@ -47,7 +45,6 @@ import { transferScenarios } from './scenarios/transfer-scenarios';
 import { vaultQueueScenarios } from './scenarios/vault-queue-scenarios';
 
 const screenSections: CanvasScreenSection[] = [
-  { id: 'activity-list', label: 'Activity list row', scenarios: activityListScenarios },
   { id: 'accounts', label: 'Accounts and networks', scenarios: rulesScenarios },
   { id: 'connect', label: 'Connect', scenarios: connectScenarios },
   { id: 'source', label: 'Who is asking', scenarios: sourceScenarios },
@@ -116,7 +113,6 @@ function ScreensBody() {
 
 function CanvasMain() {
   const { view } = useCanvasSettings();
-  if (view === 'activity') return <ActivityListView />;
   if (view === 'primitives') return <PrimitivesView />;
   if (view === 'about') return <AboutView sections={screenSections} />;
   if (view === 'viewer') return <ViewerView sections={screenSections} />;
@@ -128,8 +124,7 @@ function CanvasBody() {
   if (view === 'journeys') return <JourneyApp />;
   if (view === 'frames') return <FramesView sections={screenSections} />;
   const isAbout = view === 'about';
-  const isPrimitives = view === 'primitives';
-  const isStandalone = isPrimitives || view === 'activity';
+  const isStandalone = view === 'primitives';
   return (
     <AboutNavigationProvider>
       <Flex

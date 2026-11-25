@@ -27,7 +27,6 @@ function GridThumb({ scenario, direction, scale, isActive }: GridThumbProps) {
       id={canvasTargetId('screens', scenario.id)}
       width={Math.round(popupWidth * scale)}
       label={scenario.label}
-      tag={scenario.history ? 'Then in activity' : undefined}
       title={`${scenario.label} · ${scenario.method}`}
       actionLabel={`Open ${scenario.label} in the viewer`}
       isActive={isActive}

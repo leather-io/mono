@@ -42,13 +42,13 @@ export const decisions: Decision[] = [
     question: 'Where does the signing account live?',
     options: [
       {
-        label: 'A “With account” block right after what moves, as activity details does',
+        label: 'A “With account” block right after what moves',
         recommended: true,
       },
       { label: '“Signing with” just above the buttons, as Rabby, Rainbow and Safe do' },
       { label: 'A second line in the header' },
     ],
-    why: 'The header keeps one job: who is asking, on which network, with a second line only for exceptions (inside another site, not connected). After what moves, the account reads as part of what is being approved and matches the block people see again in activity details. Above the buttons is the proven alternative but competes with the total. Screens without a what-moves block show it above the buttons. Use the Account toggle to compare all three.',
+    why: 'The header identifies who is asking and which network the request uses, with a second line for exceptions. After what moves, the account reads as part of what is being approved. Placing it above the buttons competes with the total, but works for requests without an asset movement.',
     seeAlso: 'pattern',
   },
   {
@@ -645,15 +645,15 @@ export const decisions: Decision[] = [
   },
   {
     id: 'results',
-    question: 'What happens after you approve?',
+    question: 'What feedback appears immediately after approval?',
     options: [
       {
-        label: 'A result state in the same window: sent, signed, proposed or failed',
+        label: 'A brief result in the same window: submitted, signed, proposed or failed',
         recommended: true,
       },
-      { label: 'Close the window and leave the outcome to Activity' },
+      { label: 'Close on success and keep the window open when recovery is needed' },
     ],
-    why: 'Today most requests close instantly, errors land on different pages, and a proposal reads as “Submitted”. One result state per outcome makes the promise match what happened.',
+    why: 'Some requests close as soon as Leather replies, while PSBT broadcast shows a summary. A brief result distinguishes submission from a signature or proposal. An immediate failure explains recovery. Later confirmation and transaction history belong to Activity.',
     seeAlso: 'result-signed-not-broadcast',
   },
   {
@@ -711,23 +711,8 @@ export const decisions: Decision[] = [
       { label: 'Ship the pattern first and add events later' },
       { label: 'Rely on support tickets and user interviews' },
     ],
-    why: 'Six events answer the questions that matter: do people read (time to decide, details opened), do cautions change behaviour (approve rate after a caution, by source), does friction hold people up without stopping them, and what actually happened after. None of them carries an address, amount, message, transaction ID or site, so the data is safe to keep. The Viewer lists the events each screen sends.',
+    why: 'Six events measure time to decide, details opened, decisions after cautions, completion of extra steps and the immediate result. The Viewer lists the events each screen sends. None carries an address, amount, message, transaction ID or site.',
     seeAlso: 'pattern',
-  },
-  {
-    id: 'approval-activity-continuity',
-    question: 'Are activity details built from the approval’s parts?',
-    options: [
-      {
-        label:
-          'Yes, one component set: activity details are the approval in the past tense, same order and slots, with a status strip where the buttons were',
-        recommended: true,
-      },
-      { label: 'Share the order and tokens only, with separate components for each screen' },
-      { label: 'Keep them separate, as today' },
-    ],
-    why: 'Built with Then in activity, most of the screen carries over unchanged: the title slot and its type, the asset, recipient and fee rows, the guarantee line, With account after what moved, the signers block and the details rows, so each direction restyles both screens at once. What changes is small but real. Limits become facts: “At least 0.00735 sBTC” becomes the 0.00741 sBTC received, with the minimum as a caption, and ≈ estimates drop out. The fee is paid instead of editable, with Increase fee and Cancel in the status strip while pending. The requester header becomes a back arrow and a “Requested by” line, and the total and buttons become View in explorer. Pending screens mix tenses: an sBTC deposit has sent its BTC but can still only promise a minimum. The chain gives the actual amounts but not the site, the approved limits, the dry run or who signed a vault spend, so Leather has to keep those with the txid when it broadcasts. Activity details today put the fee in the table; this keeps it in what moved, as the approval does.',
-    seeAlso: 'transfer-stx-large',
   },
   {
     id: 'scope',

@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 
 import { css } from 'leather-styles/css';
-import { Box, Flex, Stack, styled } from 'leather-styles/jsx';
+import { Stack, styled } from 'leather-styles/jsx';
 
 const thumbCard = css({
   '& [data-thumb-surface]': {
@@ -30,7 +30,6 @@ interface ThumbCardProps {
   id?: string;
   width: number;
   label?: string;
-  tag?: string;
   title?: string;
   actionLabel: string;
   isActive?: boolean;
@@ -43,7 +42,6 @@ export function ThumbCard({
   id,
   width,
   label,
-  tag,
   title,
   actionLabel,
   isActive = false,
@@ -71,21 +69,6 @@ export function ThumbCard({
         >
           {label}
         </styled.span>
-      )}
-      {tag && (
-        <Flex alignItems="center" gap="space.01" mt="-space.01" data-thumb-tag>
-          <Box
-            width="6px"
-            height="6px"
-            flexShrink={0}
-            borderRadius="round"
-            borderWidth={1}
-            borderColor="ink.text-subdued"
-          />
-          <styled.span textStyle="caption.02" color="ink.text-subdued">
-            {tag}
-          </styled.span>
-        </Flex>
       )}
       <styled.button
         type="button"

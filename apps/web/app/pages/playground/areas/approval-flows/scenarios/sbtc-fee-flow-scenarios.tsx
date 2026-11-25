@@ -28,10 +28,7 @@ type FeeFlowStage =
   | 'fee'
   | 'call'
   | 'signed'
-  | 'pending'
-  | 'fee-paid'
-  | 'confirmed'
-  | 'failed'
+  | 'submitted'
   | 'canceled'
   | 'expired';
 
@@ -97,10 +94,6 @@ const softwareAccount: ApprovalAccount = {
 };
 const hardwareAccount: ApprovalAccount = { ...softwareAccount, signer: 'ledger' };
 
-function isSubmitted(stage: FeeFlowStage) {
-  return ['pending', 'fee-paid', 'confirmed', 'failed'].includes(stage);
-}
-
 interface PreviewEvent {
   label: string;
   next: FeeFlowStage;
@@ -110,13 +103,6 @@ function previewEvents(stage: FeeFlowStage): PreviewEvent[] {
   if (stage === 'connect') return [{ label: 'Device account matches', next: 'fee' }];
   if (stage === 'fee') return [{ label: 'Device approved fee', next: 'call' }];
   if (stage === 'call') return [{ label: 'Device approved call', next: 'signed' }];
-  if (stage === 'pending') return [{ label: 'Fee confirmed', next: 'fee-paid' }];
-  if (stage === 'fee-paid') {
-    return [
-      { label: 'Call confirmed', next: 'confirmed' },
-      { label: 'Call aborted on chain', next: 'failed' },
-    ];
-  }
   return [];
 }
 
@@ -170,44 +156,25 @@ export function SbtcFeePreviewControls({ scenarioId }: SbtcFeePreviewControlsPro
 }
 
 function resultTitle(stage: FeeFlowStage) {
-  if (stage === 'confirmed') return 'Contract call confirmed';
-  if (stage === 'failed') return 'Call failed · fee paid';
   if (stage === 'canceled') return 'Approval canceled';
   if (stage === 'expired') return 'Fee quote expired';
   if (stage === 'signed') return 'Both transactions signed';
-  return 'Contract call pending';
-}
-
-function feeStatus(stage: FeeFlowStage) {
-  if (stage === 'pending') return 'Pending';
-  return 'Confirmed';
-}
-
-function callStatus(stage: FeeFlowStage) {
-  if (stage === 'pending') return 'Waiting for fee payment';
-  if (stage === 'confirmed') return 'Confirmed';
-  if (stage === 'failed') return 'Aborted on chain';
-  return 'Pending';
-}
-
-function totalForStage(stage: FeeFlowStage) {
-  return stage === 'failed' ? feeAmount : totalAmount;
+  return 'Both transactions submitted';
 }
 
 interface SbtcFeeFlowProps {
   id: string;
   isLedger: boolean;
-  isHistory?: boolean;
 }
 
-function SbtcFeeFlow({ id, isLedger, isHistory }: SbtcFeeFlowProps) {
+function SbtcFeeFlow({ id, isLedger }: SbtcFeeFlowProps) {
   const flow = useFeeFlow(id);
   const { isSolo } = useApprovalOptions();
-  const stage = isHistory && !isSubmitted(flow.stage) ? 'pending' : flow.stage;
+  const { stage } = flow;
   const account = isLedger ? hardwareAccount : softwareAccount;
-  const showSheet = !isHistory && ['connect', 'fee', 'call'].includes(stage);
+  const showSheet = ['connect', 'fee', 'call'].includes(stage);
   const isReview = stage === 'review' || showSheet;
-  const submitted = isSubmitted(stage);
+  const submitted = stage === 'submitted';
   const isStopped = stage === 'canceled' || stage === 'expired';
   const showFeeStep = stage === 'fee';
   const stepLabel = showFeeStep ? '1 of 2 · Pay the fee' : '2 of 2 · Contract call';
@@ -215,7 +182,7 @@ function SbtcFeeFlow({ id, isLedger, isHistory }: SbtcFeeFlowProps) {
 
   function approve() {
     if (stage === 'review') flow.setStage(isLedger ? 'connect' : 'signed');
-    if (stage === 'signed') flow.setStage('pending');
+    if (stage === 'signed') flow.setStage('submitted');
     if (isStopped) flow.setStage('review');
   }
 
@@ -242,8 +209,8 @@ function SbtcFeeFlow({ id, isLedger, isHistory }: SbtcFeeFlowProps) {
           }
           secondaryLabel={stage === 'signed' ? 'Discard both' : 'Cancel'}
           total={{
-            label: stage === 'failed' || isStopped ? 'You paid' : 'Maximum out',
-            amount: <ExactAmount value={isStopped ? '0' : totalForStage(stage)} symbol="sBTC" />,
+            label: isStopped ? 'You paid' : 'Maximum out',
+            amount: <ExactAmount value={isStopped ? '0' : totalAmount} symbol="sBTC" />,
           }}
           onPrimaryClick={approve}
           onSecondaryClick={() => flow.setStage('canceled')}
@@ -379,7 +346,7 @@ function SbtcFeeFlow({ id, isLedger, isHistory }: SbtcFeeFlowProps) {
         </>
       )}
       {!isReview && (
-        <ApprovalSection label={submitted ? 'In activity' : 'What happens next'}>
+        <ApprovalSection label={submitted ? 'Submission' : 'What happens next'}>
           <styled.p textStyle="body.02" role="status">
             {stage === 'signed' &&
               'Both signatures are collected. Nothing has been submitted. Submit both or discard both.'}
@@ -387,27 +354,8 @@ function SbtcFeeFlow({ id, isLedger, isHistory }: SbtcFeeFlowProps) {
               'Both transactions were discarded, including any collected signature. Nothing was submitted and no fee was paid.'}
             {stage === 'expired' &&
               'Nothing was submitted. Review a fresh fee quote and sign both transactions again.'}
-            {stage === 'pending' &&
-              'Both transactions were submitted. The call can confirm only after the fee payment.'}
-            {stage === 'fee-paid' && 'The fee is paid. The contract call is still pending.'}
-            {stage === 'confirmed' && 'The fee payment and contract call are confirmed.'}
-            {stage === 'failed' &&
-              'The contract call aborted. Its asset changes reverted; the separate sBTC fee payment remains paid.'}
+            {submitted && 'The fee payment and contract call were sent to the network.'}
           </styled.p>
-          {submitted && (
-            <>
-              <ApprovalRow
-                label="1 · Fee payment"
-                value={feeStatus(stage)}
-                caption={`${feeAmount} sBTC · nonce ${feeNonce}`}
-              />
-              <ApprovalRow
-                label="2 · Contract call"
-                value={callStatus(stage)}
-                caption={`swap-x-for-y · nonce ${callNonce}`}
-              />
-            </>
-          )}
         </ApprovalSection>
       )}
       <ApprovalSection
@@ -446,12 +394,9 @@ export const sbtcFeeFlowScenarios: Scenario[] = [false, true].map(isLedger => {
       : 'sBTC fee · one software approval, two signatures',
     method: 'stx_callContract · phase 2 · two-transaction fee flow',
     refs: ['#2863'],
-    note: 'Phase-two concept from Edgar’s #2863 example, not production capability. The action leads the review; fee payment remains transaction 1 and the call transaction 2. One software approval signs both; Ledger confirms each separately. Submit is available only after both signatures. Cancel or quote expiry discards both before submission. Activity tracks each transaction and shows the fee remaining paid if the call aborts. Values and generic app/contract are fixtures from #2863. Ledger assumes browser permission already granted. Use the external simulation controls to advance device and chain events.',
+    note: 'Phase-two concept from Edgar’s #2863 example, not production capability. The action leads the review; fee payment remains transaction 1 and the call transaction 2. One software approval signs both; Ledger confirms each separately. Submit is available only after both signatures. Cancel or quote expiry discards both before submission. Review explains that the fee can still be charged if the call aborts. The approval ends when both transactions are submitted. Values and generic app/contract are fixtures from #2863. Ledger assumes browser permission already granted. Use the external simulation controls to advance the simulated device steps.',
     render() {
       return <SbtcFeeFlow id={id} isLedger={isLedger} />;
-    },
-    history() {
-      return <SbtcFeeFlow id={id} isLedger={isLedger} isHistory />;
     },
   };
 });

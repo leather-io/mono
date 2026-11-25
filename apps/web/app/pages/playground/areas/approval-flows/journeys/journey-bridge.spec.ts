@@ -2,7 +2,6 @@ import { describe, expect, test } from 'vitest';
 
 import { activeBridgeReceipt, bridgeStatus } from './journey-bridge';
 import { type JourneyRun, createJourneyRun, isJourneyRun, reduceJourneyRun } from './journey-state';
-import { journeyBalances, resolveJourney } from './journey-world';
 
 const journeyId = 'internal-swap:bridge-attention';
 const requestId = 'demo-bridge-btc-deposit';
@@ -32,17 +31,11 @@ function submitBridge() {
 }
 
 describe('BTC to sBTC bridge recovery', () => {
-  test('retries the notification and credits only after the same Bitcoin deposit confirms', () => {
+  test('retries the same deposit notification before finishing the approval journey', () => {
     const submitted = submitBridge();
-    const definition = resolveJourney(journeyId);
-    if (!definition) throw new Error('Bridge fixture missing');
-
     expect(submitted.transactions).toMatchObject([
       { requestId, status: 'pending', bridgeStatus: 'notification-failed' },
     ]);
-    expect(reduceJourneyRun(submitted, { ...eventContext(submitted), type: 'fail' })).toBe(
-      submitted
-    );
 
     const notified = reduceJourneyRun(submitted, {
       ...eventContext(submitted),
@@ -51,43 +44,12 @@ describe('BTC to sBTC bridge recovery', () => {
     expect(notified.transactions).toMatchObject([
       { requestId, status: 'pending', bridgeStatus: 'notified' },
     ]);
-    expect(reduceJourneyRun(notified, { ...eventContext(notified), type: 'credit-sbtc' })).toBe(
-      notified
+    expect(reduceJourneyRun(submitted, { ...eventContext(submitted), type: 'continue' })).toBe(
+      submitted
     );
-
-    const confirmed = reduceJourneyRun(notified, {
-      ...eventContext(notified),
-      type: 'confirm',
-    });
-    expect(reduceJourneyRun(confirmed, { ...eventContext(confirmed), type: 'continue' })).toBe(
-      confirmed
-    );
-    expect(journeyBalances(definition, confirmed)).toEqual(
-      expect.arrayContaining([
-        { symbol: 'BTC', amount: '0.0822033' },
-        { symbol: 'sBTC', amount: '0.01' },
-      ])
-    );
-
-    const credited = reduceJourneyRun(confirmed, {
-      ...eventContext(confirmed),
-      type: 'credit-sbtc',
-    });
-    expect(credited.transactions).toMatchObject([
-      { requestId, status: 'confirmed', bridgeStatus: 'credited' },
-    ]);
-    expect(isJourneyRun(credited)).toBe(true);
-    expect(journeyBalances(definition, credited)).toEqual(
-      expect.arrayContaining([
-        { symbol: 'BTC', amount: '0.0822033' },
-        { symbol: 'sBTC', amount: '0.012' },
-      ])
-    );
-    expect(reduceJourneyRun(credited, { ...eventContext(credited), type: 'credit-sbtc' })).toBe(
-      credited
-    );
+    expect(isJourneyRun(notified)).toBe(true);
     expect(
-      reduceJourneyRun(credited, { ...eventContext(credited), type: 'continue' })
+      reduceJourneyRun(notified, { ...eventContext(notified), type: 'continue' })
     ).toMatchObject({
       stage: 'ready',
       completedSteps: [0],
@@ -96,14 +58,17 @@ describe('BTC to sBTC bridge recovery', () => {
 
   test('resumes older receipts after Bitcoin has confirmed', () => {
     const submitted = submitBridge();
-    const legacy = {
+    const confirmed: JourneyRun = {
       ...submitted,
+      stage: 'confirmed',
+      feePaid: true,
       transactions: submitted.transactions.map(receipt => ({
         ...receipt,
         bridgeStatus: undefined,
+        status: 'confirmed',
+        feePaid: true,
       })),
     };
-    const confirmed = reduceJourneyRun(legacy, { ...eventContext(legacy), type: 'confirm' });
     const receipt = activeBridgeReceipt(confirmed);
     expect(receipt && bridgeStatus(receipt)).toBe('notification-failed');
     const notified = reduceJourneyRun(confirmed, {

@@ -22,7 +22,6 @@ import {
   useApprovalDirection,
 } from './approval-direction';
 import { truncateMiddle } from './approval-format';
-import { useApprovalHistoryState } from './approval-history-state';
 import { AccountAvatar } from './approval-identity';
 import {
   type ApprovalIdentity,
@@ -386,10 +385,7 @@ interface ApprovalAccountBlockProps {
 }
 
 function BaselineAccountBlock({ account }: ApprovalAccountBlockProps) {
-  const signingVerb = useApprovalHistoryState() ? 'signed' : 'signing';
-  const caption = account.vault
-    ? `${signingVerb} as ${account.name}`
-    : truncateMiddle(account.address, 4);
+  const caption = account.vault ? `signing as ${account.name}` : truncateMiddle(account.address, 4);
   return (
     <styled.section px="space.05" py="space.03" data-approval-zone="account">
       <styled.h2 textStyle="label.03" color="ink.text-subdued" pb="space.02">

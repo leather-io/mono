@@ -120,7 +120,6 @@ function internalBitcoinSendSteps(): JourneyStep[] {
       movements: [{ symbol: 'BTC', amount: '0.001', direction: 'out', fiat: '$109.78' }],
       fee: { ...bitcoinTransactionFee },
       feeChoices: bitcoinFeeChoices,
-      waits: 'After submission, the send remains pending until Bitcoin confirms it.',
     },
   ];
 }
@@ -144,7 +143,6 @@ function internalStacksSendSteps(symbol: 'STX' | 'sBTC'): JourneyStep[] {
       functionName: isStx ? undefined : 'transfer',
       contractName: isStx ? undefined : 'sbtc-token-demo',
       note: isStx ? undefined : 'sBTC is on Stacks, not native Bitcoin.',
-      waits: 'After submission, the send remains pending until Stacks confirms it.',
     },
   ];
 }
@@ -166,9 +164,6 @@ function psbtSteps(shouldBroadcast: boolean): JourneyStep[] {
       : 'Returns the signed PSBT to the app without broadcasting.',
     protection:
       'The signature authorizes this transaction, including a later broadcast by the app.',
-    waits: shouldBroadcast
-      ? 'Signing is followed by submission. The transaction remains pending until Bitcoin confirms it.'
-      : undefined,
   };
   return [connectStep('bitcoin'), step];
 }
@@ -188,8 +183,6 @@ function stacksVaultSteps(): JourneyStep[] {
         'Demo commitment to the proposed vault transaction. The selected member signs the commitment, not an on-chain transfer.',
       note: 'Proposes the spend. No funds or fees are paid; this is not a transaction signature.',
       protection: 'The commitment must match the full reviewed transaction.',
-      waits:
-        'Wait for promotion from the queue. The coordinator assigns the Stacks transaction nonce before co-signing.',
     },
     {
       id: 'cosign',
@@ -203,8 +196,6 @@ function stacksVaultSteps(): JourneyStep[] {
       note: 'Team Treasury funds the send. Your member account adds one signature; a simulated second signature reaches 2 of 3.',
       protection:
         'Check the assigned nonce, transaction and eligible signer. Changes require a new review.',
-      waits:
-        'The transaction is ready to broadcast when the required signatures are collected. Reaching the threshold is not confirmation.',
     },
     {
       id: 'broadcast',
@@ -217,7 +208,6 @@ function stacksVaultSteps(): JourneyStep[] {
       fee: { amount: '0.0042', symbol: 'STX' },
       note: 'Submits the signed transaction. The vault pays the fee; no signature is added.',
       protection: 'The transaction must match what the members signed.',
-      waits: 'The vault send remains pending until Stacks confirms it.',
     },
   ];
 }
@@ -237,8 +227,6 @@ function bitcoinVaultSteps(): JourneyStep[] {
         'Illustrative BIP-322 commitment to the proposed Bitcoin vault PSBT. The selected parent account signs the proposal commitment, not the vault transaction.',
       note: 'Proposes a 2-of-3 vault payment. No BTC is spent and no transaction signature is added.',
       protection: 'The commitment must match the reviewed PSBT, recipient, change and fee.',
-      waits:
-        'Wait for the coordinator to make the proposal available for co-signing. Bitcoin inputs are checked again before signing; no Stacks transaction nonce is involved.',
     },
     {
       id: 'cosign',
@@ -252,8 +240,6 @@ function bitcoinVaultSteps(): JourneyStep[] {
       note: 'Your member account signs the controlled inputs. A simulated second signature reaches 2 of 3. Nothing is broadcast.',
       protection:
         'Check inputs, outputs, change, fee and vault policy. Ledger may require policy registration before signing.',
-      waits:
-        'Collect the required signatures for each input. The coordinator can finalize only when the vault policy is satisfied.',
     },
     {
       id: 'broadcast',
@@ -266,7 +252,6 @@ function bitcoinVaultSteps(): JourneyStep[] {
       fee: { amount: '0.00002', symbol: 'BTC' },
       note: 'Finalizes and submits the signed PSBT. The vault’s Bitcoin inputs pay the fee; no signature is added.',
       protection: 'Inputs must remain unspent; outputs must match what the members signed.',
-      waits: 'The vault send remains pending until Bitcoin confirms it.',
     },
   ];
 }
@@ -352,7 +337,6 @@ export const journeyDefinitions: JourneyDefinition[] = [
         movements: [{ symbol: 'BTC', amount: '0.0005', direction: 'out', fiat: '$54.89' }],
         fee: bitcoinTransactionFee,
         feeChoices: bitcoinFeeChoices,
-        waits: 'Payment is submitted in this example, then waits for Bitcoin confirmation.',
       },
     ],
     variants: [
@@ -370,7 +354,6 @@ export const journeyDefinitions: JourneyDefinition[] = [
             chain: 'bitcoin',
             movements: [{ symbol: 'BTC', amount: '0.0005', direction: 'out', fiat: '$54.89' }],
             fee: bitcoinTransactionFee,
-            waits: 'Leather returns the signature to the app. Nothing has been broadcast.',
           },
         ],
       },
@@ -438,7 +421,6 @@ export const journeyDefinitions: JourneyDefinition[] = [
         memo: 'Invoice 0042',
         fee: appTransactionFee,
         feeChoices: stacksFeeChoices,
-        waits: 'The app receives the submitted transaction. The payment is pending in Activity.',
       },
     ],
   },
@@ -470,8 +452,6 @@ export const journeyDefinitions: JourneyDefinition[] = [
         },
         fee: { amount: '0.012', symbol: 'STX' },
         note: 'A deployment publishes the contract under your account. Its name and code are permanent.',
-        waits:
-          'The app receives the submitted transaction. The contract is deployed after confirmation.',
       },
     ],
   },
@@ -501,7 +481,6 @@ export const journeyDefinitions: JourneyDefinition[] = [
         contractName: 'demo-swap-router',
         note: 'Quoted receipt: 0.00073 sBTC. Minimum received: 0.00072 sBTC.',
         protection: 'Below the minimum, the swap fails. The network fee may still be paid.',
-        waits: 'The swap waits for Stacks confirmation after submission.',
       },
     ],
     variants: [
@@ -520,8 +499,7 @@ export const journeyDefinitions: JourneyDefinition[] = [
             bridgeCredit: { symbol: 'sBTC', amount: '0.001', direction: 'in' },
             fee: { ...bitcoinTransactionFee },
             feeChoices: bitcoinFeeChoices,
-            note: 'The Bitcoin deposit starts the bridge. sBTC is credited in a later step.',
-            waits: 'Bitcoin was submitted. The sBTC bridge notification did not complete.',
+            note: 'The Bitcoin deposit starts the bridge. Retry the notification if the bridge cannot be reached.',
           },
         ],
       },
@@ -565,8 +543,6 @@ export const journeyDefinitions: JourneyDefinition[] = [
         note: 'Locks BTC in a time-locked output.',
         protection:
           'Stacks registration is a separate paid transaction. Failure or cancellation does not undo this BTC lock.',
-        waits:
-          'Wait for the required Bitcoin confirmations before the Stacks registration becomes available.',
       },
       {
         id: 'register',
@@ -582,7 +558,6 @@ export const journeyDefinitions: JourneyDefinition[] = [
         note: 'Links the existing BTC lock and locks the required STX.',
         protection:
           'Missing the registration deadline leaves BTC locked until its unlock condition.',
-        waits: 'Wait for Stacks confirmation before treating the bond as registered.',
       },
     ],
   },
@@ -612,7 +587,6 @@ export const journeyDefinitions: JourneyDefinition[] = [
         functionName: 'supply',
         contractName: 'zest-pool-demo',
         protection: 'The supply position is a protocol claim; the sBTC leaves this wallet.',
-        waits: 'Confirm the supply before continuing to the illustrative later withdrawal.',
       },
       {
         id: 'withdraw',
@@ -630,7 +604,6 @@ export const journeyDefinitions: JourneyDefinition[] = [
         contractName: 'zest-pool-demo',
         note: 'z-sBTC represents a demo supply position.',
         protection: 'Withdrawal depends on available liquidity and collateral requirements.',
-        waits: 'The withdrawal is complete only after confirmation.',
       },
     ],
   },
@@ -662,8 +635,6 @@ export const journeyDefinitions: JourneyDefinition[] = [
         note: 'Uses your existing collateral position.',
         protection:
           'Creates debt and liquidation risk. Collateral may stay locked until repayment.',
-        waits:
-          'Wait for the borrow to confirm. Time and interest are simulated before the repayment step.',
       },
       {
         id: 'repay',
@@ -681,8 +652,6 @@ export const journeyDefinitions: JourneyDefinition[] = [
         contractName: 'zest-borrow-demo',
         note: 'Includes 0.10 USDCx in simulated interest.',
         protection: 'Partial repayment may not release all collateral.',
-        waits:
-          'The debt is repaid when the repayment confirms; collateral withdrawal would be a separate request.',
       },
     ],
   },
@@ -710,7 +679,6 @@ export const journeyDefinitions: JourneyDefinition[] = [
         functionName: 'name-preorder',
         contractName: 'bns-demo',
         protection: 'Preorders the name. Registration is a separate paid transaction.',
-        waits: 'Wait for the preorder and the protocol’s reveal conditions before registering.',
       },
       {
         id: 'register',
@@ -724,7 +692,6 @@ export const journeyDefinitions: JourneyDefinition[] = [
         fee: appTransactionFee,
         functionName: 'name-register',
         contractName: 'bns-demo',
-        waits: 'Wait for confirmation before showing the name as owned.',
       },
     ],
   },
@@ -754,7 +721,6 @@ export const journeyDefinitions: JourneyDefinition[] = [
         contractName: 'xyk-swap-helper-demo',
         note: 'Quoted receipt: 0.00741 sBTC. Minimum received: 0.00735 sBTC.',
         protection: 'Below the minimum, the swap fails. The network fee may still be paid.',
-        waits: 'Wait for Stacks confirmation to learn the actual sBTC received.',
       },
     ],
   },
@@ -780,8 +746,6 @@ export const journeyDefinitions: JourneyDefinition[] = [
         functionName: 'stake',
         contractName: 'pox-5-demo',
         note: 'Locks STX for up to 12 cycles, starting at cycle 146. You retain ownership but cannot spend it while locked.',
-        waits:
-          'The staking change becomes effective according to the confirmed transaction and cycle rules.',
       },
     ],
   },
@@ -806,7 +770,6 @@ export const journeyDefinitions: JourneyDefinition[] = [
         functionName: 'unstake',
         contractName: 'pox-5-demo',
         note: 'Stops future stacking. The current lock remains until its unlock condition or cycle boundary.',
-        waits: 'Wait for the request to confirm, then for the position’s unlock boundary.',
       },
     ],
   },
@@ -833,8 +796,6 @@ export const journeyDefinitions: JourneyDefinition[] = [
         functionName: 'claim-rewards',
         contractName: 'signer-manager-demo',
         note: 'Claiming does not unlock the stake.',
-        waits:
-          'After confirmation, activity shows the sBTC received and the STX fee actually paid.',
       },
     ],
   },
@@ -862,8 +823,6 @@ export const journeyDefinitions: JourneyDefinition[] = [
         functionName: 'mint',
         contractName: 'city-coins-nft-demo',
         note: '50 STX spending limit. NFT delivery is not guaranteed.',
-        waits:
-          'Wait for confirmation before showing actual amounts and any minted NFT in activity details.',
       },
     ],
   },
@@ -875,7 +834,7 @@ export const journeyDefinitions: JourneyDefinition[] = [
     origin: 'https://contracts.example',
     description:
       'An illustrative payout involving three fungible assets, without a protocol-specific mapping.',
-    goal: 'Review every asset while keeping the later activity-row summary compact and deterministic.',
+    goal: 'Review the assets the app expects this call to return.',
     sourceUrl: 'https://github.com/leather-io/mono/issues/2692#issuecomment-5625304304',
     steps: [
       connectStep(),
@@ -895,8 +854,6 @@ export const journeyDefinitions: JourneyDefinition[] = [
         functionName: 'distribute',
         contractName: 'rewards-distributor-demo',
         note: 'These receipts are estimates, not enforced minimums.',
-        waits:
-          'After confirmation, summarize the account’s net changes using BTC, STX, sBTC, USDCx, then other assets as priority.',
       },
     ],
   },
@@ -925,8 +882,6 @@ export const journeyDefinitions: JourneyDefinition[] = [
         contractName: 'unmapped-contract-demo',
         note: 'Asset movements are unknown, not zero.',
         protection: 'No spending limit. The contract may move assets beyond the fee.',
-        waits:
-          'Actual balance changes are available only after confirmation. Rejecting before signing avoids this request.',
       },
     ],
   },

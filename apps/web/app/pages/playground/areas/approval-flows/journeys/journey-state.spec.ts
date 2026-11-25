@@ -21,33 +21,23 @@ function request(run: JourneyRun, kind: JourneyKind = 'transaction', requestId =
   return reduceJourneyRun(run, { ...context(run), type: 'request', requestId, kind });
 }
 
-function respond(
-  run: JourneyRun,
-  type: 'approve' | 'device-approved' | 'reject' | 'confirm' | 'continue'
-) {
+function respond(run: JourneyRun, type: 'approve' | 'device-approved' | 'reject' | 'continue') {
   const requestId = run.requestId;
   if (!requestId) throw new Error('Expected an active request');
   return reduceJourneyRun(run, { ...context(run), type, requestId });
 }
 
 describe(reduceJourneyRun.name, () => {
-  test('submits a software transaction before confirmation and then continues once', () => {
+  test('continues once the software transaction has been submitted', () => {
     const initial = createRun();
     const review = request(initial);
     const pending = respond(review, 'approve');
     expect(pending.stage).toBe('pending');
     expect(pending.completedSteps).toEqual([]);
-    const confirmed = respond(pending, 'confirm');
-    expect(confirmed.stage).toBe('confirmed');
-    const continued = respond(confirmed, 'continue');
+    const continued = respond(pending, 'continue');
     expect(continued).toMatchObject({ stage: 'ready', stepIndex: 1, completedSteps: [0] });
     expect(continued.requestId).toBeUndefined();
-    expect(continued.events.map(entry => entry.type)).toEqual([
-      'request',
-      'approve',
-      'confirm',
-      'continue',
-    ]);
+    expect(continued.events.map(entry => entry.type)).toEqual(['request', 'approve', 'continue']);
     expect(initial).toMatchObject({ stage: 'ready', revision: 0, events: [], completedSteps: [] });
   });
 
@@ -55,7 +45,7 @@ describe(reduceJourneyRun.name, () => {
     const review = request(createRun('ledger'));
     const device = respond(review, 'approve');
     expect(device.stage).toBe('device');
-    expect(respond(device, 'confirm')).toBe(device);
+    expect(respond(device, 'continue')).toBe(device);
     expect(respond(device, 'approve')).toBe(device);
     expect(respond(device, 'device-approved').stage).toBe('pending');
   });
@@ -100,9 +90,8 @@ describe(reduceJourneyRun.name, () => {
     const device = respond(updated, 'approve');
     const pending = respond(device, 'device-approved');
     expect(pending.transactions[0]).toMatchObject({ feeSpeed: 'fast', status: 'pending' });
-    const confirmed = respond(pending, 'confirm');
-    expect(respond(confirmed, 'continue').feeSpeed).toBeUndefined();
-    expect(confirmed.transactions[0]).toMatchObject({ feeSpeed: 'fast', feePaid: true });
+    expect(respond(pending, 'continue').feeSpeed).toBeUndefined();
+    expect(pending.transactions[0]).toMatchObject({ feeSpeed: 'fast', feePaid: false });
   });
 
   test.each<JourneyKind>(['message', 'proposal', 'sign'])(
@@ -110,7 +99,7 @@ describe(reduceJourneyRun.name, () => {
     kind => {
       const signed = respond(request(createRun(), kind), 'approve');
       expect(signed.stage).toBe('signed');
-      expect(respond(signed, 'confirm')).toBe(signed);
+      expect(signed.transactions).toEqual([]);
       expect(signed.feePaid).toBe(false);
     }
   );
@@ -135,11 +124,6 @@ describe(reduceJourneyRun.name, () => {
     expect(connected).toMatchObject({ stage: 'confirmed', connected: true, transactions: [] });
   });
 
-  test('broadcast waits for chain confirmation', () => {
-    const submitted = respond(request(createRun(), 'broadcast'), 'approve');
-    expect(submitted.stage).toBe('pending');
-  });
-
   test.each<JourneyRun['signer']>(['software', 'ledger'])(
     'rejection with %s pays no fee and allows a fresh request',
     signer => {
@@ -151,76 +135,48 @@ describe(reduceJourneyRun.name, () => {
     }
   );
 
-  test('a failed submitted call can retain its fee but cannot continue as success', () => {
+  test('keeps cached failures retryable and does not reuse the failed request', () => {
     const pending = respond(request(createRun()), 'approve');
-    const failed = reduceJourneyRun(pending, {
-      ...context(pending),
-      type: 'fail',
-      requestId: 'request-a',
+    const cached: JourneyRun = {
+      ...pending,
+      stage: 'failed',
       feePaid: true,
-    });
-    expect(failed).toMatchObject({ stage: 'failed', feePaid: true, completedSteps: [] });
-    expect(respond(failed, 'continue')).toBe(failed);
-    expect(request(failed, 'transaction', 'retry')).toMatchObject({
-      stage: 'review',
-      feePaid: false,
-    });
-  });
-
-  test('keeps failed fee receipts when a later attempt succeeds', () => {
-    const initial = createRun();
-    const configured = reduceJourneyRun(initial, {
-      ...context(initial),
-      type: 'configure',
-      amount: { stepId: 'swap', value: '25' },
-    });
-    const pending = respond(request(configured), 'approve');
-    const failed = reduceJourneyRun(pending, {
-      ...context(pending),
-      type: 'fail',
-      requestId: 'request-a',
-      feePaid: true,
-    });
-    const switched = reduceJourneyRun(failed, {
-      ...context(failed),
-      type: 'configure',
-      signer: 'ledger',
-    });
-    const retry = request(switched, 'transaction', 'request-b');
-    const device = respond(retry, 'approve');
-    const succeeded = respond(respond(device, 'device-approved'), 'confirm');
-    expect(succeeded.transactions).toEqual([
-      {
-        requestId: 'request-a',
-        stepIndex: 0,
+      transactions: pending.transactions.map(transaction => ({
+        ...transaction,
         status: 'failed',
         feePaid: true,
-        amounts: { swap: '25' },
-        signer: 'software',
-      },
-      {
-        requestId: 'request-b',
-        stepIndex: 0,
-        status: 'confirmed',
-        feePaid: true,
-        amounts: { swap: '25' },
-        signer: 'ledger',
-      },
-    ]);
-    expect(retry.feePaid).toBe(false);
-    expect(retry.transactions[0]?.feePaid).toBe(true);
-    expect(retry.transactions[0]?.amounts).not.toBe(configured.amounts);
+      })),
+      events: [
+        ...pending.events,
+        { id: 'old-fail', type: 'fail', label: 'Transaction failed', at: 120 },
+      ],
+    };
+    expect(isJourneyRun(cached)).toBe(true);
+    expect(respond(cached, 'continue')).toBe(cached);
+    expect(request(cached)).toBe(cached);
+    const retried = request(cached, 'transaction', 'retry');
+    expect(retried).toMatchObject({ stage: 'review', feePaid: false });
+    expect(retried.transactions[0]).toMatchObject({ status: 'failed', feePaid: true });
   });
 
-  test('retains no-fee failed receipts and does not reuse a transaction request id', () => {
+  test('continues an old session that already simulated confirmation', () => {
     const pending = respond(request(createRun()), 'approve');
-    const failed = reduceJourneyRun(pending, {
-      ...context(pending),
-      type: 'fail',
-      requestId: 'request-a',
-    });
-    expect(failed.transactions[0]).toMatchObject({ status: 'failed', feePaid: false });
-    expect(request(failed, 'transaction', 'request-a')).toBe(failed);
+    const cached: JourneyRun = {
+      ...pending,
+      stage: 'confirmed',
+      feePaid: true,
+      transactions: pending.transactions.map(transaction => ({
+        ...transaction,
+        status: 'confirmed',
+        feePaid: true,
+      })),
+      events: [
+        ...pending.events,
+        { id: 'old-confirm', type: 'confirm', label: 'Transaction confirmed', at: 120 },
+      ],
+    };
+    expect(isJourneyRun(cached)).toBe(true);
+    expect(respond(cached, 'continue')).toMatchObject({ stage: 'ready', stepIndex: 1 });
   });
 
   test.each<JourneyKind>(['connect', 'message', 'proposal', 'sign'])(
@@ -248,7 +204,7 @@ describe(reduceJourneyRun.name, () => {
     expect(
       reduceJourneyRun(pending, {
         ...context(pending),
-        type: 'confirm',
+        type: 'continue',
         requestId: 'stale-request',
       })
     ).toBe(pending);
@@ -256,7 +212,7 @@ describe(reduceJourneyRun.name, () => {
       reduceJourneyRun(pending, {
         ...context(pending),
         runId: 'old-run',
-        type: 'confirm',
+        type: 'continue',
         requestId: 'request-a',
       })
     ).toBe(pending);
@@ -264,7 +220,7 @@ describe(reduceJourneyRun.name, () => {
       reduceJourneyRun(pending, {
         ...context(pending),
         revision: 0,
-        type: 'confirm',
+        type: 'continue',
         requestId: 'request-a',
       })
     ).toBe(pending);

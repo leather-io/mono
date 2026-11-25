@@ -44,7 +44,7 @@ export const aboutInShort: string[] = [
   'The title is a sentence Leather writes from the decoded request, amount included. Never the site’s own words.',
   'What moves is said as a guarantee. Post conditions become limits, with the mode as the first word: Strict, Your account only or Unrestricted.',
   'You choose an account only when connecting. Every signing request uses the connected account, read-only, on a network that is named on every screen.',
-  'Every state keeps the frame and a way out: loading keeps its layout, Cancel never disappears, errors are screens, and each request ends with a result that matches what happened.',
+  'Loading keeps its layout, Cancel stays available during review, and immediate feedback says what Leather did or how to recover.',
 ];
 
 export const aboutAsks: string[] = [
@@ -60,6 +60,7 @@ export const aboutAgreed: string[] = [
   'When the wallet is set to a different account or network than the site, that’s a quiet note. Leather never switches on its own.',
   'Reconnecting preselects the connected account.',
   'Always the full domain and the network, exact amounts, and the fee that actually gets signed.',
+  'The workbench covers the approval and its immediate result. Activity owns the transaction record and ongoing status.',
 ];
 
 export const aboutHowToUse: string[] = [
@@ -234,7 +235,7 @@ export const aboutRuleGroups: AboutRuleGroup[] = [
       'Loading keeps the frame with skeletons, never a blank window.',
       'Errors are screens that keep Cancel and say what to do.',
       'Leather warns before the Ledger does, in the device’s order.',
-      'Each request ends with a result: sent, signed, proposed or failed.',
+      'The immediate result names what happened: submitted, signed, proposed or failed.',
     ],
     screens: [
       'state-loading',
@@ -627,7 +628,7 @@ export const aboutPrinciples: AboutPrinciple[] = [
   {
     id: 'way-out',
     title: 'Every state keeps the frame and a way out',
-    why: 'Loading keeps the layout, Cancel never disappears, errors are screens, and each approval ends with a result that says what actually happened, including whether it can be undone.',
+    why: 'Loading keeps the layout and review keeps Cancel. Immediate feedback says what Leather did. On failure, explain what can be retried and keep a way out.',
     sources: [wcagErrorPrevention, wcagStatus],
     screens: ['state-loading', 'state-insufficient', 'result-signed-not-broadcast', 'result-sent'],
   },
@@ -764,7 +765,7 @@ export const aboutDirectionNotes: AboutDirectionNote[] = [
   {
     directionId: 'activity',
     borrowed:
-      'Activity details read like the approval in the past tense: same slots, same order, so what you approve is what you find later.',
+      'This archived direction explored one layout for approval and Activity detail. In the November 17 reference board, two of 15 paired products used one template, seven shared parts across layouts, and six used separate designs. Five comparisons covered different transaction types.',
     sources: [],
   },
   {
@@ -822,7 +823,6 @@ export const aboutDecisionGroups: AboutDecisionGroup[] = [
       'launch-moment',
       'reversibility-line',
       'fiat-display',
-      'approval-activity-continuity',
       'scope',
     ],
   },
@@ -897,7 +897,7 @@ export const aboutDecisionGroups: AboutDecisionGroup[] = [
 ];
 
 export const aboutMeasurementLede =
-  'The pattern ships with six events, so the team can tell whether people read, whether cautions change what they do, whether extra steps hold people up without stopping them, and what happened after. None of them carries an address, amount, message, transaction id or site.';
+  'The pattern ships with six events, so the team can tell whether people read, whether cautions change what they do, whether extra steps hold people up without stopping them, and how the approval ended. None of them carries an address, amount, message, transaction id or site.';
 
 interface AboutStep {
   title: string;
@@ -932,13 +932,13 @@ export const aboutSteps: AboutStep[] = [
   {
     title: 'States and hardware',
     detail:
-      'Loading keeps the frame, blocked states keep Cancel, results match outcomes, and Leather warns before the Ledger does.',
+      'Loading keeps the frame, blocked states keep Cancel, immediate feedback covers submission and recovery, and Leather warns before the Ledger does.',
     issues: [2699, 2752],
   },
 ];
 
 export const aboutStepsLede =
-  'Incremental and rules first. Each step ships on its own and moves more screens onto the shell.';
+  'Each step moves more approval screens onto the shell. Activity’s list, transaction details and ongoing status are separate work.';
 
 interface AboutQuestion {
   question: string;

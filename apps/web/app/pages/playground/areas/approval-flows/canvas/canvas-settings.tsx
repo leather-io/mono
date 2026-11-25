@@ -19,14 +19,7 @@ import {
 } from '../pattern/approval-spacing';
 
 type CanvasTheme = 'light' | 'dark';
-export type CanvasView =
-  | 'screens'
-  | 'viewer'
-  | 'frames'
-  | 'about'
-  | 'primitives'
-  | 'activity'
-  | 'journeys';
+export type CanvasView = 'screens' | 'viewer' | 'frames' | 'about' | 'primitives' | 'journeys';
 export type CanvasThumbSize = 's' | 'm' | 'l';
 export type CanvasFormFactor = 'extension' | 'phone' | 'small-phone' | 'web';
 
@@ -56,7 +49,6 @@ interface CanvasSettings {
   thumbSize: CanvasThumbSize;
   formFactor: CanvasFormFactor;
   isViewerCompare: boolean;
-  showActivity: boolean;
   hiddenDirections: string[];
 }
 
@@ -104,7 +96,6 @@ const initialCanvasSettings: CanvasSettings = {
   thumbSize: 'l',
   formFactor: 'extension',
   isViewerCompare: false,
-  showActivity: false,
   hiddenDirections: [],
 };
 
@@ -136,7 +127,6 @@ function readHeaderRadius(value: string | null): ApprovalHeaderRadius {
 
 function readView(value: string | null): CanvasView {
   if (value === 'journeys') return 'journeys';
-  if (value === 'activity') return 'activity';
   if (value === 'viewer') return 'viewer';
   if (value === 'frames') return 'frames';
   if (value === 'about') return 'about';
@@ -200,24 +190,34 @@ export function useComparedDirections() {
   return useActiveDirections().filter(direction => !hiddenDirections.includes(direction.id));
 }
 
+export function isRetiredActivityTarget(id: string | null) {
+  return id === 'activity-list' || Boolean(id?.startsWith('activity-row-'));
+}
+
 function readInitialSettings(): CanvasSettings {
   const params = new URLSearchParams(window.location.search);
-  const view = readView(params.get('view'));
+  const requestedView = params.get('view');
+  const screen = params.get('screen') || null;
+  const isRetiredScreen = isRetiredActivityTarget(screen);
+  const isRetiredTarget = isRetiredScreen || isRetiredActivityTarget(window.location.hash.slice(1));
+  const view =
+    requestedView === 'activity' || (requestedView === null && isRetiredTarget)
+      ? 'viewer'
+      : readView(requestedView);
   return {
     approvalSpacing: readApprovalSpacing(params),
     titleStyle: readTitleStyle(params.get('title')),
     headerSurface: readHeaderSurface(params.get('hsurface')),
     headerRadius: readHeaderRadius(params.get('hradius')),
     theme: params.get('theme') === 'dark' ? 'dark' : initialCanvasSettings.theme,
-    isCompare: readIsCompare(params.get('view'), params.get('compare')),
+    isCompare: readIsCompare(requestedView, params.get('compare')),
     direction: findApprovalDirection(params.get('direction') ?? initialCanvasSettings.direction).id,
-    screen: params.get('screen') || null,
+    screen: isRetiredScreen ? null : screen,
     showToday: readShowToday(view, params.get('today')),
     view,
     thumbSize: readThumbSize(params.get('size')),
     formFactor: readFormFactor(params.get('form')),
     isViewerCompare: params.get('vcompare') === 'on',
-    showActivity: params.get('activity') === 'on',
     hiddenDirections: readHiddenDirections(params.get('hide')),
   };
 }
@@ -228,6 +228,7 @@ function withoutDefault<T>(value: T, fallback: T, serialized: string) {
 
 function writeSettingsToUrl(settings: CanvasSettings) {
   const params = new URLSearchParams(window.location.search);
+  params.delete('activity');
   const entries: [string, string | null][] = [
     ['view', withoutDefault(settings.view, initialCanvasSettings.view, settings.view)],
     [
@@ -267,7 +268,6 @@ function writeSettingsToUrl(settings: CanvasSettings) {
       withoutDefault(settings.formFactor, initialCanvasSettings.formFactor, settings.formFactor),
     ],
     ['vcompare', settings.isViewerCompare ? 'on' : null],
-    ['activity', settings.showActivity ? 'on' : null],
     ['hide', settings.hiddenDirections.length > 0 ? settings.hiddenDirections.join(',') : null],
   ];
   entries.forEach(([key, value]) => {
@@ -276,7 +276,9 @@ function writeSettingsToUrl(settings: CanvasSettings) {
   });
   writeApprovalSpacingParams(params, settings.approvalSpacing);
   const search = params.toString();
-  const next = `${window.location.pathname}${search ? `?${search}` : ''}${window.location.hash}`;
+  const currentHash = window.location.hash;
+  const hash = isRetiredActivityTarget(currentHash.slice(1)) ? '' : currentHash;
+  const next = `${window.location.pathname}${search ? `?${search}` : ''}${hash}`;
   if (next !== `${window.location.pathname}${window.location.search}${window.location.hash}`) {
     window.history.replaceState(window.history.state, '', next);
   }

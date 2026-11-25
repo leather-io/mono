@@ -22,7 +22,6 @@ import {
 } from '../pattern/approval-rows';
 import { ApprovalIntent, ApprovalSection, ApprovalShell } from '../pattern/approval-shell';
 import { ApprovalSourceCheck } from '../pattern/approval-source';
-import { FailedSwapHistory } from './activity-histories';
 import {
   account1Stx,
   bitflow,
@@ -271,9 +270,6 @@ export const simulationScenarios: Scenario[] = [
       decided('cancel', '10_to_30s'),
     ],
     note: 'On Stacks a call that fails is still mined: it goes into a block, changes nothing else, and still charges the full fee. So when the dry run fails, a caution says why in plain words (here the pool would pay less than the minimum the post conditions allow), the estimate row shows the failing figure, and the fee row and a footer line say the fee is paid either way. Approve stays available behind an acknowledgement, since the price can move back before the call is mined. Reasons come from what Leather can read generically, such as a post condition that would not hold; contract error codes, which are numbers each contract defines, only become words for contracts on the recognised list. Today there is no dry run, so a failure only shows up after the fee is spent.',
-    history() {
-      return <FailedSwapHistory />;
-    },
     render() {
       return <SimulatedSwap dryRun="likely-fail" />;
     },

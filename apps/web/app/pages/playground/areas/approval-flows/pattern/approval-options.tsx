@@ -103,22 +103,3 @@ export function ApprovalOptionsProvider({
 export function useApprovalOptions() {
   return useContext(ApprovalOptionsContext);
 }
-
-interface ApprovalOptionsOverrideProps {
-  accountPlacement: ApprovalAccountPlacement;
-  hasLaunch: boolean;
-  children: ReactNode;
-}
-
-export function ApprovalOptionsOverride({
-  accountPlacement,
-  hasLaunch,
-  children,
-}: ApprovalOptionsOverrideProps) {
-  const options = useApprovalOptions();
-  return (
-    <ApprovalOptionsContext.Provider value={{ ...options, accountPlacement, hasLaunch }}>
-      {children}
-    </ApprovalOptionsContext.Provider>
-  );
-}

@@ -89,7 +89,6 @@ interface ScenarioFrameProps {
   isInteractive?: boolean;
   isLazy?: boolean;
   isSolo?: boolean;
-  isHistory?: boolean;
   width?: number;
   height?: number;
 }
@@ -103,7 +102,6 @@ function ScenarioFrameContent({
   isInteractive,
   isLazy,
   isSolo,
-  isHistory,
   width,
   height,
 }: ScenarioFrameProps) {
@@ -121,7 +119,6 @@ function ScenarioFrameContent({
         scenario={scenario}
         direction={direction}
         isSolo={isSolo}
-        isHistory={isHistory}
         hasLaunch={isInteractive}
       />
     </ScaledFrame>

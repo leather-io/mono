@@ -1,5 +1,3 @@
-import type { ReactNode } from 'react';
-
 import { Box, Flex, Stack, styled } from 'leather-styles/jsx';
 
 import { AddressDisplayer } from '@leather.io/ui';
@@ -31,7 +29,6 @@ import {
   stxRecipient,
   vaultAccount,
 } from './fixtures';
-import { LedgerTransferHistory, LedgerVaultSignatureHistory } from './ledger-activity-histories';
 import type { Scenario } from './scenario';
 
 interface LedgerReviewRow {
@@ -61,7 +58,6 @@ interface LedgerFlowRecipe {
   total?: string;
   needsPolicy?: boolean;
   canBroadcast?: boolean;
-  history?(): ReactNode;
 }
 
 const ledgerBitcoinAccount: ApprovalAccount = {
@@ -223,7 +219,6 @@ const ledgerRecipes: LedgerFlowRecipe[] = [
   },
   {
     id: 'ledger-flow-transfer',
-    history: LedgerTransferHistory,
     label: 'Ledger · send from inside Leather',
     method: 'Internal send · STX transfer',
     title: 'Send 500 STX',
@@ -340,7 +335,6 @@ const ledgerRecipes: LedgerFlowRecipe[] = [
   },
   {
     id: 'ledger-flow-vault',
-    history: LedgerVaultSignatureHistory,
     label: 'Ledger · co-sign a Stacks vault transaction',
     method: 'stx_signTransaction · multisig · nonce assigned',
     title: 'Sign a transfer of 1,500 STX',
@@ -976,7 +970,6 @@ export const ledgerFlowScenarios: Scenario[] = ledgerRecipes.map(recipe => ({
   label: recipe.label,
   method: recipe.method,
   note: `Interactive signing preview. Use the wallet buttons to review and connect; use Simulated Ledger in the viewer panel to select the browser device and deliver device events. Already-paired signing reuses browser permission. Simulate missing permission to review the full-screen connection and fresh-request path. No real device, signature or network call. ${recipe.deviceNote} ${recipe.needsPolicy ? 'The WSH wallet policy is a separate device confirmation before signing.' : ''} ${recipe.outcome}`,
-  history: recipe.history,
   render() {
     return <LedgerApprovalFlow recipe={recipe} />;
   },

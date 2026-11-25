@@ -1,13 +1,20 @@
 import { readApprovalSpacing, writeApprovalSpacingParams } from '../pattern/approval-spacing';
 
-const catalogViews = ['screens', 'viewer', 'frames', 'about', 'primitives', 'activity'];
+const catalogViews = ['screens', 'viewer', 'frames', 'about', 'primitives'];
 
 export function catalogReturnUrl(search: string) {
   const params = new URLSearchParams(search);
   const saved = params.get('catalog');
   if (saved?.startsWith('?')) {
     const target = new URLSearchParams(saved);
-    if (catalogViews.includes(target.get('view') ?? 'screens')) return saved;
+    const view = target.get('view') ?? 'screens';
+    if (!catalogViews.includes(view) || target.get('screen')?.startsWith('activity-row-'))
+      return '?view=screens';
+    if (target.has('activity')) {
+      target.delete('activity');
+      return `?${target.toString()}`;
+    }
+    return saved;
   }
   return '?view=screens';
 }

@@ -3,7 +3,7 @@ import type { JourneyRun } from './journey-state';
 import type { JourneyDefinition, JourneyStep } from './journey-types';
 
 interface JourneyHandoff {
-  destination: 'dismiss' | 'app-receipt' | 'wallet-receipt' | 'activity' | 'bridge-attention';
+  destination: 'dismiss' | 'app-receipt' | 'wallet-receipt' | 'bridge-attention';
   delay: number;
 }
 
@@ -12,7 +12,7 @@ export function journeyHandoff(definition: JourneyDefinition, step: JourneyStep)
     return { destination: 'bridge-attention', delay: 0 };
   }
   if (definition.id === 'internal-swap') {
-    return { destination: 'activity', delay: 1200 };
+    return { destination: 'dismiss', delay: 1200 };
   }
   if (definition.id === 'internal-send') {
     return { destination: 'wallet-receipt', delay: step.chain === 'bitcoin' ? 2400 : 0 };
@@ -38,17 +38,11 @@ export function journeySubmissionFeedback(
   destination: JourneyHandoff['destination'],
   bridgeStatus?: JourneyBridgeStatus
 ) {
-  if (destination === 'activity') {
-    return { label: 'Swap initiated', detail: 'Follow its progress in Activity.' };
-  }
   if (destination === 'bridge-attention') {
-    if (bridgeStatus === 'credited') {
-      return { label: 'sBTC credited', detail: 'Both sides of the bridge are complete.' };
-    }
-    if (bridgeStatus === 'notified') {
+    if (bridgeStatus === 'credited' || bridgeStatus === 'notified') {
       return {
         label: 'Bridge notification sent',
-        detail: 'sBTC is credited after Bitcoin confirms and the bridge finishes processing.',
+        detail: 'The bridge received the Bitcoin deposit notification.',
       };
     }
     return {
@@ -56,8 +50,8 @@ export function journeySubmissionFeedback(
       detail: 'Bitcoin was submitted. The sBTC bridge notification did not complete.',
     };
   }
-  if (destination === 'app-receipt' || destination === 'wallet-receipt') {
-    return { label: 'Transaction submitted', detail: 'Waiting for the wallet balance to refresh.' };
+  if (destination === 'wallet-receipt' || destination === 'app-receipt') {
+    return { label: 'Transaction submitted', detail: 'Preparing your receipt.' };
   }
   if (step.kind === 'connect') {
     return { label: 'Wallet connected', detail: 'Returning to the requesting app.' };
@@ -71,5 +65,8 @@ export function journeySubmissionFeedback(
       detail: 'Returning the signature to the app.',
     };
   }
-  return { label: 'Submitted', detail: 'Returning to the requesting app.' };
+  return {
+    label: 'Transaction submitted',
+    detail: 'Returning to the requesting app.',
+  };
 }

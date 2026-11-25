@@ -1,10 +1,8 @@
 import {
-  type JourneyBridgeAction,
   type JourneyBridgeStatus,
   activeBridgeReceipt,
   bridgeStatus,
   isBridgeAttentionJourney,
-  nextBridgeStatus,
 } from './journey-bridge';
 import type { JourneyFeeSpeed } from './journey-types';
 
@@ -20,18 +18,7 @@ type JourneyStage =
   | 'failed'
   | 'rejected';
 
-type JourneyActionType =
-  | JourneyBridgeAction
-  | 'configure'
-  | 'select-fee'
-  | 'select-account'
-  | 'request'
-  | 'approve'
-  | 'device-approved'
-  | 'reject'
-  | 'confirm'
-  | 'fail'
-  | 'continue';
+type JourneyActionType = JourneyEvent['type'] | 'credit-sbtc' | 'fail' | 'confirm';
 
 interface JourneyLogEntry {
   id: string;
@@ -83,19 +70,8 @@ interface JourneyRequestEvent extends JourneyEventContext {
 }
 
 interface JourneyRequestAction extends JourneyEventContext {
-  type: 'approve' | 'device-approved' | 'reject' | 'confirm' | 'continue';
+  type: 'approve' | 'device-approved' | 'reject' | 'continue' | 'retry-bridge-notification';
   requestId: string;
-}
-
-interface JourneyBridgeEvent extends JourneyEventContext {
-  type: JourneyBridgeAction;
-  requestId: string;
-}
-
-interface JourneyFailureEvent extends JourneyEventContext {
-  type: 'fail';
-  requestId: string;
-  feePaid?: boolean;
 }
 
 interface JourneyFeeEvent extends JourneyEventContext {
@@ -119,8 +95,6 @@ interface JourneyConfigureEvent extends JourneyEventContext {
 export type JourneyEvent =
   | JourneyRequestEvent
   | JourneyRequestAction
-  | JourneyBridgeEvent
-  | JourneyFailureEvent
   | JourneyFeeEvent
   | JourneyAccountEvent
   | JourneyConfigureEvent;
@@ -199,7 +173,7 @@ function settleApproval(run: JourneyRun, event: JourneyEvent): JourneyRun {
       { stage: 'pending', transactions: [...run.transactions, transaction] },
       transaction.bridgeStatus
         ? 'Bitcoin deposit submitted; bridge notification failed'
-        : 'Transaction submitted; waiting for confirmation'
+        : 'Transaction submitted'
     );
   }
   if (run.requestKind === 'proposal') {
@@ -285,51 +259,17 @@ export function reduceJourneyRun(run: JourneyRun, event: JourneyEvent): JourneyR
     );
   }
   const bridgeReceipt = activeBridgeReceipt(run);
-  if (event.type === 'retry-bridge-notification' || event.type === 'credit-sbtc') {
-    if (!bridgeReceipt) return run;
-    const status = nextBridgeStatus(bridgeReceipt, event.type);
-    if (!status) return run;
+  if (event.type === 'retry-bridge-notification') {
+    if (!bridgeReceipt || bridgeStatus(bridgeReceipt) !== 'notification-failed') return run;
     const transactions = run.transactions.map(transaction =>
       transaction.requestId === bridgeReceipt.requestId
-        ? { ...transaction, bridgeStatus: status }
+        ? ({ ...transaction, bridgeStatus: 'notified' } satisfies JourneyTransaction)
         : transaction
     );
-    return recordTransition(
-      run,
-      event,
-      { transactions },
-      status === 'credited' ? 'sBTC credited' : 'Bridge notification retried'
-    );
+    return recordTransition(run, event, { transactions }, 'Bridge notification retried');
   }
-  if (event.type === 'confirm') {
-    if (run.stage !== 'pending') return run;
-    const transactions = run.transactions.map(transaction =>
-      transaction.requestId === run.requestId
-        ? ({ ...transaction, status: 'confirmed', feePaid: true } satisfies JourneyTransaction)
-        : transaction
-    );
-    return recordTransition(
-      run,
-      event,
-      { stage: 'confirmed', feePaid: true, transactions },
-      bridgeReceipt ? 'Bitcoin deposit confirmed' : 'Transaction confirmed'
-    );
-  }
-  if (event.type === 'fail') {
-    if (run.stage !== 'pending' || bridgeReceipt) return run;
-    const feePaid = event.feePaid ?? false;
-    const label = feePaid
-      ? 'Transaction failed; only the fee was paid'
-      : 'Transaction failed; no fee paid';
-    const transactions = run.transactions.map(transaction =>
-      transaction.requestId === run.requestId
-        ? ({ ...transaction, status: 'failed', feePaid } satisfies JourneyTransaction)
-        : transaction
-    );
-    return recordTransition(run, event, { stage: 'failed', feePaid, transactions }, label);
-  }
-  if (run.stage !== 'confirmed' && run.stage !== 'signed') return run;
-  if (bridgeReceipt && bridgeStatus(bridgeReceipt) !== 'credited') return run;
+  if (run.stage !== 'confirmed' && run.stage !== 'signed' && run.stage !== 'pending') return run;
+  if (bridgeReceipt && bridgeStatus(bridgeReceipt) === 'notification-failed') return run;
   const completedSteps = run.completedSteps.includes(run.stepIndex)
     ? run.completedSteps
     : [...run.completedSteps, run.stepIndex];

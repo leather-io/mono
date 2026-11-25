@@ -139,12 +139,7 @@ const viewOptions: ToggleOption<CanvasView>[] = [
   {
     value: 'journeys',
     label: 'Launch prototype',
-    title: 'App to wallet to Activity, using the same live views',
-  },
-  {
-    value: 'activity',
-    label: 'Activity list row',
-    title: 'Unmapped rows beside mapped shapes, linked to activity details',
+    title: 'Interactive approval flows',
   },
   { value: 'primitives', label: 'Primitives', title: 'The live approval building blocks' },
 ];
@@ -589,7 +584,7 @@ interface CanvasToolbarProps {
 export function CanvasToolbar({ navigation }: CanvasToolbarProps) {
   const { view } = useCanvasSettings();
   const ref = useToolbarHeightVariable();
-  const isStandalone = view === 'primitives' || view === 'activity';
+  const isStandalone = view === 'primitives';
   return (
     <Stack
       ref={ref}

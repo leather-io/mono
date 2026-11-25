@@ -50,7 +50,6 @@ export interface JourneyStep {
   name?: string;
   note?: string;
   protection?: string;
-  waits?: string;
 }
 
 interface JourneyVariant {

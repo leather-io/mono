@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 
 import { Flex, Stack, styled } from 'leather-styles/jsx';
 
-import { Button, CheckmarkCircleIcon, ErrorTriangleIcon, Spinner } from '@leather.io/ui';
+import { CheckmarkCircleIcon, ErrorTriangleIcon, Spinner } from '@leather.io/ui';
 
 import motion from '../pattern/approval-motion.module.css';
 
@@ -11,7 +11,6 @@ interface JourneySubmissionFeedbackProps {
   detail: string;
   tone?: 'success' | 'waiting' | 'warning';
   inline?: boolean;
-  onViewActivity?(): void;
   progress?: ReactNode;
 }
 
@@ -26,7 +25,6 @@ export function JourneySubmissionFeedback({
   detail,
   tone = 'success',
   inline = false,
-  onViewActivity,
   progress,
 }: JourneySubmissionFeedbackProps) {
   return (
@@ -67,7 +65,6 @@ export function JourneySubmissionFeedback({
           </Stack>
         </Flex>
         {progress}
-        {onViewActivity && <Button onClick={onViewActivity}>View activity</Button>}
       </Stack>
     </Flex>
   );

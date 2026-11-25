@@ -20,21 +20,17 @@ import {
 } from '@leather.io/ui';
 
 import {
-  type ApprovalHistoryState,
   type ApprovalRecipientName,
   type DirectionAccountBlockProps,
   type DirectionAssetRowProps,
   type DirectionFeeRowProps,
   type DirectionGuaranteeProps,
-  type DirectionHistoryStatusProps,
   type DirectionRecipientRowProps,
   type DirectionSectionProps,
   isWhatMovesLabel,
 } from '../pattern/approval-direction';
 import { ApprovalEstimateSource, ApproxAmount } from '../pattern/approval-estimate';
 import { truncateMiddle } from '../pattern/approval-format';
-import { historyStatusText } from '../pattern/approval-history';
-import { useApprovalHistoryState } from '../pattern/approval-history-state';
 import { AccountAvatar, RecipientAvatar } from '../pattern/approval-identity';
 import { ApprovalGuaranteeIcon } from '../pattern/approval-notices';
 import { ApprovalRecipientNameBlock } from '../pattern/approval-recipient-name';
@@ -299,11 +295,9 @@ function OutcomeCaption({ qualifier, counterparty }: OutcomeCaptionProps) {
 const outcomeAmountStyles = {
   received: css({ color: 'green.action-primary-default' }),
   default: css({ color: 'ink.text-primary' }),
-  settling: css({ color: 'ink.text-subdued' }),
 };
 
-function outcomeAmountClass(kind: OutcomeKind, historyState?: ApprovalHistoryState) {
-  if (historyState === 'pending' || historyState === 'failed') return outcomeAmountStyles.settling;
+function outcomeAmountClass(kind: OutcomeKind) {
   if (kind === 'received') return outcomeAmountStyles.received;
   return outcomeAmountStyles.default;
 }
@@ -311,7 +305,6 @@ function outcomeAmountClass(kind: OutcomeKind, historyState?: ApprovalHistorySta
 export function ActivityAssetRow(props: DirectionAssetRowProps) {
   const { icon, label, qualifier, amount, fiat, estimateSource } = props;
   const counterparty = useContext(ActivityCounterpartyContext);
-  const historyState = useApprovalHistoryState();
   const kind = resolveOutcomeKind(props);
   const symbol = readSymbol(amount);
   const title = symbol ? (assetNames[symbol] ?? symbol) : amount;
@@ -345,7 +338,7 @@ export function ActivityAssetRow(props: DirectionAssetRowProps) {
         }
         trailing={
           symbol && (
-            <styled.span className={outcomeAmountClass(kind, historyState)}>
+            <styled.span className={outcomeAmountClass(kind)}>
               {estimateSource ? (
                 <ApproxAmount>{amount}</ApproxAmount>
               ) : (
@@ -474,56 +467,13 @@ export function ActivityGuarantee({ kind, label, isWeak, children }: DirectionGu
   );
 }
 
-const historyStripTint: Record<ApprovalHistoryState, string> = {
-  confirmed: css({ bg: 'green.background-primary' }),
-  pending: css({ bg: 'yellow.background-primary' }),
-  failed: css({ bg: 'red.background-primary' }),
-};
-
-const historyStripLine: Record<ApprovalHistoryState, string> = {
-  confirmed: css({ bg: 'green.action-primary-default' }),
-  pending: css({
-    backgroundImage:
-      'repeating-linear-gradient(135deg, token(colors.orange.action-primary-default) 0 6px, token(colors.yellow.background-primary) 6px 12px)',
-  }),
-  failed: css({ bg: 'red.action-primary-default' }),
-};
-
-export function ActivityHistoryStatus({
-  state,
-  label,
-  preposition,
-  date,
-  note,
-  actions,
-}: DirectionHistoryStatusProps) {
-  return (
-    <Stack gap="0" mt="-space.01" data-approval-zone="status" data-history-state={state}>
-      <Box height="3px" className={historyStripLine[state]} />
-      <Stack gap="space.02" px="space.05" py="space.03" className={historyStripTint[state]}>
-        <styled.p textStyle="label.03">
-          <styled.span className={historyStatusText[state]}>{label}</styled.span>
-          <styled.span color="ink.text-primary">{` ${preposition} ${date}`}</styled.span>
-        </styled.p>
-        {note && (
-          <styled.p textStyle="caption.01" color="ink.text-subdued">
-            {note}
-          </styled.p>
-        )}
-        {actions}
-      </Stack>
-    </Stack>
-  );
-}
-
 function balanceCaption(fiat?: string) {
   return fiat ? `Balance · ${fiat}` : 'Balance';
 }
 
 export function ActivityAccountBlock({ account }: DirectionAccountBlockProps) {
-  const signingVerb = useApprovalHistoryState() ? 'signed' : 'signing';
   const reference = account.vault
-    ? `${signingVerb} as ${account.name}`
+    ? `signing as ${account.name}`
     : truncateMiddle(account.address, 4);
   return (
     <styled.section px="space.05" py="space.04" data-approval-zone="account">

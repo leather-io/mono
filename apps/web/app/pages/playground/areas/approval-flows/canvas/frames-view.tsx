@@ -19,7 +19,7 @@ function FrameCapture({ scenario }: FrameRowProps) {
 }
 
 function SingleDirectionFrames({ scenario }: FrameRowProps) {
-  const { theme, direction, showActivity } = useCanvasSettings();
+  const { theme, direction } = useCanvasSettings();
   const active = findApprovalDirection(direction);
   return (
     <Flex gap="space.05" alignItems="flex-start">
@@ -31,23 +31,13 @@ function SingleDirectionFrames({ scenario }: FrameRowProps) {
       >
         <ScenarioRender scenario={scenario} direction={active} />
       </PopupFrame>
-      {showActivity && scenario.history && (
-        <PopupFrame
-          caption={`Then in activity · ${active.name}`}
-          theme={theme}
-          frameId={`${scenario.id}--activity`}
-        >
-          <ScenarioRender scenario={scenario} direction={active} isHistory />
-        </PopupFrame>
-      )}
     </Flex>
   );
 }
 
 function AllDirectionFrames({ scenario }: FrameRowProps) {
-  const { theme, showActivity } = useCanvasSettings();
+  const { theme } = useCanvasSettings();
   const directions = useComparedDirections();
-  const isHistory = showActivity && scenario.history !== undefined;
   return (
     <Stack gap="space.02" width="100%">
       <styled.h2 textStyle="label.02">{scenario.label}</styled.h2>
@@ -56,13 +46,11 @@ function AllDirectionFrames({ scenario }: FrameRowProps) {
         {directions.map(item => (
           <PopupFrame
             key={item.id}
-            caption={isHistory ? `${item.name} · then in activity` : item.name}
+            caption={item.name}
             theme={theme}
-            frameId={
-              isHistory ? `${scenario.id}--${item.id}--activity` : `${scenario.id}--${item.id}`
-            }
+            frameId={`${scenario.id}--${item.id}`}
           >
-            <ScenarioRender scenario={scenario} direction={item} isHistory={isHistory} />
+            <ScenarioRender scenario={scenario} direction={item} />
           </PopupFrame>
         ))}
       </Flex>
