@@ -8,6 +8,7 @@ import { Button } from '@leather.io/ui';
 
 import { handshakeDirection } from '../directions/handshake-direction';
 import { ApprovalDirectionProvider } from '../pattern/approval-direction';
+import { truncateMiddle } from '../pattern/approval-format';
 import { ApprovalLedgerDevice } from '../pattern/approval-ledger-device';
 import { ApprovalLedgerSheet } from '../pattern/approval-ledger-sheet';
 import { ApprovalOptionsProvider } from '../pattern/approval-options';
@@ -24,7 +25,7 @@ import { JourneySubmissionFeedback } from './journey-submission-feedback';
 import type { JourneyDefinition, JourneyFeeSpeed, JourneyStep } from './journey-types';
 import { JourneyWalletBrowser } from './journey-wallet-browser';
 import { JourneyWalletPopover } from './journey-wallet-popover';
-import { JourneyApprovalView, JourneyOutcomeView } from './journey-wallet-views';
+import { JourneyApprovalView, JourneyOutcomeView, journeyAccount } from './journey-wallet-views';
 import { effectiveStep, journeyBalances, resolveJourney } from './journey-world';
 
 type JourneyDispatch = (event: JourneyEvent) => void;
@@ -103,6 +104,18 @@ function JourneyWalletSurface({
   function onReject() {
     requestAction(run, dispatch, 'reject');
   }
+  function onAccountChange(signer: JourneyRun['signer']) {
+    if (!run.requestId) return;
+    dispatch({
+      type: 'select-account',
+      requestId: run.requestId,
+      runId: run.id,
+      revision: run.revision,
+      at: Date.now(),
+      signer,
+    });
+  }
+
   function onFeeChange(speed: JourneyFeeSpeed) {
     if (!run.requestId) return;
     dispatch({
@@ -136,6 +149,7 @@ function JourneyWalletSurface({
             signer={run.signer}
             onApprove={() => requestAction(run, dispatch, 'approve')}
             onReject={onReject}
+            onAccountChange={run.stage === 'review' && !run.connected ? onAccountChange : undefined}
             onFeeChange={run.stage === 'review' ? onFeeChange : undefined}
             feeBalances={journeyBalances(definition, run)}
           />
@@ -290,6 +304,9 @@ function JourneySite({ run, dispatch, definition, step, participant }: JourneySi
   const [amount, setAmount] = useState(
     (run.amounts[step.id] ?? step.movements[0]?.amount ?? '').replaceAll(',', '')
   );
+  const connection = definition.steps.find(item => item.kind === 'connect');
+  const connectedAccount =
+    run.connected && connection ? journeyAccount(definition, connection, run.signer) : undefined;
   const canRequest = run.stage === 'ready' || run.stage === 'rejected' || run.stage === 'failed';
   const isFinished = run.stepIndex >= definition.steps.length;
   const isSettled = run.stage === 'confirmed' || run.stage === 'signed';
@@ -584,10 +601,10 @@ function JourneySite({ run, dispatch, definition, step, participant }: JourneySi
           </Stack>
           <Flex gap="space.03" alignItems="center" flexWrap="wrap">
             <JourneyButton onClick={() => openWalletBrowser()}>Open Leather wallet</JourneyButton>
-            {run.connected && (
-              <styled.span textStyle="caption.01">
-                {run.signer === 'ledger' ? 'Account 2' : 'Account 1'} ·{' '}
-                {run.signer === 'ledger' ? 'Ledger' : 'software'}
+            {connectedAccount && (
+              <styled.span textStyle="caption.01" title={connectedAccount.address}>
+                {connectedAccount.name} · {run.signer === 'ledger' ? 'Ledger' : 'software'} ·{' '}
+                {truncateMiddle(connectedAccount.address, 4)}
               </styled.span>
             )}
           </Flex>
@@ -627,7 +644,7 @@ function JourneySite({ run, dispatch, definition, step, participant }: JourneySi
                 <option value="mobile">Mobile navigation preview</option>
               </styled.select>
             </styled.label>
-            {canRequest && (
+            {canRequest && !run.connected && (
               <styled.label textStyle="caption.01">
                 Signing account{' '}
                 <styled.select

@@ -14,7 +14,6 @@ import { ApprovalHighlightedAddress } from '../pattern/approval-confirm';
 import { ApprovalFooter } from '../pattern/approval-footer';
 import { middleGroupStart } from '../pattern/approval-format';
 import { ApprovalHeader } from '../pattern/approval-header';
-import { ApprovalAccountPicker } from '../pattern/approval-identity';
 import { ApprovalCaution, ApprovalPermission } from '../pattern/approval-notices';
 import {
   ApprovalAssetRow,
@@ -30,12 +29,11 @@ import {
 import { ApprovalIntent, ApprovalSection, ApprovalShell } from '../pattern/approval-shell';
 import { ApprovalSourceCheck } from '../pattern/approval-source';
 import type { ApprovalRequester } from '../pattern/approval-types';
+import { ConnectAccountScenario } from './connect-account-scenario';
 import {
-  account1,
   account1Sbtc,
   account1Stx,
   bitflow,
-  btcAccount1,
   contracts,
   feeUnderOneCent,
   mainnet,
@@ -102,17 +100,11 @@ export const sourceScenarios: Scenario[] = [
     note: 'The first connect is the moment a check matters most, so the list shows open. Nothing here is alarming: most new or small apps are not on Leather’s app list, and unlisted is stated as neutral, not as a warning. The scam-list check is the only one that can turn this screen red. Leather has no scam-list lookup today; the connection record it already keeps per site is enough for the first-visit line.',
     render() {
       return (
-        <ApprovalShell
-          footer={<ApprovalFooter primaryLabel="Connect Account 1" reversibility="removable" />}
+        <ConnectAccountScenario
+          requester={unlistedSite}
+          kind="It is asking for your addresses"
+          reversibility="removable"
         >
-          <ApprovalHeader requester={unlistedSite} connecting={account1} network={mainnet} />
-          <ApprovalIntent
-            title="Connect this site to Leather"
-            kind="It is asking for your addresses"
-          />
-          <ApprovalSection label="Account">
-            <ApprovalAccountPicker account={account1} bitcoinAddress={btcAccount1.nativeSegwit} />
-          </ApprovalSection>
           <ApprovalSection label="About this site" divided>
             <ApprovalSourceCheck
               status="neutral"
@@ -137,7 +129,7 @@ export const sourceScenarios: Scenario[] = [
               It can’t move funds or sign anything without asking you first
             </ApprovalPermission>
           </ApprovalSection>
-        </ApprovalShell>
+        </ConnectAccountScenario>
       );
     },
   },
@@ -379,26 +371,15 @@ export const sourceScenarios: Scenario[] = [
     note: 'The header always keeps the part of the address someone had to register, here secure-login-verify.com, in full weight, and cuts anything in front of it from the left. Today the request caption shows the full host in one weight after the name the site gives itself, so nothing marks which part was registered, and cutting a long name from the right would leave only the copied app.bitflow.finance part. Because Bitflow is in Leather’s app list, Leather can also notice its name being used as a prefix and say so as a caution; Connect stays off until you switch on the line that names it.',
     render() {
       return (
-        <ApprovalShell
-          footer={
-            <ApprovalFooter
-              primaryLabel="Connect Account 1"
-              reversibility="removable"
-              confirmation={{
-                mode: 'acknowledge',
-                statement: 'I understand this site isn’t bitflow.finance',
-              }}
-            />
-          }
+        <ConnectAccountScenario
+          requester={subdomainSite}
+          kind="It is asking for your addresses"
+          reversibility="removable"
+          confirmation={{
+            mode: 'acknowledge',
+            statement: 'I understand this site isn’t bitflow.finance',
+          }}
         >
-          <ApprovalHeader requester={subdomainSite} connecting={account1} network={mainnet} />
-          <ApprovalIntent
-            title="Connect this site to Leather"
-            kind="It is asking for your addresses"
-          />
-          <ApprovalSection label="Account">
-            <ApprovalAccountPicker account={account1} bitcoinAddress={btcAccount1.nativeSegwit} />
-          </ApprovalSection>
           <ApprovalSection label="About this site" divided>
             <ApprovalSourceCheck
               status="caution"
@@ -420,7 +401,7 @@ export const sourceScenarios: Scenario[] = [
               See your Bitcoin (Native SegWit, Taproot) and Stacks addresses and balances
             </ApprovalPermission>
           </ApprovalSection>
-        </ApprovalShell>
+        </ConnectAccountScenario>
       );
     },
   },

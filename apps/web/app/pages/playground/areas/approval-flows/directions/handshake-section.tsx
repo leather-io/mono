@@ -5,6 +5,7 @@ import { Box, Flex, Stack, styled } from 'leather-styles/jsx';
 
 import { ArrowDownIcon } from '@leather.io/ui';
 
+import { ApprovalAccountPickerButton } from '../pattern/approval-account-picker-sheet';
 import { ApprovalChoiceList } from '../pattern/approval-choice';
 import {
   type ApprovalAssetDirection,
@@ -49,6 +50,7 @@ const looseTypes: unknown[] = [
 ];
 const standaloneInteractiveTypes: unknown[] = [
   ApprovalAccountPicker,
+  ApprovalAccountPickerButton,
   ApprovalChoiceList,
   ApprovalDisclosureRow,
   ApprovalSwitchRow,
@@ -246,7 +248,9 @@ function singleItemLabel(items: ReactNode[]) {
   if (items.length !== 1) return undefined;
   const [item] = items;
   if (!isValidElement<LabelledItemProps>(item)) return undefined;
-  if (item.type === ApprovalAccountPicker) return 'Account';
+  if (item.type === ApprovalAccountPicker || item.type === ApprovalAccountPickerButton) {
+    return 'Account';
+  }
   if (
     !isOfType(item, [
       ApprovalAssetRow,

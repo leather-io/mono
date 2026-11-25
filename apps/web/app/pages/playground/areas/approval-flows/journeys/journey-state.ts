@@ -9,7 +9,7 @@ import {
 import type { JourneyFeeSpeed } from './journey-types';
 
 export type JourneyKind = 'connect' | 'message' | 'proposal' | 'sign' | 'transaction' | 'broadcast';
-type JourneySigner = 'software' | 'ledger';
+export type JourneySigner = 'software' | 'ledger';
 type JourneyStage =
   | 'ready'
   | 'review'
@@ -24,6 +24,7 @@ type JourneyActionType =
   | JourneyBridgeAction
   | 'configure'
   | 'select-fee'
+  | 'select-account'
   | 'request'
   | 'approve'
   | 'device-approved'
@@ -103,6 +104,12 @@ interface JourneyFeeEvent extends JourneyEventContext {
   speed: JourneyFeeSpeed;
 }
 
+interface JourneyAccountEvent extends JourneyEventContext {
+  type: 'select-account';
+  requestId: string;
+  signer: JourneySigner;
+}
+
 interface JourneyConfigureEvent extends JourneyEventContext {
   type: 'configure';
   signer?: JourneySigner;
@@ -115,6 +122,7 @@ export type JourneyEvent =
   | JourneyBridgeEvent
   | JourneyFailureEvent
   | JourneyFeeEvent
+  | JourneyAccountEvent
   | JourneyConfigureEvent;
 
 interface CreateJourneyRunOptions {
@@ -210,14 +218,15 @@ export function reduceJourneyRun(run: JourneyRun, event: JourneyEvent): JourneyR
     return run;
   if (event.type === 'configure') {
     if (run.stage !== 'ready' && run.stage !== 'rejected' && run.stage !== 'failed') return run;
-    if (!event.signer && !event.amount) return run;
+    const signer = run.connected ? undefined : event.signer;
+    if (!signer && !event.amount) return run;
     const amounts = event.amount
       ? { ...run.amounts, [event.amount.stepId]: event.amount.value }
       : run.amounts;
     return recordTransition(
       run,
       event,
-      { signer: event.signer ?? run.signer, amounts },
+      { signer: signer ?? run.signer, amounts },
       'Demo settings updated'
     );
   }
@@ -241,6 +250,16 @@ export function reduceJourneyRun(run: JourneyRun, event: JourneyEvent): JourneyR
     );
   }
   if (!run.requestId || event.requestId !== run.requestId) return run;
+  if (event.type === 'select-account') {
+    if (
+      run.stage !== 'review' ||
+      run.requestKind !== 'connect' ||
+      run.connected ||
+      run.signer === event.signer
+    )
+      return run;
+    return recordTransition(run, event, { signer: event.signer }, 'Connection account updated');
+  }
   if (event.type === 'select-fee') {
     if (run.stage !== 'review' || run.requestKind !== 'transaction' || run.feeSpeed === event.speed)
       return run;
@@ -375,6 +394,7 @@ function isJourneyLogEntry(value: unknown): value is JourneyLogEntry {
   const validType =
     value.type === 'configure' ||
     value.type === 'select-fee' ||
+    value.type === 'select-account' ||
     value.type === 'request' ||
     value.type === 'approve' ||
     value.type === 'device-approved' ||

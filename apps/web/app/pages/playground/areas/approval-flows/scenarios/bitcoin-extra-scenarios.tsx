@@ -1,4 +1,4 @@
-import { type ChangeEvent, type ReactNode, useState } from 'react';
+import { type ChangeEvent, type ReactNode, type Ref, useEffect, useRef, useState } from 'react';
 
 import { Flex, Stack, styled } from 'leather-styles/jsx';
 
@@ -38,6 +38,7 @@ import { truncateMiddle } from '../pattern/approval-format';
 import { ApprovalHeader } from '../pattern/approval-header';
 import { RecipientAvatar } from '../pattern/approval-identity';
 import { ApprovalCaution, ApprovalGuarantee, ApprovalNote } from '../pattern/approval-notices';
+import { useApprovalOptions } from '../pattern/approval-options';
 import {
   ApprovalAssetRow,
   ApprovalDisclosureRow,
@@ -83,12 +84,16 @@ interface BtcSendScreenProps {
   fee: string;
   feeFiat: string;
   feeCaption?: ApprovalLines;
+  feeSpeed?: ApprovalFeeSpeed;
+  feeTriggerRef?: Ref<HTMLButtonElement>;
+  onEditFee?(): void;
   payingFrom: string;
   total: string;
   totalFiat: string;
   caution?: ReactNode;
   confirmation?: ApprovalConfirmation;
   overlay?: ReactNode;
+  isBackgroundInert?: boolean;
 }
 
 function BtcSendScreen({
@@ -100,15 +105,20 @@ function BtcSendScreen({
   fee,
   feeFiat,
   feeCaption = standardFeeCaption,
+  feeSpeed = 'standard',
+  feeTriggerRef,
+  onEditFee,
   payingFrom,
   total,
   totalFiat,
   caution,
   confirmation,
   overlay,
+  isBackgroundInert,
 }: BtcSendScreenProps) {
   return (
     <ApprovalShell
+      isBackgroundInert={isBackgroundInert}
       overlay={overlay}
       footer={
         <ApprovalFooter
@@ -139,9 +149,10 @@ function BtcSendScreen({
         <ApprovalFeeRow
           amount={<ExactAmount value={fee} symbol="BTC" />}
           fiat={feeFiat}
-          speed="standard"
+          speed={feeSpeed}
           caption={feeCaption}
-          action={<ApprovalRowAction label="Edit" />}
+          editTriggerRef={feeTriggerRef}
+          onEdit={onEditFee}
         />
       </ApprovalSection>
       <ApprovalSection
@@ -344,6 +355,7 @@ const sourcesSendProps = {
 };
 
 const txVirtualBytes = 153;
+const feeEditorAmountSats = 300_000;
 
 interface FeeTier {
   id: ApprovalFeeSpeed;
@@ -352,9 +364,16 @@ interface FeeTier {
   time: string;
 }
 
+const standardFeeTier: FeeTier = {
+  id: 'standard',
+  label: 'Standard',
+  rate: 5,
+  time: 'About 30 min',
+};
+
 const feeTiers: FeeTier[] = [
   { id: 'slow', label: 'Slow', rate: 2, time: 'About 2 hours' },
-  { id: 'standard', label: 'Standard', rate: 5, time: 'About 30 min' },
+  standardFeeTier,
   { id: 'fast', label: 'Fast', rate: 9, time: 'About 10 min' },
 ];
 
@@ -366,8 +385,17 @@ const highRateMultiple = 3;
 
 const fastestTierRate = 9;
 
+function feeAmountInSats(rate: number) {
+  return Math.ceil(rate * txVirtualBytes);
+}
+
+function isFeeRateValid(rate: number) {
+  return rate > 0 && Number.isSafeInteger(feeAmountInSats(rate) + feeEditorAmountSats);
+}
+
 function customRateHint(rate: number) {
   if (!Number.isFinite(rate) || rate <= 0) return 'Enter a rate in sat/vB.';
+  if (!isFeeRateValid(rate)) return 'This fee rate is too large.';
   if (rate < lowestTierRate) return 'Below Slow. It may take days to confirm, or never.';
   if (rate >= fastestTierRate * highRateMultiple) {
     return 'At least 3 times Fast. It won’t confirm much sooner, and you pay more.';
@@ -383,24 +411,36 @@ function FeeAmount({ sats }: FeeAmountProps) {
   return <ExactAmount value={formatBtc(sats)} symbol="BTC" />;
 }
 
-function FeeSheet() {
-  const [selectedId, setSelectedId] = useState<ApprovalFeeSpeed>('standard');
-  const [customRate, setCustomRate] = useState('');
+type FeeSelection = Pick<FeeTier, 'id' | 'rate'>;
+
+interface FeeSheetProps {
+  initialFee: FeeSelection;
+  onApply?(fee: FeeSelection): void;
+  onDismiss?(): void;
+}
+
+function FeeSheet({ initialFee, onApply, onDismiss }: FeeSheetProps) {
+  const [selectedId, setSelectedId] = useState(initialFee.id);
+  const [customRate, setCustomRate] = useState(
+    initialFee.id === customTierId ? String(initialFee.rate) : ''
+  );
   const customRateValue = Number(customRate);
   const selectedTier = feeTiers.find(tier => tier.id === selectedId);
-  const selectedRate = selectedTier ? selectedTier.rate : customRateValue;
-  const selectedSats = Number.isFinite(selectedRate) ? selectedRate * txVirtualBytes : 0;
+  const selectedRate = selectedTier?.rate ?? customRateValue;
+  const isValid = isFeeRateValid(selectedRate);
+  const selectedSats = isValid ? feeAmountInSats(selectedRate) : 0;
   return (
     <ApprovalTray
       title="Network fee"
       maxHeight="88%"
+      onDismiss={onDismiss}
       footer={
         <Stack gap="space.03">
           <Flex justifyContent="space-between" alignItems="flex-start" gap="space.04">
             <Stack gap="0">
               <styled.span textStyle="label.02">{selectedTier?.label ?? 'Custom'}</styled.span>
               <styled.span textStyle="caption.01" color="ink.text-subdued">
-                {txVirtualBytes} vB × {Number.isFinite(selectedRate) ? selectedRate : 0} sat/vB
+                {txVirtualBytes} vB × {isValid ? selectedRate : 0} sat/vB
               </styled.span>
             </Stack>
             <Stack gap="0" alignItems="flex-end" textAlign="right">
@@ -412,9 +452,23 @@ function FeeSheet() {
               </styled.span>
             </Stack>
           </Flex>
-          <Button size="lg" fullWidth>
-            Done
-          </Button>
+          <Flex gap="space.02">
+            {onDismiss && (
+              <Button size="lg" flex="1" variant="outline" onClick={onDismiss}>
+                Cancel
+              </Button>
+            )}
+            <Button
+              size="lg"
+              flex="1"
+              disabled={!isValid}
+              onClick={() => {
+                if (isValid) onApply?.({ id: selectedId, rate: selectedRate });
+              }}
+            >
+              Done
+            </Button>
+          </Flex>
         </Stack>
       }
     >
@@ -426,8 +480,8 @@ function FeeSheet() {
               label={tier.label}
               icon={<ApprovalFeeIcon speed={tier.id} />}
               caption={tier.time}
-              value={<FeeAmount sats={tier.rate * txVirtualBytes} />}
-              valueCaption={`${tier.rate} sat/vB · ${formatUsd(tier.rate * txVirtualBytes)}`}
+              value={<FeeAmount sats={feeAmountInSats(tier.rate)} />}
+              valueCaption={`${tier.rate} sat/vB · ${formatUsd(feeAmountInSats(tier.rate))}`}
               isSelected={tier.id === selectedId}
               onSelect={() => setSelectedId(tier.id)}
             />
@@ -463,6 +517,61 @@ function FeeSheet() {
         blocks.
       </ApprovalNote>
     </ApprovalTray>
+  );
+}
+
+function BtcFeeEditorScreen() {
+  const { hasLaunch } = useApprovalOptions();
+  const [fee, setFee] = useState<FeeSelection>(standardFeeTier);
+  const [isFeeSheetOpen, setFeeSheetOpen] = useState(false);
+  const feeTrigger = useRef<HTMLButtonElement>(null);
+  const restoreFocus = useRef(false);
+  const feeSats = feeAmountInSats(fee.rate);
+  const totalSats = feeEditorAmountSats + feeSats;
+  const feeTier = feeTiers.find(tier => tier.id === fee.id);
+  const feeRateCaption = `${fee.rate} sat/vB`;
+
+  useEffect(() => {
+    if (isFeeSheetOpen || !restoreFocus.current) return;
+    restoreFocus.current = false;
+    feeTrigger.current?.focus({ preventScroll: true });
+  }, [isFeeSheetOpen]);
+
+  function dismissFeeSheet() {
+    restoreFocus.current = true;
+    setFeeSheetOpen(false);
+  }
+
+  return (
+    <BtcSendScreen
+      signer={btcSigner}
+      requester={sbtcBridge}
+      title="Send 0.003 BTC"
+      amount={formatBtc(feeEditorAmountSats)}
+      fiat={formatUsd(feeEditorAmountSats)}
+      fee={formatBtc(feeSats)}
+      feeFiat={formatUsd(feeSats)}
+      feeCaption={feeTier ? `${feeRateCaption} · ${feeTier.time.toLowerCase()}` : feeRateCaption}
+      feeSpeed={fee.id}
+      feeTriggerRef={feeTrigger}
+      onEditFee={hasLaunch ? () => setFeeSheetOpen(true) : undefined}
+      payingFrom={`${truncateMiddle(btcAccount1.nativeSegwit, 4)} · change returns here`}
+      total={formatBtc(totalSats)}
+      totalFiat={formatUsd(totalSats)}
+      isBackgroundInert={isFeeSheetOpen}
+      overlay={
+        (!hasLaunch || isFeeSheetOpen) && (
+          <FeeSheet
+            initialFee={fee}
+            onDismiss={hasLaunch ? dismissFeeSheet : undefined}
+            onApply={selectedFee => {
+              setFee(selectedFee);
+              dismissFeeSheet();
+            }}
+          />
+        )
+      }
+    />
   );
 }
 
@@ -819,21 +928,7 @@ export const bitcoinSendExtraScenarios: Scenario[] = [
     refs: ['#2738'],
     note: 'Edit on the fee opens a sheet with Slow, Standard and Fast, each with its rate, the fee in BTC and dollars and a time estimate, plus Custom for your own rate. Bitcoin fees are priced by size, not by amount: the rate is in sat/vB, satoshis per unit of transaction size, and this transaction is 153 vB, so Standard at 5 sat/vB comes to 765 sats. A higher rate gets picked up by miners sooner. Custom warns below Slow, where it may never confirm, and at 3 times Fast or more, where it costs more for no real gain. Today’s editor has the same four choices. Only transactions Leather builds get this sheet; on PSBTs others have signed the fee is locked.',
     render() {
-      return (
-        <BtcSendScreen
-          signer={btcSigner}
-          requester={sbtcBridge}
-          title="Send 0.003 BTC"
-          amount="0.00300000"
-          fiat="$329.33"
-          fee="0.00000765"
-          feeFiat="$0.84"
-          payingFrom={`${truncateMiddle(btcAccount1.nativeSegwit, 4)} · change returns here`}
-          total="0.00300765"
-          totalFiat="$330.17"
-          overlay={<FeeSheet />}
-        />
-      );
+      return <BtcFeeEditorScreen />;
     },
   },
   {

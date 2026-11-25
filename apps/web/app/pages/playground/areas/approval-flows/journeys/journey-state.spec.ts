@@ -60,6 +60,29 @@ describe(reduceJourneyRun.name, () => {
     expect(respond(device, 'device-approved').stage).toBe('pending');
   });
 
+  test('carries the selected Connect account into later signatures and locks it after connection', () => {
+    const review = request(createRun(), 'connect');
+    const selection: JourneyEvent = {
+      ...context(review),
+      type: 'select-account',
+      requestId: 'request-a',
+      signer: 'ledger',
+    };
+    expect(reduceJourneyRun(review, { ...selection, requestId: 'other-request' })).toBe(review);
+    const transactionReview = request(createRun());
+    expect(reduceJourneyRun(transactionReview, selection)).toBe(transactionReview);
+    const updated = reduceJourneyRun(review, selection);
+    expect(updated).toMatchObject({ stage: 'review', connected: false, signer: 'ledger' });
+    expect(isJourneyRun(updated)).toBe(true);
+    const connected = respond(updated, 'approve');
+    expect(connected).toMatchObject({ stage: 'confirmed', connected: true, signer: 'ledger' });
+    const next = respond(connected, 'continue');
+    expect(
+      reduceJourneyRun(next, { ...context(next), type: 'configure', signer: 'software' })
+    ).toBe(next);
+    expect(respond(request(next, 'message', 'sign-message'), 'approve').stage).toBe('device');
+  });
+
   test('snapshots the chosen network fee when a reviewed transaction is submitted', () => {
     const initial = createRun('ledger');
     const review = request(initial);

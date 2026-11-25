@@ -1,0 +1,103 @@
+@media (prefers-reduced-motion: reduce) {
+  .playback {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .animal {
+    animation-duration: 6s;
+    animation-iteration-count: infinite;
+    animation-play-state: paused;
+    animation-timing-function: cubic-bezier(0.23, 1, 0.32, 1);
+  }
+
+  [data-playing='true'] .animal {
+    animation-play-state: running;
+  }
+
+  .animal[data-speed='slow'] {
+    animation-name: crawl;
+  }
+
+  .animal[data-speed='standard'] {
+    animation-name: hop;
+    animation-delay: 750ms;
+  }
+
+  .animal[data-speed='fast'] {
+    animation-name: dive;
+    animation-delay: 1500ms;
+  }
+}
+
+@keyframes crawl {
+  0%,
+  32%,
+  100% {
+    transform: none;
+  }
+
+  5% {
+    transform: translateX(-2px) scaleX(0.94);
+  }
+
+  11% {
+    transform: translateX(3px) scaleX(1.06);
+  }
+
+  16% {
+    transform: translateX(4px) scaleX(0.96);
+  }
+
+  23% {
+    transform: translateX(8px);
+  }
+}
+
+@keyframes hop {
+  0%,
+  18%,
+  100% {
+    transform: none;
+  }
+
+  2% {
+    transform: translateY(2px) scaleY(0.92);
+  }
+
+  5% {
+    transform: translate(-4px, -8px);
+    animation-timing-function: cubic-bezier(0.77, 0, 0.175, 1);
+  }
+
+  8% {
+    transform: translate(-7px, 1px) scaleY(0.93);
+  }
+
+  11% {
+    transform: translate(-5px, -6px);
+    animation-timing-function: cubic-bezier(0.77, 0, 0.175, 1);
+  }
+
+  14% {
+    transform: translateY(1px) scaleY(0.96);
+  }
+}
+
+@keyframes dive {
+  0%,
+  19%,
+  100% {
+    transform: none;
+  }
+
+  5% {
+    transform: translate(-4px, -6px) rotate(-12deg);
+    animation-timing-function: cubic-bezier(0.77, 0, 0.175, 1);
+  }
+
+  11% {
+    transform: translate(9px, 7px) rotate(22deg);
+  }
+}

@@ -6,12 +6,7 @@ import { decided, resulted, viewed } from '../approval-flows.events';
 import { ApprovalFooter } from '../pattern/approval-footer';
 import { displayOrigin, truncateMiddle } from '../pattern/approval-format';
 import { ApprovalHeader } from '../pattern/approval-header';
-import {
-  AccountAvatar,
-  ApprovalAccountPicker,
-  OriginName,
-  RequesterIcon,
-} from '../pattern/approval-identity';
+import { AccountAvatar, OriginName, RequesterIcon } from '../pattern/approval-identity';
 import { ApprovalNote, ApprovalPermission } from '../pattern/approval-notices';
 import {
   ApprovalAssetRow,
@@ -25,6 +20,7 @@ import {
 } from '../pattern/approval-rows';
 import { ApprovalIntent, ApprovalSection, ApprovalShell } from '../pattern/approval-shell';
 import { ApprovalSwitchRow } from '../pattern/approval-switch-row';
+import { ConnectAccountScenario } from './connect-account-scenario';
 import {
   account1,
   account1Stx,
@@ -49,41 +45,38 @@ export const sip030Scenarios: Scenario[] = [
     note: 'SIP-030 lets a site ask for accounts instead of addresses. Each account comes with a private key made for that one site and the address of its Gaia storage hub, so the site can read and write its own data for you. That is more than an address, so the screen names the key and what it can’t do. The answer is Stacks only, so the account line drops the Bitcoin address that Connect shows. Leather has no handler for this method yet, and which storage hub Leather hands out is still open.',
     render() {
       return (
-        <ApprovalShell footer={<ApprovalFooter primaryLabel="Connect Account 1" />}>
-          <ApprovalHeader requester={newSite} network={mainnet} />
-          <ApprovalIntent
-            title="Connect this site to Leather"
-            kind="It is asking for your Stacks account and a key for its own storage"
-          />
-          <ApprovalSection label="Account">
-            <ApprovalAccountPicker
-              account={account1}
-              caption={`Stacks · ${truncateMiddle(account1.address, 4)}`}
-            />
-          </ApprovalSection>
-          <ApprovalSection label="This site will be able to" divided>
-            <ApprovalPermission>
-              See your Stacks address, public key and balances
-            </ApprovalPermission>
-            <ApprovalPermission>
-              Save and read its own data for you, with a key made only for this site
-            </ApprovalPermission>
-            <ApprovalPermission>
-              Know when you switch account or network in Leather
-            </ApprovalPermission>
-            <ApprovalPermission kind="cannot">
-              The site key can’t move funds or sign transactions. Those still ask you first
-            </ApprovalPermission>
-          </ApprovalSection>
-          <ApprovalSection label="Details" divided collapsible summary="Storage hub, site key">
-            <ApprovalRow label="Storage hub" value="hub.blockstack.org" caption="Gaia" />
-            <ApprovalRow
-              label="Site key"
-              value="Only for app.bitflow.finance"
-              caption="Derived from Account 1, not its spending key"
-            />
-          </ApprovalSection>
-        </ApprovalShell>
+        <ConnectAccountScenario
+          requester={newSite}
+          kind="It is asking for your Stacks account and a key for its own storage"
+          isStacksOnly
+        >
+          {account => (
+            <>
+              <ApprovalSection label="This site will be able to" divided>
+                <ApprovalPermission>
+                  See your Stacks address, public key and balances
+                </ApprovalPermission>
+                <ApprovalPermission>
+                  Save and read its own data for you, with a key made only for this site
+                </ApprovalPermission>
+                <ApprovalPermission>
+                  Know when you switch account or network in Leather
+                </ApprovalPermission>
+                <ApprovalPermission kind="cannot">
+                  The site key can’t move funds or sign transactions. Those still ask you first
+                </ApprovalPermission>
+              </ApprovalSection>
+              <ApprovalSection label="Details" divided collapsible summary="Storage hub, site key">
+                <ApprovalRow label="Storage hub" value="hub.blockstack.org" caption="Gaia" />
+                <ApprovalRow
+                  label="Site key"
+                  value="Only for app.bitflow.finance"
+                  caption={`Derived from ${account.name}, not its spending key`}
+                />
+              </ApprovalSection>
+            </>
+          )}
+        </ConnectAccountScenario>
       );
     },
   },

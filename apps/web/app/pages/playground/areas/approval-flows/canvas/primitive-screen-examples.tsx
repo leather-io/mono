@@ -2,6 +2,7 @@ import { useState } from 'react';
 
 import { Flex, Stack } from 'leather-styles/jsx';
 
+import { JourneyConnectPreview } from '../journeys/journey-catalog';
 import { findJourneyDefinition } from '../journeys/journey-definitions';
 import type { JourneyDefinition, JourneyFeeSpeed, JourneyStep } from '../journeys/journey-types';
 import { JourneyApprovalView, JourneyOutcomeView } from '../journeys/journey-wallet-views';
@@ -73,13 +74,17 @@ function ReviewPreview({ definition, request, hasLimitedFeeBalance }: ReviewPrev
 
   return (
     <ApprovalExampleFrame>
-      <JourneyApprovalView
-        definition={definition}
-        step={step}
-        signer="software"
-        onFeeChange={setFeeSpeed}
-        feeBalances={hasLimitedFeeBalance ? limitedSendBalances : undefined}
-      />
+      {step.kind === 'connect' ? (
+        <JourneyConnectPreview definition={definition} step={step} />
+      ) : (
+        <JourneyApprovalView
+          definition={definition}
+          step={step}
+          signer="software"
+          onFeeChange={setFeeSpeed}
+          feeBalances={hasLimitedFeeBalance ? limitedSendBalances : undefined}
+        />
+      )}
     </ApprovalExampleFrame>
   );
 }

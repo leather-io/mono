@@ -3,12 +3,8 @@ import { type ComponentProps, type ReactNode, cloneElement, isValidElement } fro
 import { css, cx } from 'leather-styles/css';
 import { Box, Flex, Stack, styled } from 'leather-styles/jsx';
 
-import { AddressDisplayer, type AddressDisplayerProps, CopyIcon, Flag } from '@leather.io/ui';
+import { AddressDisplayer, type AddressDisplayerProps, Flag } from '@leather.io/ui';
 
-import {
-  ApprovalInteractionIndicator,
-  type ApprovalPresentation,
-} from '../pattern/approval-interaction-indicator';
 import { approvalSpacingValue } from '../pattern/approval-spacing';
 import { tactilePress } from './tactile-motion';
 
@@ -161,10 +157,9 @@ export function HandshakeTile({ shape = 'round', children }: HandshakeTileProps)
 
 interface HandshakeActionCueProps {
   label: string;
-  kind?: ApprovalPresentation | 'copy';
 }
 
-export function HandshakeActionCue({ label, kind = 'view' }: HandshakeActionCueProps) {
+export function HandshakeActionCue({ label }: HandshakeActionCueProps) {
   return (
     <styled.span
       display="inline-flex"
@@ -177,9 +172,7 @@ export function HandshakeActionCue({ label, kind = 'view' }: HandshakeActionCueP
       whiteSpace="nowrap"
       data-approval-action-cue
     >
-      {kind === 'copy' && <CopyIcon variant="small" />}
       {label}
-      {kind !== 'copy' && <ApprovalInteractionIndicator presentation={kind} />}
     </styled.span>
   );
 }

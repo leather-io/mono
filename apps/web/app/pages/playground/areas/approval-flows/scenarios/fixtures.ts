@@ -78,6 +78,8 @@ export const btcAccount1 = {
   taproot: 'bc1p5d7rjq7g6rdk2yhzks9smlaqtedr4dekq08ge8ztwac72sfr9rusxg3297',
 };
 
+export const ledgerBitcoinAddress = 'bc1q4sykgyq3uec8e2fm0fzxkhj84537efau5956xd';
+
 export const btcSigner: ApprovalAccount = {
   ...account1,
   address: btcAccount1.nativeSegwit,

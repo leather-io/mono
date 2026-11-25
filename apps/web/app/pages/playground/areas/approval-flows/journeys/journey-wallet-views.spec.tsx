@@ -89,6 +89,48 @@ describe('Journey request continuity', () => {
     }
   });
 
+  test('shows a change control only for an editable Connect account', () => {
+    const connectRequest: JourneyStep = {
+      ...request,
+      kind: 'connect',
+      chain: 'bitcoin',
+      movements: [],
+    };
+    const selectable = documentOf(
+      renderToStaticMarkup(
+        <JourneyApprovalView
+          definition={definition}
+          step={connectRequest}
+          signer="ledger"
+          onAccountChange={() => undefined}
+        />
+      )
+    );
+    expect(
+      selectable.querySelector('button[aria-label="Change account, currently Account 2"]')
+    ).not.toBeNull();
+    const sharedAddress = selectable.querySelector('[data-approval-zone="account-picker"] [title]');
+    expect(sharedAddress?.getAttribute('title')).toBe('bc1q4sykgyq3uec8e2fm0fzxkhj84537efau5956xd');
+    const staticReview = documentOf(
+      renderToStaticMarkup(
+        <JourneyApprovalView definition={definition} step={connectRequest} signer="ledger" />
+      )
+    );
+    expect(staticReview.querySelector('button[aria-haspopup="dialog"]')).toBeNull();
+    const receipt = documentOf(
+      renderToStaticMarkup(
+        <JourneyOutcomeView
+          definition={definition}
+          step={connectRequest}
+          state="confirmed"
+          signer="ledger"
+        />
+      )
+    );
+    expect(receipt.body.textContent).toContain('Shared address');
+    expect(receipt.body.textContent).toContain('Account 2');
+  });
+
   test('vault approval identifies the vault funds separately from the personal signer', () => {
     const vaultDefinition: JourneyDefinition = { ...definition, category: 'vaults' };
     const document = documentOf(

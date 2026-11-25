@@ -19,7 +19,7 @@ export const handshakeDirection: ApprovalDirection = {
   id: 'handshake',
   name: 'Handshake',
   description:
-    'The site and signing account form one pair above the action title. The header uses two identity lines; connection and transport details open from an info control beside the origin. Titles omit the default subtitle, with useful facts kept in the review body. Amounts and read-only facts sit in outlined cards. A section with one self-labelled item omits a matching outer heading. Labels and qualifiers share a full-width top row, with icons and values underneath. Editing uses a text action and chevron; copying and external links keep their own icons.',
+    'The site and signing account form one pair above the action title. The header uses two identity lines; connection and transport details open from an info control beside the origin. Titles omit the default subtitle, with useful facts kept in the review body. Amounts and read-only facts sit in outlined cards. A section with one self-labelled item omits a matching outer heading. Labels and qualifiers share a full-width top row, with icons and values underneath. Filled cards have one action cue. An action label names an edit or copy. A chevron marks navigation or expansion, and an external-link icon marks an external destination.',
   inspiration: 'Plaid, Ramp',
   optionOverrides: { containers: 'interactive' },
   Header(props) {

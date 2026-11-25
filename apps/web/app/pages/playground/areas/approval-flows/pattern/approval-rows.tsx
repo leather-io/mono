@@ -3,7 +3,7 @@ import { type ReactNode, type Ref, useId } from 'react';
 import { css } from 'leather-styles/css';
 import { Box, Flex, Stack, styled } from 'leather-styles/jsx';
 
-import { ArrowDownIcon, Badge, CopyIcon } from '@leather.io/ui';
+import { ArrowDownIcon, Badge } from '@leather.io/ui';
 
 import { HandshakeActionCue } from '../directions/handshake-primitives';
 import {
@@ -169,7 +169,7 @@ interface ApprovalRowActionProps {
 export function ApprovalRowAction({ label, presentation = 'view' }: ApprovalRowActionProps) {
   const direction = useApprovalDirection();
   if (direction?.id === 'handshake' || presentation === 'overlay') {
-    return <HandshakeActionCue label={label} kind={presentation} />;
+    return <HandshakeActionCue label={label} />;
   }
   return (
     <styled.span
@@ -206,7 +206,6 @@ export function ApprovalCopyAction({ caption }: ApprovalCopyActionProps) {
         color="ink.text-primary"
         cursor="pointer"
       >
-        <CopyIcon variant="small" />
         Copy
       </styled.span>
     </Flex>

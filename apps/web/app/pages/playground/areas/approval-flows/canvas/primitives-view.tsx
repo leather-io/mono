@@ -1,4 +1,4 @@
-import { type ReactNode, useState } from 'react';
+import { type ReactNode, useEffect, useState } from 'react';
 
 import { Box, Flex, Grid, Stack, styled } from 'leather-styles/jsx';
 
@@ -30,6 +30,7 @@ import { activityListExamples } from '../scenarios/activity-list-fixtures';
 import { ActivityListRow } from './activity-list-view';
 import { useCanvasSettings } from './canvas-settings';
 import { ApprovalAccountChoiceExample } from './primitive-account-example';
+import { ApprovalFeeMotionExample } from './primitive-fee-motion-example';
 import { ApprovalReceiptExample, ApprovalReviewExample } from './primitive-screen-examples';
 import { PrimitiveSpacingControls } from './primitive-spacing-controls';
 import { ApprovalDeviceExample, ApprovalStatesExample } from './primitive-state-examples';
@@ -55,6 +56,7 @@ const gallerySections = [
   { id: 'approval-rows', label: 'Rows and details' },
   { id: 'approval-screens', label: 'Review and activity' },
   { id: 'approval-states', label: 'States and devices' },
+  { id: 'fee-icon-motion', label: 'Fee icon motion' },
 ];
 
 const activityExamples = activityListExamples.filter(example =>
@@ -100,6 +102,10 @@ export function PrimitivesView() {
   const [isAdvancedOpen, setAdvancedOpen] = useState(true);
   const [isNotificationOn, setNotificationOn] = useState(true);
   const [selectedAccount, setSelectedAccount] = useState(0);
+  useEffect(() => {
+    const target = gallerySections.find(section => `#${section.id}` === window.location.hash);
+    if (target) document.getElementById(target.id)?.scrollIntoView({ behavior: 'instant' });
+  }, []);
   const account = exampleAccounts[0];
   if (!account) return null;
   return (
@@ -108,7 +114,8 @@ export function PrimitivesView() {
       className={theme === 'dark' ? 'dark' : undefined}
       bg="ink.background-primary"
       color="ink.text-primary"
-      py="space.07"
+      pt="space.07"
+      pb="space.11"
       gap="space.07"
       maxWidth="960px"
       mx="auto"
@@ -192,7 +199,7 @@ export function PrimitivesView() {
         </PrimitiveExample>
         <PrimitiveExample
           title="Interaction cues"
-          description="Vertical chevrons expand this screen, ellipsis opens a popover or sheet, and a right chevron opens another view."
+          description="A filled card has one action cue. Change names an edit. A down chevron expands details, a right chevron opens a sheet or view, and an external-link icon opens a site."
           component="ApprovalInteractionIndicator · HandshakeDisclosureRow · HandshakeSection"
         >
           <Stack gap="space.03">
@@ -453,6 +460,7 @@ export function PrimitivesView() {
           </PrimitiveExample>
         </Grid>
       </Stack>
+      <ApprovalFeeMotionExample />
     </Stack>
   );
 }

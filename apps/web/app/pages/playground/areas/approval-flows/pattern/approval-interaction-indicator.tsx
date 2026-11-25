@@ -1,6 +1,6 @@
 import { styled } from 'leather-styles/jsx';
 
-import { ChevronDownIcon, ChevronRightIcon, EllipsisHIcon, ExternalLinkIcon } from '@leather.io/ui';
+import { ChevronDownIcon, ChevronRightIcon, ExternalLinkIcon } from '@leather.io/ui';
 
 import motion from './approval-motion.module.css';
 
@@ -14,9 +14,7 @@ interface ApprovalInteractionIndicatorProps {
 
 function interactionIcon({ presentation, isExternal }: ApprovalInteractionIndicatorProps) {
   if (isExternal) return ExternalLinkIcon;
-  if (presentation === 'overlay') return EllipsisHIcon;
-  if (presentation === 'view') return ChevronRightIcon;
-  return ChevronDownIcon;
+  return presentation === 'inline' ? ChevronDownIcon : ChevronRightIcon;
 }
 
 export function ApprovalInteractionIndicator({

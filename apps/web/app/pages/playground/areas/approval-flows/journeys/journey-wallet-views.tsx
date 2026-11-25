@@ -13,9 +13,14 @@ import {
 } from '@leather.io/ui';
 
 import { handshakeDirection } from '../directions/handshake-direction';
+import {
+  ApprovalAccountPickerButton,
+  ApprovalAccountPickerSheet,
+} from '../pattern/approval-account-picker-sheet';
 import { ApprovalDirectionProvider } from '../pattern/approval-direction';
 import { ApprovalFeePicker } from '../pattern/approval-fee-picker';
 import { ApprovalFooter } from '../pattern/approval-footer';
+import { truncateMiddle } from '../pattern/approval-format';
 import { ApprovalHeader } from '../pattern/approval-header';
 import {
   ApprovalHistoryHeader,
@@ -23,7 +28,6 @@ import {
   ApprovalHistoryStatus,
   historyStatusText,
 } from '../pattern/approval-history';
-import { ApprovalAccountPicker } from '../pattern/approval-identity';
 import { ApprovalNote, ApprovalPermission } from '../pattern/approval-notices';
 import { ApprovalOptionsProvider } from '../pattern/approval-options';
 import {
@@ -38,8 +42,16 @@ import { ApprovalIntent, ApprovalSection, ApprovalShell } from '../pattern/appro
 import { approvalContentInsetStyle } from '../pattern/approval-spacing';
 import { ApprovalPanel } from '../pattern/approval-tray';
 import type { ApprovalAccount, ApprovalRequester } from '../pattern/approval-types';
-import { account1, btcAccount1, ledgerAccount, mainnet, vaultAccount } from '../scenarios/fixtures';
+import {
+  account1,
+  btcAccount1,
+  ledgerAccount,
+  ledgerBitcoinAddress,
+  mainnet,
+  vaultAccount,
+} from '../scenarios/fixtures';
 import { JourneyBridgeProgress, type JourneyBridgeProgressProps } from './journey-bridge-progress';
+import type { JourneySigner } from './journey-state';
 import type { JourneyDefinition, JourneyFeeSpeed, JourneyStep } from './journey-types';
 import { isJourneyFeeAffordable, journeyFeeFiat, journeyOutcomeMovements } from './journey-world';
 
@@ -69,15 +81,18 @@ function JourneyViewProvider({
   );
 }
 
-function journeyAccount(
+export function journeyAccount(
   definition: JourneyDefinition,
   step: JourneyStep,
-  signer: JourneyApprovalViewProps['signer']
+  signer: JourneySigner
 ): ApprovalAccount {
   const account = signer === 'ledger' ? ledgerAccount : account1;
   const scopedAccount =
     definition.category === 'vaults' ? { ...account, vault: vaultAccount.vault } : account;
-  if (step.chain === 'bitcoin') return { ...scopedAccount, address: btcAccount1.nativeSegwit };
+  if (step.chain === 'bitcoin') {
+    const address = signer === 'ledger' ? ledgerBitcoinAddress : btcAccount1.nativeSegwit;
+    return { ...scopedAccount, address };
+  }
   return scopedAccount;
 }
 
@@ -129,6 +144,7 @@ function journeyMovementRows(step: JourneyStep, isOutcome = false) {
 interface JourneyRequestFactsProps {
   step: JourneyStep;
   account: ApprovalAccount;
+  accountPicker?: ReactNode;
   onEditFee?(): void;
   feeTriggerRef?: Ref<HTMLButtonElement>;
 }
@@ -136,6 +152,7 @@ interface JourneyRequestFactsProps {
 function JourneyRequestFacts({
   step,
   account,
+  accountPicker,
   onEditFee,
   feeTriggerRef,
 }: JourneyRequestFactsProps) {
@@ -143,7 +160,12 @@ function JourneyRequestFacts({
     return (
       <>
         <ApprovalSection label="Account">
-          <ApprovalAccountPicker account={account} bitcoinAddress={btcAccount1.nativeSegwit} />
+          {accountPicker ?? (
+            <ApprovalRow
+              label={account.name}
+              value={<ApprovalIdentifier>{truncateMiddle(account.address, 4)}</ApprovalIdentifier>}
+            />
+          )}
         </ApprovalSection>
         <ApprovalSection label="This site will be able to" divided>
           <ApprovalPermission>See your addresses and balances</ApprovalPermission>
@@ -236,7 +258,8 @@ function JourneyRequestFacts({
 interface JourneyApprovalViewProps {
   definition: JourneyDefinition;
   step: JourneyStep;
-  signer: 'software' | 'ledger';
+  signer: JourneySigner;
+  onAccountChange?(signer: JourneySigner): void;
   onApprove?(): void;
   onReject?(): void;
   onFeeChange?(speed: JourneyFeeSpeed): void;
@@ -253,11 +276,30 @@ export function JourneyApprovalView({
   definition,
   step,
   signer,
+  onAccountChange,
   onApprove,
   onReject,
   onFeeChange,
   feeBalances,
 }: JourneyApprovalViewProps) {
+  const [isAccountPickerRequested, setAccountPickerRequested] = useState(false);
+  const accountTriggerRef = useRef<HTMLButtonElement>(null);
+  const restoreAccountFocus = useRef(false);
+  const isConnect = step.kind === 'connect';
+  const canChangeAccount = isConnect && Boolean(onAccountChange);
+  const isAccountPickerOpen = isAccountPickerRequested && canChangeAccount;
+
+  useEffect(() => {
+    if (isAccountPickerOpen || !restoreAccountFocus.current) return;
+    restoreAccountFocus.current = false;
+    accountTriggerRef.current?.focus();
+  }, [isAccountPickerOpen]);
+
+  function dismissAccountPicker() {
+    restoreAccountFocus.current = true;
+    setAccountPickerRequested(false);
+  }
+
   const [isFeePickerRequested, setFeePickerRequested] = useState(false);
   const feeTriggerRef = useRef<HTMLButtonElement>(null);
   const restoreFeeFocus = useRef(false);
@@ -280,7 +322,6 @@ export function JourneyApprovalView({
   }
 
   const account = journeyAccount(definition, step, signer);
-  const isConnect = step.kind === 'connect';
   const footerMovement =
     step.movements.find(movement => movement.direction === 'out') ??
     step.movements.find(movement => movement.direction === 'in');
@@ -290,10 +331,26 @@ export function JourneyApprovalView({
     : movementLabel(footerMovement?.direction ?? 'out', false);
   const isSignature = step.kind !== 'connect' && step.kind !== 'broadcast';
   const primaryLabel = signer === 'ledger' && isSignature ? 'Sign on Ledger' : step.primaryLabel;
+  const accountPicker = isAccountPickerOpen ? (
+    <ApprovalAccountPickerSheet
+      accounts={[
+        journeyAccount(definition, step, 'software'),
+        journeyAccount(definition, step, 'ledger'),
+      ]}
+      account={account}
+      onSelect={selected => {
+        if (selected.signer === 'software' || selected.signer === 'ledger') {
+          onAccountChange?.(selected.signer);
+        }
+        dismissAccountPicker();
+      }}
+      onDismiss={dismissAccountPicker}
+    />
+  ) : undefined;
   return (
     <JourneyViewProvider isConnect={isConnect} hasLaunch={onApprove !== undefined}>
       <ApprovalShell
-        isBackgroundInert={isFeePickerOpen}
+        isBackgroundInert={isFeePickerOpen || isAccountPickerOpen}
         overlay={
           fee && isFeePickerOpen ? (
             <ApprovalFeePicker
@@ -315,7 +372,9 @@ export function JourneyApprovalView({
               }}
               onDismiss={dismissFeePicker}
             />
-          ) : undefined
+          ) : (
+            accountPicker
+          )
         }
         footer={
           <ApprovalFooter
@@ -364,6 +423,16 @@ export function JourneyApprovalView({
         <JourneyRequestFacts
           step={step}
           account={account}
+          accountPicker={
+            canChangeAccount ? (
+              <ApprovalAccountPickerButton
+                account={account}
+                isOpen={isAccountPickerOpen}
+                onClick={() => setAccountPickerRequested(true)}
+                triggerRef={accountTriggerRef}
+              />
+            ) : undefined
+          }
           onEditFee={canEditFee ? () => setFeePickerRequested(true) : undefined}
           feeTriggerRef={feeTriggerRef}
         />
@@ -378,7 +447,7 @@ interface JourneyOutcomeViewProps {
   state: 'pending' | 'confirmed' | 'failed' | 'signed';
   entry?: 'app' | 'activity' | 'wallet';
   onBack?(): void;
-  signer?: 'software' | 'ledger' | null;
+  signer?: JourneySigner | null;
   feePaid?: boolean;
   receiptId?: string;
   bridge?: JourneyBridgeProgressProps;
@@ -516,6 +585,12 @@ function JourneyWalletResult({
           />
           {account?.vault && <ApprovalRow label="Signed by" value={account.name} />}
           {step.name && <ApprovalRow label="Name" value={step.name} />}
+          {step.kind === 'connect' && account && (
+            <ApprovalRow
+              label="Shared address"
+              value={<AddressDisplayer address={account.address} />}
+            />
+          )}
           <ApprovalRow label="Action" value={step.title} />
           <ApprovalRow label="App" value={definition.appName} />
           {receiptId && (step.kind === 'transaction' || step.kind === 'broadcast') && (
@@ -613,6 +688,12 @@ export function JourneyOutcomeView({
             <ApprovalRecipientRow address={<AddressDisplayer address={step.recipient} />} />
           )}
           {step.name && <ApprovalRow label="Name" value={step.name} />}
+          {step.kind === 'connect' && account && (
+            <ApprovalRow
+              label="Shared address"
+              value={<AddressDisplayer address={account.address} />}
+            />
+          )}
           <ApprovalRow label="Action" value={step.title} />
           <ApprovalRow label="App" value={definition.appName} />
           {receiptId && (step.kind === 'transaction' || step.kind === 'broadcast') && (

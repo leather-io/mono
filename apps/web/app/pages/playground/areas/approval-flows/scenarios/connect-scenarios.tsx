@@ -1,11 +1,9 @@
 import { decided, viewed } from '../approval-flows.events';
-import { ApprovalFooter } from '../pattern/approval-footer';
-import { ApprovalHeader } from '../pattern/approval-header';
-import { ApprovalAccountPicker } from '../pattern/approval-identity';
 import { ApprovalNote, ApprovalPermission } from '../pattern/approval-notices';
 import { ApprovalRow } from '../pattern/approval-rows';
-import { ApprovalIntent, ApprovalSection, ApprovalShell } from '../pattern/approval-shell';
-import { account1, bitflow, btcAccount1, mainnet, newSite, walletConnectSite } from './fixtures';
+import { ApprovalSection } from '../pattern/approval-shell';
+import { ConnectAccountScenario } from './connect-account-scenario';
+import { bitflow, newSite, walletConnectSite } from './fixtures';
 import type { Scenario } from './scenario';
 
 function ConnectPermissions() {
@@ -29,19 +27,13 @@ export const connectScenarios: Scenario[] = [
     note: 'One white surface instead of today’s grey bands, with the network named and the button naming the account being connected. Today picking another account here switches the whole wallet; here it only sets this site’s connection, which needs the grant decoupled from the active account. What the site cannot do is a new line, stated as reassurance.',
     render() {
       return (
-        <ApprovalShell
-          footer={<ApprovalFooter primaryLabel="Connect Account 1" reversibility="removable" />}
+        <ConnectAccountScenario
+          requester={newSite}
+          kind="It is asking for your addresses"
+          reversibility="removable"
         >
-          <ApprovalHeader requester={newSite} connecting={account1} network={mainnet} />
-          <ApprovalIntent
-            title="Connect this site to Leather"
-            kind="It is asking for your addresses"
-          />
-          <ApprovalSection label="Account">
-            <ApprovalAccountPicker account={account1} bitcoinAddress={btcAccount1.nativeSegwit} />
-          </ApprovalSection>
           <ConnectPermissions />
-        </ApprovalShell>
+        </ConnectAccountScenario>
       );
     },
   },
@@ -54,26 +46,18 @@ export const connectScenarios: Scenario[] = [
     note: 'With the recommended silent answer to repeat requests, this screen appears only when a connected site asks to connect anew: it preselects the connected account, labelled Connected, and one quiet line says when Leather itself is set to another account. Today every getAddresses opens Connect on the wallet’s active account and re-points the site on confirm. Preselecting the grant reverses an earlier change that made Connect ignore it.',
     render() {
       return (
-        <ApprovalShell
-          footer={<ApprovalFooter primaryLabel="Continue as Account 1" reversibility="removable" />}
+        <ConnectAccountScenario
+          requester={bitflow}
+          title="Continue with this site"
+          kind="Already connected. It is asking to connect again"
+          hasExistingGrant
+          reversibility="removable"
         >
-          <ApprovalHeader requester={bitflow} connecting={account1} network={mainnet} />
-          <ApprovalIntent
-            title="Continue with this site"
-            kind="Already connected. It is asking to connect again"
-          />
-          <ApprovalSection label="Account">
-            <ApprovalAccountPicker
-              account={account1}
-              bitcoinAddress={btcAccount1.nativeSegwit}
-              isConnected
-            />
-          </ApprovalSection>
           <ApprovalNote>
-            Leather is using Account 3. This site stays connected to Account 1.
+            Leather is using Account 3. This site is currently connected to Account 1.
           </ApprovalNote>
           <ConnectPermissions />
-        </ApprovalShell>
+        </ConnectAccountScenario>
       );
     },
   },
@@ -87,17 +71,11 @@ export const connectScenarios: Scenario[] = [
     note: 'Proposed for Leather mobile: a site open in a normal mobile browser, or on a computer, pairs through WalletConnect and the approval opens in the app. Today Leather has no WalletConnect support, so on a mobile browser the site can only say to install the extension. The request arrives over a relay, not from a page Leather can see. In Handshake, the info control beside the origin reveals Through WalletConnect without a third identity line. The body explains that the site name is checked by WalletConnect’s domain verification rather than read from a tab. The session keeps working after this screen closes, so the screen says which chains it covers and when it ends. The nearer fix, a link that opens the site in Leather’s own browser, needs no new screen: Connect runs there as it does in the extension.',
     render() {
       return (
-        <ApprovalShell
-          footer={<ApprovalFooter primaryLabel="Connect Account 1" reversibility="removable" />}
+        <ConnectAccountScenario
+          requester={walletConnectSite}
+          kind="It is open in another browser and asking for your addresses"
+          reversibility="removable"
         >
-          <ApprovalHeader requester={walletConnectSite} connecting={account1} network={mainnet} />
-          <ApprovalIntent
-            title="Connect this site to Leather"
-            kind="It is open in another browser and asking for your addresses"
-          />
-          <ApprovalSection label="Account">
-            <ApprovalAccountPicker account={account1} bitcoinAddress={btcAccount1.nativeSegwit} />
-          </ApprovalSection>
           <ApprovalSection label="Session" divided>
             <ApprovalRow label="Chains" value="Bitcoin and Stacks" />
             <ApprovalRow
@@ -110,7 +88,7 @@ export const connectScenarios: Scenario[] = [
             WalletConnect verifies this site’s domain. Leather can’t see the requesting page.
           </ApprovalNote>
           <ConnectPermissions />
-        </ApprovalShell>
+        </ConnectAccountScenario>
       );
     },
   },

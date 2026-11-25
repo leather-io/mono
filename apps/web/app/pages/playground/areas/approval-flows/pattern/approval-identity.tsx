@@ -3,16 +3,7 @@ import { type ReactNode, type Ref, useEffect, useRef, useState } from 'react';
 import { css, cx } from 'leather-styles/css';
 import { Box, Flex, Stack, styled } from 'leather-styles/jsx';
 
-import {
-  Avatar,
-  Badge,
-  ChevronRightIcon,
-  Favicon,
-  GlobeIcon,
-  LedgerIcon,
-  UserIcon,
-  VaultIcon,
-} from '@leather.io/ui';
+import { Avatar, Badge, Favicon, GlobeIcon, LedgerIcon, UserIcon, VaultIcon } from '@leather.io/ui';
 
 import { ApprovalAccountIcon } from './approval-account-icon';
 import { type DirectionAccountPickerProps, useApprovalDirection } from './approval-direction';
@@ -449,10 +440,9 @@ function BaselineAccountPicker({ account, caption, isConnected }: DirectionAccou
           {caption}
         </styled.span>
       </Stack>
-      <Flex alignItems="center" gap="space.01" color="ink.text-subdued">
-        <styled.span textStyle="label.03">Change</styled.span>
-        <ChevronRightIcon variant="small" color="ink.text-subdued" />
-      </Flex>
+      <styled.span textStyle="label.03" color="ink.text-subdued">
+        Change
+      </styled.span>
     </Flex>
   );
 }

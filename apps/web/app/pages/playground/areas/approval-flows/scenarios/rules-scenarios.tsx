@@ -5,7 +5,6 @@ import { Badge, SbtcAvatarIcon, StxAvatarIcon } from '@leather.io/ui';
 import { decided, resulted, viewed } from '../approval-flows.events';
 import { ApprovalFooter } from '../pattern/approval-footer';
 import { ApprovalHeader } from '../pattern/approval-header';
-import { ApprovalAccountPicker } from '../pattern/approval-identity';
 import { ApprovalCaution, ApprovalNote, ApprovalPermission } from '../pattern/approval-notices';
 import {
   ApprovalAssetRow,
@@ -20,9 +19,9 @@ import {
 import { ApprovalIntent, ApprovalSection, ApprovalShell } from '../pattern/approval-shell';
 import { ApprovalSwitchRow } from '../pattern/approval-switch-row';
 import { ApprovalPanel } from '../pattern/approval-tray';
-import type { ApprovalAccount, ApprovalRequester } from '../pattern/approval-types';
+import type { ApprovalRequester } from '../pattern/approval-types';
+import { ConnectAccountScenario } from './connect-account-scenario';
 import {
-  account1,
   account1Stx,
   bitflow,
   contracts,
@@ -37,13 +36,6 @@ import {
 import type { Scenario } from './scenario';
 
 const unknownNetworkKey = 'pox5-devnet';
-
-const testnetAccount1: ApprovalAccount = {
-  ...account1,
-  address: 'ST2J6ZY48GV1EZ5V2V5RB9MP66SW86PYKKQYAC0RQ',
-};
-
-const testnetBitcoinAddress = 'tb1qxy2kgdygjrsqtzq2n0yrf2493p83kkfjaq5ayy';
 
 const leatherAppFirstVisit: ApprovalRequester = {
   ...leatherApp,
@@ -192,20 +184,12 @@ export const rulesScenarios: Scenario[] = [
     note: 'The site connects on the network it asked for, named in the header, and gets Testnet addresses; switching Leather itself is a separate choice, off by default. Today the request silently sets the popup to Testnet and nothing on screen says so, and a Testnet vault stays hidden in Leather with no explanation. Keeping this site on Testnet while Leather stays on Mainnet needs Leather to read the network it already stores with each connection, which it does not do yet.',
     render() {
       return (
-        <ApprovalShell
-          footer={<ApprovalFooter primaryLabel="Connect Account 1" reversibility="removable" />}
+        <ConnectAccountScenario
+          requester={leatherAppFirstVisit}
+          network={testnet}
+          kind="It is asking for your Testnet addresses"
+          reversibility="removable"
         >
-          <ApprovalHeader requester={leatherAppFirstVisit} network={testnet} />
-          <ApprovalIntent
-            title="Connect this site to Leather"
-            kind="It is asking for your Testnet addresses"
-          />
-          <ApprovalSection label="Account">
-            <ApprovalAccountPicker
-              account={testnetAccount1}
-              bitcoinAddress={testnetBitcoinAddress}
-            />
-          </ApprovalSection>
           <ApprovalSection label="Network" divided>
             <ApprovalSwitchRow
               title="Also switch Leather to Testnet"
@@ -223,7 +207,7 @@ export const rulesScenarios: Scenario[] = [
               It can’t move funds or sign anything without asking you first
             </ApprovalPermission>
           </ApprovalSection>
-        </ApprovalShell>
+        </ConnectAccountScenario>
       );
     },
   },
