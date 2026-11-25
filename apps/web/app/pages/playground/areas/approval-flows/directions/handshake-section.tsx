@@ -196,31 +196,30 @@ function FlowBadge() {
 }
 
 interface ReadOnlyGroupProps {
-  order: number;
+  order?: number;
   children: ReactNode[];
 }
 
 function ReadOnlyGroup({ order, children }: ReadOnlyGroupProps) {
   if (children.length === 0) return null;
-  return (
-    <Rise order={order}>
-      <Stack
-        gap="space.01"
-        className={cx(handshakeOutline, groupUpdatedInset)}
-        style={children.length > 1 ? approvalCompactRowsStyle : undefined}
-        px="space.04"
-        py="space.02"
-        minWidth={0}
-        css={{ '& [data-state=loading]': { bgColor: 'ink.border-default' } }}
-      >
-        {children.map((child, index) => (
-          <Box key={index} minWidth={0}>
-            {child}
-          </Box>
-        ))}
-      </Stack>
-    </Rise>
+  const group = (
+    <Stack
+      gap="space.01"
+      className={cx(handshakeOutline, groupUpdatedInset)}
+      style={children.length > 1 ? approvalCompactRowsStyle : undefined}
+      px="space.04"
+      py="space.02"
+      minWidth={0}
+      css={{ '& [data-state=loading]': { bgColor: 'ink.border-default' } }}
+    >
+      {children.map((child, index) => (
+        <Box key={index} minWidth={0}>
+          {child}
+        </Box>
+      ))}
+    </Stack>
   );
+  return order === undefined ? group : <Rise order={order}>{group}</Rise>;
 }
 
 interface InteractiveGroupProps {
@@ -321,14 +320,14 @@ function groupFlow(items: ReactNode[]) {
   }, []);
 }
 
-function renderFlow(items: ReactNode[], startOrder = 0) {
+function renderFlow(items: ReactNode[], startOrder?: number) {
   return groupFlow(items).map((block, index) => {
     if (block.kind === 'single') return <Box key={index}>{block.rows}</Box>;
     if (block.kind === 'interactive') {
       return <InteractiveGroup key={index}>{block.rows}</InteractiveGroup>;
     }
     return (
-      <ReadOnlyGroup key={index} order={startOrder + index}>
+      <ReadOnlyGroup key={index} order={startOrder === undefined ? undefined : startOrder + index}>
         {block.rows}
       </ReadOnlyGroup>
     );
@@ -446,7 +445,10 @@ function GroupSection({ label, trailing, children }: DirectionSectionProps) {
     >
       <Heading label={headingLabel} trailing={trailing} />
       <Stack style={approvalSectionGapStyle}>
-        {renderFlow(items.filter(child => !isStrongGuarantee(child)))}
+        {renderFlow(
+          items.filter(child => !isStrongGuarantee(child)),
+          0
+        )}
         {items.some(isStrongGuarantee) && (
           <Stack gap="space.03">{items.filter(isStrongGuarantee)}</Stack>
         )}

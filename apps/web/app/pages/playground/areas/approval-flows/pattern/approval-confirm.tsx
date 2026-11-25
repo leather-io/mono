@@ -16,6 +16,7 @@ import { Button, CheckmarkIcon, Switch } from '@leather.io/ui';
 
 import { useApprovalDirection } from './approval-direction';
 import { useApprovalLaunching } from './approval-launch';
+import motion from './approval-motion.module.css';
 import { approvalInteractiveTrigger, approvalSurface } from './approval-surface';
 
 interface ApprovalHoldConfirmation {
@@ -143,11 +144,10 @@ function TapPrimaryButton({
   );
 }
 
-function holdFillWidth(progress: number, isReducedMotion: boolean) {
-  const shown = isReducedMotion
+function holdFillScale(progress: number, isReducedMotion: boolean) {
+  return isReducedMotion
     ? Math.floor(progress * reducedMotionHoldSteps) / reducedMotionHoldSteps
     : progress;
-  return `${Math.round(shown * 100)}%`;
 }
 
 function holdState(isHolding: boolean, isDone: boolean) {
@@ -268,13 +268,12 @@ function HoldPrimaryButton({
         top="0"
         bottom="0"
         left="0"
+        right="0"
         bg="ink.background-primary"
         opacity={0.28}
         pointerEvents="none"
-        style={{
-          width: isDone ? '0%' : holdFillWidth(progress, isReducedMotion),
-          transition: isHolding || isReducedMotion ? 'none' : 'width 160ms ease-out',
-        }}
+        className={motion.holdFill}
+        style={{ transform: `scaleX(${isDone ? 0 : holdFillScale(progress, isReducedMotion)})` }}
       />
       <styled.span position="relative">
         {isDone ? label : (holdLabel ?? `Hold to ${label.toLowerCase()}`)}

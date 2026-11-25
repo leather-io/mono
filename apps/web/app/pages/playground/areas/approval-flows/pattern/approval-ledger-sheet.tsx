@@ -1,8 +1,10 @@
 import { type ReactNode, useRef } from 'react';
 
-import { css } from 'leather-styles/css';
+import { css, cx } from 'leather-styles/css';
 import { Box, Stack, styled } from 'leather-styles/jsx';
 import { Dialog } from 'radix-ui';
+
+import styles from './approval-tray.module.css';
 
 interface ApprovalLedgerSheetProps {
   children: ReactNode;
@@ -30,21 +32,13 @@ const sheetStyle = css({
   boxShadow: '0 -8px 32px rgb(0 0 0 / 12%)',
   overflow: 'hidden',
   outline: 'none',
-  animation: 'approvalLedgerSheetIn 240ms cubic-bezier(0.2, 0, 0, 1) both',
-  _motionReduce: { animation: 'approvalLedgerFadeIn 160ms linear both' },
 });
 
 const scrimStyle = css({
   position: 'absolute',
   inset: 0,
   bg: 'rgb(0 0 0 / 24%)',
-  animation: 'approvalLedgerFadeIn 200ms linear both',
 });
-
-const sheetKeyframes = `
-@keyframes approvalLedgerSheetIn { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: translateY(0); } }
-@keyframes approvalLedgerFadeIn { from { opacity: 0; } to { opacity: 1; } }
-`;
 
 export function ApprovalLedgerSheet({
   children,
@@ -73,14 +67,19 @@ export function ApprovalLedgerSheet({
     </Stack>
   );
   return (
-    <Box position="absolute" inset={0} zIndex={10} data-approval-zone="ledger-sheet">
-      <style>{sheetKeyframes}</style>
-      <Box className={scrimStyle} aria-hidden="true" />
+    <Box
+      position="absolute"
+      inset={0}
+      zIndex={10}
+      data-approval-zone="ledger-sheet"
+      className={isInteractive ? styles.trayFrame : undefined}
+    >
+      <Box className={cx(scrimStyle, isInteractive && styles.trayScrim)} aria-hidden="true" />
       {isInteractive ? (
         <Dialog.Root open modal={false}>
           <Dialog.Content
             ref={contentRef}
-            className={sheetStyle}
+            className={cx(sheetStyle, styles.trayPanel)}
             onOpenAutoFocus={event => {
               event.preventDefault();
               const frame = titleRef.current?.closest('[data-approval-shell]');

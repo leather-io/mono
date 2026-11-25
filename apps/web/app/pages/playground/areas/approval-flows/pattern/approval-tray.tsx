@@ -8,6 +8,7 @@ import { CloseIcon, IconButton, Sheet } from '@leather.io/ui';
 import { hiddenScrollbar } from './approval-shell';
 import { approvalContentInsetStyle } from './approval-spacing';
 import { approvalDivider, approvalSurface } from './approval-surface';
+import styles from './approval-tray.module.css';
 
 const trayHeaderEdge = css({
   '[data-approval-containers=interactive] &': { borderBottomWidth: 0 },
@@ -69,19 +70,21 @@ export function ApprovalTray({
 
   if (onDismiss) {
     return (
-      <Sheet
-        variant="contained-drawer"
-        isShowing
-        onClose={onDismiss}
-        title={title}
-        containedMaxHeight={`min(${maxHeight}, var(--approval-preview-overlay-height, 100%))`}
-        header={<ApprovalTrayHeader title={title} />}
-        footer={footer}
-        footerProps={{ ...trayFooterPadding, display: 'block', p: undefined }}
-        wrapChildren={false}
-      >
-        {body}
-      </Sheet>
+      <Box className={styles.interactiveTray}>
+        <Sheet
+          variant="contained-drawer"
+          isShowing
+          onClose={onDismiss}
+          title={title}
+          containedMaxHeight={`min(${maxHeight}, var(--approval-preview-overlay-height, 100%))`}
+          header={<ApprovalTrayHeader title={title} />}
+          footer={footer}
+          footerProps={{ ...trayFooterPadding, display: 'block', p: undefined }}
+          wrapChildren={false}
+        >
+          {body}
+        </Sheet>
+      </Box>
     );
   }
 

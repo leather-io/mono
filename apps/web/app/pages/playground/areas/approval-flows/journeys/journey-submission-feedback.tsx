@@ -4,6 +4,8 @@ import { Flex, Stack, styled } from 'leather-styles/jsx';
 
 import { Button, CheckmarkCircleIcon, ErrorTriangleIcon, Spinner } from '@leather.io/ui';
 
+import motion from '../pattern/approval-motion.module.css';
+
 interface JourneySubmissionFeedbackProps {
   label: string;
   detail: string;
@@ -54,7 +56,7 @@ export function JourneySubmissionFeedback({
           alignItems="center"
           gap="space.03"
         >
-          <Flex flexShrink={0} alignItems="center">
+          <Flex key={tone} className={motion.feedbackIcon} flexShrink={0} alignItems="center">
             {feedbackIcons[tone]}
           </Flex>
           <Stack gap="space.02">

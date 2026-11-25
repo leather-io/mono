@@ -1,12 +1,8 @@
 import { styled } from 'leather-styles/jsx';
 
-import {
-  ChevronDownIcon,
-  ChevronRightIcon,
-  ChevronUpIcon,
-  EllipsisHIcon,
-  ExternalLinkIcon,
-} from '@leather.io/ui';
+import { ChevronDownIcon, ChevronRightIcon, EllipsisHIcon, ExternalLinkIcon } from '@leather.io/ui';
+
+import motion from './approval-motion.module.css';
 
 export type ApprovalPresentation = 'inline' | 'overlay' | 'view';
 
@@ -16,15 +12,11 @@ interface ApprovalInteractionIndicatorProps {
   isExternal?: boolean;
 }
 
-function interactionIcon({
-  presentation,
-  isExpanded,
-  isExternal,
-}: ApprovalInteractionIndicatorProps) {
+function interactionIcon({ presentation, isExternal }: ApprovalInteractionIndicatorProps) {
   if (isExternal) return ExternalLinkIcon;
   if (presentation === 'overlay') return EllipsisHIcon;
   if (presentation === 'view') return ChevronRightIcon;
-  return isExpanded ? ChevronUpIcon : ChevronDownIcon;
+  return ChevronDownIcon;
 }
 
 export function ApprovalInteractionIndicator({
@@ -32,12 +24,14 @@ export function ApprovalInteractionIndicator({
   isExpanded,
   isExternal,
 }: ApprovalInteractionIndicatorProps) {
-  const Icon = interactionIcon({ presentation, isExpanded, isExternal });
+  const Icon = interactionIcon({ presentation, isExternal });
   return (
     <styled.span
       display="inline-flex"
       lineHeight={0}
       flexShrink={0}
+      className={presentation === 'inline' && !isExternal ? motion.disclosureCue : undefined}
+      data-expanded={isExpanded}
       data-approval-cue={isExternal ? 'external' : presentation}
       aria-hidden
     >
