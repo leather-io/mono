@@ -7,6 +7,12 @@
   overflow: clip;
 }
 
+.interactiveTray > [data-state='open']:has(:focus-visible),
+.interactiveTray > [data-state='open']:has(:focus-visible) > [role='dialog'],
+.trayFrame:has(:focus-visible) > :is(.trayPanel, .trayScrim) {
+  transition: none;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .interactiveTray > [data-state='open']:not(:has(:focus-visible)),
   .trayFrame:not(:has(:focus-visible)) > :is(.trayPanel, .trayScrim) {
