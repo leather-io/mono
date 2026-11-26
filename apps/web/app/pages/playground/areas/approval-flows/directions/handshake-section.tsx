@@ -175,7 +175,7 @@ function AmountCard({ order, children }: CardProps) {
   );
 }
 
-function FlowBadge() {
+function RecipientConnector() {
   return (
     <Box position="relative" height="8px" zIndex={1} aria-hidden>
       <Flex
@@ -188,9 +188,9 @@ function FlowBadge() {
         alignItems="center"
         justifyContent="center"
         borderRadius="round"
-        borderWidth="4px"
-        borderColor="ink.background-primary"
-        bg="ink.component-background-default"
+        borderWidth={1}
+        borderColor="ink.border-default"
+        bg="ink.background-primary"
       >
         <ArrowDownIcon variant="small" color="ink.text-subdued" />
       </Flex>
@@ -353,6 +353,7 @@ function ChangesSection({ label, trailing, children, isSwap }: DirectionSectionP
   const rest = items.filter(child => !isAsset(child) && !isRecipient(child) && !isGuarantee(child));
   const cards = [...outs, ...targets];
   const [incoming] = targets;
+  const connectsToRecipient = !isSwap && outs.length > 0 && isRecipient(incoming);
   const isSwapPair =
     isSwap &&
     outs.length === 1 &&
@@ -395,15 +396,18 @@ function ChangesSection({ label, trailing, children, isSwap }: DirectionSectionP
                   <AmountCard order={index}>{child}</AmountCard>
                 </Box>
               ))}
-              {outs.length > 0 && targets.length > 0 && (
+              {connectsToRecipient && (
                 <Box position="relative" zIndex={1}>
                   <Rise order={outs.length}>
-                    <FlowBadge />
+                    <RecipientConnector />
                   </Rise>
                 </Box>
               )}
               {targets.map((child, index) => (
-                <Box key={`target-${index}`} pt={index === 0 ? '0' : '4px'}>
+                <Box
+                  key={`target-${index}`}
+                  pt={index === 0 && (connectsToRecipient || !outs.length) ? '0' : '4px'}
+                >
                   <AmountCard order={outs.length + 1 + index}>{child}</AmountCard>
                 </Box>
               ))}

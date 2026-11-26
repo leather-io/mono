@@ -22,12 +22,13 @@ import { ApprovalArgumentRow } from '../pattern/approval-argument-row';
 import { ApprovalDirectionProvider } from '../pattern/approval-direction';
 import { ApprovalFingerprint } from '../pattern/approval-fingerprint';
 import { ApprovalIdentityContextBadge } from '../pattern/approval-identity-context';
-import { ExactAmount } from '../pattern/approval-rows';
+import { ApprovalAssetRow, ApprovalRecipientRow, ExactAmount } from '../pattern/approval-rows';
 import { ApprovalSection } from '../pattern/approval-shell';
 import { ApprovalSigners } from '../pattern/approval-signers';
 import { ApprovalSwitchRow } from '../pattern/approval-switch-row';
 import { testnetSwitchProps } from '../pattern/approval-testnet-switch';
 import type { ApprovalAccount } from '../pattern/approval-types';
+import { ledgerBitcoinAddress } from '../scenarios/fixtures';
 import { useCanvasSettings } from './canvas-settings';
 import { ApprovalAccountChoiceExample } from './primitive-account-example';
 import { ApprovalFeeMotionExample } from './primitive-fee-motion-example';
@@ -148,12 +149,12 @@ export function PrimitivesView() {
       >
         <PrimitiveExample
           title="Asset and recipient"
-          description="Labels and short source info share a header. Full addresses use the address typography token."
-          component="HandshakeAssetRow · HandshakeRecipientRow"
+          description="The arrow connects the amount you send to its recipient. A swap shows its two asset amounts together."
+          component="ApprovalAssetRow · ApprovalRecipientRow · HandshakeSection"
         >
-          <Stack gap="space.03">
-            <Box className={handshakeOutline} p="space.04">
-              <HandshakeAssetRow
+          <ApprovalDirectionProvider direction={handshakeDirection}>
+            <ApprovalSection>
+              <ApprovalAssetRow
                 icon={<BtcAvatarIcon size="md" />}
                 label="You send"
                 qualifier="Exactly"
@@ -161,15 +162,13 @@ export function PrimitivesView() {
                 fiat="$64.20"
                 direction="out"
               />
-            </Box>
-            <Box className={handshakeOutline} p="space.04">
-              <HandshakeRecipientRow
+              <ApprovalRecipientRow
                 label="Recipient"
-                address={<AddressDisplayer address={account.address} />}
+                address={<AddressDisplayer address={ledgerBitcoinAddress} />}
                 metadata="From app"
               />
-            </Box>
-          </Stack>
+            </ApprovalSection>
+          </ApprovalDirectionProvider>
         </PrimitiveExample>
         <PrimitiveExample
           id="approval-labels"
