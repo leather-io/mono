@@ -393,7 +393,7 @@ export function HandshakeAccountPicker({
       data-approval-zone="account-picker"
     >
       <HandshakeLabelRow label="Account" trailing={<HandshakeActionCue label="Change" />} />
-      <HandshakeValueRow icon={<AccountAvatar account={account} size="md" hasTile />}>
+      <HandshakeValueRow icon={<AccountAvatar account={account} size="lg" hasTile />} centerIcon>
         <Stack gap="0" flex="1" minWidth={0}>
           <Flex alignItems="center" gap="space.02" flexWrap="wrap">
             <styled.span textStyle="label.02">{account.name}</styled.span>
@@ -544,7 +544,7 @@ export function HandshakeChoice({
             trailing={<ChoiceIndicator isSelected={isSelected} isDisabled={isDisabled} />}
           />
           {(leading || value || caption) && (
-            <HandshakeValueRow icon={leading}>
+            <HandshakeValueRow icon={leading} centerIcon={Boolean(avatar)}>
               <Stack gap="0" flex="1" minWidth={0}>
                 {value && (
                   <styled.span textStyle="label.02" color={textColor} overflowWrap="anywhere">

@@ -3,16 +3,7 @@ import { type ReactNode, type Ref, useEffect, useRef, useState } from 'react';
 import { css, cx } from 'leather-styles/css';
 import { Box, Flex, Stack, styled } from 'leather-styles/jsx';
 
-import {
-  Avatar,
-  Badge,
-  Favicon,
-  GlobeIcon,
-  LedgerIcon,
-  UserIcon,
-  VaultIcon,
-  squareAvatarRadius,
-} from '@leather.io/ui';
+import { Avatar, Badge, Favicon, GlobeIcon, LedgerIcon, UserIcon, VaultIcon } from '@leather.io/ui';
 
 import { ApprovalAccountIcon } from './approval-account-icon';
 import { type DirectionAccountPickerProps, useApprovalDirection } from './approval-direction';
@@ -38,6 +29,36 @@ const accountAvatarIconSizes: Record<AccountAvatarSize, number> = {
   xl: 24,
 };
 
+const accountCornerRadii: Record<AccountAvatarSize, number> = {
+  xs: 6,
+  sm: 8,
+  md: 13,
+  lg: 16,
+  xl: 18,
+};
+
+function accountSquirclePath(size: AccountAvatarSize) {
+  const width = accountAvatarBoxSizes[size] - 1;
+  const half = width / 2;
+  const radius = accountCornerRadii[size];
+  const diagonal = (radius * Math.tan(Math.PI / 8)) / Math.SQRT2;
+  const straight = half - 2 * diagonal;
+  const control = straight - Math.min((2 * radius - 2 * diagonal) / 3, (straight * 5) / 6);
+  const near = half - control;
+  const far = half + control;
+  const inner = width - diagonal;
+
+  return [
+    `M ${half} 0 C ${far} 0 ${inner - diagonal} 0 ${inner} ${diagonal}`,
+    `S ${width} ${near} ${width} ${half}`,
+    `C ${width} ${far} ${width} ${inner - diagonal} ${inner} ${inner}`,
+    `S ${far} ${width} ${half} ${width}`,
+    `C ${near} ${width} ${2 * diagonal} ${width} ${diagonal} ${inner}`,
+    `S 0 ${far} 0 ${half}`,
+    `C 0 ${near} 0 ${2 * diagonal} ${diagonal} ${diagonal} S ${near} 0 ${half} 0 Z`,
+  ].join(' ');
+}
+
 interface AccountAvatarProps {
   account: ApprovalAccount;
   size?: AccountAvatarSize;
@@ -53,17 +74,22 @@ export function AccountAvatar({ account, size = 'sm', hasTile }: AccountAvatarPr
       flexShrink={0}
       alignItems="center"
       justifyContent="center"
-      borderWidth={1}
-      borderColor="ink.border-default"
-      bg={hasTile ? 'ink.background-primary' : undefined}
+      isolation="isolate"
       lineHeight={0}
-      style={{
-        width: boxSize,
-        height: boxSize,
-        minWidth: boxSize,
-        borderRadius: squareAvatarRadius(boxSize),
-      }}
+      style={{ width: boxSize, height: boxSize }}
     >
+      <styled.svg
+        aria-hidden="true"
+        position="absolute"
+        inset="0"
+        zIndex={-1}
+        width="100%"
+        height="100%"
+        fill={hasTile ? 'ink.background-primary' : 'none'}
+        stroke="ink.border-default"
+      >
+        <path transform="translate(0.5 0.5)" d={accountSquirclePath(size)} />
+      </styled.svg>
       {account.vault ? (
         <VaultIcon
           variant="small"

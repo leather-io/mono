@@ -93,11 +93,12 @@ export function HandshakeLabelRow({ label, icon, trailing }: HandshakeLabelRowPr
 }
 
 interface HandshakeValueRowProps {
+  centerIcon?: boolean;
   icon?: ReactNode;
   children: ReactNode;
 }
 
-export function HandshakeValueRow({ icon, children }: HandshakeValueRowProps) {
+export function HandshakeValueRow({ icon, children, centerIcon }: HandshakeValueRowProps) {
   if (!icon)
     return (
       <Box minHeight="36px" minWidth={0}>
@@ -107,12 +108,12 @@ export function HandshakeValueRow({ icon, children }: HandshakeValueRowProps) {
 
   return (
     <Flag
-      align="top"
+      align={centerIcon ? 'middle' : 'top'}
       width="100%"
       minWidth={0}
       img={
         <Flex
-          width="32px"
+          minWidth="32px"
           minHeight="36px"
           flexShrink={0}
           alignItems="center"
