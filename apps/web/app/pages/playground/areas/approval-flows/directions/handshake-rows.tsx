@@ -322,7 +322,7 @@ export function HandshakeRow({ label, value, caption, action }: DirectionRowProp
         label={label === 'To' ? 'Recipient' : label}
         trailing={isInteractive ? <HandshakeAction action={action} /> : action}
       />
-      <Stack gap="space.01" minWidth={0}>
+      <Stack gap="0" minWidth={0}>
         <Box textStyle="label.02" minWidth={0} overflowWrap="anywhere">
           {value}
         </Box>
