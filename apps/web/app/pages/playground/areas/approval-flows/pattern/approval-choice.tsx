@@ -65,6 +65,7 @@ export function ChoiceIndicator({ isSelected, isDisabled }: ChoiceIndicatorProps
 function BaselineChoice({
   label,
   icon,
+  avatar,
   caption,
   badge,
   value,
@@ -93,21 +94,27 @@ function BaselineChoice({
         <Box pt="1px">
           <ChoiceIndicator isSelected={isSelected} isDisabled={isDisabled} />
         </Box>
-        {icon && (
-          <Flex
-            width="32px"
-            height="32px"
-            flexShrink={0}
-            alignItems="center"
-            justifyContent="center"
-            borderRadius="round"
-            bg="ink.component-background-default"
-            mt="-6px"
-            aria-hidden
-            className={choiceIconOnFill}
-          >
-            {icon}
-          </Flex>
+        {avatar ? (
+          <Box mt="-6px" flexShrink={0} aria-hidden>
+            {avatar}
+          </Box>
+        ) : (
+          icon && (
+            <Flex
+              width="32px"
+              height="32px"
+              flexShrink={0}
+              alignItems="center"
+              justifyContent="center"
+              borderRadius="round"
+              bg="ink.component-background-default"
+              mt="-6px"
+              aria-hidden
+              className={choiceIconOnFill}
+            >
+              {icon}
+            </Flex>
+          )
         )}
         <Stack gap="0" flex="1" minWidth={0}>
           <Flex alignItems="center" gap="space.02" flexWrap="wrap">

@@ -3,7 +3,16 @@ import { type ReactNode, type Ref, useEffect, useRef, useState } from 'react';
 import { css, cx } from 'leather-styles/css';
 import { Box, Flex, Stack, styled } from 'leather-styles/jsx';
 
-import { Avatar, Badge, Favicon, GlobeIcon, LedgerIcon, UserIcon, VaultIcon } from '@leather.io/ui';
+import {
+  Avatar,
+  Badge,
+  Favicon,
+  GlobeIcon,
+  LedgerIcon,
+  UserIcon,
+  VaultIcon,
+  squareAvatarRadius,
+} from '@leather.io/ui';
 
 import { ApprovalAccountIcon } from './approval-account-icon';
 import { type DirectionAccountPickerProps, useApprovalDirection } from './approval-direction';
@@ -19,14 +28,6 @@ const accountAvatarBoxSizes: Record<AccountAvatarSize, number> = {
   md: 32,
   lg: 40,
   xl: 48,
-};
-
-const accountAvatarRadii: Record<AccountAvatarSize, number> = {
-  xs: 6,
-  sm: 8,
-  md: 13,
-  lg: 16,
-  xl: 18,
 };
 
 const accountAvatarIconSizes: Record<AccountAvatarSize, number> = {
@@ -60,7 +61,7 @@ export function AccountAvatar({ account, size = 'sm', hasTile }: AccountAvatarPr
         width: boxSize,
         height: boxSize,
         minWidth: boxSize,
-        borderRadius: accountAvatarRadii[size],
+        borderRadius: squareAvatarRadius(boxSize),
       }}
     >
       {account.vault ? (

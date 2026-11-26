@@ -126,6 +126,7 @@ export interface DirectionSwitchRowProps {
 export interface DirectionChoiceProps {
   label: string;
   icon?: ReactNode;
+  avatar?: ReactNode;
   caption?: ApprovalLines;
   badge?: ReactNode;
   value?: ReactNode;

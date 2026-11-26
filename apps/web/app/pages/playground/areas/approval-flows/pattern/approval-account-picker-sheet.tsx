@@ -88,7 +88,7 @@ export function ApprovalAccountPickerSheet({
             <ApprovalChoice
               key={option.address}
               label={option.name}
-              icon={<AccountAvatar account={option} />}
+              avatar={<AccountAvatar account={option} size="md" hasTile />}
               value={<ApprovalIdentifier>{truncateMiddle(option.address, 4)}</ApprovalIdentifier>}
               valueCaption={option.signer === 'ledger' ? 'Ledger' : 'Software account'}
               isSelected={draft === option.address}

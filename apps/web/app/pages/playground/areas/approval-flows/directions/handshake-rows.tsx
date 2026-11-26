@@ -493,6 +493,7 @@ export function HandshakeSwitchRow({
 export function HandshakeChoice({
   label,
   icon,
+  avatar,
   caption,
   badge,
   value,
@@ -503,6 +504,7 @@ export function HandshakeChoice({
   onSelect,
 }: DirectionChoiceProps) {
   const textColor = isDisabled ? 'ink.text-non-interactive' : 'ink.text-primary';
+  const leading = avatar ?? (icon && <HandshakeTile>{icon}</HandshakeTile>);
   return (
     <Stack gap="0" className={isDisabled ? handshakeOutline : handshakeFilledRow}>
       <styled.button
@@ -532,8 +534,8 @@ export function HandshakeChoice({
             }
             trailing={<ChoiceIndicator isSelected={isSelected} isDisabled={isDisabled} />}
           />
-          {(icon || value || caption) && (
-            <HandshakeValueRow icon={icon && <HandshakeTile>{icon}</HandshakeTile>}>
+          {(leading || value || caption) && (
+            <HandshakeValueRow icon={leading}>
               <Stack gap="0" flex="1" minWidth={0}>
                 {value && (
                   <styled.span textStyle="label.02" color={textColor} overflowWrap="anywhere">
@@ -556,7 +558,7 @@ export function HandshakeChoice({
         </HandshakeLabeledRow>
       </styled.button>
       {isSelected && children && (
-        <Box px="space.04" pb="space.03" style={{ paddingLeft: icon ? '60px' : undefined }}>
+        <Box px="space.04" pb="space.03" style={{ paddingLeft: leading ? '60px' : undefined }}>
           {children}
         </Box>
       )}
