@@ -62,7 +62,7 @@ export function PsbtLegRow({ index, tag, address, amount, caption }: PsbtLegRowP
             {tag === 'data' ? (
               <styled.span textStyle="code">{address}</styled.span>
             ) : (
-              <AddressDisplayer address={address} textStyle="code" />
+              <AddressDisplayer address={address} />
             )}
             {caption && (
               <styled.span textStyle="caption.01" color="ink.text-subdued">

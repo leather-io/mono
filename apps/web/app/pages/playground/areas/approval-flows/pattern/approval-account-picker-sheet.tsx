@@ -2,12 +2,11 @@ import { type Ref, useState } from 'react';
 
 import { Flex, styled } from 'leather-styles/jsx';
 
-import { Button } from '@leather.io/ui';
+import { Button, Caption } from '@leather.io/ui';
 
 import { ApprovalChoice, ApprovalChoiceList } from './approval-choice';
 import { truncateMiddle } from './approval-format';
 import { AccountAvatar, ApprovalAccountPicker } from './approval-identity';
-import { ApprovalIdentifier } from './approval-rows';
 import { ApprovalSection } from './approval-shell';
 import { ApprovalTray } from './approval-tray';
 import type { ApprovalAccount } from './approval-types';
@@ -89,7 +88,7 @@ export function ApprovalAccountPickerSheet({
               key={option.address}
               label={option.name}
               avatar={<AccountAvatar account={option} size="md" hasTile />}
-              value={<ApprovalIdentifier>{truncateMiddle(option.address, 4)}</ApprovalIdentifier>}
+              value={<Caption title={option.address}>{truncateMiddle(option.address, 4)}</Caption>}
               valueCaption={option.signer === 'ledger' ? 'Ledger' : 'Software account'}
               isSelected={draft === option.address}
               onSelect={() => setDraft(option.address)}

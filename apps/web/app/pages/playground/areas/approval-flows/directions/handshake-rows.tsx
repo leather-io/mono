@@ -38,7 +38,6 @@ import { ApprovalCopyAction, ApprovalLinesText, ApprovalRowAction } from '../pat
 import { approvalSurface } from '../pattern/approval-surface';
 import {
   HandshakeActionCue,
-  HandshakeAddress,
   HandshakeLabelRow,
   HandshakeLabeledRow,
   HandshakeTile,
@@ -240,7 +239,7 @@ export function HandshakeRecipientRow({
         <Stack gap="space.01" flex="1" minWidth={0}>
           {name && <ApprovalRecipientNameBlock name={name} showKind={!context} />}
           <Box textStyle="label.02" minWidth={0}>
-            <HandshakeAddress>{address}</HandshakeAddress>
+            {address}
           </Box>
           {caption && (
             <styled.span textStyle="caption.01" color="ink.text-subdued">
@@ -321,7 +320,7 @@ export function HandshakeRow({ label, value, caption, action }: DirectionRowProp
       />
       <Stack gap="space.01" minWidth={0}>
         <Box textStyle="label.02" minWidth={0} overflowWrap="anywhere">
-          <HandshakeAddress>{value}</HandshakeAddress>
+          {value}
         </Box>
         {caption && (
           <styled.span textStyle="caption.01" color="ink.text-subdued" textWrapStyle="pretty">
@@ -397,7 +396,7 @@ export function HandshakeAccountPicker({
             {isConnected && <Badge label="Connected" variant="success" />}
           </Flex>
           <styled.span
-            textStyle="code"
+            textStyle="caption.01"
             color="ink.text-subdued"
             overflowWrap="anywhere"
             title={account.address}

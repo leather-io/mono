@@ -1,9 +1,9 @@
-import { type ComponentProps, type ReactNode, cloneElement, isValidElement } from 'react';
+import type { ComponentProps, ReactNode } from 'react';
 
 import { css, cx } from 'leather-styles/css';
 import { Box, Flex, Stack, styled } from 'leather-styles/jsx';
 
-import { AddressDisplayer, type AddressDisplayerProps, Flag } from '@leather.io/ui';
+import { Flag } from '@leather.io/ui';
 
 import { approvalSpacingValue } from '../pattern/approval-spacing';
 import { tactilePress } from './tactile-motion';
@@ -175,15 +175,4 @@ export function HandshakeActionCue({ label }: HandshakeActionCueProps) {
       {label}
     </styled.span>
   );
-}
-
-interface HandshakeAddressProps {
-  children: ReactNode;
-}
-
-export function HandshakeAddress({ children }: HandshakeAddressProps) {
-  if (isValidElement<AddressDisplayerProps>(children) && children.type === AddressDisplayer) {
-    return cloneElement(children, { textStyle: 'code' });
-  }
-  return children;
 }

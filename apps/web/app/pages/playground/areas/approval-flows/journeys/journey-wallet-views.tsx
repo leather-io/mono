@@ -6,6 +6,7 @@ import {
   AddressDisplayer,
   BtcAvatarIcon,
   Button,
+  Caption,
   PlaceholderIcon,
   SbtcAvatarIcon,
   StxAvatarIcon,
@@ -156,7 +157,9 @@ function JourneyRequestFacts({
           {accountPicker ?? (
             <ApprovalRow
               label={account.name}
-              value={<ApprovalIdentifier>{truncateMiddle(account.address, 4)}</ApprovalIdentifier>}
+              value={
+                <Caption title={account.address}>{truncateMiddle(account.address, 4)}</Caption>
+              }
             />
           )}
         </ApprovalSection>

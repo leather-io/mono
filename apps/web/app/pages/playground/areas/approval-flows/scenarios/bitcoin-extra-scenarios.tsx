@@ -630,7 +630,7 @@ function MultiRecipientRow({ recipient, position }: MultiRecipientRowProps) {
             <styled.span textStyle="caption.02" color="ink.text-subdued">
               {recipient.fiat}
             </styled.span>
-            <AddressDisplayer address={recipient.address} textStyle="code" />
+            <AddressDisplayer address={recipient.address} />
           </Stack>
         </HandshakeValueRow>
       </HandshakeLabeledRow>

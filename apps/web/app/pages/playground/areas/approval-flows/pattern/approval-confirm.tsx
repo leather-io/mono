@@ -379,7 +379,7 @@ export function ApprovalHighlightedAddress({
           <styled.span
             key={group.offset}
             display="inline-flex"
-            textStyle={isHandshake ? 'code' : 'address'}
+            textStyle="address"
             color={groupIndex % 2 === 0 ? 'ink.text-primary' : 'ink.text-subdued'}
           >
             {group.text.split('').map((char, index) => {

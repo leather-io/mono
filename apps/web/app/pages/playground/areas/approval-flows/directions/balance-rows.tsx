@@ -191,9 +191,7 @@ function FullAddress({ address }: FullAddressProps) {
       {groups.map((group, index) => (
         <styled.code
           key={index}
-          textStyle="code"
-          fontSize="12px"
-          lineHeight="18px"
+          textStyle="address"
           color={index % 2 === 0 ? 'ink.text-primary' : 'ink.text-subdued'}
         >
           {group}
