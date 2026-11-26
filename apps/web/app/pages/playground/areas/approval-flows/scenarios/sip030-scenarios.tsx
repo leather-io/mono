@@ -20,6 +20,7 @@ import {
 } from '../pattern/approval-rows';
 import { ApprovalIntent, ApprovalSection, ApprovalShell } from '../pattern/approval-shell';
 import { ApprovalSwitchRow } from '../pattern/approval-switch-row';
+import { testnetSwitchProps } from '../pattern/approval-testnet-switch';
 import { ConnectAccountScenario } from './connect-account-scenario';
 import {
   account1,
@@ -236,11 +237,8 @@ export const sip030Scenarios: Scenario[] = [
             <ApprovalRow label="This site now uses" value="Mainnet" />
             <ApprovalRow label="It will use" value="Testnet" caption="Test funds, no real value" />
           </ApprovalSection>
-          <ApprovalSection label="Leather" divided>
-            <ApprovalSwitchRow
-              title="Also switch Leather to Testnet"
-              caption="Leather is on Mainnet and stays there unless you choose this."
-            />
+          <ApprovalSection divided>
+            <ApprovalSwitchRow {...testnetSwitchProps} />
           </ApprovalSection>
           <ApprovalSection label="This site will be able to" divided>
             <ApprovalPermission>See your Testnet Stacks and Bitcoin addresses</ApprovalPermission>

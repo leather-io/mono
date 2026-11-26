@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { type ReactNode, useEffect, useRef, useState } from 'react';
 
 import { handshakeDirection } from '../directions/handshake-direction';
 import {
@@ -13,7 +13,11 @@ import { ApprovalExampleFrame } from './approval-example-frame';
 
 const accounts = [account1, ledgerAccount];
 
-export function ApprovalAccountChoiceExample() {
+interface ApprovalAccountChoiceExampleProps {
+  children: ReactNode;
+}
+
+export function ApprovalAccountChoiceExample({ children }: ApprovalAccountChoiceExampleProps) {
   const [account, setAccount] = useState(account1);
   const [isOpen, setIsOpen] = useState(false);
   const trigger = useRef<HTMLButtonElement>(null);
@@ -58,6 +62,7 @@ export function ApprovalAccountChoiceExample() {
                 triggerRef={trigger}
               />
             </ApprovalSection>
+            {children}
           </ApprovalShell>
         </ApprovalExampleFrame>
       </ApprovalOptionsProvider>

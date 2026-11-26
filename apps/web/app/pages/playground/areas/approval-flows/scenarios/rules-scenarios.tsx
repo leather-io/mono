@@ -18,6 +18,7 @@ import {
 } from '../pattern/approval-rows';
 import { ApprovalIntent, ApprovalSection, ApprovalShell } from '../pattern/approval-shell';
 import { ApprovalSwitchRow } from '../pattern/approval-switch-row';
+import { testnetSwitchProps } from '../pattern/approval-testnet-switch';
 import { ApprovalPanel } from '../pattern/approval-tray';
 import type { ApprovalRequester } from '../pattern/approval-types';
 import { ConnectAccountScenario } from './connect-account-scenario';
@@ -190,11 +191,8 @@ export const rulesScenarios: Scenario[] = [
           kind="It is asking for your Testnet addresses"
           reversibility="removable"
         >
-          <ApprovalSection label="Network" divided>
-            <ApprovalSwitchRow
-              title="Also switch Leather to Testnet"
-              caption="Leather is on Mainnet and stays there unless you choose this. This site uses Testnet either way."
-            />
+          <ApprovalSection divided>
+            <ApprovalSwitchRow {...testnetSwitchProps} />
           </ApprovalSection>
           <ApprovalSection label="This site will be able to" divided>
             <ApprovalPermission>

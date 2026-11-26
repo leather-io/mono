@@ -16,7 +16,6 @@ import {
   HandshakePermission,
   HandshakeRecipientRow,
   HandshakeRow,
-  HandshakeSwitchRow,
 } from '../directions/handshake-rows';
 import { HandshakeSection } from '../directions/handshake-section';
 import { ApprovalArgumentRow } from '../pattern/approval-argument-row';
@@ -24,7 +23,10 @@ import { ApprovalDirectionProvider } from '../pattern/approval-direction';
 import { ApprovalFingerprint } from '../pattern/approval-fingerprint';
 import { ApprovalIdentityContextBadge } from '../pattern/approval-identity-context';
 import { ExactAmount } from '../pattern/approval-rows';
+import { ApprovalSection } from '../pattern/approval-shell';
 import { ApprovalSigners } from '../pattern/approval-signers';
+import { ApprovalSwitchRow } from '../pattern/approval-switch-row';
+import { testnetSwitchProps } from '../pattern/approval-testnet-switch';
 import type { ApprovalAccount } from '../pattern/approval-types';
 import { useCanvasSettings } from './canvas-settings';
 import { ApprovalAccountChoiceExample } from './primitive-account-example';
@@ -52,21 +54,23 @@ const exampleAccounts: ApprovalAccount[] = [
 
 const gallerySections = [
   { id: 'approval-rows', label: 'Rows and details' },
+  { id: 'approval-labels', label: 'Fields, actions and groups' },
   { id: 'approval-screens', label: 'Approval review' },
   { id: 'approval-states', label: 'States and devices' },
   { id: 'fee-icon-motion', label: 'Fee icon motion' },
 ];
 
 interface PrimitiveExampleProps {
+  id?: string;
   title: string;
   description: string;
   component: string;
   children: ReactNode;
 }
 
-function PrimitiveExample({ title, description, component, children }: PrimitiveExampleProps) {
+function PrimitiveExample({ id, title, description, component, children }: PrimitiveExampleProps) {
   return (
-    <Stack as="section" gap="space.04" minWidth="0">
+    <Stack as="section" id={id} scrollMarginTop="space.09" gap="space.04" minWidth="0">
       <Stack gap="space.02">
         <styled.h2 textStyle="heading.05">{title}</styled.h2>
         <styled.p textStyle="caption.01" color="ink.text-subdued">
@@ -94,7 +98,6 @@ export function PrimitivesView() {
   const { theme, update } = useCanvasSettings();
   const [isDetailOpen, setDetailOpen] = useState(true);
   const [isAdvancedOpen, setAdvancedOpen] = useState(true);
-  const [isNotificationOn, setNotificationOn] = useState(true);
   const [selectedAccount, setSelectedAccount] = useState(0);
   useEffect(() => {
     const target = gallerySections.find(section => `#${section.id}` === window.location.hash);
@@ -143,7 +146,7 @@ export function PrimitivesView() {
       >
         <PrimitiveExample
           title="Asset and recipient"
-          description="Labels and short source info share a header. Full addresses use the existing code typography token."
+          description="Labels and short source info share a header. Full addresses use the address typography token."
           component="HandshakeAssetRow · HandshakeRecipientRow"
         >
           <Stack gap="space.03">
@@ -167,19 +170,33 @@ export function PrimitivesView() {
           </Stack>
         </PrimitiveExample>
         <PrimitiveExample
-          title="Fee and account"
-          description="A fixed fee shows the amount and fiat equivalent. Change account opens a selection sheet."
-          component="HandshakeFeeRow · ApprovalAccountPicker · ApprovalTray"
+          id="approval-labels"
+          title="Fields, actions and groups"
+          description="Put the field label inside the card, name the action on the control, and put the heading above related rows."
+          component="HandshakeFeeRow · ApprovalAccountPicker · ApprovalSwitchRow · HandshakeSection"
         >
           <Stack gap="space.03">
-            <Box className={handshakeOutline} px="space.04">
-              <HandshakeFeeRow
-                label="Network fee"
-                amount={<ExactAmount value="0.00001200" symbol="BTC" />}
-                fiat="$1.32"
-                speed="standard"
-              />
-            </Box>
+            <ApprovalAccountChoiceExample>
+              <ApprovalSection>
+                <ApprovalSwitchRow {...testnetSwitchProps} />
+              </ApprovalSection>
+              <ApprovalSection label="This site will be able to">
+                <HandshakePermission kind="can">
+                  See your addresses and balances
+                </HandshakePermission>
+                <HandshakePermission kind="can">
+                  Request transaction and message approvals
+                </HandshakePermission>
+              </ApprovalSection>
+              <ApprovalSection>
+                <HandshakeFeeRow
+                  label="Network fee"
+                  amount={<ExactAmount value="0.00001200" symbol="BTC" />}
+                  fiat="$1.32"
+                  speed="standard"
+                />
+              </ApprovalSection>
+            </ApprovalAccountChoiceExample>
             <styled.a
               href="#approval-screens"
               color="ink.text-primary"
@@ -188,7 +205,6 @@ export function PrimitivesView() {
             >
               Try changing the fee in Approval review
             </styled.a>
-            <ApprovalAccountChoiceExample />
           </Stack>
         </PrimitiveExample>
         <PrimitiveExample
@@ -248,9 +264,9 @@ export function PrimitivesView() {
           </Stack>
         </PrimitiveExample>
         <PrimitiveExample
-          title="Choice and switch"
+          title="Choices"
           description="Selection controls share the filled surface. Disabled options use an outline."
-          component="HandshakeChoice · HandshakeSwitchRow"
+          component="HandshakeChoice"
         >
           <Stack gap="space.03">
             <Stack role="radiogroup" aria-label="Example signing account" gap="space.02">
@@ -270,13 +286,6 @@ export function PrimitivesView() {
                 onSelect={() => undefined}
               />
             </Stack>
-            <HandshakeSwitchRow
-              switchId="primitive-notifications"
-              title="Transaction notifications"
-              caption="Notify me when the transaction confirms"
-              isChecked={isNotificationOn}
-              onCheckedChange={setNotificationOn}
-            />
           </Stack>
         </PrimitiveExample>
         <PrimitiveExample

@@ -15,6 +15,7 @@ function BaselineSwitchRow({
   isChecked,
   onCheckedChange,
 }: DirectionSwitchRowProps) {
+  const captionId = caption ? `${switchId}-caption` : undefined;
   return (
     <Flex
       alignItems="center"
@@ -38,13 +39,18 @@ function BaselineSwitchRow({
           {title}
         </styled.label>
         {caption && (
-          <styled.span textStyle="caption.01" color="ink.text-subdued">
+          <styled.span id={captionId} textStyle="caption.01" color="ink.text-subdued">
             {caption}
           </styled.span>
         )}
       </Stack>
       <Box flexShrink={0} lineHeight={0}>
-        <Switch.Root id={switchId} checked={isChecked} onCheckedChange={onCheckedChange}>
+        <Switch.Root
+          id={switchId}
+          aria-describedby={captionId}
+          checked={isChecked}
+          onCheckedChange={onCheckedChange}
+        >
           <Switch.Thumb />
         </Switch.Root>
       </Box>

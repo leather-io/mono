@@ -173,12 +173,12 @@ function JourneyRequestFacts({
   return (
     <>
       {step.message && (
-        <ApprovalSection label="Message">
+        <ApprovalSection>
           <ApprovalRow label="Message" value={step.message} />
         </ApprovalSection>
       )}
       {step.recipient && (
-        <ApprovalSection label="Recipient">
+        <ApprovalSection>
           <ApprovalRecipientRow
             address={<AddressDisplayer address={step.recipient} />}
             caption={step.memo ? `Memo: ${step.memo}` : undefined}
@@ -194,7 +194,7 @@ function JourneyRequestFacts({
         <ApprovalSection label="What moves">{journeyMovementRows(step)}</ApprovalSection>
       )}
       {step.fee && (
-        <ApprovalSection label="Fee">
+        <ApprovalSection>
           <ApprovalFeeRow
             label={step.kind === 'proposal' || step.kind === 'sign' ? 'Fee if broadcast' : 'Fee'}
             amount={<ExactAmount value={step.fee.amount} symbol={step.fee.symbol} />}
