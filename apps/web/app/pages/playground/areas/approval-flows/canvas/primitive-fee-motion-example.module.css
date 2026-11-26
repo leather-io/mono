@@ -28,10 +28,10 @@
     transform: none;
   }
   14% {
-    transform: scale(1.11, 0.96);
+    transform: scale(1.16, 0.94);
   }
   25% {
-    transform: scale(0.97, 1.03);
+    transform: scale(0.95, 1.04);
   }
 }
 
@@ -42,9 +42,9 @@
     transform: none;
   }
   14% {
-    transform: rotate(-3deg);
+    transform: rotate(-4deg);
   }
   25% {
-    transform: translateX(1px) rotate(3deg);
+    transform: translateX(1.5px) rotate(4deg);
   }
 }

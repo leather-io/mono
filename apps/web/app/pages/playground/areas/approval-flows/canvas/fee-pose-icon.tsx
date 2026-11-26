@@ -2,7 +2,13 @@ import { useLayoutEffect, useRef, useSyncExternalStore } from 'react';
 
 import { token } from 'leather-styles/tokens';
 
-import { eagleRotation, eagleTranslation, feePoseAnimations } from './fee-pose-frames';
+import {
+  eagleRestTransform,
+  eagleRotation,
+  eagleTranslation,
+  feePoseAnimations,
+} from './fee-pose-frames';
+import { rabbitPoseParts } from './fee-rabbit-poses';
 
 const reducedMotionQuery = '(prefers-reduced-motion: reduce)';
 const animationTiming = { dur: '6s', repeatCount: 'indefinite', calcMode: 'spline' };
@@ -22,7 +28,7 @@ function readServerReducedMotion() {
 }
 
 interface FeePoseIconProps {
-  speed: keyof typeof feePoseAnimations;
+  speed: 'standard' | 'fast';
   playing: boolean;
 }
 
@@ -33,9 +39,10 @@ export function FeePoseIcon({ speed, playing }: FeePoseIconProps) {
     readReducedMotion,
     readServerReducedMotion
   );
-  const { restPath, values, keyTimes, keySplines } = feePoseAnimations[speed];
+  const { keyTimes, keySplines } = feePoseAnimations.fast;
   const isEagle = speed === 'fast';
   const timing = { ...animationTiming, keyTimes, keySplines };
+  const parts = isEagle ? [feePoseAnimations.fast] : rabbitPoseParts;
 
   useLayoutEffect(() => {
     const svg = svgRef.current;
@@ -57,11 +64,35 @@ export function FeePoseIcon({ speed, playing }: FeePoseIconProps) {
       ref={svgRef}
       width={32}
       height={32}
-      viewBox="0 0 32 32"
+      viewBox={isEagle ? '0 0 32 32' : '0 -2 32 32'}
       fill="none"
       color={token('colors.ink.action-primary-default')}
       aria-hidden="true"
     >
+      {isEagle && !reducedMotion && (
+        <g fill="none" stroke="currentColor" strokeWidth="1.25" strokeLinecap="round">
+          {['M7 22l-2 -4', 'M28 13l-1.5 -3'].map((line, index) => (
+            <path key={line} d={line} opacity="0">
+              <animateTransform
+                attributeName="transform"
+                type="translate"
+                values="1.5 3;-1.5 -3"
+                dur="0.7s"
+                begin={`${index * 0.35}s`}
+                repeatCount="indefinite"
+              />
+              <animate
+                attributeName="opacity"
+                values="0;0.4;0;0"
+                keyTimes="0;0.2;0.7;1"
+                dur="0.7s"
+                begin={`${index * 0.35}s`}
+                repeatCount="indefinite"
+              />
+            </path>
+          ))}
+        </g>
+      )}
       <g>
         {!reducedMotion && isEagle && (
           <animateTransform
@@ -71,23 +102,35 @@ export function FeePoseIcon({ speed, playing }: FeePoseIconProps) {
             {...timing}
           />
         )}
-        <path
-          d={restPath}
-          stroke="currentColor"
-          strokeWidth={2}
-          strokeLinejoin="round"
-          strokeLinecap={isEagle ? 'round' : undefined}
-        >
-          {!reducedMotion && <animate attributeName="d" values={values} {...timing} />}
-          {!reducedMotion && isEagle && (
-            <animateTransform
-              attributeName="transform"
-              type="rotate"
-              values={eagleRotation}
-              {...timing}
-            />
-          )}
-        </path>
+        {parts.map(part => (
+          <path
+            key={part.restPath}
+            transform={isEagle ? eagleRestTransform : undefined}
+            d={part.restPath}
+            stroke="currentColor"
+            strokeWidth={2}
+            strokeLinejoin="round"
+            strokeLinecap="round"
+          >
+            {!reducedMotion && (
+              <animate
+                attributeName="d"
+                values={part.values}
+                {...animationTiming}
+                keyTimes={part.keyTimes}
+                keySplines={part.keySplines}
+              />
+            )}
+            {!reducedMotion && isEagle && (
+              <animateTransform
+                attributeName="transform"
+                type="rotate"
+                values={eagleRotation}
+                {...timing}
+              />
+            )}
+          </path>
+        ))}
       </g>
     </svg>
   );
