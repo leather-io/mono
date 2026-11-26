@@ -98,8 +98,7 @@ export const approvalDivider = css({
 });
 
 export const approvalDimmedDigits = css({
-  color:
-    'color-mix(in srgb, token(colors.ink.text-primary) 62%, token(colors.ink.background-primary))',
+  color: 'color-mix(in srgb, currentColor 62%, token(colors.ink.background-primary))',
 });
 
 export const approvalIconTile = css({
