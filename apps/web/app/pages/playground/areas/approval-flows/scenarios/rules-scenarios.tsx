@@ -1,11 +1,11 @@
 import { styled } from 'leather-styles/jsx';
 
-import { Badge, SbtcAvatarIcon, StxAvatarIcon } from '@leather.io/ui';
+import { Badge, Callout, SbtcAvatarIcon, StxAvatarIcon } from '@leather.io/ui';
 
 import { decided, resulted, viewed } from '../approval-flows.events';
 import { ApprovalFooter } from '../pattern/approval-footer';
 import { ApprovalHeader } from '../pattern/approval-header';
-import { ApprovalCaution, ApprovalNote, ApprovalPermission } from '../pattern/approval-notices';
+import { ApprovalCaution, ApprovalPermission } from '../pattern/approval-notices';
 import {
   ApprovalAssetRow,
   ApprovalContractRow,
@@ -59,7 +59,7 @@ export const rulesScenarios: Scenario[] = [
       decided('approve', '10_to_30s'),
       resulted('broadcast'),
     ],
-    note: 'The signer is always the account this site is connected to: it is in the header and cannot be switched here. Contract calls already sign with that account today; what is new is one quiet line when Leather itself is set to another account, and message and PSBT signing losing their switcher to match. The title assumes Bitflow is on the proposed Leather-owned list of known contracts.',
+    note: 'The signer is always the account this site is connected to: it is in the header and cannot be switched here. Contract calls already sign with that account today; what is new is a neutral callout when Leather itself is set to another account, and message and PSBT signing losing their switcher to match. The title assumes Bitflow is on the proposed Leather-owned list of known contracts.',
     render() {
       return (
         <ApprovalShell
@@ -78,9 +78,9 @@ export const rulesScenarios: Scenario[] = [
             title="Swap 1,000 STX for sBTC"
             kind="Contract call · Bitflow swap, recognised by Leather"
           />
-          <ApprovalNote>
-            Leather is set to Account 3. This site is connected to Account 1, which signs this.
-          </ApprovalNote>
+          <Callout title="Account 1 will sign this swap" icon={null}>
+            This site is connected to Account 1. Leather is currently set to Account 3.
+          </Callout>
           <ApprovalSection label="What moves" isSwap>
             <ApprovalAssetRow
               icon={<StxAvatarIcon size="md" />}
