@@ -81,7 +81,7 @@ export const rulesScenarios: Scenario[] = [
           <ApprovalNote>
             Leather is set to Account 3. This site is connected to Account 1, which signs this.
           </ApprovalNote>
-          <ApprovalSection label="What moves">
+          <ApprovalSection label="What moves" isSwap>
             <ApprovalAssetRow
               icon={<StxAvatarIcon size="md" />}
               label="You send"

@@ -276,6 +276,7 @@ function BaselineIntent({ title, kind, icon }: ApprovalIntentProps) {
 }
 
 interface ApprovalSectionProps {
+  isSwap?: boolean;
   label?: string;
   trailing?: ReactNode;
   children: ReactNode;
@@ -348,6 +349,7 @@ function BaselineSection({
 }
 
 export function ApprovalSection({
+  isSwap,
   label,
   trailing,
   children,
@@ -365,6 +367,7 @@ export function ApprovalSection({
   return (
     <>
       <Section
+        isSwap={isSwap}
         label={label}
         trailing={trailing}
         divided={divided}

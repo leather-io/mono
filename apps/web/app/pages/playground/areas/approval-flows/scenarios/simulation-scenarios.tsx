@@ -101,7 +101,7 @@ function SimulatedSwap({ dryRun }: SimulatedSwapProps) {
           Below your minimum. A failed swap still costs the fee.
         </ApprovalCaution>
       )}
-      <ApprovalSection label="What moves">
+      <ApprovalSection label="What moves" isSwap>
         <ApprovalAssetRow
           icon={<StxAvatarIcon size="md" />}
           label="You send"
@@ -199,7 +199,7 @@ function HighSlippageSwap() {
       >
         You accept as little as {slippage.minimum} sBTC. Check the minimum before approving.
       </ApprovalCaution>
-      <ApprovalSection label="What moves">
+      <ApprovalSection label="What moves" isSwap>
         <ApprovalAssetRow
           icon={<StxAvatarIcon size="md" />}
           label="You send"

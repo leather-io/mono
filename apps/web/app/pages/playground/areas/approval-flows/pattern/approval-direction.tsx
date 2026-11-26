@@ -24,6 +24,7 @@ export function isWhatMovesLabel(label?: string) {
 }
 
 export interface DirectionSectionProps {
+  isSwap?: boolean;
   label?: string;
   trailing?: ReactNode;
   divided?: boolean;

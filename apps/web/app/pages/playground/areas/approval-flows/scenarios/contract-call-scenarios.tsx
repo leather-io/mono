@@ -1,6 +1,14 @@
 import { Flex, Stack, styled } from 'leather-styles/jsx';
 
-import { Badge, Button, SbtcAvatarIcon, StxAvatarIcon, useClipboard } from '@leather.io/ui';
+import {
+  Badge,
+  CheckmarkIcon,
+  CopyIcon,
+  IconButton,
+  SbtcAvatarIcon,
+  StxAvatarIcon,
+  useClipboard,
+} from '@leather.io/ui';
 
 import {
   cautionShown,
@@ -313,7 +321,7 @@ function ZestSupplyDetails() {
         caption="Account 1 sends exactly this amount"
       />
       <ApprovalRow label="Nonce" value={zestSupplyNonce} />
-      <ApprovalFeeRow amount={<ExactAmount value={zestSupplyFee} symbol="STX" />} />
+      <ApprovalRow label="Network fee" value={<ExactAmount value={zestSupplyFee} symbol="STX" />} />
       <Stack gap="space.02">
         <Flex alignItems="center" gap="space.02" justifyContent="space-between" wrap="wrap">
           <styled.h3 textStyle="label.03">Raw transaction</styled.h3>
@@ -321,14 +329,16 @@ function ZestSupplyDetails() {
             <styled.span textStyle="caption.01" color="ink.text-subdued">
               {zestSupplyRawTransaction.length / 2} bytes
             </styled.span>
-            <Button variant="ghost" size="sm" onClick={onCopy} aria-label="Copy raw transaction">
-              {hasCopied ? 'Copied' : 'Copy'}
-            </Button>
+            <IconButton
+              icon={hasCopied ? <CheckmarkIcon variant="small" /> : <CopyIcon variant="small" />}
+              aria-label="Copy raw transaction"
+              onClick={onCopy}
+            />
+            <styled.span srOnly aria-live="polite">
+              {hasCopied ? 'Raw transaction copied' : ''}
+            </styled.span>
           </Flex>
         </Flex>
-        <styled.p textStyle="caption.01" color="ink.text-subdued">
-          Illustrative unsigned transaction
-        </styled.p>
         <ApprovalPanel mono maxHeight="132px">
           {zestSupplyRawTransaction}
         </ApprovalPanel>
@@ -369,7 +379,7 @@ export const contractCallScenarios: Scenario[] = [
             title="Swap 1,000 STX for sBTC"
             kind="Contract call · Bitflow swap, recognised by Leather"
           />
-          <ApprovalSection label="What moves">
+          <ApprovalSection label="What moves" isSwap>
             <ApprovalAssetRow
               icon={<StxAvatarIcon size="md" />}
               label="You send"
@@ -549,7 +559,7 @@ export const contractCallScenarios: Scenario[] = [
       decided('approve', '10_to_30s'),
       resulted('broadcast'),
     ],
-    note: 'Today the allow-mode warning replaces the post-condition list, so the one limit the app did set disappears. Here the caution leads the review and Details shows the exact listed condition alongside the unrestricted mode. Approve needs a press and hold, because this is the one mode where anything can leave the account.',
+    note: 'Today the allow-mode warning replaces the post-condition list, so the one limit the app did set disappears. Here the caution leads the review and Details shows the exact listed condition alongside the unrestricted mode. The raw bytes are an illustrative unsigned transaction generated for this scenario. Approve needs a press and hold, because this is the one mode where anything can leave the account.',
     render() {
       return (
         <ApprovalShell
@@ -734,7 +744,7 @@ export const contractCallScenarios: Scenario[] = [
             title="Swap 1,000 STX for sBTC"
             kind="Contract call · Bitflow swap, recognised by Leather"
           />
-          <ApprovalSection label="What moves">
+          <ApprovalSection label="What moves" isSwap>
             <ApprovalAssetRow
               icon={<StxAvatarIcon size="md" />}
               label="You send"

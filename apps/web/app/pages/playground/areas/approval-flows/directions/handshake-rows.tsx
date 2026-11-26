@@ -170,7 +170,11 @@ export function HandshakeAssetRow({
         label={label}
         icon={
           indicator && (
-            <styled.span display="inline-flex" css={assetDirectionIconStyle}>
+            <styled.span
+              display="inline-flex"
+              css={assetDirectionIconStyle}
+              data-approval-asset-direction=""
+            >
               <BlockchainActivityIndicatorIcon
                 indicator={indicator}
                 size={assetDirectionIconSize}

@@ -95,8 +95,12 @@ export function ApprovalReviewExample() {
   );
 }
 
-export function ApprovalDisclosureExample() {
-  const scenario = contractCallScenarios.find(item => item.id === 'contract-call-allow');
+interface ContractCallExampleProps {
+  screen: 'contract-call-allow' | 'contract-call-known';
+}
+
+export function ContractCallExample({ screen }: ContractCallExampleProps) {
+  const scenario = contractCallScenarios.find(item => item.id === screen);
   if (!scenario) return null;
   return (
     <ApprovalExampleFrame>

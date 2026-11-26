@@ -157,7 +157,7 @@ export const aboutZones: AboutZone[] = [
   {
     number: 4,
     title: 'What moves',
-    rule: 'Exact amounts with direction, USD second. The recipient under an arrow, lined up with the amount. A guarantee line that starts with its mode. Never below the fold.',
+    rule: 'Lead with the labeled amounts. A swap pairs what you send with what you receive and shows the limit on each. A transfer links the amount to its recipient. Show fiat below each asset amount.',
   },
   {
     number: 5,

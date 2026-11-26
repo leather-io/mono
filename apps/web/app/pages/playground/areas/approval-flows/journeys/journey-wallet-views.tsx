@@ -136,6 +136,7 @@ function journeyMovementRows(step: JourneyStep) {
 }
 
 interface JourneyRequestFactsProps {
+  isSwap: boolean;
   step: JourneyStep;
   account: ApprovalAccount;
   accountPicker?: ReactNode;
@@ -144,6 +145,7 @@ interface JourneyRequestFactsProps {
 }
 
 function JourneyRequestFacts({
+  isSwap,
   step,
   account,
   accountPicker,
@@ -191,7 +193,9 @@ function JourneyRequestFacts({
         </ApprovalSection>
       )}
       {step.movements.length > 0 && (
-        <ApprovalSection label="What moves">{journeyMovementRows(step)}</ApprovalSection>
+        <ApprovalSection label="What moves" isSwap={isSwap}>
+          {journeyMovementRows(step)}
+        </ApprovalSection>
       )}
       {step.fee && (
         <ApprovalSection>
@@ -417,6 +421,7 @@ export function JourneyApprovalView({
         />
         <ApprovalIntent title={step.title} />
         <JourneyRequestFacts
+          isSwap={definition.id === 'bitflow-swap' || definition.id === 'internal-swap'}
           step={step}
           account={account}
           accountPicker={

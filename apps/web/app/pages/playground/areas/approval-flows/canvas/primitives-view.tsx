@@ -31,7 +31,7 @@ import type { ApprovalAccount } from '../pattern/approval-types';
 import { useCanvasSettings } from './canvas-settings';
 import { ApprovalAccountChoiceExample } from './primitive-account-example';
 import { ApprovalFeeMotionExample } from './primitive-fee-motion-example';
-import { ApprovalDisclosureExample, ApprovalReviewExample } from './primitive-screen-examples';
+import { ApprovalReviewExample, ContractCallExample } from './primitive-screen-examples';
 import { PrimitiveSpacingControls } from './primitive-spacing-controls';
 import { ApprovalDeviceExample, ApprovalStatesExample } from './primitive-state-examples';
 
@@ -57,6 +57,7 @@ const gallerySections = [
   { id: 'approval-labels', label: 'Fields, actions and groups' },
   { id: 'approval-screens', label: 'Approval review' },
   { id: 'approval-disclosure', label: 'Details disclosure' },
+  { id: 'approval-swap', label: 'Swap review' },
   { id: 'approval-states', label: 'States and devices' },
   { id: 'fee-icon-motion', label: 'Fee icon motion' },
 ];
@@ -407,7 +408,15 @@ export function PrimitivesView() {
             description="Open Details in the Zest approval to see the contract, function, arguments, nonce, and raw transaction in one expansion."
             component="ApprovalSection · HandshakeSection"
           >
-            <ApprovalDisclosureExample />
+            <ContractCallExample screen="contract-call-allow" />
+          </PrimitiveExample>
+          <PrimitiveExample
+            id="approval-swap"
+            title="Swap review"
+            description="Compare what leaves and what arrives in one card. Each amount carries its own limit."
+            component="ApprovalAssetRow · HandshakeSection"
+          >
+            <ContractCallExample screen="contract-call-known" />
           </PrimitiveExample>
         </Grid>
       </Stack>

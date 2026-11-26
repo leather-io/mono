@@ -390,7 +390,7 @@ export const stateScenarios: Scenario[] = [
             app.velar.com runs inside a frame on stx.asigna.io. Only continue if you trust
             app.velar.com.
           </ApprovalCaution>
-          <ApprovalSection label="What moves">
+          <ApprovalSection label="What moves" isSwap>
             <ApprovalAssetRow
               icon={<StxAvatarIcon size="md" />}
               label="You send"

@@ -11,6 +11,7 @@ import {
   type ApprovalAssetDirection,
   type ApprovalGuaranteeKind,
   type DirectionSectionProps,
+  isWhatMovesLabel,
 } from '../pattern/approval-direction';
 import { ApprovalFingerprint } from '../pattern/approval-fingerprint';
 import { ApprovalAccountPicker } from '../pattern/approval-identity';
@@ -270,6 +271,7 @@ function singleItemLabel(items: ReactNode[]) {
 }
 
 function sectionHeadingLabel(label: string | undefined, trailing: ReactNode, items: ReactNode[]) {
+  if (isWhatMovesLabel(label)) return undefined;
   if (!label || trailing) return label;
   const itemLabel = singleItemLabel(items);
   return itemLabel?.trim().toLowerCase() === label.trim().toLowerCase() ? undefined : label;
@@ -338,7 +340,7 @@ function renderFlow(items: ReactNode[], startOrder?: number) {
   });
 }
 
-function ChangesSection({ label, trailing, children }: DirectionSectionProps) {
+function ChangesSection({ label, trailing, children, isSwap }: DirectionSectionProps) {
   const items = flatten(children);
   const headingLabel = sectionHeadingLabel(label, trailing, items);
   const outs = items.filter(isOutgoingAsset);
@@ -350,6 +352,14 @@ function ChangesSection({ label, trailing, children }: DirectionSectionProps) {
   const strong = items.filter(isStrongGuarantee);
   const rest = items.filter(child => !isAsset(child) && !isRecipient(child) && !isGuarantee(child));
   const cards = [...outs, ...targets];
+  const [incoming] = targets;
+  const isSwapPair =
+    isSwap &&
+    outs.length === 1 &&
+    targets.length === 1 &&
+    isValidElement<AssetElementProps>(incoming) &&
+    incoming.type === ApprovalAssetRow &&
+    incoming.props.direction === 'in';
   return (
     <styled.section
       data-approval-section={label}
@@ -363,29 +373,45 @@ function ChangesSection({ label, trailing, children }: DirectionSectionProps) {
         {weak.map((child, index) => (
           <Box key={index}>{child}</Box>
         ))}
-        {cards.length > 0 && (
-          <Stack gap="0" isolation="isolate">
-            {outs.map((child, index) => (
-              <Box key={`out-${index}`} pt={index === 0 ? '0' : '4px'}>
-                <AmountCard order={index}>{child}</AmountCard>
+        {isSwapPair ? (
+          <AmountCard order={0}>
+            <Stack
+              gap="space.03"
+              style={approvalCompactRowsStyle}
+              data-approval-swap-movements=""
+              css={{ '& [data-approval-asset-direction]': { display: 'none' } }}
+            >
+              {outs[0]}
+              <Box borderTopWidth={1} borderColor="ink.border-default" pt="space.03">
+                {incoming}
               </Box>
-            ))}
-            {outs.length > 0 && targets.length > 0 && (
-              <Box position="relative" zIndex={1}>
-                <Rise order={outs.length}>
-                  <FlowBadge />
-                </Rise>
-              </Box>
-            )}
-            {targets.map((child, index) => (
-              <Box key={`target-${index}`} pt={index === 0 ? '0' : '4px'}>
-                <AmountCard order={outs.length + 1 + index}>{child}</AmountCard>
-              </Box>
-            ))}
-          </Stack>
+            </Stack>
+          </AmountCard>
+        ) : (
+          cards.length > 0 && (
+            <Stack gap="0" isolation="isolate">
+              {outs.map((child, index) => (
+                <Box key={`out-${index}`} pt={index === 0 ? '0' : '4px'}>
+                  <AmountCard order={index}>{child}</AmountCard>
+                </Box>
+              ))}
+              {outs.length > 0 && targets.length > 0 && (
+                <Box position="relative" zIndex={1}>
+                  <Rise order={outs.length}>
+                    <FlowBadge />
+                  </Rise>
+                </Box>
+              )}
+              {targets.map((child, index) => (
+                <Box key={`target-${index}`} pt={index === 0 ? '0' : '4px'}>
+                  <AmountCard order={outs.length + 1 + index}>{child}</AmountCard>
+                </Box>
+              ))}
+            </Stack>
+          )
         )}
         {strong.length > 0 && <Stack gap="space.03">{strong}</Stack>}
-        {renderFlow(rest, cards.length + 1)}
+        {renderFlow(rest, isSwapPair ? 1 : cards.length + 1)}
       </Stack>
     </styled.section>
   );
