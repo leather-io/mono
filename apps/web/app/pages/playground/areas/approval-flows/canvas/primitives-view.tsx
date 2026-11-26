@@ -31,7 +31,7 @@ import type { ApprovalAccount } from '../pattern/approval-types';
 import { useCanvasSettings } from './canvas-settings';
 import { ApprovalAccountChoiceExample } from './primitive-account-example';
 import { ApprovalFeeMotionExample } from './primitive-fee-motion-example';
-import { ApprovalReviewExample } from './primitive-screen-examples';
+import { ApprovalDisclosureExample, ApprovalReviewExample } from './primitive-screen-examples';
 import { PrimitiveSpacingControls } from './primitive-spacing-controls';
 import { ApprovalDeviceExample, ApprovalStatesExample } from './primitive-state-examples';
 
@@ -56,6 +56,7 @@ const gallerySections = [
   { id: 'approval-rows', label: 'Rows and details' },
   { id: 'approval-labels', label: 'Fields, actions and groups' },
   { id: 'approval-screens', label: 'Approval review' },
+  { id: 'approval-disclosure', label: 'Details disclosure' },
   { id: 'approval-states', label: 'States and devices' },
   { id: 'fee-icon-motion', label: 'Fee icon motion' },
 ];
@@ -172,7 +173,7 @@ export function PrimitivesView() {
         <PrimitiveExample
           id="approval-labels"
           title="Fields, actions and groups"
-          description="Put the field label inside the card, name the action on the control, and put the heading above related rows."
+          description="Put the field label inside the card and name the action on the control. Add a heading above related rows when it tells the reader what the rows have in common."
           component="HandshakeFeeRow · ApprovalAccountPicker · ApprovalSwitchRow · HandshakeSection"
         >
           <Stack gap="space.03">
@@ -399,6 +400,14 @@ export function PrimitivesView() {
             component="JourneyApprovalView · ApprovalHeader · ApprovalFooter"
           >
             <ApprovalReviewExample />
+          </PrimitiveExample>
+          <PrimitiveExample
+            id="approval-disclosure"
+            title="Details disclosure"
+            description="Open Details in the Zest approval to see the contract, function, arguments, nonce, and raw transaction in one expansion."
+            component="ApprovalSection · HandshakeSection"
+          >
+            <ApprovalDisclosureExample />
           </PrimitiveExample>
         </Grid>
       </Stack>

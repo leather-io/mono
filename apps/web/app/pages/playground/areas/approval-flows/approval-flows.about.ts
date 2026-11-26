@@ -167,7 +167,7 @@ export const aboutZones: AboutZone[] = [
   {
     number: 6,
     title: 'Details',
-    rule: 'Folded to one line with the fee, and Leather remembers whether you left it open. Fee source, contract and function inside; arguments, nonce and the raw transaction one tap away in a tray.',
+    rule: 'One expansion reveals the technical breakdown. Put the raw transaction last with a copy action. Keep the fee and any warning that affects the decision visible before expanding.',
   },
   {
     number: 7,
@@ -213,9 +213,9 @@ export const aboutRuleGroups: AboutRuleGroup[] = [
     points: [
       'The fee says where it came from: Leather’s estimate, Set by app, or read from the transaction.',
       'Nothing that must be seen before approving hides in details.',
-      'The tray opens over the review, so the site and the title stay in view.',
+      'Opening Details reveals the fields named in its summary and the remaining transaction data in reading order.',
     ],
-    screens: ['sign-transaction-app-fee', 'contract-call-details-tray', 'sign-psbt-details-tray'],
+    screens: ['contract-call-allow', 'sign-transaction-app-fee'],
   },
   {
     id: 'footer',

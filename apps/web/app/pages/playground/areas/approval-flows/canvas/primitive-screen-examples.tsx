@@ -2,12 +2,15 @@ import { useState } from 'react';
 
 import { Stack } from 'leather-styles/jsx';
 
+import { handshakeDirection } from '../directions/handshake-direction';
 import { JourneyConnectPreview } from '../journeys/journey-catalog';
 import { findJourneyDefinition } from '../journeys/journey-definitions';
 import type { JourneyDefinition, JourneyFeeSpeed, JourneyStep } from '../journeys/journey-types';
 import { JourneyApprovalView } from '../journeys/journey-wallet-views';
+import { contractCallScenarios } from '../scenarios/contract-call-scenarios';
 import { ApprovalExampleFrame } from './approval-example-frame';
 import { PreviewSelect } from './primitive-state-examples';
+import { ScenarioRender } from './scenario-render';
 
 const limitedSendBalances = [{ symbol: 'BTC', amount: '0.001013' }];
 
@@ -89,5 +92,15 @@ export function ApprovalReviewExample() {
         hasLimitedFeeBalance={selected.hasLimitedFeeBalance ?? false}
       />
     </Stack>
+  );
+}
+
+export function ApprovalDisclosureExample() {
+  const scenario = contractCallScenarios.find(item => item.id === 'contract-call-allow');
+  if (!scenario) return null;
+  return (
+    <ApprovalExampleFrame>
+      <ScenarioRender scenario={scenario} direction={handshakeDirection} />
+    </ApprovalExampleFrame>
   );
 }

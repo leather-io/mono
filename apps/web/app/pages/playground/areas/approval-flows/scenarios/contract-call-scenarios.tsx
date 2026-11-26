@@ -1,6 +1,6 @@
-import { styled } from 'leather-styles/jsx';
+import { Flex, Stack, styled } from 'leather-styles/jsx';
 
-import { Badge, SbtcAvatarIcon, StxAvatarIcon } from '@leather.io/ui';
+import { Badge, Button, SbtcAvatarIcon, StxAvatarIcon, useClipboard } from '@leather.io/ui';
 
 import {
   cautionShown,
@@ -277,6 +277,66 @@ function StakeScreen({ isVault }: StakeScreenProps) {
   );
 }
 
+const zestSupplyFunction = 'supply';
+const zestSupplyNonce = '42';
+const zestSupplyAmount = '1,500.000000';
+const zestSupplyFee = '0.003000';
+const zestSupplyArgument: ApprovalArgument = {
+  name: 'amount',
+  type: 'uint',
+  value: 'u1500000000',
+  decoded: <ExactAmount value={zestSupplyAmount} symbol="STX" />,
+};
+
+const zestSupplyRawTransaction =
+  '00000000010400a46ff88886c2ef9762d970b4d2c63678835bd39d000000000000002a0000000000000bb8000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000030100000001000216a46ff88886c2ef9762d970b4d2c63678835bd39d010000000059682f00021605b65e5089ed1b09b299fe0d910a82e37570781f12626f72726f772d68656c7065722d76322d3106737570706c79000000010100000000000000000000000059682f00';
+
+function ZestSupplyDetails() {
+  const { onCopy, hasCopied } = useClipboard(zestSupplyRawTransaction);
+
+  return (
+    <ApprovalSection label="Details" divided collapsible summary="Contract, function, nonce">
+      <ApprovalRow
+        stacked
+        label="Contract"
+        value={<ApprovalIdentifier principal>{contracts.zestBorrowHelper}</ApprovalIdentifier>}
+      />
+      <ApprovalRow
+        label="Function"
+        value={<ApprovalIdentifier>{zestSupplyFunction}</ApprovalIdentifier>}
+      />
+      <ApprovalArgumentRow argument={zestSupplyArgument} />
+      <ApprovalRow label="Post-condition mode" value="Unrestricted" caption="Sent as allow" />
+      <ApprovalRow
+        label="Listed post condition"
+        value={<ExactAmount value={zestSupplyAmount} symbol="STX" />}
+        caption="Account 1 sends exactly this amount"
+      />
+      <ApprovalRow label="Nonce" value={zestSupplyNonce} />
+      <ApprovalFeeRow amount={<ExactAmount value={zestSupplyFee} symbol="STX" />} />
+      <Stack gap="space.02">
+        <Flex alignItems="center" gap="space.02" justifyContent="space-between" wrap="wrap">
+          <styled.h3 textStyle="label.03">Raw transaction</styled.h3>
+          <Flex alignItems="center" gap="space.02">
+            <styled.span textStyle="caption.01" color="ink.text-subdued">
+              {zestSupplyRawTransaction.length / 2} bytes
+            </styled.span>
+            <Button variant="ghost" size="sm" onClick={onCopy} aria-label="Copy raw transaction">
+              {hasCopied ? 'Copied' : 'Copy'}
+            </Button>
+          </Flex>
+        </Flex>
+        <styled.p textStyle="caption.01" color="ink.text-subdued">
+          Illustrative unsigned transaction
+        </styled.p>
+        <ApprovalPanel mono maxHeight="132px">
+          {zestSupplyRawTransaction}
+        </ApprovalPanel>
+      </Stack>
+    </ApprovalSection>
+  );
+}
+
 export const contractCallScenarios: Scenario[] = [
   {
     id: 'contract-call-known',
@@ -489,7 +549,7 @@ export const contractCallScenarios: Scenario[] = [
       decided('approve', '10_to_30s'),
       resulted('broadcast'),
     ],
-    note: 'Today the allow-mode warning replaces the post-condition list, so the one limit the app did set disappears. Here the list stays under the caution, the Unrestricted badge says what the mode means, and the callout names who asked for it. Approve needs a press and hold, because this is the one mode where anything can leave the account.',
+    note: 'Today the allow-mode warning replaces the post-condition list, so the one limit the app did set disappears. Here the caution leads the review and Details shows the exact listed condition alongside the unrestricted mode. Approve needs a press and hold, because this is the one mode where anything can leave the account.',
     render() {
       return (
         <ApprovalShell
@@ -518,30 +578,23 @@ export const contractCallScenarios: Scenario[] = [
           <ApprovalCaution title="This call can move any of your assets" source="the app’s request">
             The app set no limit on unlisted transfers.
           </ApprovalCaution>
-          <ApprovalSection label="What moves">
+          <ApprovalSection>
             <ApprovalAssetRow
               icon={<StxAvatarIcon size="md" />}
               label="You send"
               qualifier="Exactly"
-              amount={<ExactAmount value="1,500.000000" symbol="STX" />}
+              amount={<ExactAmount value={zestSupplyAmount} symbol="STX" />}
               fiat="$1,218.60"
             />
             <ApprovalFeeRow
-              amount={<ExactAmount value="0.003000" symbol="STX" />}
+              amount={<ExactAmount value={zestSupplyFee} symbol="STX" />}
               fiat={feeUnderOneCent}
               speed="standard"
               caption="Standard"
               action={<ApprovalRowAction label="Edit" />}
             />
           </ApprovalSection>
-          <ApprovalSection label="Details" divided collapsible summary="Contract, function, nonce">
-            <ApprovalContractRow label="Contract" contractId={contracts.zestBorrowHelper} />
-            <ApprovalRow label="Function" value={<ApprovalIdentifier>supply</ApprovalIdentifier>} />
-            <ApprovalDisclosureRow
-              label="All details"
-              caption="Arguments, nonce, raw transaction"
-            />
-          </ApprovalSection>
+          <ZestSupplyDetails />
         </ApprovalShell>
       );
     },
