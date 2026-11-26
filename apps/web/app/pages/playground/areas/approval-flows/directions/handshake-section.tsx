@@ -376,12 +376,7 @@ function ChangesSection({ label, trailing, children, isSwap }: DirectionSectionP
         ))}
         {isSwapPair ? (
           <AmountCard order={0}>
-            <Stack
-              gap="space.03"
-              style={approvalCompactRowsStyle}
-              data-approval-swap-movements=""
-              css={{ '& [data-approval-asset-direction]': { display: 'none' } }}
-            >
+            <Stack gap="space.03" style={approvalCompactRowsStyle} data-approval-swap-movements="">
               {outs[0]}
               <Box borderTopWidth={1} borderColor="ink.border-default" pt="space.03">
                 {incoming}
