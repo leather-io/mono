@@ -6,26 +6,29 @@ export function catalogReturnUrl(search: string) {
   const params = new URLSearchParams(search);
   const saved = params.get('catalog');
   if (saved?.startsWith('?')) {
-    const target = new URLSearchParams(saved);
+    const [query, fragment] = saved.split('#', 2);
+    const target = new URLSearchParams(query);
     const view = target.get('view') ?? 'screens';
     if (!catalogViews.includes(view) || target.get('screen')?.startsWith('activity-row-'))
       return '?view=screens';
     if (target.has('activity')) {
       target.delete('activity');
-      return `?${target.toString()}`;
+      return `?${target.toString()}${fragment ? `#${fragment}` : ''}`;
     }
     return saved;
   }
   return '?view=screens';
 }
 
-export function prototypeUrl(search: string, journeyId?: string, runId?: string) {
+export function prototypeUrl(search: string, journeyId?: string, runId?: string, catalogHash = '') {
   const current = new URLSearchParams(search);
   const params = new URLSearchParams({ view: 'journeys' });
   const view = current.get('view') ?? 'screens';
   params.set(
     'catalog',
-    catalogViews.includes(view) ? search || '?view=screens' : catalogReturnUrl(search)
+    catalogViews.includes(view)
+      ? `${search || '?view=screens'}${catalogHash}`
+      : catalogReturnUrl(search)
   );
   for (const key of ['wallet', 'mode', 'controls', 'platform']) {
     const value = current.get(key);

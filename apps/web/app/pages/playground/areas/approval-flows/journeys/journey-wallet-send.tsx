@@ -60,10 +60,12 @@ export function JourneyWalletSend({
   onBack,
   onReview,
 }: JourneyWalletSendProps) {
-  const [recipient, setRecipient] = useState(initialDraft?.recipient ?? '');
-  const [amount, setAmount] = useState(initialDraft?.amount ?? '');
-  const [submitted, setSubmitted] = useState(false);
   const transfer = step.movements.find(item => item.direction === 'out');
+  const [recipient, setRecipient] = useState(initialDraft?.recipient ?? step.recipient ?? '');
+  const [amount, setAmount] = useState(
+    initialDraft?.amount ?? transfer?.amount.replaceAll(',', '') ?? ''
+  );
+  const [submitted, setSubmitted] = useState(false);
   const balance = balances.find(item => item.symbol === transfer?.symbol);
   const draft = { amount, recipient: recipient.trim() };
   const error = sendDraftError(step, balances, draft);

@@ -19,6 +19,7 @@ export function PrimitiveSpacingControls() {
   return (
     <Stack
       as="section"
+      id="approval-spacing"
       aria-labelledby="approval-spacing-title"
       gap="space.03"
       bg="ink.background-secondary"
@@ -33,7 +34,7 @@ export function PrimitiveSpacingControls() {
       <styled.p textStyle="caption.01" color="ink.text-subdued">
         Choose Leather tokens. Your preview settings follow the URL into Viewer and Journeys.
       </styled.p>
-      <Grid columns={{ base: 1, sm: 2, lg: 4 }} gap="space.03">
+      <Grid gridTemplateColumns="repeat(auto-fit, minmax(min(100%, 164px), 1fr))" gap="space.03">
         {approvalSpacingRoles.map(role => {
           const { label, options } = approvalSpacingFields[role];
           return (

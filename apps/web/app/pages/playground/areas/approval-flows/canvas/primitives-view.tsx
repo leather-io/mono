@@ -29,7 +29,14 @@ import { ApprovalSwitchRow } from '../pattern/approval-switch-row';
 import { testnetSwitchProps } from '../pattern/approval-testnet-switch';
 import type { ApprovalAccount } from '../pattern/approval-types';
 import { ledgerBitcoinAddress } from '../scenarios/fixtures';
+import {
+  CanvasNarrowNavigation,
+  CanvasRail,
+  RailLink,
+  useCanvasNavigation,
+} from './canvas-navigation';
 import { useCanvasSettings } from './canvas-settings';
+import { CanvasToolbar } from './canvas-toolbar';
 import { ApprovalAccountChoiceExample } from './primitive-account-example';
 import { ApprovalFeeMotionExample } from './primitive-fee-motion-example';
 import { ApprovalReviewExample, ContractCallExample } from './primitive-screen-examples';
@@ -53,7 +60,10 @@ const exampleAccounts: ApprovalAccount[] = [
   },
 ];
 
+const previewId = 'approval-preview';
 const gallerySections = [
+  { id: previewId, label: 'Preview' },
+  { id: 'approval-spacing', label: 'Spacing' },
   { id: 'approval-rows', label: 'Rows and details' },
   { id: 'approval-labels', label: 'Fields, actions and groups' },
   { id: 'approval-screens', label: 'Approval review' },
@@ -62,6 +72,89 @@ const gallerySections = [
   { id: 'approval-states', label: 'States and devices' },
   { id: 'fee-icon-motion', label: 'Fee icon motion' },
 ];
+const galleryColumns = 'repeat(auto-fit, minmax(min(100%, 370px), 1fr))';
+
+export function PrimitivesView() {
+  const { theme } = useCanvasSettings();
+  const { scrollToAnchor } = useCanvasNavigation();
+  const [activeSectionId, setActiveSectionId] = useState(previewId);
+
+  useEffect(() => {
+    function selectFromHash() {
+      const section = gallerySections.find(item => `#${item.id}` === window.location.hash);
+      setActiveSectionId(section?.id ?? previewId);
+      if (section) scrollToAnchor(section.id);
+    }
+    selectFromHash();
+    window.addEventListener('hashchange', selectFromHash);
+    return () => window.removeEventListener('hashchange', selectFromHash);
+  }, [scrollToAnchor]);
+
+  function selectSection(id: string) {
+    setActiveSectionId(id);
+    window.history.replaceState(window.history.state, '', `#${id}`);
+    scrollToAnchor(id);
+  }
+
+  const picker = (
+    <styled.select
+      aria-label="Jump to a primitive"
+      value={activeSectionId}
+      onChange={event => selectSection(event.target.value)}
+      flex="1"
+      minWidth="0"
+      textStyle="label.03"
+      color="ink.text-primary"
+      bg="ink.background-primary"
+      borderWidth={1}
+      borderColor="ink.border-default"
+      borderRadius="sm"
+      px="space.02"
+      py="space.02"
+    >
+      {gallerySections.map(section => (
+        <option key={section.id} value={section.id}>
+          {section.label}
+        </option>
+      ))}
+    </styled.select>
+  );
+
+  return (
+    <Flex
+      className={theme === 'dark' ? 'dark' : undefined}
+      alignItems="flex-start"
+      bg="ink.background-primary"
+      color="ink.text-primary"
+      minHeight="100vh"
+    >
+      <CanvasRail
+        label="Primitives"
+        summary={`${gallerySections.length} sections`}
+        activeItemId={activeSectionId}
+      >
+        <Stack gap="1px" pt="space.01">
+          {gallerySections.map(section => (
+            <RailLink
+              key={section.id}
+              id={section.id}
+              isActive={section.id === activeSectionId}
+              onSelect={() => selectSection(section.id)}
+            >
+              <styled.span textStyle="caption.01">{section.label}</styled.span>
+            </RailLink>
+          ))}
+        </Stack>
+      </CanvasRail>
+      <Box flex="1" minWidth="0">
+        <CanvasToolbar navigation={<CanvasNarrowNavigation picker={picker} />} />
+        <Box px={{ base: 'space.05', lg: 'space.08' }}>
+          <PrimitivesGallery onSelectSection={selectSection} />
+        </Box>
+      </Box>
+    </Flex>
+  );
+}
 
 interface PrimitiveExampleProps {
   id?: string;
@@ -97,53 +190,29 @@ function PrimitiveExample({ id, title, description, component, children }: Primi
   );
 }
 
-export function PrimitivesView() {
-  const { theme, update } = useCanvasSettings();
+interface PrimitivesGalleryProps {
+  onSelectSection(id: string): void;
+}
+
+function PrimitivesGallery({ onSelectSection }: PrimitivesGalleryProps) {
+  const { update } = useCanvasSettings();
   const [isDetailOpen, setDetailOpen] = useState(true);
   const [isAdvancedOpen, setAdvancedOpen] = useState(true);
   const [selectedAccount, setSelectedAccount] = useState(0);
-  useEffect(() => {
-    const target = gallerySections.find(section => `#${section.id}` === window.location.hash);
-    if (target) document.getElementById(target.id)?.scrollIntoView({ behavior: 'instant' });
-  }, []);
   const account = exampleAccounts[0];
   if (!account) return null;
   return (
-    <Stack
-      as="section"
-      className={theme === 'dark' ? 'dark' : undefined}
-      bg="ink.background-primary"
-      color="ink.text-primary"
-      pt="space.07"
-      pb="space.11"
-      gap="space.07"
-      maxWidth="960px"
-      mx="auto"
-    >
-      <Stack gap="space.03">
-        <styled.h1 textStyle="heading.03">Approval primitives</styled.h1>
-        <Flex as="nav" aria-label="Approval component index" gap="space.03" flexWrap="wrap">
-          {gallerySections.map(section => (
-            <styled.a
-              key={section.id}
-              href={`#${section.id}`}
-              color="ink.text-primary"
-              textStyle="label.03"
-              textDecoration="underline"
-              textUnderlineOffset="3px"
-            >
-              {section.label}
-            </styled.a>
-          ))}
-        </Flex>
-      </Stack>
+    <Stack as="section" pt="space.07" pb="space.11" gap="space.07" maxWidth="960px" mx="auto">
+      <styled.h1 id={previewId} textStyle="heading.03">
+        Approval primitives
+      </styled.h1>
       <PrimitiveSpacingControls />
       <Grid
         as="section"
         id="approval-rows"
         aria-label="Rows and details"
         scrollMarginTop="space.09"
-        columns={{ base: 1, md: 2 }}
+        gridTemplateColumns={galleryColumns}
         gap="space.07"
         alignItems="start"
       >
@@ -200,6 +269,11 @@ export function PrimitivesView() {
             </ApprovalAccountChoiceExample>
             <styled.a
               href="#approval-screens"
+              onClick={event => {
+                if (event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
+                event.preventDefault();
+                onSelectSection('approval-screens');
+              }}
               color="ink.text-primary"
               textStyle="label.03"
               textDecoration="underline"
@@ -393,7 +467,7 @@ export function PrimitivesView() {
       </Grid>
       <Stack as="section" id="approval-screens" gap="space.05" scrollMarginTop="space.09">
         <styled.h2 textStyle="heading.04">Approval review</styled.h2>
-        <Grid columns={{ base: 1, md: 2 }} gap="space.07" alignItems="start">
+        <Grid gridTemplateColumns={galleryColumns} gap="space.07" alignItems="start">
           <PrimitiveExample
             title="Request examples"
             description="Compare wallet sends, app payments, signing, access, and unrestricted calls. Open the fee sheet on editable requests."
@@ -421,7 +495,7 @@ export function PrimitivesView() {
       </Stack>
       <Stack as="section" id="approval-states" gap="space.05" scrollMarginTop="space.09">
         <styled.h2 textStyle="heading.04">States and devices</styled.h2>
-        <Grid columns={{ base: 1, md: 2 }} gap="space.07" alignItems="start">
+        <Grid gridTemplateColumns={galleryColumns} gap="space.07" alignItems="start">
           <PrimitiveExample
             title="Request states"
             description="Warnings, confirmation, submission feedback, queues, and detail trays."

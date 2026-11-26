@@ -433,7 +433,9 @@ export function CanvasNavigationProvider({ groups, children }: CanvasNavigationP
     (next: CanvasView) => {
       if (next === view) return;
       if (next === 'journeys') {
-        window.location.assign(prototypeUrl(window.location.search));
+        window.location.assign(
+          prototypeUrl(window.location.search, undefined, undefined, window.location.hash)
+        );
         return;
       }
       if (next === 'viewer') {
@@ -514,7 +516,7 @@ export function CanvasNavigationProvider({ groups, children }: CanvasNavigationP
     }
 
     function onKeyDown(event: KeyboardEvent) {
-      if (view === 'frames' || view === 'primitives') return;
+      if (view === 'frames' || view === 'journeys') return;
       if (event.metaKey || event.ctrlKey || event.altKey) return;
       if (isTypingTarget(event.target)) return;
       const key = event.key;
@@ -528,7 +530,7 @@ export function CanvasNavigationProvider({ groups, children }: CanvasNavigationP
         setIssuesOpen(!isIssuesOpen);
         return;
       }
-      if (key === '/') {
+      if (key === '/' && view !== 'primitives') {
         event.preventDefault();
         focusVisibleSearch();
         return;
@@ -538,6 +540,7 @@ export function CanvasNavigationProvider({ groups, children }: CanvasNavigationP
         setRailCollapsed(!isRailCollapsed);
         return;
       }
+      if (view === 'primitives') return;
       if (view === 'about') {
         if (key === 'r') {
           event.preventDefault();
@@ -787,7 +790,7 @@ function RailList() {
   );
 }
 
-type ShortcutMode = 'grid' | 'matrix' | 'viewer' | 'about';
+type ShortcutMode = 'grid' | 'matrix' | 'viewer' | 'about' | 'primitives';
 
 type ShortcutGroupId = 'navigate' | 'directions' | 'view' | 'launch';
 
@@ -803,7 +806,7 @@ interface ShortcutGroup {
   label: string;
 }
 
-const allModes: ShortcutMode[] = ['grid', 'matrix', 'viewer', 'about'];
+const allModes: ShortcutMode[] = ['grid', 'matrix', 'viewer', 'about', 'primitives'];
 const screenModes: ShortcutMode[] = ['grid', 'matrix', 'viewer'];
 
 const shortcutGroups: ShortcutGroup[] = [
@@ -838,7 +841,12 @@ const shortcuts: Shortcut[] = [
   { keys: ['c'], label: 'Compare directions', group: 'view', modes: screenModes },
   { keys: ['t'], label: 'Today’s real capture', group: 'view', modes: ['matrix', 'viewer'] },
   { keys: ['-', '='], label: 'Smaller, larger thumbnails', group: 'view', modes: ['grid'] },
-  { keys: ['r'], label: 'Replay the launch', group: 'launch', modes: allModes },
+  {
+    keys: ['r'],
+    label: 'Replay the launch',
+    group: 'launch',
+    modes: ['grid', 'matrix', 'viewer', 'about'],
+  },
 ];
 
 const shortcutModeLabels: Record<ShortcutMode, string> = {
@@ -846,12 +854,13 @@ const shortcutModeLabels: Record<ShortcutMode, string> = {
   matrix: 'Screens, compared',
   viewer: 'Viewer',
   about: 'About',
+  primitives: 'Primitives',
 };
 
 function useShortcutMode(): ShortcutMode {
   const { view, isCompare } = useCanvasSettings();
   if (view === 'viewer') return 'viewer';
-  if (view === 'about') return 'about';
+  if (view === 'about' || view === 'primitives') return view;
   return isCompare ? 'matrix' : 'grid';
 }
 
@@ -1092,6 +1101,7 @@ export function CanvasRail({
   activeItemId,
   children,
 }: CanvasRailProps) {
+  const { view } = useCanvasSettings();
   const { activeId, groups, isRailCollapsed, setRailCollapsed } = useCanvasNavigation();
   const listRef = useRef<HTMLDivElement>(null);
   const screenCount = groups.flatMap(group => group.items).length;
@@ -1150,7 +1160,7 @@ export function CanvasRail({
       bg="ink.background-secondary"
     >
       <Stack gap="space.03" px="space.04" pt="space.04" pb="space.03">
-        <ConceptPicker />
+        {view !== 'primitives' && <ConceptPicker />}
         <Flex alignItems="center" justifyContent="space-between" gap="space.02">
           <Flex alignItems="baseline" gap="space.02" minWidth={0}>
             <styled.span textStyle="label.02">{label}</styled.span>
@@ -1188,6 +1198,7 @@ interface CanvasNarrowNavigationProps {
 }
 
 export function CanvasNarrowNavigation({ picker }: CanvasNarrowNavigationProps) {
+  const { view } = useCanvasSettings();
   const { filteredGroups, activeId, jumpTo } = useCanvasNavigation();
   if (picker) {
     return (
@@ -1197,9 +1208,11 @@ export function CanvasNarrowNavigation({ picker }: CanvasNarrowNavigationProps) 
         alignItems="center"
         flexWrap="wrap"
       >
-        <Box width="100%">
-          <ConceptPicker />
-        </Box>
+        {view !== 'primitives' && (
+          <Box width="100%">
+            <ConceptPicker />
+          </Box>
+        )}
         {picker}
         <IssuesButton isCompact />
         <Box display={{ base: 'none', md: 'block' }} flexShrink={0}>

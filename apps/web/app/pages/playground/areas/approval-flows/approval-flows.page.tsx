@@ -113,41 +113,43 @@ function ScreensBody() {
 
 function CanvasMain() {
   const { view } = useCanvasSettings();
-  if (view === 'primitives') return <PrimitivesView />;
   if (view === 'about') return <AboutView sections={screenSections} />;
   if (view === 'viewer') return <ViewerView sections={screenSections} />;
   return <ScreensBody />;
 }
 
 function CanvasBody() {
-  const { view, theme } = useCanvasSettings();
-  if (view === 'journeys') return <JourneyApp />;
+  const { view } = useCanvasSettings();
+  if (view === 'journeys') return <JourneyApp toolbar={<CanvasToolbar />} />;
+  if (view === 'primitives')
+    return (
+      <>
+        <PrimitivesView />
+        <IssuesPanel sections={screenSections} />
+      </>
+    );
   if (view === 'frames') return <FramesView sections={screenSections} />;
   const isAbout = view === 'about';
-  const isStandalone = view === 'primitives';
   return (
     <AboutNavigationProvider>
       <Flex
-        className={isStandalone && theme === 'dark' ? 'dark' : undefined}
         alignItems="flex-start"
         bg="ink.background-primary"
         color="ink.text-primary"
         minHeight="100vh"
       >
-        {!isStandalone && (isAbout ? <AboutRail /> : <CanvasRail />)}
+        {isAbout ? <AboutRail /> : <CanvasRail />}
         <Box flex="1" minWidth="0">
           <CanvasToolbar
             navigation={
-              !isStandalone && (
-                <CanvasNarrowNavigation picker={isAbout ? <AboutSectionPicker /> : undefined} />
-              )
+              <CanvasNarrowNavigation picker={isAbout ? <AboutSectionPicker /> : undefined} />
             }
           />
           <Box px={view === 'viewer' ? '0' : { base: 'space.05', lg: 'space.08' }}>
             <CanvasMain />
           </Box>
         </Box>
-        {!isStandalone && <IssuesPanel sections={screenSections} />}
+        <IssuesPanel sections={screenSections} />
       </Flex>
     </AboutNavigationProvider>
   );

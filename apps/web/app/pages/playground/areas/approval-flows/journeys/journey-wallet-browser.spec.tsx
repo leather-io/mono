@@ -1,11 +1,13 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 
 import { JSDOM } from 'jsdom';
-import { describe, expect, test } from 'vitest';
+import { describe, expect, test, vi } from 'vitest';
 
 import { type JourneyTransaction, createJourneyRun } from './journey-state';
 import type { JourneyDefinition, JourneyStep } from './journey-types';
 import { JourneyWalletBrowser } from './journey-wallet-browser';
+import { sendDraftError } from './journey-wallet-send';
+import { journeyBalances, resolveJourney } from './journey-world';
 
 function renderWallet(platform: 'extension' | 'mobile' = 'extension') {
   const step: JourneyStep = {
@@ -62,5 +64,36 @@ describe(JourneyWalletBrowser.name, () => {
   test('keeps Home and Browser navigation for mobile approval journeys', () => {
     const document = renderWallet('mobile');
     expect(document.querySelector('[role="tablist"]')?.textContent).toBe('HomeBrowser');
+  });
+
+  test.each(['bitcoin', 'stx', 'sbtc'])('prefills a reviewable %s send', variant => {
+    const journeyId = `internal-send:${variant}`;
+    const definition = resolveJourney(journeyId);
+    const step = definition?.steps[0];
+    if (!definition || !step) throw new Error(`Missing send journey ${journeyId}`);
+    const run = createJourneyRun({ id: 'wallet', journeyId, signer: 'software', startedAt: 0 });
+    const document = new JSDOM(
+      renderToStaticMarkup(
+        <JourneyWalletBrowser
+          definition={definition}
+          run={run}
+          initialScreen="send"
+          onReviewSend={vi.fn()}
+        />
+      )
+    ).window.document;
+    const recipient = document.querySelector<HTMLInputElement>('input[aria-label="Recipient"]');
+    const amount = document.querySelector<HTMLInputElement>('input[aria-label="Amount"]');
+
+    expect(recipient?.value).toBe(step.recipient);
+    expect(amount?.value).toBe(step.movements[0]?.amount);
+    expect(recipient?.readOnly).toBe(false);
+    expect(amount?.readOnly).toBe(false);
+    expect(
+      sendDraftError(step, journeyBalances(definition, run), {
+        amount: amount?.value ?? '',
+        recipient: recipient?.value ?? '',
+      })
+    ).toBeUndefined();
   });
 });

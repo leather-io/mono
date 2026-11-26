@@ -1,4 +1,5 @@
 import { type ReactNode, useEffect, useState } from 'react';
+import { useNavigate, useSearchParams } from 'react-router';
 
 import { Box, Flex, Stack, styled } from 'leather-styles/jsx';
 
@@ -14,9 +15,9 @@ import { ApprovalLedgerSheet } from '../pattern/approval-ledger-sheet';
 import { ApprovalOptionsProvider } from '../pattern/approval-options';
 import { activeBridgeReceipt, bridgeStatus } from './journey-bridge';
 import { JourneyBridgeProgress } from './journey-bridge-progress';
-import { journeyDefinitions } from './journey-definitions';
+import { JourneyFlowPicker, JourneyFlowRail } from './journey-flow-rail';
 import { journeyHandoff, journeySubmissionFeedback } from './journey-handoff';
-import { catalogReturnUrl, prototypeUrl, testerUrl } from './journey-navigation';
+import { prototypeUrl, testerUrl } from './journey-navigation';
 import { JourneyReference } from './journey-reference';
 import { JourneySourceContext, journeySourceActionLabel } from './journey-source-context';
 import { type JourneyEvent, type JourneyRun, reduceJourneyRun } from './journey-state';
@@ -44,15 +45,10 @@ function JourneyButton({ children, onClick, isDisabled }: JourneyButtonProps) {
   );
 }
 
-function journeyUrl(run: JourneyRun, surface?: string) {
+function journeyUrl(run: JourneyRun, openSend = false) {
   const params = new URLSearchParams(prototypeUrl(window.location.search, run.journeyId, run.id));
-  if (surface) params.set('surface', surface);
+  if (openSend) params.set('send', '1');
   return `${window.location.pathname}?${params.toString()}`;
-}
-
-function chooseJourney(id: string) {
-  const run = startJourney(id);
-  window.location.assign(journeyUrl(run));
 }
 
 interface JourneyControlProps {
@@ -266,11 +262,25 @@ function StageMessage({ run, step }: { run: JourneyRun; step: JourneyStep }) {
   );
 }
 
-interface JourneySiteProps extends WalletSurfaceProps {
+interface JourneySiteProps extends JourneyControlProps {
+  definition: JourneyDefinition;
+  step: JourneyStep;
   participant: boolean;
+  controlsOpen: boolean;
+  onHideControls(): void;
+  onStart(id: string, signer?: JourneyRun['signer']): void;
 }
 
-function JourneySite({ run, dispatch, definition, step, participant }: JourneySiteProps) {
+function JourneySite({
+  run,
+  dispatch,
+  definition,
+  step,
+  participant,
+  controlsOpen,
+  onHideControls,
+  onStart,
+}: JourneySiteProps) {
   const isWalletSend = definition.id === 'internal-send';
   const [walletVisible, setWalletVisible] = useState(false);
   const [walletBrowsing, setWalletBrowsing] = useState(false);
@@ -279,21 +289,8 @@ function JourneySite({ run, dispatch, definition, step, participant }: JourneySi
       ? 'mobile'
       : 'extension'
   );
-  const [controlsOpen, setControlsOpen] = useState(false);
   const [completedHandoff, setCompletedHandoff] = useState<string>();
   const [dismissedReceipt, setDismissedReceipt] = useState<string>();
-  const [controlsHidden, setControlsHidden] = useState(
-    new URLSearchParams(window.location.search).get('controls') === 'hidden'
-  );
-
-  function toggleControls() {
-    const hidden = !controlsHidden;
-    setControlsHidden(hidden);
-    const url = new URL(window.location.href);
-    if (hidden) url.searchParams.set('controls', 'hidden');
-    else url.searchParams.delete('controls');
-    window.history.replaceState(window.history.state, '', url);
-  }
 
   const [amount, setAmount] = useState(
     (run.amounts[step.id] ?? step.movements[0]?.amount ?? '').replaceAll(',', '')
@@ -422,13 +419,6 @@ function JourneySite({ run, dispatch, definition, step, participant }: JourneySi
     });
   }
 
-  function chooseSendAsset(journeyId: string) {
-    const next = startJourney(journeyId, run.signer);
-    const url = new URL(journeyUrl(next), window.location.origin);
-    url.searchParams.set('send', '1');
-    window.location.assign(url);
-  }
-
   function changeAmount(value: string) {
     const normalized = value.replaceAll(',', '');
     setAmount(normalized);
@@ -454,85 +444,12 @@ function JourneySite({ run, dispatch, definition, step, participant }: JourneySi
       data-journey-stage={run.stage}
       data-journey-complete={isFinished}
       data-journey-step={run.stepIndex}
-      minHeight="100dvh"
+      minHeight={participant ? '100dvh' : undefined}
+      flex="1"
       bg="ink.background-secondary"
       color="ink.text-primary"
       gap="0"
     >
-      {!participant && (
-        <Flex
-          as="nav"
-          aria-label="Approval prototype workbench"
-          position="sticky"
-          top="0"
-          zIndex="10"
-          bg="ink.background-primary"
-          borderBottomWidth={1}
-          borderColor="ink.border-default"
-          alignItems="center"
-          gap="space.03"
-          px="space.04"
-          py="space.02"
-          minWidth="0"
-        >
-          <styled.a
-            href={catalogReturnUrl(window.location.search)}
-            textStyle="caption.01"
-            whiteSpace="nowrap"
-            textDecoration="underline"
-          >
-            ← Screens
-          </styled.a>
-          {controlsHidden ? (
-            <Flex flex="1" justifyContent="flex-end">
-              <JourneyButton onClick={toggleControls}>Show controls</JourneyButton>
-            </Flex>
-          ) : (
-            <>
-              <styled.select
-                aria-label="Choose journey"
-                value={run.journeyId}
-                onChange={event => chooseJourney(event.target.value)}
-                textStyle="caption.01"
-                borderWidth={1}
-                borderColor="ink.border-default"
-                borderRadius="sm"
-                p="space.02"
-                flex="1"
-                minWidth="0"
-                maxWidth="340px"
-              >
-                {journeyDefinitions.map(item => (
-                  <option key={item.id} value={item.id}>
-                    {item.title}
-                  </option>
-                ))}
-                {journeyDefinitions.flatMap(
-                  item =>
-                    item.variants?.map(variant => (
-                      <option key={`${item.id}:${variant.id}`} value={`${item.id}:${variant.id}`}>
-                        {item.title} · {variant.label}
-                      </option>
-                    )) ?? []
-                )}
-              </styled.select>
-              <styled.span
-                textStyle="caption.02"
-                color="ink.text-subdued"
-                display={{ base: 'none', md: 'inline' }}
-                flex="1"
-              >
-                {isFinished
-                  ? 'Complete'
-                  : `${run.stepIndex + 1}/${definition.steps.length} · ${step.title}`}
-              </styled.span>
-              <JourneyButton onClick={() => setControlsOpen(open => !open)}>
-                {controlsOpen ? 'Close controls' : 'Controls'}
-              </JourneyButton>
-            </>
-          )}
-        </Flex>
-      )}
       {!isWalletSend && (
         <Flex
           as="header"
@@ -563,7 +480,7 @@ function JourneySite({ run, dispatch, definition, step, participant }: JourneySi
           </Flex>
         </Flex>
       )}
-      {controlsOpen && !participant && !controlsHidden && (
+      {controlsOpen && !participant && (
         <Stack
           as="aside"
           aria-label="Review controls"
@@ -574,8 +491,8 @@ function JourneySite({ run, dispatch, definition, step, participant }: JourneySi
           p="space.05"
         >
           <Flex gap="space.04" flexWrap="wrap" alignItems="center">
-            <JourneyButton onClick={() => chooseJourney(run.journeyId)}>Restart</JourneyButton>
-            <JourneyButton onClick={toggleControls}>Hide controls</JourneyButton>
+            <JourneyButton onClick={() => onStart(run.journeyId)}>Restart</JourneyButton>
+            <JourneyButton onClick={onHideControls}>Hide controls</JourneyButton>
             <JourneyButton onClick={() => exportJourney(run)}>Export session</JourneyButton>
             <styled.label textStyle="caption.01">
               Wallet context{' '}
@@ -701,7 +618,7 @@ function JourneySite({ run, dispatch, definition, step, participant }: JourneySi
                     ? 'send'
                     : 'home'
                 }
-                onChooseSendAsset={canRequest ? chooseSendAsset : undefined}
+                onChooseSendAsset={canRequest ? id => onStart(id, run.signer) : undefined}
                 onReviewSend={canRequest ? reviewWalletSend : undefined}
               />
             )}
@@ -879,7 +796,7 @@ function JourneySite({ run, dispatch, definition, step, participant }: JourneySi
                   </Stack>
                 )}
               {isFinished && (
-                <JourneyButton onClick={() => chooseJourney(run.journeyId)}>
+                <JourneyButton onClick={() => onStart(run.journeyId)}>
                   Try again from the start
                 </JourneyButton>
               )}
@@ -946,54 +863,72 @@ function JourneySite({ run, dispatch, definition, step, participant }: JourneySi
   );
 }
 
-function JourneyAppContent() {
-  const params = new URLSearchParams(window.location.search);
+interface JourneyAppProps {
+  toolbar?: ReactNode;
+}
+
+function JourneyAppContent({ toolbar }: JourneyAppProps) {
+  const navigate = useNavigate();
+  const [params] = useSearchParams();
+  const [controlsOpen, setControlsOpen] = useState(false);
   const runId = params.get('run') ?? '';
   const { run, dispatch } = useJourneyRun(runId);
-  const definition = resolveJourney(run?.journeyId ?? params.get('journey') ?? '');
   const isWallet = params.get('surface') === 'wallet';
+  const participant = params.get('mode') === 'participant';
+  const controlsHidden = params.get('controls') === 'hidden';
   const requestedJourney = params.get('journey') ?? 'connect';
+  const activeJourney = run?.journeyId ?? requestedJourney;
+  const definition = resolveJourney(activeJourney);
+
   useEffect(() => {
     if (run || isWallet) return;
-    const fresh = startJourney(resolveJourney(requestedJourney) ? requestedJourney : 'connect');
+    const requested = resolveJourney(requestedJourney);
+    const fresh = startJourney(requested ? requestedJourney : 'connect');
     const next = new URL(window.location.href);
     next.searchParams.set('journey', fresh.journeyId);
     next.searchParams.set('run', fresh.id);
-    window.location.replace(next.toString());
-  }, [run, isWallet, requestedJourney]);
+    if (requested?.id === 'internal-send' && !participant) next.searchParams.set('send', '1');
+    void navigate(`${next.pathname}${next.search}${next.hash}`, { replace: true });
+  }, [run, isWallet, navigate, participant, requestedJourney]);
+
+  function start(id: string, signer?: JourneyRun['signer']) {
+    const next = startJourney(id, signer);
+    void navigate(journeyUrl(next, resolveJourney(id)?.id === 'internal-send'));
+  }
+
+  function selectFlow(id: string) {
+    if (id !== activeJourney) start(id);
+  }
+
+  function setControlsHidden(hidden: boolean) {
+    const url = new URL(window.location.href);
+    if (hidden) url.searchParams.set('controls', 'hidden');
+    else url.searchParams.delete('controls');
+    setControlsOpen(!hidden);
+    void navigate(`${url.pathname}${url.search}${url.hash}`, {
+      replace: true,
+      preventScrollReset: true,
+    });
+  }
+
   const originalStep =
     run && definition?.steps[Math.min(run.stepIndex, definition.steps.length - 1)];
-  if (!run || !definition || !originalStep) {
-    return (
-      <Stack
-        minHeight="100dvh"
-        p={{ base: 'space.05', md: 'space.08' }}
-        gap="space.07"
-        maxWidth="1100px"
-        mx="auto"
-      >
-        <Stack gap="space.03">
+  if (isWallet) {
+    if (!run || !definition || !originalStep) {
+      return (
+        <Stack p={{ base: 'space.05', md: 'space.08' }} gap="space.03" maxWidth="1100px" mx="auto">
+          <styled.h1 textStyle="heading.04">Session unavailable</styled.h1>
           <styled.a
-            href={catalogReturnUrl(window.location.search)}
+            href={prototypeUrl(window.location.search, 'connect')}
             textStyle="caption.01"
             textDecoration="underline"
           >
-            Back to catalog
+            Open prototype
           </styled.a>
-          <styled.h1 textStyle="heading.04">
-            {isWallet ? 'Session unavailable' : 'Opening prototype…'}
-          </styled.h1>
-          {isWallet && (
-            <styled.a href={prototypeUrl(window.location.search, 'connect')}>
-              Launch prototype
-            </styled.a>
-          )}
         </Stack>
-      </Stack>
-    );
-  }
-  const step = effectiveStep(originalStep, run.amounts, run.feeSpeed);
-  if (isWallet) {
+      );
+    }
+    const step = effectiveStep(originalStep, run.amounts, run.feeSpeed);
     const { destination } = journeyHandoff(definition, step);
     return (
       <Box height="100dvh" bg="ink.background-primary" color="ink.text-primary">
@@ -1011,24 +946,57 @@ function JourneyAppContent() {
       </Box>
     );
   }
+  const isControlsOpen = controlsOpen && !controlsHidden;
+  const surface =
+    run && definition && originalStep ? (
+      <JourneySite
+        key={`${run.id}:${run.stepIndex}`}
+        run={run}
+        dispatch={dispatch}
+        definition={definition}
+        step={effectiveStep(originalStep, run.amounts, run.feeSpeed)}
+        participant={participant}
+        controlsOpen={isControlsOpen}
+        onHideControls={() => setControlsHidden(true)}
+        onStart={start}
+      />
+    ) : (
+      <styled.p role="status" textStyle="body.02" color="ink.text-subdued" p="space.05">
+        Opening prototype…
+      </styled.p>
+    );
+  if (participant) return surface;
+
+  const controls = (
+    <Button
+      variant="outline"
+      size="sm"
+      aria-expanded={isControlsOpen}
+      onClick={() => {
+        if (controlsHidden) setControlsHidden(false);
+        else setControlsOpen(open => !open);
+      }}
+    >
+      {isControlsOpen ? 'Close controls' : 'Show controls'}
+    </Button>
+  );
   return (
-    <JourneySite
-      key={`${run.id}:${run.stepIndex}`}
-      run={run}
-      dispatch={dispatch}
-      definition={definition}
-      step={step}
-      participant={params.get('mode') === 'participant'}
-      onBack={() => undefined}
-    />
+    <Flex alignItems="flex-start" minHeight="100dvh" bg="ink.background-secondary">
+      <JourneyFlowRail activeId={activeJourney} onSelect={selectFlow} controls={controls} />
+      <Stack flex="1" minWidth="0" minHeight="100dvh" gap="0">
+        {toolbar}
+        <JourneyFlowPicker activeId={activeJourney} onSelect={selectFlow} controls={controls} />
+        {surface}
+      </Stack>
+    </Flex>
   );
 }
 
-export function JourneyApp() {
+export function JourneyApp({ toolbar }: JourneyAppProps) {
   return (
     <>
       <style>{'[data-playground-dock] { display: none; }'}</style>
-      <JourneyAppContent />
+      <JourneyAppContent toolbar={toolbar} />
     </>
   );
 }

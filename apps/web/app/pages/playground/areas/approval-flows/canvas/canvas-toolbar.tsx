@@ -5,6 +5,7 @@ import { Box, Flex, Stack, styled } from 'leather-styles/jsx';
 
 import { ArrowRotateClockwiseIcon } from '@leather.io/ui';
 
+import { catalogReturnUrl } from '../journeys/journey-navigation';
 import type { ApprovalHeaderRadius, ApprovalHeaderSurface } from '../pattern/approval-options';
 import { useCanvasNavigation } from './canvas-navigation';
 import {
@@ -136,11 +137,6 @@ const viewOptions: ToggleOption<CanvasView>[] = [
   { value: 'screens', label: 'Screens', title: 'Every screen as a thumbnail' },
   { value: 'viewer', label: 'Viewer', title: 'One screen, big' },
   { value: 'about', label: 'About', title: 'What this proposal is and why' },
-  {
-    value: 'journeys',
-    label: 'Launch prototype',
-    title: 'Interactive approval flows',
-  },
   { value: 'primitives', label: 'Primitives', title: 'The live approval building blocks' },
 ];
 
@@ -159,7 +155,7 @@ function ViewSwitcher() {
       p="2px"
       gap="2px"
       bg="ink.background-secondary"
-      flexShrink={0}
+      minWidth="0"
     >
       {viewOptions.map(option => (
         <styled.button
@@ -583,6 +579,8 @@ interface CanvasToolbarProps {
 
 export function CanvasToolbar({ navigation }: CanvasToolbarProps) {
   const { view } = useCanvasSettings();
+  const { setView } = useCanvasNavigation();
+  const isPrototype = view === 'journeys';
   const ref = useToolbarHeightVariable();
   const isStandalone = view === 'primitives';
   return (
@@ -599,13 +597,48 @@ export function CanvasToolbar({ navigation }: CanvasToolbarProps) {
       py="space.03"
       gap="space.02"
     >
-      {navigation}
-      <Flex gap="space.04" rowGap="space.02" flexWrap="wrap" alignItems="center" minWidth="0">
-        <ViewSwitcher />
-        {view === 'viewer' && <FormFactorToggle />}
-        {!isStandalone && <ReplayButton />}
-        {isStandalone ? <ThemeToggle /> : <ToolbarSettings />}
+      <Flex gap="space.03" alignItems="flex-start" justifyContent="space-between" minWidth="0">
+        <Flex
+          gap="space.03"
+          rowGap="space.02"
+          flexWrap="wrap"
+          alignItems="center"
+          minWidth="0"
+          flex="1"
+        >
+          {isPrototype ? (
+            <styled.span textStyle="label.02" py="space.01">
+              Prototype
+            </styled.span>
+          ) : (
+            <>
+              <ViewSwitcher />
+              {view === 'viewer' && <FormFactorToggle />}
+              {!isStandalone && <ReplayButton />}
+              {isStandalone ? <ThemeToggle /> : <ToolbarSettings />}
+            </>
+          )}
+        </Flex>
+        <styled.button
+          type="button"
+          textStyle="label.03"
+          px="space.03"
+          py="space.02"
+          flexShrink={0}
+          whiteSpace="nowrap"
+          borderRadius="round"
+          cursor="pointer"
+          bg="ink.action-primary-default"
+          color="ink.background-primary"
+          onClick={() => {
+            if (isPrototype) window.location.assign(catalogReturnUrl(window.location.search));
+            else setView('journeys');
+          }}
+        >
+          {isPrototype ? 'Leave prototype' : 'Launch prototype'}
+        </styled.button>
       </Flex>
+      {navigation}
     </Stack>
   );
 }

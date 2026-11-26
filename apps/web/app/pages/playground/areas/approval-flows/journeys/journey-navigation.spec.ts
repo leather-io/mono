@@ -11,6 +11,13 @@ describe(prototypeUrl.name, () => {
     expect(new URLSearchParams(started).get('run')).toBe('first-run');
   });
 
+  test('returns to the same primitive after switching prototype flows', () => {
+    const launch = prototypeUrl('?view=primitives', undefined, undefined, '#approval-spacing');
+    expect(catalogReturnUrl(prototypeUrl(launch, 'internal-send'))).toBe(
+      '?view=primitives#approval-spacing'
+    );
+  });
+
   test('switches scenarios without carrying a stale request or losing presentation', () => {
     const source =
       '?view=journeys&journey=connect&run=old&wallet=inline&controls=hidden&mode=participant&platform=mobile';
