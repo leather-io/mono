@@ -4,6 +4,8 @@ import { Box, Flex, Grid, Stack, styled } from 'leather-styles/jsx';
 
 import { Button, FeeSpeedIcon } from '@leather.io/ui';
 
+import eagleStyles from './fee-eagle.module.css';
+import rabbitStyles from './fee-rabbit.module.css';
 import styles from './primitive-fee-motion-example.module.css';
 
 interface FeeOption {
@@ -12,6 +14,8 @@ interface FeeOption {
   estimate: string;
   fee: string;
 }
+
+const animalStyles = { slow: styles.snail, standard: rabbitStyles.rabbit, fast: eagleStyles.eagle };
 
 const feeOptions: FeeOption[] = [
   { speed: 'slow', label: 'Slow', estimate: 'About 60 min', fee: '600 sats' },
@@ -45,7 +49,11 @@ export function ApprovalFeeMotionExample() {
           </Button>
         </Box>
       </Flex>
-      <Grid columns={{ base: 1, sm: 3 }} gap="space.03" data-playing={isPlaying}>
+      <Grid
+        columns={{ base: 1, sm: 3 }}
+        gap="space.03"
+        className={isPlaying ? styles.playing : undefined}
+      >
         {feeOptions.map(({ speed, label, estimate, fee }) => (
           <Flex
             key={speed}
@@ -68,7 +76,7 @@ export function ApprovalFeeMotionExample() {
               borderRadius="md"
               bg="ink.component-background-default"
             >
-              <Box className={styles.animal} data-speed={speed}>
+              <Box className={animalStyles[speed]} data-speed={speed}>
                 <FeeSpeedIcon speed={speed} />
               </Box>
             </Flex>
