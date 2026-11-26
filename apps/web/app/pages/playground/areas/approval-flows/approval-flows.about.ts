@@ -223,7 +223,7 @@ export const aboutRuleGroups: AboutRuleGroup[] = [
     points: [
       'Cancel plus the verb: Send, Approve, Sign, Connect, Deploy, Propose.',
       'The primary ignores clicks for a moment after it appears, and Enter never approves.',
-      'One quiet line says whether the approval can be undone.',
+      'A footer note explains a consequence when it matters to the decision.',
       'Extra steps only where the risk is: hold for Unrestricted, a switch that names the fact for cautions, retype for lookalike addresses.',
     ],
     screens: ['contract-call-allow', 'source-recipient-lookalike', 'deploy-contract'],

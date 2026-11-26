@@ -672,16 +672,17 @@ export const decisions: Decision[] = [
   },
   {
     id: 'reversibility-line',
-    question: 'Does every approval say whether it can be undone?',
+    question: 'When does an approval need a note?',
     options: [
       {
-        label: 'Yes, one quiet line in a fixed spot above the buttons, set per request',
+        label:
+          'Show a note when it helps someone decide, explains a surprising consequence, or gives a necessary next step',
         recommended: true,
       },
-      { label: 'Only on permanent actions, as a caution' },
+      { label: 'Always explain whether the action can be undone' },
       { label: 'No, leave it to the notes and cautions' },
     ],
-    why: 'People assume a crypto approval is either fully reversible or fully final, and each screen is one or the other in a different way: a connection can be removed in Settings, a send can be sped up while pending but not undone once confirmed, a signed transaction stays valid until it is used, a deploy is permanent. One line in the same place makes that a habit to glance at, without adding a caution to screens that are routine.',
+    why: 'Keep the signing account clear when it differs from the active account. Explain when a signature remains valid or closing a window leaves a proposal pending. Omit routine settings tips and instructions already clear from the controls.',
     seeAlso: 'transfer-stx-large',
   },
   {

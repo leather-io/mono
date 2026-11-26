@@ -37,7 +37,6 @@ type ApprovalReversibility =
   | 'permanent'
   | 'once-confirmed'
   | 'replaceable'
-  | 'removable'
   | 'signed-copy'
   | 'proposal'
   | 'cycle-end';
@@ -46,7 +45,6 @@ const reversibilityCopy: Record<ApprovalReversibility, string> = {
   permanent: 'Can’t be undone',
   'once-confirmed': 'Can’t be undone once confirmed',
   replaceable: 'Can be sped up or replaced while pending',
-  removable: 'Can be removed in Settings',
   'signed-copy': 'Once signed, it stays valid until it’s used',
   proposal: 'Can be replaced by a newer proposal until it’s sent',
   'cycle-end': 'Can be ended from Leather, at the end of any cycle',
@@ -66,7 +64,7 @@ function ReversibilityIcon({ reversibility }: ReversibilityIconProps) {
   if (reversibility === 'replaceable') {
     return <ArrowRotateClockwiseIcon variant="small" color="ink.text-subdued" />;
   }
-  if (reversibility === 'removable' || reversibility === 'cycle-end') {
+  if (reversibility === 'cycle-end') {
     return <SettingsGearIcon variant="small" color="ink.text-subdued" />;
   }
   if (reversibility === 'proposal') return <PencilIcon variant="small" color="ink.text-subdued" />;

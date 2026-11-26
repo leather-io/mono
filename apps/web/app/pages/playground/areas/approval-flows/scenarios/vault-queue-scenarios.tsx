@@ -190,10 +190,7 @@ function QueuedProposalScreen() {
           caption="Creating the proposal signed a commitment only."
         />
       </ApprovalSection>
-      <ApprovalNote>
-        Nothing moves while this proposal is queued. Review the amount, recipient and fee again when
-        signing becomes available.
-      </ApprovalNote>
+      <ApprovalNote>Nothing moves while this proposal is queued.</ApprovalNote>
     </ApprovalShell>
   );
 }
@@ -324,10 +321,7 @@ function DeclineConfirmScreen() {
           ]}
         />
       </ApprovalSection>
-      <ApprovalNote>
-        Not sure yet? Back returns to the review, and Cancel there just closes this window. The
-        proposal keeps waiting for you.
-      </ApprovalNote>
+      <ApprovalNote>Closing the window leaves the proposal pending.</ApprovalNote>
     </ApprovalShell>
   );
 }

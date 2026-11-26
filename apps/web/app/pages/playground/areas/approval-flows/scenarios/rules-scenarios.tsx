@@ -189,7 +189,6 @@ export const rulesScenarios: Scenario[] = [
           requester={leatherAppFirstVisit}
           network={testnet}
           kind="It is asking for your Testnet addresses"
-          reversibility="removable"
         >
           <ApprovalSection divided>
             <ApprovalSwitchRow {...testnetSwitchProps} />

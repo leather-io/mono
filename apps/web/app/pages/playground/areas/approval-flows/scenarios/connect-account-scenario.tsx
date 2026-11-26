@@ -51,7 +51,6 @@ interface ConnectAccountScenarioProps {
   hasExistingGrant?: boolean;
   isStacksOnly?: boolean;
   confirmation?: ComponentProps<typeof ApprovalFooter>['confirmation'];
-  reversibility?: ComponentProps<typeof ApprovalFooter>['reversibility'];
   children: ReactNode | ((account: ApprovalAccount) => ReactNode);
 }
 
@@ -63,7 +62,6 @@ export function ConnectAccountScenario({
   hasExistingGrant,
   isStacksOnly,
   confirmation,
-  reversibility,
   children,
 }: ConnectAccountScenarioProps) {
   const { hasLaunch } = useApprovalOptions();
@@ -111,7 +109,6 @@ export function ConnectAccountScenario({
       footer={
         <ApprovalFooter
           primaryLabel={`${isConnected ? 'Continue as' : 'Connect'} ${account.name}`}
-          reversibility={reversibility}
           confirmation={confirmation}
         />
       }

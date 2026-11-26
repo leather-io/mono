@@ -27,11 +27,7 @@ export const connectScenarios: Scenario[] = [
     note: 'One white surface instead of today’s grey bands, with the network named and the button naming the account being connected. Today picking another account here switches the whole wallet; here it only sets this site’s connection, which needs the grant decoupled from the active account. What the site cannot do is a new line, stated as reassurance.',
     render() {
       return (
-        <ConnectAccountScenario
-          requester={newSite}
-          kind="It is asking for your addresses"
-          reversibility="removable"
-        >
+        <ConnectAccountScenario requester={newSite} kind="It is asking for your addresses">
           <ConnectPermissions />
         </ConnectAccountScenario>
       );
@@ -51,7 +47,6 @@ export const connectScenarios: Scenario[] = [
           title="Continue with this site"
           kind="Already connected. It is asking to connect again"
           hasExistingGrant
-          reversibility="removable"
         >
           <ApprovalNote>
             Leather is using Account 3. This site is currently connected to Account 1.
@@ -74,7 +69,6 @@ export const connectScenarios: Scenario[] = [
         <ConnectAccountScenario
           requester={walletConnectSite}
           kind="It is open in another browser and asking for your addresses"
-          reversibility="removable"
         >
           <ApprovalSection label="Session" divided>
             <ApprovalRow label="Chains" value="Bitcoin and Stacks" />

@@ -709,11 +709,11 @@ function LedgerPairingPreview({ recipe, stage }: LedgerPairingPreviewProps) {
               approve the previous request.
             </styled.p>
           )}
-          <ApprovalNote>
-            {isClosed
-              ? 'Use Restart review in the preview controls to simulate a fresh request.'
-              : 'After connecting, return to the app to request a fresh approval.'}
-          </ApprovalNote>
+          {!isClosed && !isPaired && (
+            <ApprovalNote>
+              After connecting, return to the app to request a fresh approval.
+            </ApprovalNote>
+          )}
         </Stack>
       </ApprovalSection>
     </ApprovalShell>

@@ -263,6 +263,7 @@ export function LedgerPreviewControls({ scenarioId }: LedgerPreviewControlsProps
           py="space.02"
           textDecoration="underline"
           cursor="pointer"
+          title="Simulate a fresh request"
           onClick={() => setStage('review')}
         >
           Restart review

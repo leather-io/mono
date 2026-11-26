@@ -100,11 +100,7 @@ export const sourceScenarios: Scenario[] = [
     note: 'The first connect is the moment a check matters most, so the list shows open. Nothing here is alarming: most new or small apps are not on Leather’s app list, and unlisted is stated as neutral, not as a warning. The scam-list check is the only one that can turn this screen red. Leather has no scam-list lookup today; the connection record it already keeps per site is enough for the first-visit line.',
     render() {
       return (
-        <ConnectAccountScenario
-          requester={unlistedSite}
-          kind="It is asking for your addresses"
-          reversibility="removable"
-        >
+        <ConnectAccountScenario requester={unlistedSite} kind="It is asking for your addresses">
           <ApprovalSection label="About this site" divided>
             <ApprovalSourceCheck
               status="neutral"
@@ -374,7 +370,6 @@ export const sourceScenarios: Scenario[] = [
         <ConnectAccountScenario
           requester={subdomainSite}
           kind="It is asking for your addresses"
-          reversibility="removable"
           confirmation={{
             mode: 'acknowledge',
             statement: 'I understand this site isn’t bitflow.finance',
