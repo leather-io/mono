@@ -14,6 +14,7 @@ import { ErrorCircleIcon, ErrorTriangleIcon, InfoCircleIcon } from '@leather.io/
 import { RouteUrls } from '@shared/route-urls';
 import { replaceRouteParams } from '@shared/utils/replace-route-params';
 
+import { parseIfValidPunycode } from '@app/common/utils';
 import { WarningSheet } from '@app/components/warning-sheet/warning-sheet';
 import { useUserSettings } from '@app/hooks/use-user-settings';
 import {
@@ -50,7 +51,7 @@ export function Sip9DetailsPage({ view, onBack }: Sip9DetailsPageProps) {
   const canSend = view.kind !== 'legacy-bns' && !policy;
 
   const asset = view.asset;
-  const title = view.title || 'Stacks NFT';
+  const title = view.kind === 'nft' ? view.title || 'Stacks NFT' : parseIfValidPunycode(view.title);
   const subtitle = view.subtitle;
 
   const transferBlocker = useQuery({

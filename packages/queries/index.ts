@@ -4,6 +4,7 @@ export * from './src/shared/query-options';
 // Service query configs
 export * from './src/asset-list/asset-list.query-config';
 export * from './src/compliance/compliance.query-config';
+export * from './src/onramper/onramper-widget-signature.query-config';
 export * from './src/market-data/market-data.query-config';
 export * from './src/market-history/market-history.query-config';
 export * from './src/market-stats/market-stats.query-config';
@@ -28,6 +29,7 @@ export * from './src/fees/stacks-transaction-fees.query-config';
 export * from './src/assets/fungible-asset-info.query-config';
 export * from './src/market-history/market-history.query-config';
 export * from './src/help-center/learn-section.query-config';
+export * from './src/sponsorship/sbtc-sponsorship-quote.query-config';
 export * from './src/stacks/stacks-account-nonces.query-config';
 export * from './src/stacks/stacks-contract-interface.query-config';
 export * from './src/stacks/stacks-raw-transaction.query-config';
