@@ -206,7 +206,6 @@ function ApprovalExplanation({ children }: ApprovalExplanationProps) {
           color="ink.text-primary"
           textDecoration="underline"
           textUnderlineOffset="3px"
-          minHeight="44px"
           px="space.01"
           cursor="pointer"
           onClick={event => {
