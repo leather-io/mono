@@ -1,7 +1,9 @@
 import {
+  type InfiniteData,
   type QueryFunctionContext,
   type UseQueryOptions,
   infiniteQueryOptions,
+  skipToken,
 } from '@tanstack/react-query';
 
 import type { AccountAddresses, BlockchainActivity } from '@leather.io/models';
@@ -33,7 +35,7 @@ export function createBlockchainActivityQueryConfig(
 
 export function createBlockchainActivityByTxIdQueryKey(
   account: AccountAddresses,
-  txid: string,
+  txid: string | undefined,
   settings: UserSettings
 ) {
   return createServiceQueryKey(
@@ -45,13 +47,15 @@ export function createBlockchainActivityByTxIdQueryKey(
 
 export function createBlockchainActivityByTxIdQueryConfig(
   account: AccountAddresses,
-  txid: string,
+  txid: string | undefined,
   settings: UserSettings
 ) {
   return {
     queryKey: createBlockchainActivityByTxIdQueryKey(account, txid, settings),
-    queryFn: ({ signal }: QueryFunctionContext) =>
-      getBlockchainActivityService().getActivityByTxId(account, txid, signal),
+    queryFn: txid
+      ? ({ signal }: QueryFunctionContext) =>
+          getBlockchainActivityService().getActivityByTxId(account, txid, signal)
+      : skipToken,
     ...activityQueryOptions,
   } satisfies UseQueryOptions<BlockchainActivity | null>;
 }
@@ -85,4 +89,9 @@ export function createBlockchainActivityInfiniteQueryConfig(
     getNextPageParam: (lastPage: ActivityResponse) => lastPage.nextCursor,
     ...activityQueryOptions,
   });
+}
+
+export function isActivityFeedTailEmpty(data: InfiniteData<ActivityResponse>) {
+  const lastPage = data.pages.at(-1);
+  return lastPage !== undefined && lastPage.items.length === 0 && lastPage.hasMore;
 }

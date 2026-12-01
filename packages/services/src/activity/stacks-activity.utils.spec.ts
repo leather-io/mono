@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
+import { stxAsset } from '@leather.io/constants';
 import type {
   BlockchainActivityBalanceChange,
-  CryptoAsset,
   StacksConfirmedTransaction,
   StacksMempoolTransaction,
 } from '@leather.io/models';
@@ -11,14 +11,18 @@ import type {
   HiroPrincipalTransaction,
   HiroPrincipalTransactionsResultItem,
 } from '../infrastructure/api/hiro/hiro-stacks-api.types';
+import { createActivityBalanceChange, createActivitySip10Asset } from '../test/activity-fixtures';
+import { createTestPrincipalMempoolContractCallTx } from '../test/transactions-fixtures';
 import {
   buildConfirmedStacksActivity,
   buildOnchainStacksActivity,
+  buildPendingStacksActivity,
   buildStacksActivity,
   buildStxBalanceChange,
-  isStacksActivityResultItem,
+  getPendingOutflowsFromPostConditions,
   mapStacksActivityStatus,
   reclassifySip10Transfer,
+  toStacksActivityResultItem,
 } from './stacks-activity.utils';
 
 function baseTx() {
@@ -42,51 +46,51 @@ function item(transaction: HiroPrincipalTransaction): HiroPrincipalTransactionsR
   };
 }
 
-describe('isStacksActivityResultItem', () => {
+describe('toStacksActivityResultItem', () => {
   it('keeps token_transfer, contract_call and smart_contract', () => {
     expect(
-      isStacksActivityResultItem(
+      toStacksActivityResultItem(
         item({
           ...baseTx(),
           type: 'token_transfer',
           token_transfer: { recipient: 'SP2', amount: '1', memo: null },
         })
       )
-    ).toBe(true);
+    ).toBeDefined();
     expect(
-      isStacksActivityResultItem(
+      toStacksActivityResultItem(
         item({
           ...baseTx(),
           type: 'contract_call',
           contract_call: { contract_id: 'SP.c', function_name: 'f' },
         })
       )
-    ).toBe(true);
+    ).toBeDefined();
     expect(
-      isStacksActivityResultItem(
+      toStacksActivityResultItem(
         item({
           ...baseTx(),
           type: 'smart_contract',
           smart_contract: { contract_id: 'SP.c', clarity_version: null },
         })
       )
-    ).toBe(true);
+    ).toBeDefined();
   });
 
   it('filters out coinbase, tenure_change and poison_microblock', () => {
     expect(
-      isStacksActivityResultItem(
+      toStacksActivityResultItem(
         item({ ...baseTx(), type: 'coinbase', coinbase: { alt_recipient: null } })
       )
-    ).toBe(false);
+    ).toBeUndefined();
     expect(
-      isStacksActivityResultItem(
+      toStacksActivityResultItem(
         item({ ...baseTx(), type: 'tenure_change', tenure_change: { cause: 'block_found' } })
       )
-    ).toBe(false);
-    expect(isStacksActivityResultItem(item({ ...baseTx(), type: 'poison_microblock' }))).toBe(
-      false
-    );
+    ).toBeUndefined();
+    expect(
+      toStacksActivityResultItem(item({ ...baseTx(), type: 'poison_microblock' }))
+    ).toBeUndefined();
   });
 });
 
@@ -228,10 +232,13 @@ describe(reclassifySip10Transfer.name, () => {
   const unmapped = { action: 'contract-execution' as const };
   const sender = 'SP_SENDER';
   function change(
-    protocol: CryptoAsset['protocol'],
+    protocol: 'sip10' | 'nativeStx',
     direction: BlockchainActivityBalanceChange['direction']
   ): BlockchainActivityBalanceChange {
-    return { direction, asset: { protocol } as CryptoAsset, amount: {} as never };
+    return createActivityBalanceChange({
+      direction,
+      asset: protocol === 'sip10' ? createActivitySip10Asset() : stxAsset,
+    });
   }
 
   it('reclassifies a sent SIP-10 transfer as send', () => {
@@ -343,8 +350,15 @@ describe(buildOnchainStacksActivity.name, () => {
       sender: { address: 'SP_SENDER', nonce: 3 },
       sponsor: null,
       fee_rate: '200',
-      block: { height: 42, hash: '0x', index_hash: '0x', time: 1_700_000_000, tx_index: 0 },
-      bitcoin_block: { height: 800_000, time: 1_699_999_000 },
+      block: {
+        height: 42,
+        hash: '0x',
+        index_hash: '0x',
+        time: 1_700_000_000,
+        time_iso: '2023-11-14T22:13:20.000Z',
+        tx_index: 0,
+      },
+      bitcoin_block: { height: 800_000, time: 1_699_999_000, time_iso: '2023-11-14T21:56:40.000Z' },
       status: 'success',
       parent_block: { hash: '0x', index_hash: '0x' },
       event_count: 0,
@@ -477,6 +491,7 @@ describe(buildOnchainStacksActivity.name, () => {
       sponsor: null,
       fee_rate: '200',
       receipt_time: 1_700_000_500,
+      receipt_time_iso: '2023-11-14T22:21:40.000Z',
       receipt_block_height: 43,
       status: 'pending',
       replaced_by_tx_id: null,
@@ -497,6 +512,7 @@ describe(buildOnchainStacksActivity.name, () => {
       sponsor: null,
       fee_rate: '200',
       receipt_time: 1_700_000_500,
+      receipt_time_iso: '2023-11-14T22:21:40.000Z',
       receipt_block_height: 43,
       status: 'dropped_replace_by_fee',
       replaced_by_tx_id: '0xreplacement',
@@ -534,11 +550,10 @@ describe(buildOnchainStacksActivity.name, () => {
 
   it('reclassifies a received SIP-10 transfer using the supplied ft change', () => {
     const tx = contractCall({ tx_id: '0x2' }, 'SP.token', 'transfer');
-    const ftChange: BlockchainActivityBalanceChange = {
+    const ftChange = createActivityBalanceChange({
       direction: 'received',
-      asset: { protocol: 'sip10' } as CryptoAsset,
-      amount: {} as never,
-    };
+      asset: createActivitySip10Asset(),
+    });
     const activity = buildOnchainStacksActivity(tx, stxAddress, {
       stxNet: '0',
       ftChanges: [ftChange],
@@ -561,5 +576,121 @@ describe(buildOnchainStacksActivity.name, () => {
       coinbase: { payload: '0x', alt_recipient: null, vrf_proof: null },
     };
     expect(buildOnchainStacksActivity(tx, stxAddress, noChanges)).toBeNull();
+  });
+});
+
+type TestPostCondition = Parameters<typeof getPendingOutflowsFromPostConditions>[0][number];
+
+function ftPostCondition(
+  principal: TestPostCondition['principal'],
+  amount: string,
+  conditionCode: Extract<
+    TestPostCondition,
+    { type: 'fungible' }
+  >['condition_code'] = 'sent_equal_to'
+): TestPostCondition {
+  return {
+    principal,
+    condition_code: conditionCode,
+    amount,
+    type: 'fungible',
+    asset: { contract_address: 'SP', contract_name: 'token', asset_name: 'tok' },
+  };
+}
+
+describe(getPendingOutflowsFromPostConditions.name, () => {
+  it('returns the exact sender stx and fungible outflows per asset', () => {
+    const outflows = getPendingOutflowsFromPostConditions(
+      [
+        {
+          principal: { type_id: 'principal_origin' },
+          condition_code: 'sent_equal_to',
+          amount: '10',
+          type: 'stx',
+        },
+        ftPostCondition({ type_id: 'principal_origin' }, '100'),
+      ],
+      'SP1'
+    );
+    expect(outflows).toEqual([
+      { type: 'stx', amount: '10' },
+      { type: 'ft', identifier: 'SP.token::tok', amount: '100' },
+    ]);
+  });
+
+  it('counts equivalent origin and sender conditions once', () => {
+    const outflows = getPendingOutflowsFromPostConditions(
+      [
+        ftPostCondition({ type_id: 'principal_origin' }, '100'),
+        ftPostCondition({ type_id: 'principal_standard', address: 'SP1' }, '100'),
+      ],
+      'SP1'
+    );
+    expect(outflows).toEqual([{ type: 'ft', identifier: 'SP.token::tok', amount: '100' }]);
+  });
+
+  it('returns no outflow when exact conditions for an asset disagree', () => {
+    const outflows = getPendingOutflowsFromPostConditions(
+      [
+        ftPostCondition({ type_id: 'principal_origin' }, '100'),
+        ftPostCondition({ type_id: 'principal_standard', address: 'SP1' }, '50'),
+      ],
+      'SP1'
+    );
+    expect(outflows).toEqual([]);
+  });
+
+  it('ignores conditions that do not establish an exact amount', () => {
+    const outflows = getPendingOutflowsFromPostConditions(
+      [
+        ftPostCondition({ type_id: 'principal_origin' }, '100', 'sent_less_than_or_equal_to'),
+        ftPostCondition({ type_id: 'principal_origin' }, '1', 'sent_greater_than'),
+      ],
+      'SP1'
+    );
+    expect(outflows).toEqual([]);
+  });
+
+  it('ignores other principals, zero amounts and non-fungible conditions', () => {
+    const outflows = getPendingOutflowsFromPostConditions(
+      [
+        ftPostCondition({ type_id: 'principal_standard', address: 'SP2' }, '100'),
+        ftPostCondition(
+          { type_id: 'principal_contract', address: 'SP', contract_name: 'pool' },
+          '100'
+        ),
+        ftPostCondition({ type_id: 'principal_origin' }, '0'),
+        {
+          principal: { type_id: 'principal_origin' },
+          condition_code: 'sent',
+          type: 'non_fungible',
+          asset_value: { hex: '0x01', repr: 'u1' },
+          asset: { contract_address: 'SP', contract_name: 'nft', asset_name: 'nft' },
+        },
+      ],
+      'SP1'
+    );
+    expect(outflows).toEqual([]);
+  });
+});
+
+describe(buildPendingStacksActivity.name, () => {
+  it('reclassifies a pending SIP-10 transfer with post-condition outflows as a send', () => {
+    const tx = createTestPrincipalMempoolContractCallTx({
+      sender: { address: 'SP1', nonce: 0 },
+      contract_call: { contract_id: 'SP.token', function_name: 'transfer' },
+    });
+    const sent = createActivityBalanceChange({ direction: 'sent' });
+    const activity = buildPendingStacksActivity(tx, 'SP1', undefined, [sent]);
+    expect(activity?.action).toBe('send');
+    expect(activity?.status).toBe('pending');
+    expect(activity?.balanceChanges).toEqual([sent]);
+  });
+
+  it('keeps a pending contract call without outflows as a contract execution', () => {
+    const tx = createTestPrincipalMempoolContractCallTx({ sender: { address: 'SP1', nonce: 0 } });
+    const activity = buildPendingStacksActivity(tx, 'SP1');
+    expect(activity?.action).toBe('contract-execution');
+    expect(activity?.balanceChanges).toEqual([]);
   });
 });

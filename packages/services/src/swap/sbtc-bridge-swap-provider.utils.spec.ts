@@ -2,12 +2,15 @@ import { AxiosError, AxiosHeaders, type AxiosResponse, CanceledError } from 'axi
 import BigNumber from 'bignumber.js';
 import { describe, expect, it } from 'vitest';
 
+import { defaultNetworksKeyedById } from '@leather.io/models';
+
 import type { EmilySbtcLimitsResponse } from '../infrastructure/api/emily/emily-api.types';
 import {
   calculateSignerSweepTxFee,
   classifySbtcNotifyError,
   getRemainingSbtcSupply,
   getSbtcBridgeExecutionConstraints,
+  getSbtcWithdrawalNetworkMode,
   sbtcStacksAddressMap,
   toXOnlyPublicKeyHex,
 } from './sbtc-bridge-swap-provider.utils';
@@ -180,21 +183,21 @@ describe(calculateSignerSweepTxFee.name, () => {
   it('should calculate deposit sweep fee correctly', () => {
     const feeRate = 10; // 10 sat/vB
     const result = calculateSignerSweepTxFee('deposit', feeRate);
-    // deposit uses 250 vBytes
-    expect(result).toBe(2500);
+    // deposit uses 530 vBytes
+    expect(result).toBe(5300);
   });
 
   it('should calculate withdrawal sweep fee correctly', () => {
     const feeRate = 10; // 10 sat/vB
     const result = calculateSignerSweepTxFee('withdrawal', feeRate);
-    // withdrawal uses 170 vBytes
-    expect(result).toBe(1700);
+    // withdrawal uses 823 vBytes
+    expect(result).toBe(8230);
   });
 
   it('should handle high fee rates', () => {
     const feeRate = 100;
-    expect(calculateSignerSweepTxFee('deposit', feeRate)).toBe(25000);
-    expect(calculateSignerSweepTxFee('withdrawal', feeRate)).toBe(17000);
+    expect(calculateSignerSweepTxFee('deposit', feeRate)).toBe(53000);
+    expect(calculateSignerSweepTxFee('withdrawal', feeRate)).toBe(82300);
   });
 
   it('should handle zero fee rate', () => {
@@ -204,8 +207,8 @@ describe(calculateSignerSweepTxFee.name, () => {
 
   it('should handle decimal fee rates', () => {
     const feeRate = 5.5;
-    expect(calculateSignerSweepTxFee('deposit', feeRate)).toBe(1375);
-    expect(calculateSignerSweepTxFee('withdrawal', feeRate)).toBe(935);
+    expect(calculateSignerSweepTxFee('deposit', feeRate)).toBe(2915);
+    expect(calculateSignerSweepTxFee('withdrawal', feeRate)).toBe(4527);
   });
 });
 
@@ -215,7 +218,7 @@ describe('sbtcStacksAddressMap', () => {
   });
 
   it('should have testnet address', () => {
-    expect(sbtcStacksAddressMap.testnet).toBe('SNGWPN3XDAQE673MXYXF81016M50NHF5X5PWWM70');
+    expect(sbtcStacksAddressMap.testnet).toBe('SN3VMHXEN64ZZF71JQ5VESXDWTR301XTTXGF4J8F1');
   });
 });
 
@@ -279,5 +282,21 @@ describe(toXOnlyPublicKeyHex.name, () => {
 
   it('rejects keys of any other length', () => {
     expect(() => toXOnlyPublicKeyHex('abcdef')).toThrowError('Invalid public key length');
+  });
+});
+
+describe('getSbtcWithdrawalNetworkMode', () => {
+  it('supports mainnet and bitcoin testnet networks', () => {
+    expect(getSbtcWithdrawalNetworkMode(defaultNetworksKeyedById.mainnet)).toBe('mainnet');
+    expect(getSbtcWithdrawalNetworkMode(defaultNetworksKeyedById.testnet)).toBe('testnet');
+  });
+
+  it('supports the primary stacks testnet on testnet', () => {
+    expect(getSbtcWithdrawalNetworkMode(defaultNetworksKeyedById.primaryTestnet)).toBe('testnet');
+  });
+
+  it('does not support other regtest or signet networks', () => {
+    expect(getSbtcWithdrawalNetworkMode(defaultNetworksKeyedById.sbtcDevenv)).toBeNull();
+    expect(getSbtcWithdrawalNetworkMode(defaultNetworksKeyedById.signet)).toBeNull();
   });
 });

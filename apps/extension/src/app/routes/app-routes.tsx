@@ -3,18 +3,18 @@ import { RouterProvider } from 'react-router/dom';
 
 import * as Sentry from '@sentry/react';
 
+import { LoadingSpinner } from '@leather.io/ui';
+
 import { RouteUrls } from '@shared/route-urls';
 
 import { Content } from '@app/components/layout/layouts/content.layout';
 import { SwitchAccountLayout } from '@app/components/layout/layouts/switch-account.layout';
-import { LoadingSpinner } from '@app/components/loading-spinner';
 import { Container } from '@app/features/container/container';
 import { HomeHeader } from '@app/features/container/headers/home.header';
 import { CancelStacksTransactionSheet } from '@app/features/dialogs/transaction-action-dialog/cancel-stacks-transaction-sheet';
 import { IncreaseBtcFeeSheet } from '@app/features/dialogs/transaction-action-dialog/increase-btc-fee-dialog';
 import { IncreaseStacksTransactionFeeSheet } from '@app/features/dialogs/transaction-action-dialog/increase-stacks-fee-sheet';
 import { RouterErrorBoundary } from '@app/features/errors/app-error-boundary';
-import { useFlags } from '@app/features/feature-flags';
 import { LedgerFlowProvider } from '@app/features/ledger/flow/ledger-flow.context';
 import { TokenDetails } from '@app/features/token/token-details';
 import { AddWallet } from '@app/pages/add-wallet/add-wallet';
@@ -57,8 +57,6 @@ export function AppRoutes() {
 const sentryCreateBrowserRouter = Sentry.wrapCreateBrowserRouterV7(createHashRouter);
 
 function useAppRoutes() {
-  const { releaseOnramperBuy, releaseOnramperSell } = useFlags();
-
   return sentryCreateBrowserRouter(
     createRoutesFromElements(
       <Route
@@ -127,27 +125,23 @@ function useAppRoutes() {
             }
           />
 
-          {releaseOnramperBuy && (
-            <Route
-              path={RouteUrls.Fund}
-              element={
-                <AccountGate>
-                  <FundPage />
-                </AccountGate>
-              }
-            />
-          )}
+          <Route
+            path={RouteUrls.Fund}
+            element={
+              <AccountGate>
+                <FundPage />
+              </AccountGate>
+            }
+          />
 
-          {releaseOnramperSell && (
-            <Route
-              path={RouteUrls.Sell}
-              element={
-                <AccountGate>
-                  <SellPage />
-                </AccountGate>
-              }
-            />
-          )}
+          <Route
+            path={RouteUrls.Sell}
+            element={
+              <AccountGate>
+                <SellPage />
+              </AccountGate>
+            }
+          />
 
           {sendCryptoAssetFormRoutes}
 

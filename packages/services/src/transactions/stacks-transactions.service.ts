@@ -1,12 +1,15 @@
 import { injectable } from 'inversify';
 
-import { StacksTransaction, StacksTx } from '@leather.io/models';
+import { StacksTransaction } from '@leather.io/models';
 
 import { HiroStacksApiClient } from '../infrastructure/api/hiro/hiro-stacks-api.client';
+import { type HiroPrincipalMempoolTransaction } from '../infrastructure/api/hiro/hiro-stacks-api.types';
 import {
   filterOutConfirmedTransactions,
   filterOutStaleTransactions,
 } from './stacks-transactions.utils';
+
+const confirmedTransactionsLimit = 50;
 
 @injectable()
 export class StacksTransactionsService {
@@ -22,13 +25,23 @@ export class StacksTransactionsService {
   /**
    * Gets pending Stacks transactions from mempool by address.
    */
-  public async getPendingTransactions(address: string, signal?: AbortSignal): Promise<StacksTx[]> {
-    const [mempoolTransactionsResponse, addressTransactionsResponse] = await Promise.all([
-      this.stacksApiClient.getAddressMempoolTransactions(address, { signal }),
-      this.stacksApiClient.getAddressTransactions(address, { pages: 1 }, { signal }),
+  public async getPendingTransactions(
+    address: string,
+    signal?: AbortSignal
+  ): Promise<HiroPrincipalMempoolTransaction[]> {
+    const [mempoolTransactionsResponse, principalTransactionsResponse] = await Promise.all([
+      this.stacksApiClient.getPrincipalMempoolTransactions(address, {}, { signal }),
+      this.stacksApiClient.getPrincipalTransactions(
+        address,
+        { limit: confirmedTransactionsLimit },
+        { signal }
+      ),
     ]);
-    const addressTransactions = addressTransactionsResponse.map(tx => tx.tx);
+    const addressTransactions = principalTransactionsResponse.results.map(
+      result => result.transaction
+    );
     return mempoolTransactionsResponse.results
+      .filter(tx => tx.status === 'pending')
       .filter(filterOutConfirmedTransactions(addressTransactions))
       .filter(filterOutStaleTransactions(addressTransactions));
   }

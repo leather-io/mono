@@ -111,14 +111,9 @@ export interface Events extends HistoricalEvents {
     errorMessage: string;
     provider: string;
   };
-  swap_sbtc_notify_failed: {
-    txid: string;
-    errorMessage: string;
-  };
   swap_broadcast_uncertain: {
     txid: string;
     errorMessage: string;
-    notified: boolean;
   };
   receive_sheet_opened: { type: string };
   receive_sheet_dismissed: undefined;
@@ -270,7 +265,8 @@ type UserSettingValue =
   | { language: string }
   | { security_level: 'insecure' | 'secure' | 'not-selected' }
   | { notifications: 'disabled' | 'enabled' | 'not-selected' }
-  | { app_icon: string };
+  | { app_icon: string }
+  | { token_preset: 'gasOnly' | 'mainTokens' | 'allPricedTokens' };
 
 interface WalletCreatedValue {
   type: 'software' | 'ledger';
