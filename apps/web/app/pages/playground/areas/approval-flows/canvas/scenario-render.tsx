@@ -11,13 +11,10 @@ interface ScenarioRenderProps {
 }
 
 export function ScenarioRender({ scenario, direction, isSolo, hasLaunch }: ScenarioRenderProps) {
-  const { titleStyle, headerSurface, headerRadius, replayKey } = useCanvasSettings();
+  const { replayKey } = useCanvasSettings();
   return (
     <ApprovalDirectionProvider key={replayKey} direction={direction}>
       <ApprovalOptionsProvider
-        titleStyle={titleStyle}
-        headerSurface={headerSurface}
-        headerRadius={headerRadius}
         containers={direction.optionOverrides?.containers}
         hasLaunch={hasLaunch}
         isConnect={scenario.family === 'connect'}

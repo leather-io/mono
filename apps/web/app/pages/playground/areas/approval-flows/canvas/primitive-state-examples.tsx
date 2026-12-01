@@ -84,9 +84,7 @@ interface PreviewProvidersProps {
 function PreviewProviders({ children }: PreviewProvidersProps) {
   return (
     <ApprovalDirectionProvider direction={handshakeDirection}>
-      <ApprovalOptionsProvider titleStyle="proposed" containers="interactive">
-        {children}
-      </ApprovalOptionsProvider>
+      <ApprovalOptionsProvider containers="interactive">{children}</ApprovalOptionsProvider>
     </ApprovalDirectionProvider>
   );
 }

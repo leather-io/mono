@@ -54,6 +54,7 @@ export const aboutAsks: string[] = [
 ];
 
 export const aboutAgreed: string[] = [
+  'Approval titles use heading.03 (32px Marche, uppercase).',
   'One construction path: rules first, then specific cases. No rebuild.',
   'The connected account and network answer every request. The wallet’s active selection is no longer a fallback.',
   'An unknown network is an error, never a quiet fallback to another one.',
@@ -66,7 +67,7 @@ export const aboutAgreed: string[] = [
 export const aboutHowToUse: string[] = [
   'Screens shows every screen as a thumbnail, in the direction you pick. Compare puts every direction side by side.',
   'Viewer shows one screen big, with today’s capture where one exists, its notes, the decisions it carries and the events it sends.',
-  'Options switch the open layout calls, such as title type and where the account sits, across every frame at once.',
+  'Primitives shows the live approval building blocks and their spacing.',
 ];
 
 export const aboutBuiltInCode =
@@ -177,7 +178,7 @@ export const aboutZones: AboutZone[] = [
 ];
 
 export const aboutAnatomyNote =
-  'The order follows what matters most: who is asking, what leaves the wallet, what else it allows, and what can’t be undone or checked. Markers follow the frame, so switching direction or options above moves them too.';
+  'The order follows what matters most: who is asking, what leaves the wallet, what else it allows, and what can’t be undone or checked. The markers follow the layout of the selected direction.';
 
 interface AboutRuleGroup {
   id: string;
@@ -813,7 +814,6 @@ export const aboutDecisionGroups: AboutDecisionGroup[] = [
   {
     label: 'Shape every screen',
     decisionIds: [
-      'title-type',
       'headline',
       'account-placement',
       'details-default',

@@ -13,21 +13,6 @@ export interface Decision {
 
 export const decisions: Decision[] = [
   {
-    id: 'title-type',
-    question: 'Which type carries the approval title?',
-    options: [
-      {
-        label: 'Keep heading.03 (32px Marche, uppercase) and see it in the new layout first',
-        recommended: true,
-      },
-      { label: 'heading.05 (21px Diatype), sentence case' },
-      { label: 'heading.04 (26px Diatype), as in the earlier Approver-view designs' },
-      { label: 'Marche at 24px without uppercase, as the swap review already does' },
-    ],
-    why: 'Marche is the most branded thing on the screen, so the canvas now runs on it by default. Watch two things: uppercase turns sBTC into SBTC, and long proposal titles take three lines in a 390px window. heading.05 is the fallback if either becomes a problem. Compare all four with the Title type toggle.',
-    seeAlso: 'contract-call-known',
-  },
-  {
     id: 'headline',
     question: 'Does the amount live in the headline?',
     options: [

@@ -63,7 +63,6 @@ function JourneyViewProvider({
   return (
     <ApprovalDirectionProvider direction={handshakeDirection}>
       <ApprovalOptionsProvider
-        titleStyle="current"
         containers="interactive"
         isSolo
         isConnect={isConnect}
@@ -464,7 +463,7 @@ export function JourneyWalletReceipt({
     ? 'Only the network fee was paid.'
     : 'No assets moved and no fee was paid.';
   return (
-    <ApprovalOptionsProvider titleStyle="current" isSolo>
+    <ApprovalOptionsProvider isSolo>
       <ApprovalShell
         footer={
           <Box p="space.05">

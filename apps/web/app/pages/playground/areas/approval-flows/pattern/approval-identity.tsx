@@ -1,6 +1,6 @@
 import { type ReactNode, type Ref, useEffect, useRef, useState } from 'react';
 
-import { css, cx } from 'leather-styles/css';
+import { css } from 'leather-styles/css';
 import { Box, Flex, Stack, styled } from 'leather-styles/jsx';
 
 import { Avatar, Badge, Favicon, GlobeIcon, LedgerIcon, UserIcon, VaultIcon } from '@leather.io/ui';
@@ -327,7 +327,6 @@ export function RequesterIcon({ origin, size = 28 }: RequesterIconProps) {
 }
 
 type IdentityPairSize = 'md' | 'xl';
-export type IdentityPairRing = 'primary' | 'secondary';
 
 const identityPairTileSizes: Record<IdentityPairSize, RequesterIconSize> = {
   md: 32,
@@ -339,31 +338,21 @@ const identityPairOffsetStyles: Record<IdentityPairSize, string> = {
   xl: css({ ml: '-13px', p: '3px', borderRadius: '21px' }),
 };
 
-const identityPairRingColorStyles: Record<IdentityPairRing, string> = {
-  primary: css({ bg: 'ink.background-primary' }),
-  secondary: css({ bg: 'ink.background-secondary' }),
-};
-
 interface RequesterAccountPairSlotProps {
   size: IdentityPairSize;
-  ring: IdentityPairRing;
   ref?: Ref<HTMLDivElement>;
   children: ReactNode;
 }
 
-export function RequesterAccountPairSlot({
-  size,
-  ring,
-  ref,
-  children,
-}: RequesterAccountPairSlotProps) {
+export function RequesterAccountPairSlot({ size, ref, children }: RequesterAccountPairSlotProps) {
   return (
     <Box
       ref={ref}
       position="relative"
       flexShrink={0}
       lineHeight={0}
-      className={cx(identityPairOffsetStyles[size], identityPairRingColorStyles[ring])}
+      bg="ink.background-primary"
+      className={identityPairOffsetStyles[size]}
     >
       {children}
     </Box>
@@ -378,19 +367,13 @@ interface RequesterAccountPairProps {
   origin: string;
   account: ApprovalAccount;
   size?: IdentityPairSize;
-  ring?: IdentityPairRing;
 }
 
-export function RequesterAccountPair({
-  origin,
-  account,
-  size = 'md',
-  ring = 'primary',
-}: RequesterAccountPairProps) {
+export function RequesterAccountPair({ origin, account, size = 'md' }: RequesterAccountPairProps) {
   return (
     <Flex alignItems="center" flexShrink={0} data-approval-pair="">
       <RequesterIcon origin={origin} size={identityPairTileSizes[size]} />
-      <RequesterAccountPairSlot size={size} ring={ring}>
+      <RequesterAccountPairSlot size={size}>
         <AccountAvatar account={account} size={size} />
       </RequesterAccountPairSlot>
     </Flex>

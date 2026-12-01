@@ -28,7 +28,7 @@ import {
   ApprovalLaunchOverlay,
   ApprovalLaunchStateProvider,
 } from './approval-launch';
-import { type ApprovalTitleStyle, useApprovalOptions } from './approval-options';
+import { useApprovalOptions } from './approval-options';
 import { ExactAmount } from './approval-rows';
 import { approvalDivider, approvalInteractiveTrigger } from './approval-surface';
 import type { ApprovalAccount } from './approval-types';
@@ -228,32 +228,14 @@ export function ApprovalIntent({ title, kind, icon }: ApprovalIntentProps) {
   return <BaselineIntent title={title} kind={kind} icon={icon} />;
 }
 
-const approvalTitleStyles: Record<ApprovalTitleStyle, string> = {
-  current: css({ textStyle: 'heading.03' }),
-  large: css({ textStyle: 'heading.04' }),
-  marche: css({
-    textStyle: 'heading.03',
-    textTransform: 'none',
-    fontSize: '24px',
-    lineHeight: '1.2',
-  }),
-  proposed: css({ textStyle: 'heading.05' }),
-};
-
 interface ApprovalTitleProps {
   title: string;
 }
 
 export function ApprovalTitle({ title }: ApprovalTitleProps) {
-  const { titleStyle } = useApprovalOptions();
   const titleRef = useApprovalTitleFocus();
   return (
-    <styled.h1
-      ref={titleRef}
-      tabIndex={-1}
-      outline="none"
-      className={approvalTitleStyles[titleStyle]}
-    >
+    <styled.h1 ref={titleRef} tabIndex={-1} outline="none" textStyle="heading.03">
       {title}
     </styled.h1>
   );

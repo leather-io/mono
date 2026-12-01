@@ -6,11 +6,6 @@ import {
   findApprovalDirection,
 } from '../directions/direction-registry';
 import { handshakeDirection } from '../directions/handshake-direction';
-import type {
-  ApprovalHeaderRadius,
-  ApprovalHeaderSurface,
-  ApprovalTitleStyle,
-} from '../pattern/approval-options';
 import {
   type ApprovalSpacing,
   defaultApprovalSpacing,
@@ -37,9 +32,6 @@ export const formFactorSizes: Record<CanvasFormFactor, CanvasFrameSize> = {
 
 interface CanvasSettings {
   approvalSpacing: ApprovalSpacing;
-  titleStyle: ApprovalTitleStyle;
-  headerSurface: ApprovalHeaderSurface;
-  headerRadius: ApprovalHeaderRadius;
   theme: CanvasTheme;
   isCompare: boolean;
   direction: string;
@@ -84,9 +76,6 @@ function writeDiscardedDirections(ids: string[]) {
 
 const initialCanvasSettings: CanvasSettings = {
   approvalSpacing: defaultApprovalSpacing,
-  titleStyle: 'current',
-  headerSurface: 'divider',
-  headerRadius: 'md',
   theme: 'light',
   isCompare: false,
   direction: handshakeDirection.id,
@@ -104,26 +93,6 @@ export const thumbScales: Record<CanvasThumbSize, number> = {
   m: 0.42,
   l: 0.56,
 };
-
-function readTitleStyle(value: string | null): ApprovalTitleStyle {
-  if (value === 'proposed') return 'proposed';
-  if (value === 'large') return 'large';
-  if (value === 'marche') return 'marche';
-  return initialCanvasSettings.titleStyle;
-}
-
-function readHeaderSurface(value: string | null): ApprovalHeaderSurface {
-  if (value === 'plain') return 'plain';
-  if (value === 'card') return 'card';
-  return initialCanvasSettings.headerSurface;
-}
-
-function readHeaderRadius(value: string | null): ApprovalHeaderRadius {
-  if (value === 'sm') return 'sm';
-  if (value === 'lg') return 'lg';
-  if (value === 'xl') return 'xl';
-  return initialCanvasSettings.headerRadius;
-}
 
 function readView(value: string | null): CanvasView {
   if (value === 'journeys') return 'journeys';
@@ -206,9 +175,6 @@ function readInitialSettings(): CanvasSettings {
       : readView(requestedView);
   return {
     approvalSpacing: readApprovalSpacing(params),
-    titleStyle: readTitleStyle(params.get('title')),
-    headerSurface: readHeaderSurface(params.get('hsurface')),
-    headerRadius: readHeaderRadius(params.get('hradius')),
     theme: params.get('theme') === 'dark' ? 'dark' : initialCanvasSettings.theme,
     isCompare: readIsCompare(requestedView, params.get('compare')),
     direction: findApprovalDirection(params.get('direction') ?? initialCanvasSettings.direction).id,
@@ -229,28 +195,11 @@ function withoutDefault<T>(value: T, fallback: T, serialized: string) {
 function writeSettingsToUrl(settings: CanvasSettings) {
   const params = new URLSearchParams(window.location.search);
   params.delete('activity');
+  params.delete('title');
+  params.delete('hsurface');
+  params.delete('hradius');
   const entries: [string, string | null][] = [
     ['view', withoutDefault(settings.view, initialCanvasSettings.view, settings.view)],
-    [
-      'title',
-      withoutDefault(settings.titleStyle, initialCanvasSettings.titleStyle, settings.titleStyle),
-    ],
-    [
-      'hsurface',
-      withoutDefault(
-        settings.headerSurface,
-        initialCanvasSettings.headerSurface,
-        settings.headerSurface
-      ),
-    ],
-    [
-      'hradius',
-      withoutDefault(
-        settings.headerRadius,
-        initialCanvasSettings.headerRadius,
-        settings.headerRadius
-      ),
-    ],
     ['theme', withoutDefault(settings.theme, initialCanvasSettings.theme, settings.theme)],
     ['compare', settings.isCompare ? 'on' : null],
     [

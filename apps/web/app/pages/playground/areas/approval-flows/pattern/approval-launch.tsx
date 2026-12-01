@@ -17,12 +17,10 @@ import { Box, Flex } from 'leather-styles/jsx';
 
 import {
   AccountAvatar,
-  type IdentityPairRing,
   RequesterAccountPairSlot,
   RequesterIcon,
   identityPairTileSize,
 } from './approval-identity';
-import { useApprovalOptions } from './approval-options';
 import type { ApprovalAccount } from './approval-types';
 
 export interface ApprovalIdentity {
@@ -670,13 +668,10 @@ interface HandshakeOverlayProps {
 }
 
 function HandshakeOverlay({ identity, isConnect, onDone }: HandshakeOverlayProps) {
-  const { headerSurface, containers } = useApprovalOptions();
   const { isDone, finish } = useLaunchCompletion(onDone);
   const [refs] = useState(createHandshakeRefs);
   const account = identity?.account;
   const isConnectPlay = isConnect && Boolean(account);
-  const ring: IdentityPairRing =
-    headerSurface === 'card' && containers === 'groups' ? 'secondary' : 'primary';
   const origin = identity?.origin;
 
   useLayoutEffect(() => {
@@ -730,7 +725,7 @@ function HandshakeOverlay({ identity, isConnect, onDone }: HandshakeOverlayProps
           </Box>
           {isConnectPlay && <HandshakeConnector ref={refs.connector} />}
           {account && (
-            <RequesterAccountPairSlot ref={refs.slot} size={handshakePairSize} ring={ring}>
+            <RequesterAccountPairSlot ref={refs.slot} size={handshakePairSize}>
               <Box ref={refs.avatar} lineHeight={0}>
                 <AccountAvatar account={account} size={handshakePairSize} />
               </Box>

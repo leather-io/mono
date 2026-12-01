@@ -1,12 +1,11 @@
-import { type ReactNode, useEffect, useRef, useState } from 'react';
+import { type ReactNode, useEffect, useRef } from 'react';
 
 import { css } from 'leather-styles/css';
-import { Box, Flex, Stack, styled } from 'leather-styles/jsx';
+import { Flex, Stack, styled } from 'leather-styles/jsx';
 
 import { ArrowRotateClockwiseIcon } from '@leather.io/ui';
 
 import { catalogReturnUrl } from '../journeys/journey-navigation';
-import type { ApprovalHeaderRadius, ApprovalHeaderSurface } from '../pattern/approval-options';
 import { useCanvasNavigation } from './canvas-navigation';
 import {
   type CanvasFormFactor,
@@ -90,46 +89,6 @@ function ToggleGroup<T extends string>({
         ))}
       </Flex>
     </Flex>
-  );
-}
-
-interface SelectFieldProps<T extends string> {
-  label: string;
-  value: T;
-  options: ToggleOption<T>[];
-  onChange(value: T): void;
-}
-
-function SelectField<T extends string>({ label, value, options, onChange }: SelectFieldProps<T>) {
-  return (
-    <styled.label display="flex" alignItems="center" justifyContent="space-between" gap="space.03">
-      <styled.span textStyle="caption.02" color="ink.text-subdued">
-        {label}
-      </styled.span>
-      <styled.select
-        value={value}
-        onChange={event => {
-          const next = options.find(option => option.value === event.target.value);
-          if (next) onChange(next.value);
-        }}
-        textStyle="caption.01"
-        color="ink.text-primary"
-        bg="ink.background-primary"
-        borderWidth={1}
-        borderColor="ink.border-default"
-        borderRadius="round"
-        px="space.02"
-        py="2px"
-        cursor="pointer"
-        minWidth="180px"
-      >
-        {options.map(option => (
-          <option key={option.value} value={option.value}>
-            {option.label}
-          </option>
-        ))}
-      </styled.select>
-    </styled.label>
   );
 }
 
@@ -347,156 +306,6 @@ function ThemeToggle() {
   );
 }
 
-const headerSurfaceOptions: ToggleOption<ApprovalHeaderSurface>[] = [
-  { value: 'divider', label: 'Divider' },
-  { value: 'plain', label: 'Plain' },
-  { value: 'card', label: 'Card' },
-];
-
-const headerRadiusOptions: ToggleOption<ApprovalHeaderRadius>[] = [
-  { value: 'sm', label: 'S' },
-  { value: 'md', label: 'M' },
-  { value: 'lg', label: 'L' },
-  { value: 'xl', label: 'XL' },
-];
-
-interface OptionRowProps {
-  label: string;
-  children: ReactNode;
-}
-
-function OptionRow({ label, children }: OptionRowProps) {
-  return (
-    <Flex alignItems="center" justifyContent="space-between" gap="space.03">
-      <styled.span textStyle="caption.02" color="ink.text-subdued">
-        {label}
-      </styled.span>
-      {children}
-    </Flex>
-  );
-}
-
-function OptionsPopover() {
-  const { titleStyle, headerSurface, headerRadius, update } = useCanvasSettings();
-  const [isOpen, setOpen] = useState(false);
-  const containerRef = useRef<HTMLDivElement>(null);
-  const isCard = headerSurface === 'card';
-  const changedCount = [
-    titleStyle !== 'current',
-    headerSurface !== 'divider',
-    isCard && headerRadius !== 'md',
-  ].filter(Boolean).length;
-
-  useEffect(() => {
-    if (!isOpen) return;
-    function onPointerDown(event: PointerEvent) {
-      const container = containerRef.current;
-      if (container && event.target instanceof Node && !container.contains(event.target)) {
-        setOpen(false);
-      }
-    }
-    function onKeyDown(event: KeyboardEvent) {
-      if (event.key !== 'Escape') return;
-      event.stopPropagation();
-      setOpen(false);
-    }
-    document.addEventListener('pointerdown', onPointerDown);
-    document.addEventListener('keydown', onKeyDown);
-    return () => {
-      document.removeEventListener('pointerdown', onPointerDown);
-      document.removeEventListener('keydown', onKeyDown);
-    };
-  }, [isOpen]);
-
-  return (
-    <Box ref={containerRef} position="relative" flexShrink={0}>
-      <styled.button
-        type="button"
-        aria-expanded={isOpen}
-        aria-haspopup="dialog"
-        onClick={() => setOpen(current => !current)}
-        display="flex"
-        alignItems="center"
-        gap="space.02"
-        textStyle="label.03"
-        color="ink.text-primary"
-        px="space.03"
-        py="space.01"
-        borderWidth={1}
-        borderColor={isOpen ? 'ink.text-primary' : 'ink.border-default'}
-        borderRadius="sm"
-        bg="ink.background-primary"
-        cursor="pointer"
-        _hover={{ borderColor: 'ink.text-primary' }}
-      >
-        Options
-        {changedCount > 0 && (
-          <styled.span
-            textStyle="caption.02"
-            color="ink.background-primary"
-            bg="ink.action-primary-default"
-            borderRadius="round"
-            px="6px"
-          >
-            {changedCount}
-          </styled.span>
-        )}
-      </styled.button>
-      {isOpen && (
-        <Stack
-          role="dialog"
-          aria-label="Screen options"
-          position="absolute"
-          right="0"
-          top="calc(100% + 6px)"
-          zIndex={30}
-          gap="space.03"
-          p="space.04"
-          bg="ink.background-primary"
-          borderWidth={1}
-          borderColor="ink.border-default"
-          borderRadius="sm"
-          boxShadow="0 12px 32px rgba(18, 16, 15, 0.14)"
-          minWidth="340px"
-        >
-          <styled.span textStyle="label.03">Screen options</styled.span>
-          <SelectField
-            label="Title"
-            value={titleStyle}
-            options={[
-              { value: 'current', label: 'heading.03 (today)' },
-              { value: 'proposed', label: 'heading.05' },
-              { value: 'large', label: 'heading.04' },
-              { value: 'marche', label: 'Marche, sentence case' },
-            ]}
-            onChange={next => update({ titleStyle: next })}
-          />
-          <OptionRow label="Header">
-            <ToggleGroup
-              label="Header"
-              isLabelHidden
-              value={headerSurface}
-              options={headerSurfaceOptions}
-              onChange={next => update({ headerSurface: next })}
-            />
-          </OptionRow>
-          {isCard && (
-            <OptionRow label="Corners">
-              <ToggleGroup
-                label="Corners"
-                isLabelHidden
-                value={headerRadius}
-                options={headerRadiusOptions}
-                onChange={next => update({ headerRadius: next })}
-              />
-            </OptionRow>
-          )}
-        </Stack>
-      )}
-    </Box>
-  );
-}
-
 const thumbSizeOptions: ToggleOption<CanvasThumbSize>[] = [
   { value: 's', label: 'S' },
   { value: 'm', label: 'M' },
@@ -547,7 +356,6 @@ function ToolbarSettings() {
   return (
     <Flex gap="space.03" rowGap="space.02" alignItems="center" flexShrink={0} ml="auto">
       <ThemeToggle />
-      <OptionsPopover />
     </Flex>
   );
 }

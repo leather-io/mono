@@ -1,17 +1,11 @@
 import { type ReactNode, createContext, useContext, useState } from 'react';
 
-export type ApprovalTitleStyle = 'proposed' | 'large' | 'marche' | 'current';
 type ApprovalAccountPlacement = 'body' | 'header';
-export type ApprovalHeaderSurface = 'divider' | 'plain' | 'card';
-export type ApprovalHeaderRadius = 'sm' | 'md' | 'lg' | 'xl';
 export type ApprovalContainers = 'groups' | 'interactive';
 
 interface ApprovalOptions {
-  titleStyle: ApprovalTitleStyle;
   accountPlacement: ApprovalAccountPlacement;
   hasLaunch: boolean;
-  headerSurface: ApprovalHeaderSurface;
-  headerRadius: ApprovalHeaderRadius;
   containers: ApprovalContainers;
   isConnect: boolean;
   isSolo: boolean;
@@ -39,11 +33,8 @@ function writeDetailsOpen(isOpen: boolean) {
 }
 
 const defaultApprovalOptions: ApprovalOptions = {
-  titleStyle: 'current',
   accountPlacement: 'header',
   hasLaunch: false,
-  headerSurface: 'divider',
-  headerRadius: 'md',
   containers: 'groups',
   isConnect: false,
   isSolo: false,
@@ -56,10 +47,7 @@ const defaultApprovalOptions: ApprovalOptions = {
 const ApprovalOptionsContext = createContext<ApprovalOptions>(defaultApprovalOptions);
 
 interface ApprovalOptionsProviderProps {
-  titleStyle: ApprovalTitleStyle;
   hasLaunch?: boolean;
-  headerSurface?: ApprovalHeaderSurface;
-  headerRadius?: ApprovalHeaderRadius;
   containers?: ApprovalContainers;
   isConnect?: boolean;
   isSolo?: boolean;
@@ -67,10 +55,7 @@ interface ApprovalOptionsProviderProps {
 }
 
 export function ApprovalOptionsProvider({
-  titleStyle,
   hasLaunch = false,
-  headerSurface = 'divider',
-  headerRadius = 'md',
   containers = 'groups',
   isConnect = false,
   isSolo = false,
@@ -80,11 +65,8 @@ export function ApprovalOptionsProvider({
   return (
     <ApprovalOptionsContext.Provider
       value={{
-        titleStyle,
         accountPlacement: 'header',
         hasLaunch,
-        headerSurface,
-        headerRadius,
         containers,
         isConnect,
         isSolo,

@@ -36,7 +36,7 @@ export function ApprovalAccountChoiceExample({ children }: ApprovalAccountChoice
 
   return (
     <ApprovalDirectionProvider direction={handshakeDirection}>
-      <ApprovalOptionsProvider titleStyle="current" containers="interactive">
+      <ApprovalOptionsProvider containers="interactive">
         <ApprovalExampleFrame>
           <ApprovalShell
             isBackgroundInert={isOpen}

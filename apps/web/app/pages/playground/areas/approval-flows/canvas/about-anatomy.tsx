@@ -106,13 +106,13 @@ interface AboutAnatomyProps {
 }
 
 export function AboutAnatomy({ scenarios }: AboutAnatomyProps) {
-  const { theme, direction, titleStyle, headerSurface, replayKey } = useCanvasSettings();
+  const { theme, direction, replayKey } = useCanvasSettings();
   const scenario = scenarios.find(item => item.id === aboutAnatomyScenario);
   const active = findApprovalDirection(direction);
   if (!scenario) return null;
   return (
     <Flex gap="space.08" rowGap="space.06" flexWrap="wrap" alignItems="flex-start">
-      <AnatomyMarkers key={`${theme}-${direction}-${titleStyle}-${headerSurface}-${replayKey}`}>
+      <AnatomyMarkers key={`${theme}-${direction}-${replayKey}`}>
         <Box inert>
           <PopupFrame
             caption={`${scenario.label} · ${active.name}`}
