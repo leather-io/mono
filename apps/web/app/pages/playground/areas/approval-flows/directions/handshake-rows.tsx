@@ -26,7 +26,7 @@ import type {
   DirectionRowProps,
   DirectionSwitchRowProps,
 } from '../pattern/approval-direction';
-import { ApproxAmount } from '../pattern/approval-estimate';
+import { ApprovalEstimateLabel, ApproxAmount } from '../pattern/approval-estimate';
 import { ApprovalFeeIcon } from '../pattern/approval-fee-speed';
 import { truncateMiddle } from '../pattern/approval-format';
 import { AccountAvatar } from '../pattern/approval-identity';
@@ -165,9 +165,7 @@ export function HandshakeAssetRow({
             </styled.span>
           )
         }
-        trailing={
-          estimateSource ? <Badge label="Estimate" variant="info" outlined flexShrink={0} /> : meta
-        }
+        trailing={estimateSource ? <ApprovalEstimateLabel /> : meta}
       />
       <HandshakeValueRow icon={icon}>
         <Stack gap="0" flex="1" minWidth={0}>

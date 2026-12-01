@@ -2,8 +2,6 @@ import type { ReactNode } from 'react';
 
 import { Flex, styled } from 'leather-styles/jsx';
 
-import { Badge } from '@leather.io/ui';
-
 interface ApproxAmountProps {
   children: ReactNode;
 }
@@ -14,6 +12,14 @@ export function ApproxAmount({ children }: ApproxAmountProps) {
       <styled.span pr="2px">≈</styled.span>
       {children}
     </>
+  );
+}
+
+export function ApprovalEstimateLabel() {
+  return (
+    <styled.span textStyle="label.03" color="blue.action-primary-default">
+      Estimate
+    </styled.span>
   );
 }
 
@@ -31,7 +37,7 @@ export function ApprovalEstimateSource({ source }: ApprovalEstimateSourceProps) 
       pt="2px"
       data-approval-zone="estimate"
     >
-      <Badge label="Estimate" variant="info" outlined flexShrink={0} />
+      <ApprovalEstimateLabel />
       <styled.span textStyle="caption.01" color="ink.text-subdued">
         from {source}
       </styled.span>
