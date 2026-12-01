@@ -11,13 +11,7 @@ import {
 import { css } from 'leather-styles/css';
 import { Box, Flex, Stack, styled } from 'leather-styles/jsx';
 
-import {
-  BlockchainActivityIndicatorIcon,
-  ChevronDownIcon,
-  ChevronUpIcon,
-  UnlockIcon,
-  UserIcon,
-} from '@leather.io/ui';
+import { BlockchainActivityIndicatorIcon, UnlockIcon, UserIcon } from '@leather.io/ui';
 
 import {
   type ApprovalRecipientName,
@@ -32,6 +26,7 @@ import {
 import { ApprovalEstimateSource, ApproxAmount } from '../pattern/approval-estimate';
 import { truncateMiddle } from '../pattern/approval-format';
 import { AccountAvatar, RecipientAvatar } from '../pattern/approval-identity';
+import { ApprovalInteractionIndicator } from '../pattern/approval-interaction-indicator';
 import { ApprovalGuaranteeIcon } from '../pattern/approval-notices';
 import { ApprovalRecipientNameBlock } from '../pattern/approval-recipient-name';
 import { ApprovalLinesText, ApprovalRecipientRow, ExactAmount } from '../pattern/approval-rows';
@@ -548,11 +543,7 @@ function CollapsibleHeading({ label, summary, isOpen, onToggle }: CollapsibleHea
             {summary}
           </styled.span>
         )}
-        {isOpen ? (
-          <ChevronUpIcon variant="small" color="ink.text-subdued" />
-        ) : (
-          <ChevronDownIcon variant="small" color="ink.text-subdued" />
-        )}
+        <ApprovalInteractionIndicator presentation="inline" isExpanded={isOpen} />
       </Flex>
     </styled.button>
   );

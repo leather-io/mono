@@ -23,6 +23,7 @@ export interface Scenario {
   note: string;
   refs?: string[];
   captureId?: string;
+  detailsInitiallyOpen?: boolean;
   events?: ApprovalEvent[];
   render(): ReactNode;
 }

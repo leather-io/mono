@@ -2,7 +2,7 @@ import { Children, Fragment, type ReactNode, isValidElement } from 'react';
 
 import { Box, Flex, Stack, styled } from 'leather-styles/jsx';
 
-import { ChevronDownIcon, ChevronRightIcon, UnlockIcon } from '@leather.io/ui';
+import { UnlockIcon } from '@leather.io/ui';
 
 import {
   type ApprovalGuaranteeKind,
@@ -11,6 +11,7 @@ import {
   isWhatMovesLabel,
 } from '../pattern/approval-direction';
 import { ApprovalFingerprint } from '../pattern/approval-fingerprint';
+import { ApprovalInteractionIndicator } from '../pattern/approval-interaction-indicator';
 import {
   ApprovalCaution,
   ApprovalGuarantee,
@@ -236,7 +237,7 @@ function DisclosureSection({ label, summary, isOpen, onToggle, children }: Direc
         onClick={onToggle}
         _hover={{ color: 'ink.text-primary' }}
       >
-        {isOpen ? <ChevronDownIcon variant="small" /> : <ChevronRightIcon variant="small" />}
+        <ApprovalInteractionIndicator presentation="inline" isExpanded={isOpen} />
         <styled.span textStyle="label.03" flexShrink={0}>
           {label}
         </styled.span>

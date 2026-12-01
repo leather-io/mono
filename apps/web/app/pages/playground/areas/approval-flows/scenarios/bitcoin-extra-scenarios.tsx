@@ -41,7 +41,6 @@ import { ApprovalCaution, ApprovalGuarantee, ApprovalNote } from '../pattern/app
 import { useApprovalOptions } from '../pattern/approval-options';
 import {
   ApprovalAssetRow,
-  ApprovalDisclosureRow,
   ApprovalFeeRow,
   ApprovalIdentifier,
   ApprovalRecipientRow,
@@ -54,7 +53,7 @@ import { approvalIconTile } from '../pattern/approval-surface';
 import { ApprovalSwitchRow } from '../pattern/approval-switch-row';
 import { ApprovalTray } from '../pattern/approval-tray';
 import type { ApprovalAccount, ApprovalRequester } from '../pattern/approval-types';
-import { PsbtLegRow, depositAddress } from './bitcoin-parts';
+import { BitcoinChangeDetails, PsbtLegRow, depositAddress } from './bitcoin-parts';
 import { btcAccount1, btcSigner, gamma, mainnet, sbtcBridge } from './fixtures';
 import type { Scenario } from './scenario';
 
@@ -155,14 +154,7 @@ function BtcSendScreen({
           onEdit={onEditFee}
         />
       </ApprovalSection>
-      <ApprovalSection
-        label="Details"
-        divided
-        collapsible
-        summary="Inputs and outputs, raw transaction"
-      >
-        <ApprovalDisclosureRow label="All details" caption="Inputs and outputs, raw transaction" />
-      </ApprovalSection>
+      <BitcoinChangeDetails address={btcAccount1.nativeSegwit} />
     </ApprovalShell>
   );
 }
@@ -661,9 +653,9 @@ function MultiRecipientRow({ recipient, position }: MultiRecipientRowProps) {
   );
 }
 
-function MultiDetailsTray() {
+function MultiSendDetails() {
   return (
-    <ApprovalTray title="Inputs and outputs" maxHeight="73%">
+    <ApprovalSection label="Details" divided collapsible summary="Inputs and outputs">
       <ApprovalSection label="Inputs · you sign both">
         <PsbtLegRow index={0} tag="yours" address={btcAccount1.nativeSegwit} amount="0.00600000" />
         <PsbtLegRow index={1} tag="yours" address={btcAccount1.nativeSegwit} amount="0.00400000" />
@@ -694,18 +686,13 @@ function MultiDetailsTray() {
           caption="271 vB × 5 sat/vB"
         />
       </ApprovalSection>
-    </ApprovalTray>
+    </ApprovalSection>
   );
 }
 
-interface MultiSendProps {
-  overlay?: ReactNode;
-}
-
-function MultiSend({ overlay }: MultiSendProps) {
+function MultiSend() {
   return (
     <ApprovalShell
-      overlay={overlay}
       footer={
         <ApprovalFooter
           primaryLabel="Send"
@@ -743,17 +730,7 @@ function MultiSend({ overlay }: MultiSendProps) {
           action={<ApprovalRowAction label="Edit" />}
         />
       </ApprovalSection>
-      <ApprovalSection
-        label="Details"
-        divided
-        collapsible
-        summary="Full addresses, inputs and outputs"
-      >
-        <ApprovalDisclosureRow
-          label="Inputs and outputs"
-          caption="2 in, 4 out, full recipient addresses"
-        />
-      </ApprovalSection>
+      <MultiSendDetails />
     </ApprovalShell>
   );
 }
@@ -839,7 +816,7 @@ function ListingPsbt() {
           value={<ApprovalIdentifier>SINGLE|ANYONECANPAY</ApprovalIdentifier>}
           caption="Covers input #0 and output #0 only"
         />
-        <ApprovalDisclosureRow label="Inputs and outputs" caption="1 in, 1 out, raw PSBT" />
+        <ApprovalRow label="Inputs and outputs" value="1 in, 1 out" />
       </ApprovalSection>
     </ApprovalShell>
   );
@@ -990,10 +967,11 @@ export const bitcoinSendExtraScenarios: Scenario[] = [
     id: 'send-transfer-multi-details',
     family: 'bitcoin',
     label: 'Several recipients, details open',
-    method: 'sendTransfer · recipients[] · details tray',
-    note: 'The details tray for the multi-recipient send. Each recipient is its own output, tagged External, in the order the site listed them. Whatever is left over comes back as one change output to Native SegWit, counted once no matter how many recipients there are, and the fee is what the inputs hold minus what the outputs pay.',
+    method: 'sendTransfer · recipients[] · details expanded',
+    detailsInitiallyOpen: true,
+    note: 'The expanded Details section on the multi-recipient send. Each recipient is its own output, tagged External, in the order the site listed them. Whatever is left over comes back as one change output to Native SegWit, counted once no matter how many recipients there are, and the fee is what the inputs hold minus what the outputs pay.',
     render() {
-      return <MultiSend overlay={<MultiDetailsTray />} />;
+      return <MultiSend />;
     },
   },
 ];

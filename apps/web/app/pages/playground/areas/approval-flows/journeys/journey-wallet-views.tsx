@@ -40,6 +40,7 @@ import type { ApprovalAccount, ApprovalRequester } from '../pattern/approval-typ
 import {
   account1,
   btcAccount1,
+  btcVault,
   ledgerAccount,
   ledgerBitcoinAddress,
   mainnet,
@@ -80,8 +81,8 @@ export function journeyAccount(
   signer: JourneySigner
 ): ApprovalAccount {
   const account = signer === 'ledger' ? ledgerAccount : account1;
-  const scopedAccount =
-    definition.category === 'vaults' ? { ...account, vault: vaultAccount.vault } : account;
+  const vault = step.chain === 'bitcoin' ? btcVault.vault : vaultAccount.vault;
+  const scopedAccount = definition.category === 'vaults' ? { ...account, vault } : account;
   if (step.chain === 'bitcoin') {
     const address = signer === 'ledger' ? ledgerBitcoinAddress : btcAccount1.nativeSegwit;
     return { ...scopedAccount, address };
@@ -168,6 +169,7 @@ function JourneyRequestFacts({
           <ApprovalPermission>See your addresses and balances</ApprovalPermission>
           <ApprovalPermission>Request transaction and message approvals</ApprovalPermission>
         </ApprovalSection>
+        {step.note && <ApprovalNote>{step.note}</ApprovalNote>}
       </>
     );
   }
@@ -175,7 +177,10 @@ function JourneyRequestFacts({
     <>
       {step.message && (
         <ApprovalSection>
-          <ApprovalRow label="Message" value={step.message} />
+          <ApprovalRow
+            label="Message"
+            value={<styled.span whiteSpace="pre-wrap">{step.message}</styled.span>}
+          />
         </ApprovalSection>
       )}
       {step.recipient && (
@@ -235,22 +240,54 @@ function JourneyRequestFacts({
           />
         </ApprovalSection>
       )}
-      <ApprovalSection label="Details" divided collapsible summary="Method and contract">
-        <ApprovalRow
-          label="Method"
-          value={<ApprovalIdentifier>{step.method}</ApprovalIdentifier>}
-        />
-        {step.functionName && (
-          <ApprovalRow
-            label="Function"
-            value={<ApprovalIdentifier>{step.functionName}</ApprovalIdentifier>}
-          />
-        )}
-        {step.contractName && !step.deployment && (
-          <ApprovalRow label="Contract" value={step.contractName} />
-        )}
-      </ApprovalSection>
     </>
+  );
+}
+
+interface JourneyRequestDetailsProps {
+  step: JourneyStep;
+  account: ApprovalAccount;
+}
+
+function JourneyRequestDetails({ step, account }: JourneyRequestDetailsProps) {
+  const isConnect = step.kind === 'connect';
+  const network = step.chain === 'bitcoin' ? 'Bitcoin mainnet' : 'Stacks mainnet';
+  return (
+    <ApprovalSection
+      label="Details"
+      divided
+      collapsible
+      summary={step.functionName ? 'Method, contract and function' : 'Method and network'}
+    >
+      <ApprovalRow label="Method" value={<ApprovalIdentifier>{step.method}</ApprovalIdentifier>} />
+      {step.contractName && !step.deployment && (
+        <ApprovalRow
+          label="Contract"
+          value={<ApprovalIdentifier principal>{step.contractName}</ApprovalIdentifier>}
+        />
+      )}
+      {step.functionName && (
+        <ApprovalRow
+          label="Function"
+          value={<ApprovalIdentifier>{step.functionName}</ApprovalIdentifier>}
+        />
+      )}
+      <ApprovalRow label="Network" value={network} />
+      {step.kind !== 'broadcast' && (
+        <ApprovalRow
+          label={isConnect ? 'Shared account address' : 'Signing account address'}
+          value={<AddressDisplayer address={account.address} />}
+          caption={account.signer === 'ledger' ? 'Ledger account' : 'Software account'}
+        />
+      )}
+      {account.vault && (
+        <ApprovalRow
+          label="Vault address"
+          value={<AddressDisplayer address={account.vault.address} />}
+          caption={`${account.vault.threshold} signatures required`}
+        />
+      )}
+    </ApprovalSection>
   );
 }
 
@@ -436,6 +473,7 @@ export function JourneyApprovalView({
           onEditFee={canEditFee ? () => setFeePickerRequested(true) : undefined}
           feeTriggerRef={feeTriggerRef}
         />
+        <JourneyRequestDetails step={step} account={account} />
       </ApprovalShell>
     </JourneyViewProvider>
   );

@@ -2,13 +2,12 @@ import { AddressDisplayer, BtcAvatarIcon, StxAvatarIcon } from '@leather.io/ui';
 
 import { decided, resulted, viewed } from '../approval-flows.events';
 import { ApprovalFooter } from '../pattern/approval-footer';
-import { truncateMiddle } from '../pattern/approval-format';
 import { ApprovalHeader } from '../pattern/approval-header';
 import { ApprovalGuarantee } from '../pattern/approval-notices';
 import {
   ApprovalAssetRow,
-  ApprovalDisclosureRow,
   ApprovalFeeRow,
+  ApprovalIdentifier,
   ApprovalRecipientRow,
   ApprovalRow,
   ApprovalRowAction,
@@ -80,13 +79,13 @@ function SpeedUpBitcoinScreen() {
           caption="Less by the extra fee · back to Native SegWit"
         />
       </ApprovalSection>
-      <ApprovalSection label="Details" divided collapsible summary="Replaced transaction, inputs">
+      <ApprovalSection label="Details" divided collapsible summary="Replaced transaction ID">
         <ApprovalRow
+          stacked
           label="Replaces"
-          value={truncateMiddle(pendingBtcTxId, 6)}
+          value={<ApprovalIdentifier>{pendingBtcTxId}</ApprovalIdentifier>}
           caption="Dropped once the new one confirms"
         />
-        <ApprovalDisclosureRow label="All details" caption="Inputs and outputs, raw transaction" />
       </ApprovalSection>
     </ApprovalShell>
   );
@@ -140,9 +139,8 @@ function SpeedUpStacksScreen() {
         />
         <ApprovalRecipientRow address={<AddressDisplayer address={stxVaultRecipient} />} />
       </ApprovalSection>
-      <ApprovalSection label="Details" divided collapsible summary="Nonce, raw transaction">
+      <ApprovalSection label="Details" divided collapsible summary="Nonce">
         <ApprovalRow label="Nonce" value="41" caption="Same as the pending transfer" />
-        <ApprovalDisclosureRow label="All details" caption="Raw transaction" />
       </ApprovalSection>
     </ApprovalShell>
   );

@@ -9,7 +9,7 @@ import { ApprovalHeader } from '../pattern/approval-header';
 import { ApprovalNote } from '../pattern/approval-notices';
 import {
   ApprovalAssetRow,
-  ApprovalDisclosureRow,
+  ApprovalCopyAction,
   ApprovalFeeRow,
   ApprovalIdentifier,
   ApprovalRecipientRow,
@@ -106,7 +106,7 @@ export const messageScenarios: Scenario[] = [
     method: 'stx_signStructuredMessage · stx_signMessage (structured)',
     captureId: '09-stx-sign-message',
     refs: ['#2668', '#2587'],
-    note: 'The domain the signature is bound to comes first, in the order a Ledger shows it (chain id, name, version); the chain id is the only network fact inside the payload, so Leather names the network it stands for and checks it against the header. The message reads as one row per field, with the voter matched to your account and the raw Clarity value one tap away. Today the screen can show three network labels from three sources, the domain name reads as a heading with nothing saying the site set it, and the signing address is never named.',
+    note: 'The domain the signature is bound to comes first, in the order a Ledger shows it (chain id, name, version); the chain id is the only network fact inside the payload, so Leather names the network it stands for and checks it against the header. The message reads as one row per field, with the voter matched to your account and the full message hash one tap away. Today the screen can show three network labels from three sources, the domain name reads as a heading with nothing saying the site set it, and the signing address is never named.',
     render() {
       return (
         <ApprovalShell footer={<ApprovalFooter primaryLabel="Sign" />}>
@@ -130,9 +130,14 @@ export const messageScenarios: Scenario[] = [
             />
             <ApprovalRow label="weight" value="u1250000000" />
             <ApprovalRow label="expires-at" value="u182400" />
-            <ApprovalDisclosureRow
-              label="Raw message"
-              caption={`SIP-018 · Clarity value · hash ${truncateMiddle(structuredHash, 6)}`}
+          </ApprovalSection>
+          <ApprovalSection label="Details" divided collapsible summary="Message hash">
+            <ApprovalRow
+              stacked
+              label="Message hash"
+              value={<ApprovalIdentifier>{structuredHash}</ApprovalIdentifier>}
+              action={<ApprovalCopyAction value={structuredHash} label="Copy message hash" />}
+              caption="SIP-018 · Clarity value"
             />
           </ApprovalSection>
         </ApprovalShell>
@@ -173,8 +178,12 @@ export const messageScenarios: Scenario[] = [
           <ApprovalNote icon="shield">
             Signing in doesn’t give this site access to your funds.
           </ApprovalNote>
-          <ApprovalSection divided>
-            <ApprovalDisclosureRow label="Raw message" caption="The exact text you sign" />
+          <ApprovalSection label="Details" divided collapsible summary="Signing address">
+            <ApprovalRow
+              stacked
+              label="Signing address"
+              value={<AddressDisplayer address={btcAccount1.nativeSegwit} />}
+            />
           </ApprovalSection>
         </ApprovalShell>
       );
@@ -235,17 +244,23 @@ export const messageScenarios: Scenario[] = [
             label="Details"
             divided
             collapsible
-            summary="Commitment, inputs and outputs, raw PSBT"
+            summary="Commitment and change address"
           >
             <ApprovalRow
               label="Commitment"
-              value={<ApprovalIdentifier>{truncateMiddle(commitmentHash, 6)}</ApprovalIdentifier>}
+              stacked
+              value={<ApprovalIdentifier>{commitmentHash}</ApprovalIdentifier>}
+              action={<ApprovalCopyAction value={commitmentHash} label="Copy commitment" />}
               caption={[
                 'Signed to create this proposal',
-                'Recomputed by Leather from these details',
+                'Recomputed by Leather from the proposal',
               ]}
             />
-            <ApprovalDisclosureRow label="All details" caption="Inputs and outputs, raw PSBT" />
+            <ApprovalRow
+              stacked
+              label="Change address"
+              value={<AddressDisplayer address={btcVaultAddress} />}
+            />
           </ApprovalSection>
         </ApprovalShell>
       );

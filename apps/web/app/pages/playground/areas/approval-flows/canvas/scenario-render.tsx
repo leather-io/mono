@@ -15,6 +15,8 @@ export function ScenarioRender({ scenario, direction, isSolo, hasLaunch }: Scena
   return (
     <ApprovalDirectionProvider key={replayKey} direction={direction}>
       <ApprovalOptionsProvider
+        key={scenario.id}
+        detailsInitiallyOpen={scenario.detailsInitiallyOpen}
         containers={direction.optionOverrides?.containers}
         hasLaunch={hasLaunch}
         isConnect={scenario.family === 'connect'}

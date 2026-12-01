@@ -8,7 +8,7 @@ import { truncateMiddle } from '../pattern/approval-format';
 import { ApprovalHeader } from '../pattern/approval-header';
 import { AccountAvatar } from '../pattern/approval-identity';
 import { ApprovalCaution, ApprovalCheck, ApprovalNote } from '../pattern/approval-notices';
-import { ApprovalDisclosureRow, ApprovalRow } from '../pattern/approval-rows';
+import { ApprovalCopyAction, ApprovalIdentifier, ApprovalRow } from '../pattern/approval-rows';
 import { ApprovalIntent, ApprovalSection, ApprovalShell } from '../pattern/approval-shell';
 import { approvalIconTile } from '../pattern/approval-surface';
 import type { ApprovalAccount } from '../pattern/approval-types';
@@ -129,8 +129,20 @@ function VaultAddressSection({ divided, showSiteName }: VaultAddressSectionProps
 
 function DescriptorSection() {
   return (
-    <ApprovalSection divided>
-      <ApprovalDisclosureRow label="Descriptor" caption="wsh(sortedmulti(2, …)) · raw policy" />
+    <ApprovalSection label="Details" divided collapsible summary="Descriptor and policy keys">
+      <ApprovalRow
+        label="Descriptor type"
+        value={<ApprovalIdentifier>wsh(sortedmulti(2, …))</ApprovalIdentifier>}
+      />
+      {policyKeys.map(key => (
+        <ApprovalRow
+          key={key.fingerprint}
+          stacked
+          label={`${key.label} · ${key.fingerprint}`}
+          value={<ApprovalIdentifier>{key.xpub}</ApprovalIdentifier>}
+          action={<ApprovalCopyAction value={key.xpub} label={`Copy ${key.label}`} />}
+        />
+      ))}
     </ApprovalSection>
   );
 }
@@ -195,7 +207,7 @@ export const accountScenarios: Scenario[] = [
     method: 'btc_addAccount · add mode (app.leather.io)',
     refs: ['#2631'],
     events: [viewed('btc_addAccount', 'account', 'none'), decided('approve', '10_to_30s')],
-    note: 'Leather reads the policy back to you before anything is stored: the threshold, one row per key with yours marked, the vault address it derived, and a positive check that this account holds one of the keys. The network is named because the account only exists there. The raw descriptor moves one tap away instead of filling the screen.',
+    note: 'Leather reads the policy back to you before anything is stored: the threshold, one row per key with yours marked, the vault address it derived, and a positive check that this account holds one of the keys. The network is named because the account only exists there. Details gives the descriptor type and full policy keys.',
     render() {
       return (
         <ApprovalShell footer={<ApprovalFooter primaryLabel="Add account" />}>

@@ -15,14 +15,19 @@ import {
   HandshakeGuarantee,
   HandshakePermission,
   HandshakeRecipientRow,
-  HandshakeRow,
 } from '../directions/handshake-rows';
 import { HandshakeSection } from '../directions/handshake-section';
 import { ApprovalArgumentRow } from '../pattern/approval-argument-row';
 import { ApprovalDirectionProvider } from '../pattern/approval-direction';
 import { ApprovalFingerprint } from '../pattern/approval-fingerprint';
 import { ApprovalIdentityContextBadge } from '../pattern/approval-identity-context';
-import { ApprovalAssetRow, ApprovalRecipientRow, ExactAmount } from '../pattern/approval-rows';
+import { ApprovalOptionsProvider } from '../pattern/approval-options';
+import {
+  ApprovalAssetRow,
+  ApprovalRecipientRow,
+  ApprovalRow,
+  ExactAmount,
+} from '../pattern/approval-rows';
 import { ApprovalSection } from '../pattern/approval-shell';
 import { ApprovalSigners } from '../pattern/approval-signers';
 import { ApprovalSwitchRow } from '../pattern/approval-switch-row';
@@ -196,8 +201,6 @@ interface PrimitivesGalleryProps {
 
 function PrimitivesGallery({ onSelectSection }: PrimitivesGalleryProps) {
   const { update } = useCanvasSettings();
-  const [isDetailOpen, setDetailOpen] = useState(true);
-  const [isAdvancedOpen, setAdvancedOpen] = useState(true);
   const [selectedAccount, setSelectedAccount] = useState(0);
   const account = exampleAccounts[0];
   if (!account) return null;
@@ -284,48 +287,29 @@ function PrimitivesGallery({ onSelectSection }: PrimitivesGalleryProps) {
         </PrimitiveExample>
         <PrimitiveExample
           title="Interaction cues"
-          description="A filled card has one action cue. Change names an edit. A down chevron expands details, a right chevron opens a sheet or view, and an external-link icon opens a site."
-          component="ApprovalInteractionIndicator · HandshakeDisclosureRow · HandshakeSection"
+          description="The Details chevron rotates as the section opens. A right chevron opens a separate view, and an external-link icon opens a site."
+          component="ApprovalInteractionIndicator · HandshakeDisclosureRow · ApprovalSection"
         >
           <Stack gap="space.03">
-            <styled.button
-              type="button"
-              width="100%"
-              textAlign="left"
-              aria-expanded={isDetailOpen}
-              aria-controls="primitive-request-details"
-              onClick={() => setDetailOpen(current => !current)}
-            >
-              <HandshakeDisclosureRow
-                label="Request details"
-                caption="Who is asking and what they need"
-                presentation="inline"
-                isExpanded={isDetailOpen}
-              />
-            </styled.button>
-            {isDetailOpen && (
-              <Box id="primitive-request-details" className={handshakeOutline} px="space.04">
-                <HandshakeRow label="Requesting app" value="app.example.com" />
-              </Box>
-            )}
-            <HandshakeSection
-              label="Advanced"
-              collapsible
-              summary="Two details"
-              isOpen={isAdvancedOpen}
-              onToggle={() => setAdvancedOpen(current => !current)}
-            >
-              <HandshakeRow label="Network" value="Bitcoin mainnet" />
-              <HandshakeRow label="Account type" value="Software account" />
-            </HandshakeSection>
+            <ApprovalDirectionProvider direction={handshakeDirection}>
+              <ApprovalOptionsProvider containers="interactive">
+                <ApprovalSection label="Details" collapsible summary="Method and network">
+                  <ApprovalRow label="Method" value="Sign transaction" />
+                  <ApprovalRow label="Network" value="Bitcoin mainnet" />
+                </ApprovalSection>
+              </ApprovalOptionsProvider>
+            </ApprovalDirectionProvider>
             <Popover.Root>
               <Popover.Trigger asChild>
                 <styled.button type="button" width="100%" textAlign="left">
-                  <HandshakeDisclosureRow label="Network information" presentation="overlay" />
+                  <HandshakeDisclosureRow label="About Bitcoin fees" presentation="overlay" />
                 </styled.button>
               </Popover.Trigger>
-              <Popover.Content align="start" aria-label="Network information">
-                <styled.p textStyle="body.02">Bitcoin mainnet</styled.p>
+              <Popover.Content align="start" aria-label="About Bitcoin fees">
+                <styled.p textStyle="body.02">
+                  Bitcoin miners collect the network fee when they include the transaction in a
+                  block.
+                </styled.p>
               </Popover.Content>
             </Popover.Root>
             <styled.button
@@ -498,8 +482,8 @@ function PrimitivesGallery({ onSelectSection }: PrimitivesGalleryProps) {
         <Grid gridTemplateColumns={galleryColumns} gap="space.07" alignItems="start">
           <PrimitiveExample
             title="Request states"
-            description="Warnings, confirmation, submission feedback, queues, and detail trays."
-            component="ApprovalCaution · ApprovalFooter · ApprovalQueueBar · ApprovalTray"
+            description="Warnings, confirmation, submission feedback, queues, and inline details."
+            component="ApprovalCaution · ApprovalFooter · ApprovalQueueBar · ApprovalSection"
           >
             <ApprovalStatesExample />
           </PrimitiveExample>

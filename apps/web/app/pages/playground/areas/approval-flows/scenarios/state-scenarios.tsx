@@ -12,7 +12,7 @@ import {
 
 import { cautionShown, decided, detailsOpened, resulted, viewed } from '../approval-flows.events';
 import { ApprovalFooter } from '../pattern/approval-footer';
-import { displayOrigin, noFiatPrice, truncateMiddle } from '../pattern/approval-format';
+import { displayOrigin, noFiatPrice } from '../pattern/approval-format';
 import { ApprovalHeader } from '../pattern/approval-header';
 import { ApprovalCaution, ApprovalNote } from '../pattern/approval-notices';
 import { useApprovalOptions } from '../pattern/approval-options';
@@ -20,7 +20,6 @@ import {
   ApprovalAssetRow,
   ApprovalContractRow,
   ApprovalCopyAction,
-  ApprovalDisclosureRow,
   ApprovalFeeRow,
   ApprovalIdentifier,
   ApprovalRecipientRow,
@@ -181,9 +180,6 @@ function RefreshedScreen() {
           }
         />
       </ApprovalSection>
-      <ApprovalSection label="Details" divided collapsible summary="Nonce, raw transaction">
-        <ApprovalDisclosureRow label="All details" caption="Nonce, raw transaction" />
-      </ApprovalSection>
     </ApprovalShell>
   );
 }
@@ -297,9 +293,8 @@ export const stateScenarios: Scenario[] = [
             Leather signs and returns it to {displayOrigin(localDapp.origin)}, which decides whether
             and when to broadcast it.
           </ApprovalNote>
-          <ApprovalSection label="Details" divided collapsible summary="Nonce, raw transaction">
+          <ApprovalSection label="Details" divided collapsible summary="Nonce">
             <ApprovalRow label="Nonce" value="41" caption="Set by app" />
-            <ApprovalDisclosureRow label="All details" caption="Raw transaction" />
           </ApprovalSection>
         </ApprovalShell>
       );
@@ -342,7 +337,13 @@ export const stateScenarios: Scenario[] = [
           </ApprovalCaution>
           <ApprovalSection
             label="What the site sent"
-            trailing={<ApprovalCopyAction caption={`${undecodableTransactionBytes} bytes`} />}
+            trailing={
+              <ApprovalCopyAction
+                caption={`${undecodableTransactionBytes} bytes`}
+                value={undecodableTransaction}
+                label="Copy raw transaction"
+              />
+            }
           >
             <ApprovalPanel mono maxHeight="200px">
               {undecodableTransaction}
@@ -414,15 +415,11 @@ export const stateScenarios: Scenario[] = [
               action={<ApprovalRowAction label="Edit" />}
             />
           </ApprovalSection>
-          <ApprovalSection label="Details" divided collapsible summary="Contract, function, nonce">
+          <ApprovalSection label="Details" divided collapsible summary="Contract and function">
             <ApprovalContractRow label="Contract" contractId={contracts.velarRouter} />
             <ApprovalRow
               label="Function"
               value={<ApprovalIdentifier>swap-exact-tokens-for-tokens</ApprovalIdentifier>}
-            />
-            <ApprovalDisclosureRow
-              label="All details"
-              caption="Arguments, nonce, raw transaction"
             />
           </ApprovalSection>
         </ApprovalShell>
@@ -474,9 +471,6 @@ export const stateScenarios: Scenario[] = [
               action={<ApprovalRowAction label="Edit" />}
             />
           </ApprovalSection>
-          <ApprovalSection label="Details" divided collapsible summary="Nonce, raw transaction">
-            <ApprovalDisclosureRow label="All details" caption="Nonce, raw transaction" />
-          </ApprovalSection>
         </ApprovalShell>
       );
     },
@@ -527,20 +521,12 @@ export const stateScenarios: Scenario[] = [
             network is busier now it may take longer to confirm, and you can speed it up after
             sending.
           </ApprovalNote>
-          <ApprovalSection
-            label="Details"
-            divided
-            collapsible
-            summary="Inputs and outputs, raw transaction"
-          >
+          <ApprovalSection label="Details" divided collapsible summary="Paying address">
             <ApprovalRow
-              label="Paying from"
-              value="Native SegWit"
-              caption={`${truncateMiddle(btcAccount1.nativeSegwit, 4)} · change returns here`}
-            />
-            <ApprovalDisclosureRow
-              label="All details"
-              caption="Inputs and outputs, raw transaction"
+              stacked
+              label="Paying address"
+              value={<AddressDisplayer address={btcAccount1.nativeSegwit} />}
+              caption="Native SegWit · change returns here"
             />
           </ApprovalSection>
         </ApprovalShell>

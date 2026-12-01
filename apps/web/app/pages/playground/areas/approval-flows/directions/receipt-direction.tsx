@@ -2,7 +2,7 @@ import { Children, type ReactNode, cloneElement, isValidElement } from 'react';
 
 import { Box, Flex, Stack, styled } from 'leather-styles/jsx';
 
-import { ChevronDownIcon, ChevronUpIcon, UnlockIcon } from '@leather.io/ui';
+import { UnlockIcon } from '@leather.io/ui';
 
 import {
   type ApprovalDirection,
@@ -18,6 +18,7 @@ import { ApprovalEstimateSource, ApproxAmount } from '../pattern/approval-estima
 import { ApprovalFingerprint } from '../pattern/approval-fingerprint';
 import { truncateMiddle } from '../pattern/approval-format';
 import { AccountAvatar, ApprovalAccountPicker } from '../pattern/approval-identity';
+import { ApprovalInteractionIndicator } from '../pattern/approval-interaction-indicator';
 import {
   ApprovalGuarantee,
   ApprovalGuaranteeIcon,
@@ -263,11 +264,7 @@ function ReceiptDisclosure({ label, summary, isOpen, onToggle, children }: Direc
                 {summary}
               </styled.span>
             )}
-            {isOpen ? (
-              <ChevronUpIcon variant="small" color="ink.text-subdued" />
-            ) : (
-              <ChevronDownIcon variant="small" color="ink.text-subdued" />
-            )}
+            <ApprovalInteractionIndicator presentation="inline" isExpanded={isOpen} />
           </Flex>
         </styled.button>
         {isOpen && (

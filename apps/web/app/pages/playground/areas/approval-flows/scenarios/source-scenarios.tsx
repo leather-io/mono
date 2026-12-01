@@ -18,26 +18,18 @@ import { ApprovalCaution, ApprovalPermission } from '../pattern/approval-notices
 import {
   ApprovalAssetRow,
   ApprovalContractRow,
-  ApprovalDisclosureRow,
   ApprovalFeeRow,
   ApprovalIdentifier,
   ApprovalRecipientRow,
-  ApprovalRow,
   ApprovalRowAction,
   ExactAmount,
 } from '../pattern/approval-rows';
 import { ApprovalIntent, ApprovalSection, ApprovalShell } from '../pattern/approval-shell';
 import { ApprovalSourceCheck } from '../pattern/approval-source';
 import type { ApprovalRequester } from '../pattern/approval-types';
+import { BitflowSwapDetails } from './bitflow-swap-details';
 import { ConnectAccountScenario } from './connect-account-scenario';
-import {
-  account1Sbtc,
-  account1Stx,
-  bitflow,
-  contracts,
-  feeUnderOneCent,
-  mainnet,
-} from './fixtures';
+import { account1Sbtc, account1Stx, bitflow, feeUnderOneCent, mainnet } from './fixtures';
 import type { Scenario } from './scenario';
 
 const unlistedSite: ApprovalRequester = {
@@ -197,17 +189,7 @@ export const sourceScenarios: Scenario[] = [
             />
             <ApprovalSourceCheck status="neutral" title="Not on known scam lists" />
           </ApprovalSection>
-          <ApprovalSection label="Details" divided collapsible summary="Contract, function, nonce">
-            <ApprovalContractRow label="Contract" contractId={contracts.bitflowSwap} />
-            <ApprovalRow
-              label="Function"
-              value={<ApprovalIdentifier>swap-helper-a</ApprovalIdentifier>}
-            />
-            <ApprovalDisclosureRow
-              label="All details"
-              caption="Arguments, nonce, raw transaction"
-            />
-          </ApprovalSection>
+          <BitflowSwapDetails />
         </ApprovalShell>
       );
     },

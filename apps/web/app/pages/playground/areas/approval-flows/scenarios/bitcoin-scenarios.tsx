@@ -1,5 +1,3 @@
-import type { ReactNode } from 'react';
-
 import { Flex, Stack, styled } from 'leather-styles/jsx';
 
 import { AddressDisplayer, Badge, BtcAvatarIcon, LockIcon } from '@leather.io/ui';
@@ -19,7 +17,6 @@ import { ApprovalCaution, ApprovalCheck, ApprovalNote } from '../pattern/approva
 import {
   ApprovalAssetRow,
   ApprovalCopyAction,
-  ApprovalDisclosureRow,
   ApprovalFeeRow,
   ApprovalIdentifier,
   ApprovalRecipientRow,
@@ -29,10 +26,10 @@ import {
 } from '../pattern/approval-rows';
 import { ApprovalIntent, ApprovalSection, ApprovalShell } from '../pattern/approval-shell';
 import { ApprovalSigners } from '../pattern/approval-signers';
-import { ApprovalPanel, ApprovalTray } from '../pattern/approval-tray';
+import { ApprovalPanel } from '../pattern/approval-tray';
 import type { ApprovalAccount, ApprovalRequester } from '../pattern/approval-types';
 import { bitcoinPsbtExtraScenarios, bitcoinSendExtraScenarios } from './bitcoin-extra-scenarios';
-import { PsbtLegRow, depositAddress } from './bitcoin-parts';
+import { BitcoinChangeDetails, PsbtLegRow, depositAddress } from './bitcoin-parts';
 import {
   btcAccount1,
   btcSigner,
@@ -142,9 +139,9 @@ function SourceRow({ type, address, amount, warning }: SourceRowProps) {
   );
 }
 
-function MarketplaceDetailsTray() {
+function MarketplaceDetails() {
   return (
-    <ApprovalTray title="Inputs and outputs" maxHeight="73%">
+    <ApprovalSection label="Details" divided collapsible summary="Inputs, outputs, raw PSBT">
       <ApprovalSection label="Inputs · you sign 4 of 5, each covering everything">
         <PsbtLegRow index={0} tag="yours" address={btcAccount1.nativeSegwit} amount="0.00000600" />
         <PsbtLegRow index={1} tag="yours" address={btcAccount1.nativeSegwit} amount="0.00000600" />
@@ -211,7 +208,11 @@ function MarketplaceDetailsTray() {
       <ApprovalSection
         label="Raw PSBT"
         trailing={
-          <ApprovalCopyAction caption={`base64 · ${rawPsbtBytes.toLocaleString('en-US')} bytes`} />
+          <ApprovalCopyAction
+            caption={`base64 · ${rawPsbtBytes.toLocaleString('en-US')} bytes`}
+            value={rawPsbt}
+            label="Copy raw PSBT"
+          />
         }
         divided
       >
@@ -219,18 +220,13 @@ function MarketplaceDetailsTray() {
           {rawPsbt}
         </ApprovalPanel>
       </ApprovalSection>
-    </ApprovalTray>
+    </ApprovalSection>
   );
 }
 
-interface MarketplacePsbtProps {
-  overlay?: ReactNode;
-}
-
-function MarketplacePsbt({ overlay }: MarketplacePsbtProps) {
+function MarketplacePsbt() {
   return (
     <ApprovalShell
-      overlay={overlay}
       footer={
         <ApprovalFooter
           primaryLabel="Sign"
@@ -274,9 +270,7 @@ function MarketplacePsbt({ overlay }: MarketplacePsbtProps) {
         and when to broadcast it. One input is already signed by its owner. Leather reads bitcoin
         amounts only, not inscriptions.
       </ApprovalNote>
-      <ApprovalSection label="Details" divided collapsible summary="Inputs and outputs, raw PSBT">
-        <ApprovalDisclosureRow label="Inputs and outputs" caption="5 in, 6 out, raw PSBT" />
-      </ApprovalSection>
+      <MarketplaceDetails />
     </ApprovalShell>
   );
 }
@@ -349,15 +343,16 @@ export const bitcoinScenarios: Scenario[] = [
               warning="May hold inscriptions or runes"
             />
           </ApprovalSection>
-          <ApprovalSection
-            label="Details"
-            divided
-            collapsible
-            summary="Inputs and outputs, raw transaction"
-          >
-            <ApprovalDisclosureRow
-              label="All details"
-              caption="Inputs and outputs, raw transaction"
+          <ApprovalSection label="Details" divided collapsible summary="Spending addresses">
+            <ApprovalRow
+              stacked
+              label="Native SegWit"
+              value={<AddressDisplayer address={btcAccount1.nativeSegwit} />}
+            />
+            <ApprovalRow
+              stacked
+              label="Taproot"
+              value={<AddressDisplayer address={btcAccount1.taproot} />}
             />
           </ApprovalSection>
         </ApprovalShell>
@@ -407,17 +402,7 @@ export const bitcoinScenarios: Scenario[] = [
               action={<ApprovalRowAction label="Edit" />}
             />
           </ApprovalSection>
-          <ApprovalSection
-            label="Details"
-            divided
-            collapsible
-            summary="Inputs and outputs, raw transaction"
-          >
-            <ApprovalDisclosureRow
-              label="All details"
-              caption="Inputs and outputs, raw transaction"
-            />
-          </ApprovalSection>
+          <BitcoinChangeDetails address={btcAccount1.nativeSegwit} />
         </ApprovalShell>
       );
     },
@@ -475,17 +460,7 @@ export const bitcoinScenarios: Scenario[] = [
             Leather signs and returns it to sbtc.stacks.co, which decides whether and when to
             broadcast it.
           </ApprovalNote>
-          <ApprovalSection
-            label="Details"
-            divided
-            collapsible
-            summary="Inputs and outputs, raw transaction"
-          >
-            <ApprovalDisclosureRow
-              label="All details"
-              caption="Inputs and outputs, raw transaction"
-            />
-          </ApprovalSection>
+          <BitcoinChangeDetails address={btcAccount1.nativeSegwit} />
         </ApprovalShell>
       );
     },
@@ -499,7 +474,7 @@ export const bitcoinScenarios: Scenario[] = [
     refs: ['#2587', '#2738'],
     events: [
       viewed('signPsbt', 'psbt', 'note'),
-      detailsOpened('all_details'),
+      detailsOpened('section'),
       decided('approve', '30_to_120s'),
       resulted('signed'),
     ],
@@ -575,17 +550,7 @@ export const bitcoinScenarios: Scenario[] = [
               declineCaption="Recorded for every signer"
             />
           </ApprovalSection>
-          <ApprovalSection
-            label="Details"
-            divided
-            collapsible
-            summary="Inputs and outputs, descriptor, raw PSBT"
-          >
-            <ApprovalDisclosureRow
-              label="All details"
-              caption="Inputs and outputs, descriptor, raw PSBT"
-            />
-          </ApprovalSection>
+          <BitcoinChangeDetails address={btcVaultAddress} />
         </ApprovalShell>
       );
     },
@@ -669,21 +634,22 @@ export const bitcoinScenarios: Scenario[] = [
             label="Details"
             divided
             collapsible
-            summary="Commitment, descriptor, raw PSBT"
+            summary="Commitment and payout address"
           >
             <ApprovalRow
               label="Commitment"
-              value={
-                <ApprovalIdentifier>{truncateMiddle(bondCommitmentHash, 6)}</ApprovalIdentifier>
-              }
+              stacked
+              value={<ApprovalIdentifier>{bondCommitmentHash}</ApprovalIdentifier>}
+              action={<ApprovalCopyAction value={bondCommitmentHash} label="Copy commitment" />}
               caption={[
                 'Signed to create this proposal',
-                'Recomputed by Leather from these details',
+                'Recomputed by Leather from the proposal',
               ]}
             />
-            <ApprovalDisclosureRow
-              label="Bond details"
-              caption="Descriptor, exit co-signer key, exit script, raw PSBT"
+            <ApprovalRow
+              stacked
+              label="Payout address"
+              value={<AddressDisplayer address={btcVaultAddress} />}
             />
           </ApprovalSection>
         </ApprovalShell>
@@ -694,11 +660,12 @@ export const bitcoinScenarios: Scenario[] = [
     id: 'sign-psbt-details-tray',
     family: 'bitcoin',
     label: 'Marketplace PSBT, details open',
-    method: 'signPsbt · details tray',
+    method: 'signPsbt · details expanded',
+    detailsInitiallyOpen: true,
     refs: ['#2587'],
-    note: 'The details tray over the marketplace request. Inputs and outputs are listed in index order and tagged Yours, Change, External and Data, each with its amount, so the seller input and the output it locks line up at #2; the fee sits on its own line as inputs minus outputs, and the raw PSBT underneath has its size and a copy action. Today outputs without an address are left out of this list, although they still count toward the fee.',
+    note: 'The expanded Details section on the marketplace request. Inputs and outputs are listed in index order and tagged Yours, Change, External and Data, each with its amount, so the seller input and the output it locks line up at #2; the fee sits on its own line as inputs minus outputs, and the raw PSBT underneath has its size and a copy action. Today outputs without an address are left out of this list, although they still count toward the fee.',
     render() {
-      return <MarketplacePsbt overlay={<MarketplaceDetailsTray />} />;
+      return <MarketplacePsbt />;
     },
   },
   ...bitcoinPsbtExtraScenarios,

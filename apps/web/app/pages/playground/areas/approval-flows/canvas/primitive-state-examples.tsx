@@ -1,11 +1,10 @@
-import { type ReactNode, useEffect, useRef, useState } from 'react';
+import { type ReactNode, useState } from 'react';
 
 import { Box, Stack, styled } from 'leather-styles/jsx';
 
 import { AddressDisplayer, BtcAvatarIcon, Button } from '@leather.io/ui';
 
 import { handshakeDirection } from '../directions/handshake-direction';
-import { HandshakeDisclosureRow } from '../directions/handshake-rows';
 import { JourneySubmissionFeedback } from '../journeys/journey-submission-feedback';
 import { type ApprovalConfirmation, ApprovalHighlightedAddress } from '../pattern/approval-confirm';
 import { ApprovalDirectionProvider } from '../pattern/approval-direction';
@@ -26,7 +25,6 @@ import {
 import { ApprovalIntent, ApprovalSection, ApprovalShell } from '../pattern/approval-shell';
 import { approvalContentInsetStyle } from '../pattern/approval-spacing';
 import { approvalDivider } from '../pattern/approval-surface';
-import { ApprovalTray } from '../pattern/approval-tray';
 import { bitflow, btcAccount1, gamma, ledgerAccount, mainnet } from '../scenarios/fixtures';
 import { ApprovalExampleFrame } from './approval-example-frame';
 
@@ -258,7 +256,14 @@ export function ApprovalDeviceExample() {
   );
 }
 
-type ReviewState = 'acknowledge' | 'hold' | 'retype' | 'blocked' | 'submitting' | 'queue' | 'tray';
+type ReviewState =
+  | 'acknowledge'
+  | 'hold'
+  | 'retype'
+  | 'blocked'
+  | 'submitting'
+  | 'queue'
+  | 'details';
 
 const reviewStates: PreviewOption<ReviewState>[] = [
   { value: 'acknowledge', label: 'Warning and acknowledgment' },
@@ -267,7 +272,7 @@ const reviewStates: PreviewOption<ReviewState>[] = [
   { value: 'blocked', label: 'Blocked request' },
   { value: 'submitting', label: 'Submission feedback' },
   { value: 'queue', label: 'Queued requests' },
-  { value: 'tray', label: 'Details tray' },
+  { value: 'details', label: 'Inline details' },
 ];
 
 const addressCheck = {
@@ -313,63 +318,19 @@ function QueueExample() {
   );
 }
 
-function DetailsTrayExample() {
-  const [isOpen, setIsOpen] = useState(false);
-  const triggerRef = useRef<HTMLButtonElement>(null);
-  const restoreFocus = useRef(false);
-
-  useEffect(() => {
-    if (isOpen || !restoreFocus.current) return;
-    restoreFocus.current = false;
-    triggerRef.current?.focus();
-  }, [isOpen]);
-
-  function dismissDetails() {
-    restoreFocus.current = true;
-    setIsOpen(false);
-  }
-
+function InlineDetailsExample() {
   return (
     <ApprovalExampleFrame>
-      <ApprovalShell
-        isBackgroundInert={isOpen}
-        overlay={
-          isOpen && (
-            <ApprovalTray
-              title="Transaction details"
-              onDismiss={dismissDetails}
-              footer={
-                <Button fullWidth onClick={dismissDetails}>
-                  Done
-                </Button>
-              }
-            >
-              <ApprovalSection>
-                <ApprovalRow label="Network" value="Bitcoin mainnet" />
-                <ApprovalRow label="Method" value="Sign transaction" />
-                <ApprovalRow label="Requested by" value={displayOrigin(gamma.origin)} />
-              </ApprovalSection>
-            </ApprovalTray>
-          )
-        }
-      >
+      <ApprovalShell>
+        <ApprovalHeader requester={gamma} account={previewLedgerAccount} network={mainnet} />
         <ApprovalIntent title="Sign a Bitcoin transaction" />
-        <ApprovalSection>
-          <styled.button
-            ref={triggerRef}
-            type="button"
-            width="100%"
-            textAlign="left"
-            aria-label="Open details"
-            aria-haspopup="dialog"
-            aria-expanded={isOpen}
-            onClick={() => setIsOpen(true)}
-          >
-            <HandshakeDisclosureRow
-              label="Transaction details"
-              caption="Network, method and requesting site"
-            />
-          </styled.button>
+        <ApprovalSection label="Details" divided collapsible summary="Method and network">
+          <ApprovalRow label="Method" value="Sign transaction" />
+          <ApprovalRow label="Network" value="Bitcoin mainnet" />
+          <ApprovalRow
+            label="Signing account address"
+            value={<AddressDisplayer address={previewLedgerAccount.address} />}
+          />
         </ApprovalSection>
       </ApprovalShell>
     </ApprovalExampleFrame>
@@ -449,8 +410,8 @@ export function ApprovalStatesExample() {
           options={reviewStates}
           onChange={setState}
         />
-        {state === 'tray' ? (
-          <DetailsTrayExample />
+        {state === 'details' ? (
+          <InlineDetailsExample />
         ) : (
           <Box borderWidth={1} borderColor="ink.border-default" borderRadius="md" overflow="hidden">
             <StatePreview key={state} state={state} />

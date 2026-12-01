@@ -13,8 +13,6 @@ import {
 import { css } from 'leather-styles/css';
 import { Box, Flex, Stack, styled } from 'leather-styles/jsx';
 
-import { ChevronDownIcon, ChevronUpIcon } from '@leather.io/ui';
-
 import {
   type DirectionIntentProps,
   type DirectionSectionProps,
@@ -23,6 +21,7 @@ import {
 } from './approval-direction';
 import { truncateMiddle } from './approval-format';
 import { AccountAvatar } from './approval-identity';
+import { ApprovalInteractionIndicator } from './approval-interaction-indicator';
 import {
   type ApprovalIdentity,
   ApprovalLaunchOverlay,
@@ -309,11 +308,7 @@ function BaselineSection({
                 {summary}
               </styled.span>
             )}
-            {isOpen ? (
-              <ChevronUpIcon variant="small" color="ink.text-subdued" />
-            ) : (
-              <ChevronDownIcon variant="small" color="ink.text-subdued" />
-            )}
+            <ApprovalInteractionIndicator presentation="inline" isExpanded={isOpen} />
           </Flex>
         </styled.button>
       )}

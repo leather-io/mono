@@ -21,7 +21,6 @@ import {
 import {
   ApprovalAssetRow,
   ApprovalContractRow,
-  ApprovalDisclosureRow,
   ApprovalFeeRow,
   ApprovalIdentifier,
   ApprovalRecipientRow,
@@ -117,9 +116,8 @@ export const signTransactionScenarios: Scenario[] = [
             Leather signs and returns it to {displayOrigin(gamma.origin)}, which decides whether and
             when to broadcast it.
           </ApprovalNote>
-          <ApprovalSection label="Details" divided collapsible summary="Nonce, raw transaction">
+          <ApprovalSection label="Details" divided collapsible summary="Nonce">
             <ApprovalRow label="Nonce" value="41" caption="Set by app" />
-            <ApprovalDisclosureRow label="All details" caption="Raw transaction" />
           </ApprovalSection>
         </ApprovalShell>
       );
@@ -188,18 +186,12 @@ export const signTransactionScenarios: Scenario[] = [
               declineCaption="Recorded for every signer"
             />
           </ApprovalSection>
-          <ApprovalSection
-            label="Details"
-            divided
-            collapsible
-            summary="Nonce, signers, raw transaction"
-          >
+          <ApprovalSection label="Details" divided collapsible summary="Vault nonce">
             <ApprovalRow
               label="Nonce"
               value="7"
               caption="The vault’s nonce · assigned by the vault coordinator"
             />
-            <ApprovalDisclosureRow label="All details" caption="Signers, raw transaction" />
           </ApprovalSection>
         </ApprovalShell>
       );
@@ -248,13 +240,9 @@ export const signTransactionScenarios: Scenario[] = [
             Leather signs and returns it to {displayOrigin(zest.origin)}, which decides whether and
             when to broadcast it. A sponsor adds and pays the fee before then.
           </ApprovalNote>
-          <ApprovalSection label="Details" divided collapsible summary="Contract, function, nonce">
+          <ApprovalSection label="Details" divided collapsible summary="Contract and function">
             <ApprovalContractRow label="Contract" contractId={contracts.zestBorrowHelper} />
             <ApprovalRow label="Function" value={<ApprovalIdentifier>supply</ApprovalIdentifier>} />
-            <ApprovalDisclosureRow
-              label="All details"
-              caption="Arguments, nonce, raw transaction"
-            />
           </ApprovalSection>
         </ApprovalShell>
       );
@@ -321,9 +309,8 @@ export const signTransactionScenarios: Scenario[] = [
               caption="Set by app · higher than the pending one’s"
             />
           </ApprovalSection>
-          <ApprovalSection label="Details" divided collapsible summary="Nonce, raw transaction">
+          <ApprovalSection label="Details" divided collapsible summary="Nonce">
             <ApprovalRow label="Nonce" value={pendingTransfer.nonce} caption="Set by app" />
-            <ApprovalDisclosureRow label="All details" caption="Raw transaction" />
           </ApprovalSection>
         </ApprovalShell>
       );

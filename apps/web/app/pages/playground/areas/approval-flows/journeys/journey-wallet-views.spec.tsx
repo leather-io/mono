@@ -81,6 +81,28 @@ describe('Journey request continuity', () => {
     }
   });
 
+  test('keeps spend and protection visible with technical details collapsed', () => {
+    const contractRequest: JourneyStep = {
+      ...request,
+      contractName: 'demo-contract',
+      functionName: 'call-demo-contract',
+    };
+    const review = documentOf(
+      renderToStaticMarkup(
+        <JourneyApprovalView definition={definition} step={contractRequest} signer="software" />
+      )
+    );
+    const disclosures = review.querySelectorAll('[data-approval-section="Details"] button');
+
+    expect(disclosures).toHaveLength(1);
+    expect(disclosures[0]?.getAttribute('aria-expanded')).toBe('false');
+    expect(review.body.textContent).not.toContain(contractRequest.functionName);
+    expect(review.body.textContent).not.toContain(contractRequest.contractName);
+    expect(review.body.textContent).toContain(request.title);
+    expect(review.body.textContent).toContain('0.007');
+    expect(review.body.textContent).toContain(request.protection);
+  });
+
   test('shows a change control only for an editable Connect account', () => {
     const connectRequest: JourneyStep = {
       ...request,

@@ -10,7 +10,6 @@ import { AccountAvatar, OriginName, RequesterIcon } from '../pattern/approval-id
 import { ApprovalNote, ApprovalPermission } from '../pattern/approval-notices';
 import {
   ApprovalAssetRow,
-  ApprovalDisclosureRow,
   ApprovalFeeRow,
   ApprovalIdentifier,
   ApprovalRecipientRow,
@@ -168,9 +167,8 @@ export const sip030Scenarios: Scenario[] = [
               action={<ApprovalRowAction label="Edit" />}
             />
           </ApprovalSection>
-          <ApprovalSection label="Details" divided collapsible summary="Nonce, raw transaction">
+          <ApprovalSection label="Details" divided collapsible summary="Nonce">
             <ApprovalRow label="Nonce" value={<ApprovalIdentifier>41</ApprovalIdentifier>} />
-            <ApprovalDisclosureRow label="All details" caption="Raw transaction" />
           </ApprovalSection>
         </ApprovalShell>
       );

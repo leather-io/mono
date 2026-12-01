@@ -35,7 +35,7 @@ type ApprovalCautionSource =
   | 'vault_policy'
   | 'vault_queue';
 
-type ApprovalDetailsDepth = 'section' | 'all_details';
+type ApprovalDetailsDepth = 'section';
 
 type ApprovalFrictionMode = ApprovalConfirmation['mode'];
 
@@ -193,8 +193,8 @@ export const approvalEventSpecs: ApprovalEventSpec[] = [
   },
   {
     name: 'approval_details_opened',
-    when: 'Details or the details tray is opened, once per request.',
-    properties: [{ name: 'depth', values: 'section, all_details' }],
+    when: 'Inline Details is expanded, once per request.',
+    properties: [{ name: 'depth', values: 'section' }],
   },
   {
     name: 'approval_caution_shown',

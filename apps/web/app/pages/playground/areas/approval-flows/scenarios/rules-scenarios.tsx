@@ -8,8 +8,6 @@ import { ApprovalHeader } from '../pattern/approval-header';
 import { ApprovalCaution, ApprovalPermission } from '../pattern/approval-notices';
 import {
   ApprovalAssetRow,
-  ApprovalContractRow,
-  ApprovalDisclosureRow,
   ApprovalFeeRow,
   ApprovalIdentifier,
   ApprovalRow,
@@ -21,11 +19,11 @@ import { ApprovalSwitchRow } from '../pattern/approval-switch-row';
 import { testnetSwitchProps } from '../pattern/approval-testnet-switch';
 import { ApprovalPanel } from '../pattern/approval-tray';
 import type { ApprovalRequester } from '../pattern/approval-types';
+import { BitflowSwapDetails } from './bitflow-swap-details';
 import { ConnectAccountScenario } from './connect-account-scenario';
 import {
   account1Stx,
   bitflow,
-  contracts,
   feeUnderOneCent,
   leatherApp,
   localDapp,
@@ -105,17 +103,7 @@ export const rulesScenarios: Scenario[] = [
               action={<ApprovalRowAction label="Edit" />}
             />
           </ApprovalSection>
-          <ApprovalSection label="Details" divided collapsible summary="Contract, function, nonce">
-            <ApprovalContractRow label="Contract" contractId={contracts.bitflowSwap} />
-            <ApprovalRow
-              label="Function"
-              value={<ApprovalIdentifier>swap-helper-a</ApprovalIdentifier>}
-            />
-            <ApprovalDisclosureRow
-              label="All details"
-              caption="Arguments, nonce, raw transaction"
-            />
-          </ApprovalSection>
+          <BitflowSwapDetails />
         </ApprovalShell>
       );
     },

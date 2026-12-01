@@ -54,6 +54,7 @@ export const aboutAsks: string[] = [
 ];
 
 export const aboutAgreed: string[] = [
+  'Each approval uses one inline Details section for supporting facts. Amounts, fees and material warnings stay visible. A separate view has a specific task, such as editing the network fee.',
   'Approval titles use heading.03 (32px Marche, uppercase).',
   'One construction path: rules first, then specific cases. No rebuild.',
   'The connected account and network answer every request. The wallet’s active selection is no longer a fallback.',

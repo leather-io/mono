@@ -10,7 +10,7 @@ import {
 
 import { Box, Flex, Stack, styled } from 'leather-styles/jsx';
 
-import { Badge, ChevronDownIcon, ChevronUpIcon } from '@leather.io/ui';
+import { Badge } from '@leather.io/ui';
 
 import {
   type ApprovalGuaranteeKind,
@@ -18,6 +18,7 @@ import {
   type DirectionSectionProps,
   isWhatMovesLabel,
 } from '../pattern/approval-direction';
+import { ApprovalInteractionIndicator } from '../pattern/approval-interaction-indicator';
 import { ApprovalGuarantee, ApprovalGuaranteeIcon } from '../pattern/approval-notices';
 import {
   approvalDivider,
@@ -107,11 +108,7 @@ function PlainSection({
                 {summary}
               </styled.span>
             )}
-            {isOpen ? (
-              <ChevronUpIcon variant="small" color="ink.text-subdued" />
-            ) : (
-              <ChevronDownIcon variant="small" color="ink.text-subdued" />
-            )}
+            <ApprovalInteractionIndicator presentation="inline" isExpanded={isOpen} />
           </Flex>
         </styled.button>
       )}

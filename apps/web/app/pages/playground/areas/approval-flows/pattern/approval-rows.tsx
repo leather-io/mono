@@ -3,7 +3,14 @@ import { type ReactNode, type Ref, useId } from 'react';
 import { css } from 'leather-styles/css';
 import { Box, Flex, Stack, styled } from 'leather-styles/jsx';
 
-import { ArrowDownIcon, Badge } from '@leather.io/ui';
+import {
+  ArrowDownIcon,
+  Badge,
+  CheckmarkIcon,
+  CopyIcon,
+  IconButton,
+  useClipboard,
+} from '@leather.io/ui';
 
 import { HandshakeActionCue } from '../directions/handshake-primitives';
 import {
@@ -187,10 +194,14 @@ export function ApprovalRowAction({ label, presentation = 'view' }: ApprovalRowA
 }
 
 interface ApprovalCopyActionProps {
+  value: string;
   caption?: string;
+  label?: string;
 }
 
-export function ApprovalCopyAction({ caption }: ApprovalCopyActionProps) {
+export function ApprovalCopyAction({ value, caption, label = 'Copy' }: ApprovalCopyActionProps) {
+  const { onCopy, hasCopied } = useClipboard(value);
+
   return (
     <Flex alignItems="center" gap="space.03">
       {caption && (
@@ -198,15 +209,14 @@ export function ApprovalCopyAction({ caption }: ApprovalCopyActionProps) {
           {caption}
         </styled.span>
       )}
-      <styled.span
-        display="inline-flex"
-        alignItems="center"
-        gap="space.01"
-        textStyle="label.03"
-        color="ink.text-primary"
-        cursor="pointer"
-      >
-        Copy
+      <IconButton
+        type="button"
+        aria-label={label}
+        icon={hasCopied ? <CheckmarkIcon variant="small" /> : <CopyIcon variant="small" />}
+        onClick={onCopy}
+      />
+      <styled.span srOnly aria-live="polite">
+        {hasCopied ? 'Copied to clipboard' : ''}
       </styled.span>
     </Flex>
   );

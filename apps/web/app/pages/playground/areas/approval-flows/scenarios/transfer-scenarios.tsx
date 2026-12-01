@@ -14,9 +14,10 @@ import { ApprovalHeader } from '../pattern/approval-header';
 import {
   ApprovalAssetRow,
   ApprovalContractRow,
-  ApprovalDisclosureRow,
   ApprovalFeeRow,
+  ApprovalIdentifier,
   ApprovalRecipientRow,
+  ApprovalRow,
   ApprovalRowAction,
   ExactAmount,
 } from '../pattern/approval-rows';
@@ -99,8 +100,12 @@ export const transferScenarios: Scenario[] = [
               action={<ApprovalRowAction label="Edit" />}
             />
           </ApprovalSection>
-          <ApprovalSection label="Details" divided collapsible summary="Nonce, raw transaction">
-            <ApprovalDisclosureRow label="All details" caption="Nonce, raw transaction" />
+          <ApprovalSection label="Details" divided collapsible summary="Signing address">
+            <ApprovalRow
+              stacked
+              label="Signing address"
+              value={<AddressDisplayer address={account1Stx.address} />}
+            />
           </ApprovalSection>
         </ApprovalShell>
       );
@@ -160,16 +165,16 @@ export const transferScenarios: Scenario[] = [
             label="Details"
             divided
             collapsible
-            summary="Token contract, function, nonce"
+            summary="Token contract and function"
           >
             <ApprovalContractRow
               label="Token contract"
               contractId={contracts.sbtcToken}
               caption="recognised by Leather"
             />
-            <ApprovalDisclosureRow
-              label="All details"
-              caption="Function, arguments, nonce, raw transaction"
+            <ApprovalRow
+              label="Function"
+              value={<ApprovalIdentifier>transfer</ApprovalIdentifier>}
             />
           </ApprovalSection>
         </ApprovalShell>
@@ -223,17 +228,9 @@ export const transferScenarios: Scenario[] = [
               action={<ApprovalRowAction label="Edit" />}
             />
           </ApprovalSection>
-          <ApprovalSection
-            label="Details"
-            divided
-            collapsible
-            summary="Collection, function, nonce"
-          >
+          <ApprovalSection label="Details" divided collapsible summary="Collection and token ID">
             <ApprovalContractRow label="Collection" contractId={nftCollection} />
-            <ApprovalDisclosureRow
-              label="All details"
-              caption="Function, arguments, nonce, raw transaction"
-            />
+            <ApprovalRow label="Token ID" value={<ApprovalIdentifier>u1234</ApprovalIdentifier>} />
           </ApprovalSection>
         </ApprovalShell>
       );

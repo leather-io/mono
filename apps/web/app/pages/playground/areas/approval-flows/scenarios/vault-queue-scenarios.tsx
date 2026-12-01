@@ -11,7 +11,6 @@ import { ApprovalHeader } from '../pattern/approval-header';
 import { ApprovalCaution, ApprovalGuarantee, ApprovalNote } from '../pattern/approval-notices';
 import {
   ApprovalAssetRow,
-  ApprovalDisclosureRow,
   ApprovalFeeRow,
   ApprovalRecipientRow,
   ApprovalRow,
@@ -143,13 +142,12 @@ function NonceClashScreen() {
           declineCaption="Recorded for every signer"
         />
       </ApprovalSection>
-      <ApprovalSection label="Details" divided collapsible summary="Nonce, raw transaction">
+      <ApprovalSection label="Details" divided collapsible summary="Nonce">
         <ApprovalRow
           label="Nonce"
           value={vaultNonce}
           caption={['The vault’s nonce · fixed when proposed', 'Also used by the staking proposal']}
         />
-        <ApprovalDisclosureRow label="All details" caption="Signers, raw transaction" />
       </ApprovalSection>
     </ApprovalShell>
   );

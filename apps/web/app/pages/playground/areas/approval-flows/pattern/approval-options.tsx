@@ -47,6 +47,7 @@ const defaultApprovalOptions: ApprovalOptions = {
 const ApprovalOptionsContext = createContext<ApprovalOptions>(defaultApprovalOptions);
 
 interface ApprovalOptionsProviderProps {
+  detailsInitiallyOpen?: boolean;
   hasLaunch?: boolean;
   containers?: ApprovalContainers;
   isConnect?: boolean;
@@ -55,13 +56,16 @@ interface ApprovalOptionsProviderProps {
 }
 
 export function ApprovalOptionsProvider({
+  detailsInitiallyOpen,
   hasLaunch = false,
   containers = 'groups',
   isConnect = false,
   isSolo = false,
   children,
 }: ApprovalOptionsProviderProps) {
-  const [isDetailsOpen, setDetailsOpenState] = useState(readDetailsOpen);
+  const [isDetailsOpen, setDetailsOpenState] = useState(
+    () => detailsInitiallyOpen ?? readDetailsOpen()
+  );
   return (
     <ApprovalOptionsContext.Provider
       value={{
@@ -73,7 +77,7 @@ export function ApprovalOptionsProvider({
         isDetailsOpen,
         setDetailsOpen(isOpen) {
           setDetailsOpenState(isOpen);
-          writeDetailsOpen(isOpen);
+          if (detailsInitiallyOpen === undefined) writeDetailsOpen(isOpen);
         },
       }}
     >

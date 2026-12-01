@@ -7,7 +7,6 @@ import { ApprovalGuarantee, ApprovalPermission } from '../pattern/approval-notic
 import {
   ApprovalAssetRow,
   ApprovalContractRow,
-  ApprovalDisclosureRow,
   ApprovalFeeRow,
   ApprovalIdentifier,
   ApprovalRow,
@@ -99,10 +98,9 @@ function DelegateScreen() {
           It must stake exactly {stake.amount} STX. If it stakes a different amount, it fails.
         </ApprovalGuarantee>
       </ApprovalSection>
-      <ApprovalSection label="Details" divided collapsible summary="Contract, function, nonce">
+      <ApprovalSection label="Details" divided collapsible summary="Contract and function">
         <ApprovalContractRow label="Contract" contractId={contracts.pox5} />
         <ApprovalRow label="Function" value={<ApprovalIdentifier>stake</ApprovalIdentifier>} />
-        <ApprovalDisclosureRow label="All details" caption="Arguments, nonce, raw transaction" />
       </ApprovalSection>
     </ApprovalShell>
   );
@@ -166,10 +164,9 @@ function RevokeScreen() {
           Required: this call has to change your staking. If it doesn’t, it fails.
         </ApprovalGuarantee>
       </ApprovalSection>
-      <ApprovalSection label="Details" divided collapsible summary="Contract, function, nonce">
+      <ApprovalSection label="Details" divided collapsible summary="Contract and function">
         <ApprovalContractRow label="Contract" contractId={contracts.pox5} />
         <ApprovalRow label="Function" value={<ApprovalIdentifier>unstake</ApprovalIdentifier>} />
-        <ApprovalDisclosureRow label="All details" caption="Arguments, nonce, raw transaction" />
       </ApprovalSection>
     </ApprovalShell>
   );

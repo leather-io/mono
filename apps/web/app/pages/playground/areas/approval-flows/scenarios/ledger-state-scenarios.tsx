@@ -22,7 +22,6 @@ import {
   ApprovalAssetRow,
   ApprovalContractRow,
   ApprovalCopyAction,
-  ApprovalDisclosureRow,
   ApprovalFeeRow,
   ApprovalIdentifier,
   ApprovalRow,
@@ -58,6 +57,7 @@ const signedTxId = '0x4bd152f541752c587d1312d1a32e07777a9747718e21f592fa1e56bfa2
 const rejectedTxId = 'c8a1e5d0f2b94c7e8a3d6f1b0e2c5a9d7f4b8e1c3a6d9f2b5e8c1a4d7f0b3e6a';
 const swapContractName = 'xyk-swap-helper-v-1-3';
 const swapFunctionName = 'swap-helper-a';
+const ledgerSwapNonce = '8';
 const [swapDeployer = ''] = contracts.bitflowSwap.split('.');
 
 const ledgerBtcSigner: ApprovalAccount = {
@@ -218,10 +218,7 @@ export const ledgerStateScenarios: Scenario[] = [
               label="Function"
               value={<ApprovalIdentifier>{swapFunctionName}</ApprovalIdentifier>}
             />
-            <ApprovalDisclosureRow
-              label="All details"
-              caption="Arguments, nonce, raw transaction"
-            />
+            <ApprovalRow label="Nonce" value={ledgerSwapNonce} />
           </ApprovalSection>
         </ApprovalShell>
       );
@@ -316,7 +313,7 @@ export const ledgerStateScenarios: Scenario[] = [
               label="From"
               value={<AddressDisplayer address={ledgerAccount.address} />}
             />
-            <ApprovalRow label="Nonce" value="8" />
+            <ApprovalRow label="Nonce" value={ledgerSwapNonce} />
             <ApprovalRow
               label="Fee"
               value={<ExactAmount value="0.003000" symbol="STX" />}
@@ -455,7 +452,10 @@ export const ledgerStateScenarios: Scenario[] = [
               action={<ApprovalRowAction label="View" />}
             />
           </ApprovalSection>
-          <ApprovalSection label="Node response" trailing={<ApprovalCopyAction />}>
+          <ApprovalSection
+            label="Node response"
+            trailing={<ApprovalCopyAction value={nodeRejection} label="Copy node response" />}
+          >
             <ApprovalPanel mono>{nodeRejection}</ApprovalPanel>
           </ApprovalSection>
           <ApprovalSection label="What you approved" divided>
@@ -500,7 +500,7 @@ export const ledgerStateScenarios: Scenario[] = [
             <ApprovalRow
               label="Transaction ID"
               value={<ApprovalIdentifier>{truncateMiddle(sentTxId, 6)}</ApprovalIdentifier>}
-              action={<ApprovalCopyAction />}
+              action={<ApprovalCopyAction value={sentTxId} label="Copy transaction ID" />}
             />
           </ApprovalSection>
         </ApprovalShell>
@@ -530,7 +530,7 @@ export const ledgerStateScenarios: Scenario[] = [
             <ApprovalRow
               label="Transaction ID"
               value={<ApprovalIdentifier>{truncateMiddle(signedTxId, 6)}</ApprovalIdentifier>}
-              action={<ApprovalCopyAction />}
+              action={<ApprovalCopyAction value={signedTxId} label="Copy transaction ID" />}
             />
             <ApprovalRow
               label="You send"

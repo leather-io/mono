@@ -2,8 +2,6 @@ import { Children, Fragment, type ReactNode, isValidElement } from 'react';
 
 import { Box, Flex, Stack, styled } from 'leather-styles/jsx';
 
-import { ChevronDownIcon, ChevronUpIcon } from '@leather.io/ui';
-
 import {
   type ApprovalAssetDirection,
   type ApprovalFeeSpeed,
@@ -13,6 +11,7 @@ import {
   type DirectionSectionProps,
   isWhatMovesLabel,
 } from '../pattern/approval-direction';
+import { ApprovalInteractionIndicator } from '../pattern/approval-interaction-indicator';
 import { ApprovalCaution, ApprovalGuarantee, ApprovalNote } from '../pattern/approval-notices';
 import { useApprovalOptions } from '../pattern/approval-options';
 import {
@@ -416,7 +415,7 @@ function CollapsibleSection({
           >
             {isOpen ? 'Hide' : 'Show'}
           </styled.span>
-          {isOpen ? <ChevronUpIcon variant="small" /> : <ChevronDownIcon variant="small" />}
+          <ApprovalInteractionIndicator presentation="inline" isExpanded={isOpen} />
         </Flex>
       </styled.button>
       {isOpen && (

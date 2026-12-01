@@ -9,7 +9,6 @@ import { ApprovalGuarantee } from '../pattern/approval-notices';
 import {
   ApprovalAssetRow,
   ApprovalContractRow,
-  ApprovalDisclosureRow,
   ApprovalFeeRow,
   ApprovalIdentifier,
   ApprovalRecipientRow,
@@ -113,15 +112,12 @@ export const sbtcScenarios: Scenario[] = [
               caption="After 950 blocks, about 6.6 days"
             />
           </ApprovalSection>
-          <ApprovalSection label="Details" divided collapsible summary="Deposit address, scripts">
+          <ApprovalSection label="Details" divided collapsible summary="Taproot deposit address">
             <ApprovalRow
               label="Deposit address"
-              value={<ApprovalIdentifier>{truncateMiddle(depositAddress, 6)}</ApprovalIdentifier>}
+              stacked
+              value={<AddressDisplayer address={depositAddress} />}
               caption="Rebuilt by Leather from the two scripts"
-            />
-            <ApprovalDisclosureRow
-              label="All details"
-              caption="Deposit script, reclaim script, raw transaction"
             />
           </ApprovalSection>
         </ApprovalShell>
@@ -216,7 +212,7 @@ export const sbtcScenarios: Scenario[] = [
             label="Details"
             divided
             collapsible
-            summary="Contract, function, recipient, nonce"
+            summary="Contract, function, recipient field"
           >
             <ApprovalContractRow label="Contract" contractId={contracts.sbtcWithdrawal} />
             <ApprovalRow
@@ -227,10 +223,6 @@ export const sbtcScenarios: Scenario[] = [
               label="Recipient"
               value={<ApprovalIdentifier>version 0x04 · 20 bytes</ApprovalIdentifier>}
               caption="P2WPKH, shown as Native SegWit"
-            />
-            <ApprovalDisclosureRow
-              label="All details"
-              caption="Arguments, nonce, raw transaction"
             />
           </ApprovalSection>
         </ApprovalShell>

@@ -19,7 +19,6 @@ import {
 import {
   ApprovalAssetRow,
   ApprovalContractRow,
-  ApprovalDisclosureRow,
   ApprovalFeeRow,
   ApprovalIdentifier,
   ApprovalRecipientRow,
@@ -142,11 +141,13 @@ function BondLockScreen() {
           caption="Target 3% a year, not guaranteed"
         />
       </ApprovalSection>
-      <ApprovalSection label="Details" divided collapsible summary="Lock script, raw transaction">
-        <ApprovalDisclosureRow
-          label="All details"
-          caption="Lock script, exit script, raw transaction"
+      <ApprovalSection label="Details" divided collapsible summary="Lock address and unlock block">
+        <ApprovalRow
+          stacked
+          label="Lock address"
+          value={<AddressDisplayer address={bondLockAddress} />}
         />
+        <ApprovalRow label="Unlock block" value={bond.unlockBlock} />
       </ApprovalSection>
     </ApprovalShell>
   );
@@ -226,15 +227,11 @@ function BondRegisterScreen() {
           caption="Target 3% a year, on the BTC only"
         />
       </ApprovalSection>
-      <ApprovalSection label="Details" divided collapsible summary="Contract, function, nonce">
+      <ApprovalSection label="Details" divided collapsible summary="Contract and function">
         <ApprovalContractRow label="Contract" contractId={contracts.pox5} />
         <ApprovalRow
           label="Function"
           value={<ApprovalIdentifier>register-for-bond</ApprovalIdentifier>}
-        />
-        <ApprovalDisclosureRow
-          label="All details"
-          caption="Arguments, lock proof, nonce, raw transaction"
         />
       </ApprovalSection>
     </ApprovalShell>
@@ -291,10 +288,9 @@ function UnstakeScreen() {
           caption="In about 8 days · earns rewards until then"
         />
       </ApprovalSection>
-      <ApprovalSection label="Details" divided collapsible summary="Contract, function, nonce">
+      <ApprovalSection label="Details" divided collapsible summary="Contract and function">
         <ApprovalContractRow label="Contract" contractId={contracts.pox5} />
         <ApprovalRow label="Function" value={<ApprovalIdentifier>unstake</ApprovalIdentifier>} />
-        <ApprovalDisclosureRow label="All details" caption="Arguments, nonce, raw transaction" />
       </ApprovalSection>
     </ApprovalShell>
   );
@@ -357,13 +353,12 @@ function AnnounceExitScreen() {
           caption={`Until cycle ${bond.endCycle}, ${bond.endDate}`}
         />
       </ApprovalSection>
-      <ApprovalSection label="Details" divided collapsible summary="Contract, function, nonce">
+      <ApprovalSection label="Details" divided collapsible summary="Contract and function">
         <ApprovalContractRow label="Contract" contractId={contracts.pox5} />
         <ApprovalRow
           label="Function"
           value={<ApprovalIdentifier>announce-l1-early-exit</ApprovalIdentifier>}
         />
-        <ApprovalDisclosureRow label="All details" caption="Arguments, nonce, raw transaction" />
       </ApprovalSection>
     </ApprovalShell>
   );

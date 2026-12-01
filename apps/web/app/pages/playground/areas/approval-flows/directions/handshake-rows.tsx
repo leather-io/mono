@@ -64,10 +64,6 @@ interface ActionLabelProps {
   label?: unknown;
 }
 
-interface CopyActionProps {
-  caption?: unknown;
-}
-
 export function isHandshakeAction(action: ReactNode) {
   return (
     isValidElement(action) &&
@@ -84,19 +80,6 @@ export function HandshakeAction({ action }: HandshakeActionProps) {
     const { label } = action.props;
     if (typeof label !== 'string') return action;
     return <HandshakeActionCue label={label} />;
-  }
-  if (isValidElement<CopyActionProps>(action) && action.type === ApprovalCopyAction) {
-    const { caption } = action.props;
-    return (
-      <Flex alignItems="center" gap="space.02" flexShrink={0}>
-        {typeof caption === 'string' && (
-          <styled.span textStyle="caption.01" color="ink.text-subdued" whiteSpace="nowrap">
-            {caption}
-          </styled.span>
-        )}
-        <HandshakeActionCue label="Copy" />
-      </Flex>
-    );
   }
   return action;
 }

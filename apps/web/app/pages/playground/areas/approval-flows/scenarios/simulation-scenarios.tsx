@@ -13,15 +13,14 @@ import { ApprovalCaution } from '../pattern/approval-notices';
 import {
   ApprovalAssetRow,
   ApprovalContractRow,
-  ApprovalDisclosureRow,
   ApprovalFeeRow,
-  ApprovalIdentifier,
   ApprovalRow,
   ApprovalRowAction,
   ExactAmount,
 } from '../pattern/approval-rows';
 import { ApprovalIntent, ApprovalSection, ApprovalShell } from '../pattern/approval-shell';
 import { ApprovalSourceCheck } from '../pattern/approval-source';
+import { BitflowSwapDetails } from './bitflow-swap-details';
 import {
   account1Stx,
   bitflow,
@@ -149,14 +148,7 @@ function SimulatedSwap({ dryRun }: SimulatedSwapProps) {
       <ApprovalSection label="Dry run" divided>
         <DryRunCheck dryRun={dryRun} />
       </ApprovalSection>
-      <ApprovalSection label="Details" divided collapsible summary="Contract, function, nonce">
-        <ApprovalContractRow label="Contract" contractId={contracts.bitflowSwap} />
-        <ApprovalRow
-          label="Function"
-          value={<ApprovalIdentifier>swap-helper-a</ApprovalIdentifier>}
-        />
-        <ApprovalDisclosureRow label="All details" caption="Arguments, nonce, raw transaction" />
-      </ApprovalSection>
+      <BitflowSwapDetails />
     </ApprovalShell>
   );
 }
@@ -232,14 +224,13 @@ function HighSlippageSwap() {
           action={<ApprovalRowAction label="Edit" />}
         />
       </ApprovalSection>
-      <ApprovalSection label="Details" divided collapsible summary="Price impact, contract, nonce">
+      <ApprovalSection label="Details" divided collapsible summary="Price impact, contract">
         <ApprovalRow
           label="Price impact"
           value={slippage.priceImpact}
           caption="From Bitflow’s quote"
         />
         <ApprovalContractRow label="Contract" contractId={contracts.bitflowSwap} />
-        <ApprovalDisclosureRow label="All details" caption="Arguments, nonce, raw transaction" />
       </ApprovalSection>
     </ApprovalShell>
   );

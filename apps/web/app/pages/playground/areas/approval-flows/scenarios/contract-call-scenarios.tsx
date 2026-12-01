@@ -1,14 +1,6 @@
-import { Flex, Stack, styled } from 'leather-styles/jsx';
+import { styled } from 'leather-styles/jsx';
 
-import {
-  Badge,
-  CheckmarkIcon,
-  CopyIcon,
-  IconButton,
-  SbtcAvatarIcon,
-  StxAvatarIcon,
-  useClipboard,
-} from '@leather.io/ui';
+import { SbtcAvatarIcon, StxAvatarIcon } from '@leather.io/ui';
 
 import {
   cautionShown,
@@ -20,14 +12,11 @@ import {
 } from '../approval-flows.events';
 import { type ApprovalArgument, ApprovalArgumentRow } from '../pattern/approval-argument-row';
 import { ApprovalFooter } from '../pattern/approval-footer';
-import { displayOrigin, truncateMiddle } from '../pattern/approval-format';
+import { displayOrigin } from '../pattern/approval-format';
 import { ApprovalHeader } from '../pattern/approval-header';
 import { ApprovalCaution, ApprovalGuarantee, ApprovalNote } from '../pattern/approval-notices';
 import {
   ApprovalAssetRow,
-  ApprovalContractRow,
-  ApprovalCopyAction,
-  ApprovalDisclosureRow,
   ApprovalFeeRow,
   ApprovalIdentifier,
   ApprovalRow,
@@ -35,8 +24,10 @@ import {
   ExactAmount,
 } from '../pattern/approval-rows';
 import { ApprovalIntent, ApprovalSection, ApprovalShell } from '../pattern/approval-shell';
-import { ApprovalPanel, ApprovalTray } from '../pattern/approval-tray';
+import { ApprovalPanel } from '../pattern/approval-tray';
 import type { ApprovalRequester } from '../pattern/approval-types';
+import { BitflowSwapDetails } from './bitflow-swap-details';
+import { ContractRawTransaction } from './contract-raw-transaction';
 import {
   account1,
   account1Stx,
@@ -106,98 +97,22 @@ const myTokenSource = `(impl-trait 'SP3FBR2AGK5H9QBDH3EEN6DF8EK8JY7RX8QJ5SVTE.si
 
 const myTokenLineCount = myTokenSource.split('\n').length;
 
-const swapRawTransaction =
-  '00000000010400a46ff88886c2ef9762d970b4d2c63678835bd39d000000000000002a0000000000000bb80001c3f1a09e7d2b4c8e5f6a1b3d9e0f2c4a6b8d1e3f5a7c9b0d2e4f6a8c1b3d5e7f9a0b2c4d6e8f1a3b5c7d9e0f2a4b6c8d1e3f5a7b9c0d2e4f6a8b1c3d5e7f9a0b030200000002000216a46ff88886c2ef9762d970b4d2c63678835bd39d01000000003b9aca000103140f2cd2f1b54f8a3e8e9f7b4c6a1d3e2f5a6b7c8d1778796b2d706f6f6c2d736274632d7374782d762d312d3114e4c5b8f1a2d3c4b5a6978877665544332211ffee0a736274632d746f6b656e0a736274632d746f6b656e0300000000000b371802140f2cd2f1b54f8a3e8e9f7b4c6a1d3e2f5a6b7c8d1578796b2d737761702d68656c7065722d762d312d330d737761702d68656c7065722d6100000005010000000000000000000000003b9aca0001000000000000000000000000000b3718090c00000002016106140f2cd2f1b54f8a3e8e9f7b4c6a1d3e2f5a6b7c8d0f746f6b656e2d7374782d762d312d3201620614e4c5b8f1a2d3c4b5a6978877665544332211ffee0a736274632d746f6b656e0c00000001016106140f2cd2f1b54f8a3e8e9f7b4c6a1d3e2f5a6b7c8d1778796b2d706f6f6c2d736274632d7374782d762d312d31';
-
-const swapRawTransactionBytes = swapRawTransaction.length / 2;
-
-const swapArguments: ApprovalArgument[] = [
+const stakeArguments: ApprovalArgument[] = [
+  { name: 'signer-manager', value: contracts.signerManager, type: 'principal' },
   {
-    name: 'amount',
-    value: 'u1000000000',
+    name: 'amount-ustx',
+    value: 'u5000000000',
     type: 'uint',
-    decoded: <ExactAmount value="1,000.000000" symbol="STX" />,
+    decoded: <ExactAmount value="5,000.000000" symbol="STX" />,
   },
-  {
-    name: 'min-received',
-    value: 'u735000',
-    type: 'uint',
-    decoded: <ExactAmount value="0.00735000" symbol="sBTC" />,
-  },
-  { name: 'provider', value: 'none', type: 'optional' },
-  {
-    name: 'swap-tokens',
-    type: 'tuple',
-    fields: [
-      { key: 'a', value: 'SM1793C4R5PZ4NS4VQ4WMP7SKKYVH8JZEWSZ9HCCR.token-stx-v-1-2' },
-      { key: 'b', value: contracts.sbtcToken },
-    ],
-  },
-  {
-    name: 'swap-pools',
-    type: 'tuple',
-    fields: [
-      { key: 'a', value: 'SM1793C4R5PZ4NS4VQ4WMP7SKKYVH8JZEWSZ9HCCR.xyk-pool-sbtc-stx-v-1-1' },
-    ],
-  },
+  { name: 'num-cycles', value: 'u12', type: 'uint' },
 ];
 
-function SwapDetailsTray() {
-  return (
-    <ApprovalTray title="All details" maxHeight="73%">
-      <ApprovalSection label="Post conditions">
-        <ApprovalRow
-          label="Mode"
-          value={<Badge label="Strict" textColor="primary" />}
-          caption="Sent as deny"
-        />
-        <ApprovalRow
-          label="You send, exactly"
-          value={<ExactAmount value="1,000.000000" symbol="STX" />}
-          caption={truncateMiddle(account1.address, 4)}
-        />
-        <ApprovalRow
-          label="Contract sends, at least"
-          value={<ExactAmount value="0.00735000" symbol="sBTC" />}
-          caption="xyk-pool-sbtc-stx-v-1-1"
-        />
-      </ApprovalSection>
-      <ApprovalSection label="Call" divided>
-        <ApprovalRow
-          stacked
-          label="Contract"
-          value={<ApprovalIdentifier principal>{contracts.bitflowSwap}</ApprovalIdentifier>}
-        />
-        <ApprovalRow
-          label="Function"
-          value={<ApprovalIdentifier>swap-helper-a</ApprovalIdentifier>}
-        />
-      </ApprovalSection>
-      <ApprovalSection label="Arguments" divided>
-        {swapArguments.map(argument => (
-          <ApprovalArgumentRow key={argument.name} argument={argument} />
-        ))}
-      </ApprovalSection>
-      <ApprovalSection label="Transaction" divided>
-        <ApprovalRow label="Nonce" value="42" caption="Next for Account 1" />
-        <ApprovalRow
-          label="Fee"
-          value={<ExactAmount value="0.003000" symbol="STX" />}
-          caption="3,000 µSTX"
-        />
-      </ApprovalSection>
-      <ApprovalSection
-        label="Raw transaction"
-        trailing={<ApprovalCopyAction caption={`${swapRawTransactionBytes} bytes`} />}
-        divided
-      >
-        <ApprovalPanel mono maxHeight="132px">
-          {swapRawTransaction}
-        </ApprovalPanel>
-      </ApprovalSection>
-    </ApprovalTray>
-  );
-}
+const claimRewardsArguments: ApprovalArgument[] = [
+  { name: 'staker', value: account1.address, type: 'principal' },
+  { name: 'reward-cycle', value: 'u131', type: 'uint' },
+  { name: 'bond-index', value: 'none', type: 'optional' },
+];
 
 interface StakeScreenProps {
   isVault?: boolean;
@@ -276,10 +191,24 @@ function StakeScreen({ isVault }: StakeScreenProps) {
         />
         <ApprovalRow label="Rewards" value="Paid in sBTC" caption="Claimable each cycle" />
       </ApprovalSection>
-      <ApprovalSection label="Details" divided collapsible summary="Contract, function, nonce">
-        <ApprovalContractRow label="Contract" contractId={contracts.pox5} />
+      <ApprovalSection label="Details" divided collapsible summary="Contract, arguments, fee">
+        <ApprovalRow
+          stacked
+          label="Contract"
+          value={<ApprovalIdentifier principal>{contracts.pox5}</ApprovalIdentifier>}
+        />
         <ApprovalRow label="Function" value={<ApprovalIdentifier>stake</ApprovalIdentifier>} />
-        <ApprovalDisclosureRow label="All details" caption="Arguments, nonce, raw transaction" />
+        {stakeArguments.map(argument => (
+          <ApprovalArgumentRow key={argument.name} argument={argument} />
+        ))}
+        <ApprovalRow label="Post-condition mode" value="Strict" caption="Sent as deny" />
+        <ApprovalRow
+          label="Stake exactly"
+          value={<ExactAmount value="5,000.000000" symbol="STX" />}
+          caption={isVault ? vaultAccount.vault?.name : account1.name}
+        />
+        {isVault && <ApprovalRow label="Nonce" value="Assigned when the proposal becomes active" />}
+        <ApprovalRow label="Network fee" value={<ExactAmount value={fee} symbol="STX" />} />
       </ApprovalSection>
     </ApprovalShell>
   );
@@ -300,8 +229,6 @@ const zestSupplyRawTransaction =
   '00000000010400a46ff88886c2ef9762d970b4d2c63678835bd39d000000000000002a0000000000000bb8000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000030100000001000216a46ff88886c2ef9762d970b4d2c63678835bd39d010000000059682f00021605b65e5089ed1b09b299fe0d910a82e37570781f12626f72726f772d68656c7065722d76322d3106737570706c79000000010100000000000000000000000059682f00';
 
 function ZestSupplyDetails() {
-  const { onCopy, hasCopied } = useClipboard(zestSupplyRawTransaction);
-
   return (
     <ApprovalSection label="Details" divided collapsible summary="Contract, function, nonce">
       <ApprovalRow
@@ -322,28 +249,55 @@ function ZestSupplyDetails() {
       />
       <ApprovalRow label="Nonce" value={zestSupplyNonce} />
       <ApprovalRow label="Network fee" value={<ExactAmount value={zestSupplyFee} symbol="STX" />} />
-      <Stack gap="space.02">
-        <Flex alignItems="center" gap="space.02" justifyContent="space-between" wrap="wrap">
-          <styled.h3 textStyle="label.03">Raw transaction</styled.h3>
-          <Flex alignItems="center" gap="space.02">
-            <styled.span textStyle="caption.01" color="ink.text-subdued">
-              {zestSupplyRawTransaction.length / 2} bytes
-            </styled.span>
-            <IconButton
-              icon={hasCopied ? <CheckmarkIcon variant="small" /> : <CopyIcon variant="small" />}
-              aria-label="Copy raw transaction"
-              onClick={onCopy}
-            />
-            <styled.span srOnly aria-live="polite">
-              {hasCopied ? 'Raw transaction copied' : ''}
-            </styled.span>
-          </Flex>
-        </Flex>
-        <ApprovalPanel mono maxHeight="132px">
-          {zestSupplyRawTransaction}
-        </ApprovalPanel>
-      </Stack>
+      <ContractRawTransaction value={zestSupplyRawTransaction} />
     </ApprovalSection>
+  );
+}
+
+function BitflowSwapScreen() {
+  return (
+    <ApprovalShell
+      footer={
+        <ApprovalFooter
+          primaryLabel="Approve"
+          total={{
+            amount: <ExactAmount value="1,000.003000" symbol="STX" />,
+            fiat: '$812.40',
+          }}
+        />
+      }
+    >
+      <ApprovalHeader requester={bitflow} account={account1Stx} network={mainnet} />
+      <ApprovalIntent
+        title="Swap 1,000 STX for sBTC"
+        kind="Contract call · Bitflow swap, recognised by Leather"
+      />
+      <ApprovalSection label="What moves" isSwap>
+        <ApprovalAssetRow
+          icon={<StxAvatarIcon size="md" />}
+          label="You send"
+          qualifier="Exactly"
+          amount={<ExactAmount value="1,000.000000" symbol="STX" />}
+          fiat="$812.40"
+        />
+        <ApprovalAssetRow
+          icon={<SbtcAvatarIcon size="md" />}
+          label="You receive"
+          qualifier="At least"
+          amount={<ExactAmount value="0.00735000" symbol="sBTC" />}
+          fiat="$806.87"
+          direction="in"
+        />
+        <ApprovalFeeRow
+          amount={<ExactAmount value="0.003000" symbol="STX" />}
+          fiat={feeUnderOneCent}
+          speed="standard"
+          caption="Standard"
+          action={<ApprovalRowAction label="Edit" />}
+        />
+      </ApprovalSection>
+      <BitflowSwapDetails />
+    </ApprovalShell>
   );
 }
 
@@ -362,60 +316,7 @@ export const contractCallScenarios: Scenario[] = [
     ],
     note: 'The headline is written by Leather from the decoded call, never by the site. Post conditions become the “what moves” block, phrased as limits, with one line saying the limits are enforced on-chain. Today the title flips between “Sign contract” and “Sign transaction” on whether post conditions exist, and the total shows only the fee, in US dollars; arguments and the raw transaction now sit one tap away.',
     render() {
-      return (
-        <ApprovalShell
-          footer={
-            <ApprovalFooter
-              primaryLabel="Approve"
-              total={{
-                amount: <ExactAmount value="1,000.003000" symbol="STX" />,
-                fiat: '$812.40',
-              }}
-            />
-          }
-        >
-          <ApprovalHeader requester={bitflow} account={account1Stx} network={mainnet} />
-          <ApprovalIntent
-            title="Swap 1,000 STX for sBTC"
-            kind="Contract call · Bitflow swap, recognised by Leather"
-          />
-          <ApprovalSection label="What moves" isSwap>
-            <ApprovalAssetRow
-              icon={<StxAvatarIcon size="md" />}
-              label="You send"
-              qualifier="Exactly"
-              amount={<ExactAmount value="1,000.000000" symbol="STX" />}
-              fiat="$812.40"
-            />
-            <ApprovalAssetRow
-              icon={<SbtcAvatarIcon size="md" />}
-              label="You receive"
-              qualifier="At least"
-              amount={<ExactAmount value="0.00735000" symbol="sBTC" />}
-              fiat="$806.87"
-              direction="in"
-            />
-            <ApprovalFeeRow
-              amount={<ExactAmount value="0.003000" symbol="STX" />}
-              fiat={feeUnderOneCent}
-              speed="standard"
-              caption="Standard"
-              action={<ApprovalRowAction label="Edit" />}
-            />
-          </ApprovalSection>
-          <ApprovalSection label="Details" divided collapsible summary="Contract, function, nonce">
-            <ApprovalContractRow label="Contract" contractId={contracts.bitflowSwap} />
-            <ApprovalRow
-              label="Function"
-              value={<ApprovalIdentifier>swap-helper-a</ApprovalIdentifier>}
-            />
-            <ApprovalDisclosureRow
-              label="All details"
-              caption="Arguments, nonce, raw transaction"
-            />
-          </ApprovalSection>
-        </ApprovalShell>
-      );
+      return <BitflowSwapScreen />;
     },
   },
   {
@@ -426,7 +327,7 @@ export const contractCallScenarios: Scenario[] = [
     refs: ['#2700', '#2587'],
     events: [
       viewed('stx_callContract', 'contract_call', 'none', false),
-      detailsOpened('all_details'),
+      detailsOpened('section'),
       decided('approve', '30_to_120s'),
       resulted('broadcast'),
     ],
@@ -470,14 +371,29 @@ export const contractCallScenarios: Scenario[] = [
               action={<ApprovalRowAction label="Edit" />}
             />
           </ApprovalSection>
-          <ApprovalSection label="Details" divided collapsible summary="Function, arguments, nonce">
+          <ApprovalSection
+            label="Details"
+            divided
+            collapsible
+            summary="Contract, post conditions, fee"
+          >
+            <ApprovalRow
+              stacked
+              label="Contract"
+              value={<ApprovalIdentifier principal>{lottoContract}</ApprovalIdentifier>}
+            />
             <ApprovalRow
               label="Function"
               value={<ApprovalIdentifier>enter-draw</ApprovalIdentifier>}
             />
-            <ApprovalDisclosureRow
-              label="All details"
-              caption="Arguments, nonce, raw transaction"
+            <ApprovalRow label="Post-condition mode" value="Strict" caption="Sent as deny" />
+            <ApprovalRow
+              label="You send, exactly"
+              value={<ExactAmount value="25.000000" symbol="STX" />}
+            />
+            <ApprovalRow
+              label="Network fee"
+              value={<ExactAmount value="0.003000" symbol="STX" />}
             />
           </ApprovalSection>
         </ApprovalShell>
@@ -530,15 +446,24 @@ export const contractCallScenarios: Scenario[] = [
               Only the fee can leave your account. Incoming amounts aren’t checked.
             </ApprovalGuarantee>
           </ApprovalSection>
-          <ApprovalSection label="Details" divided collapsible summary="Contract, function, nonce">
-            <ApprovalContractRow label="Contract" contractId={contracts.signerManager} />
+          <ApprovalSection label="Details" divided collapsible summary="Contract, arguments, fee">
+            <ApprovalRow
+              stacked
+              label="Contract"
+              value={<ApprovalIdentifier principal>{contracts.signerManager}</ApprovalIdentifier>}
+            />
             <ApprovalRow
               label="Function"
               value={<ApprovalIdentifier>claim-staker-rewards</ApprovalIdentifier>}
             />
-            <ApprovalDisclosureRow
-              label="All details"
-              caption="Arguments, nonce, raw transaction"
+            {claimRewardsArguments.map(argument => (
+              <ApprovalArgumentRow key={argument.name} argument={argument} />
+            ))}
+            <ApprovalRow label="Post-condition mode" value="Originator" />
+            <ApprovalRow label="Listed post conditions" value="None" />
+            <ApprovalRow
+              label="Network fee"
+              value={<ExactAmount value="0.003000" symbol="STX" />}
             />
           </ApprovalSection>
         </ApprovalShell>
@@ -688,7 +613,12 @@ export const contractCallScenarios: Scenario[] = [
             </ApprovalGuarantee>
           </ApprovalSection>
           <ApprovalNote>The contract code and name are permanent.</ApprovalNote>
-          <ApprovalSection label="Contract" divided>
+          <ApprovalSection
+            label="Details"
+            divided
+            collapsible
+            summary="Contract, Clarity version, code"
+          >
             <ApprovalRow
               stacked
               label="Contract id"
@@ -711,9 +641,6 @@ export const contractCallScenarios: Scenario[] = [
               }
             />
           </ApprovalSection>
-          <ApprovalSection label="Details" divided collapsible summary="Nonce, raw transaction">
-            <ApprovalDisclosureRow label="All details" caption="Nonce, raw transaction" />
-          </ApprovalSection>
         </ApprovalShell>
       );
     },
@@ -721,55 +648,13 @@ export const contractCallScenarios: Scenario[] = [
   {
     id: 'contract-call-details-tray',
     family: 'contract-call',
-    label: 'All details, opened',
-    method: 'stx_callContract · deny mode · details tray',
+    label: 'Bitflow swap with Details expanded',
+    method: 'stx_callContract · deny mode · inline details',
+    detailsInitiallyOpen: true,
     refs: ['#2587', '#2700'],
-    note: 'The tray opens over the review instead of replacing it, so the site and the title stay in view. It leads with the post conditions and their mode, then the call with its arguments as name, value and type, and the raw transaction can be copied to compare on another device. Everything here is the exact form of what the main screen summarises; there is no raw view on any Stacks approval today.',
+    note: 'Details expands within the review to show the post conditions and their mode, the contract call and its typed arguments, the nonce, the fee, and the raw transaction. Copy the raw bytes to compare them on another device.',
     render() {
-      return (
-        <ApprovalShell
-          overlay={<SwapDetailsTray />}
-          footer={
-            <ApprovalFooter
-              primaryLabel="Approve"
-              total={{
-                amount: <ExactAmount value="1,000.003000" symbol="STX" />,
-                fiat: '$812.40',
-              }}
-            />
-          }
-        >
-          <ApprovalHeader requester={bitflow} account={account1Stx} network={mainnet} />
-          <ApprovalIntent
-            title="Swap 1,000 STX for sBTC"
-            kind="Contract call · Bitflow swap, recognised by Leather"
-          />
-          <ApprovalSection label="What moves" isSwap>
-            <ApprovalAssetRow
-              icon={<StxAvatarIcon size="md" />}
-              label="You send"
-              qualifier="Exactly"
-              amount={<ExactAmount value="1,000.000000" symbol="STX" />}
-              fiat="$812.40"
-            />
-            <ApprovalAssetRow
-              icon={<SbtcAvatarIcon size="md" />}
-              label="You receive"
-              qualifier="At least"
-              amount={<ExactAmount value="0.00735000" symbol="sBTC" />}
-              fiat="$806.87"
-              direction="in"
-            />
-            <ApprovalFeeRow
-              amount={<ExactAmount value="0.003000" symbol="STX" />}
-              fiat={feeUnderOneCent}
-              speed="standard"
-              caption="Standard"
-              action={<ApprovalRowAction label="Edit" />}
-            />
-          </ApprovalSection>
-        </ApprovalShell>
-      );
+      return <BitflowSwapScreen />;
     },
   },
 ];
