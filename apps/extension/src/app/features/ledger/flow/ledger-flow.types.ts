@@ -127,7 +127,7 @@ export type LedgerStep =
   | { name: 'pair-device' }
   | { name: 'connection-success'; chain: SupportedBlockchains }
   | { name: 'awaiting-device-operation'; hasApprovedOperation: boolean }
-  | { name: 'payload-invalid' }
+  | { name: 'payload-invalid'; errorMessage?: string }
   | { name: 'operation-rejected'; description?: string }
   | { name: 'disconnected' }
   | { name: 'outdated-stacks-app'; versionInfo?: LedgerStacksAppVersionInfo }

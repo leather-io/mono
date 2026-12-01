@@ -242,8 +242,8 @@ export function useLedgerSteps() {
         goToStep({ name: 'awaiting-device-operation', hasApprovedOperation });
       },
 
-      toDevicePayloadInvalid() {
-        goToStep({ name: 'payload-invalid' });
+      toDevicePayloadInvalid(errorMessage?: string) {
+        goToStep({ name: 'payload-invalid', errorMessage });
       },
 
       toOperationRejectedStep(description?: string) {
