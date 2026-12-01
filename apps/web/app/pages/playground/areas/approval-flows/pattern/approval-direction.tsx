@@ -1,5 +1,6 @@
 import { type ReactNode, createContext, useContext } from 'react';
 
+import type { EstimateSource } from './approval-estimate';
 import type { ApprovalIdentityContext } from './approval-identity-context';
 import type { ApprovalPresentation } from './approval-interaction-indicator';
 import type { ApprovalContainers } from './approval-options';
@@ -42,7 +43,7 @@ export interface DirectionAssetRowProps {
   amount: ReactNode;
   fiat?: string;
   direction: ApprovalAssetDirection;
-  estimateSource?: string;
+  estimateSource?: EstimateSource;
 }
 
 type ApprovalRecipientNameKind = 'bns' | 'yours';

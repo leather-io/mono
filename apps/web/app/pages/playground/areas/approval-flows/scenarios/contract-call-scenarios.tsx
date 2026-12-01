@@ -33,7 +33,7 @@ import {
   account1Stx,
   bitflow,
   contracts,
-  dryRunSource,
+  dryRunEstimate,
   explorer,
   feeUnderOneCent,
   leatherApp,
@@ -433,7 +433,7 @@ export const contractCallScenarios: Scenario[] = [
               amount={<ExactAmount value="0.00012840" symbol="sBTC" />}
               fiat="≈ $14.10"
               direction="in"
-              estimateSource={dryRunSource}
+              estimateSource={dryRunEstimate}
             />
             <ApprovalFeeRow
               amount={<ExactAmount value="0.003000" symbol="STX" />}

@@ -2,6 +2,13 @@ import type { ReactNode } from 'react';
 
 import { Flex, styled } from 'leather-styles/jsx';
 
+import { ApprovalExplanation } from './approval-explanation';
+
+export interface EstimateSource {
+  name: string;
+  explanation: string;
+}
+
 interface ApproxAmountProps {
   children: ReactNode;
 }
@@ -15,16 +22,12 @@ export function ApproxAmount({ children }: ApproxAmountProps) {
   );
 }
 
-export function ApprovalEstimateLabel() {
-  return (
-    <styled.span textStyle="label.03" color="blue.action-primary-default">
-      Estimate
-    </styled.span>
-  );
+interface ApprovalEstimateSourceProps {
+  source: EstimateSource;
 }
 
-interface ApprovalEstimateSourceProps {
-  source: string;
+export function ApprovalEstimateLabel({ source }: ApprovalEstimateSourceProps) {
+  return <ApprovalExplanation label="Estimate">{source.explanation}</ApprovalExplanation>;
 }
 
 export function ApprovalEstimateSource({ source }: ApprovalEstimateSourceProps) {
@@ -37,9 +40,9 @@ export function ApprovalEstimateSource({ source }: ApprovalEstimateSourceProps) 
       pt="2px"
       data-approval-zone="estimate"
     >
-      <ApprovalEstimateLabel />
+      <ApprovalEstimateLabel source={source} />
       <styled.span textStyle="caption.01" color="ink.text-subdued">
-        from {source}
+        from {source.name}
       </styled.span>
     </Flex>
   );

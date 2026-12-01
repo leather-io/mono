@@ -11,7 +11,7 @@ export const balanceDirection: ApprovalDirection = {
   id: 'balance',
   name: 'Balance',
   description:
-    'What changes in your wallet, as plus and minus lines, with what can move shown as a chip.',
+    'What changes in your wallet, as plus and minus lines, with what can move shown in the section heading.',
   inspiration: 'Rabby, MetaMask, Phantom',
   Section(props) {
     return <BalanceSection {...props} />;

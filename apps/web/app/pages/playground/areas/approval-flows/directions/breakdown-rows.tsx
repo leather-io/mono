@@ -13,7 +13,11 @@ import type {
   DirectionGuaranteeProps,
   DirectionRecipientRowProps,
 } from '../pattern/approval-direction';
-import { ApprovalEstimateSource, ApproxAmount } from '../pattern/approval-estimate';
+import {
+  ApprovalEstimateSource,
+  ApproxAmount,
+  type EstimateSource,
+} from '../pattern/approval-estimate';
 import { ApprovalFeeIcon } from '../pattern/approval-fee-speed';
 import { truncateMiddle } from '../pattern/approval-format';
 import { AccountAvatar, RecipientAvatar } from '../pattern/approval-identity';
@@ -214,7 +218,7 @@ interface LedgerAmountLineProps {
   amount: ReactNode;
   fiat?: string;
   direction: ApprovalAssetDirection;
-  estimateSource?: string;
+  estimateSource?: EstimateSource;
   zone: string;
 }
 

@@ -10,8 +10,6 @@ import {
 
 import { Box, Flex, Stack, styled } from 'leather-styles/jsx';
 
-import { Badge } from '@leather.io/ui';
-
 import {
   type ApprovalGuaranteeKind,
   type DirectionGuaranteeProps,
@@ -20,6 +18,7 @@ import {
 } from '../pattern/approval-direction';
 import { ApprovalInteractionIndicator } from '../pattern/approval-interaction-indicator';
 import { ApprovalGuarantee, ApprovalGuaranteeIcon } from '../pattern/approval-notices';
+import { ApprovalStatusLabel } from '../pattern/approval-status-label';
 import {
   approvalDivider,
   approvalInteractiveTrigger,
@@ -28,7 +27,7 @@ import {
 
 const weakKinds: ApprovalGuaranteeKind[] = ['unrestricted', 'open'];
 
-type GuaranteePlacement = 'inline' | 'chip' | 'caption';
+type GuaranteePlacement = 'inline' | 'label' | 'caption';
 
 interface GuaranteeSlotValue {
   placement: GuaranteePlacement;
@@ -152,7 +151,7 @@ function BalanceChangesSection({ label, trailing, divided, children }: Direction
         <SectionHeading>{isEstimate ? 'Estimated changes' : 'Balance changes'}</SectionHeading>
         <Flex alignItems="center" gap="space.02" minWidth={0}>
           {trailing}
-          <GuaranteeSlotContext.Provider value={{ placement: 'chip', ...slot }}>
+          <GuaranteeSlotContext.Provider value={{ placement: 'label', ...slot }}>
             {guarantees}
           </GuaranteeSlotContext.Provider>
         </Flex>
@@ -180,7 +179,7 @@ export function BalanceSection(props: DirectionSectionProps) {
   return <PlainSection {...props} />;
 }
 
-interface GuaranteeChipProps {
+interface GuaranteeLabelProps {
   kind: ApprovalGuaranteeKind;
   label: string;
   isWeak: boolean;
@@ -188,15 +187,14 @@ interface GuaranteeChipProps {
   onToggle?(): void;
 }
 
-function GuaranteeChip({ kind, label, isWeak, isExplained, onToggle }: GuaranteeChipProps) {
-  const chip = (
-    <Badge
-      label={label}
-      variant={isWeak ? 'warning' : 'default'}
-      icon={<ApprovalGuaranteeIcon kind={kind} isWeak={isWeak} />}
-    />
+function GuaranteeLabel({ kind, label, isWeak, isExplained, onToggle }: GuaranteeLabelProps) {
+  const content = (
+    <ApprovalStatusLabel tone={isWeak ? 'warning' : 'neutral'}>
+      <ApprovalGuaranteeIcon kind={kind} isWeak={isWeak} />
+      {label}
+    </ApprovalStatusLabel>
   );
-  if (!onToggle || isWeak) return chip;
+  if (!onToggle || isWeak) return content;
   return (
     <styled.button
       type="button"
@@ -207,17 +205,17 @@ function GuaranteeChip({ kind, label, isWeak, isExplained, onToggle }: Guarantee
       aria-label={`${label}, what this means`}
       onClick={onToggle}
     >
-      {chip}
+      {content}
     </styled.button>
   );
 }
 
 export function BalanceGuarantee({ kind, label, isWeak, children }: DirectionGuaranteeProps) {
   const { placement, isExplained, onToggle } = useContext(GuaranteeSlotContext);
-  if (placement === 'chip') {
+  if (placement === 'label') {
     return (
       <Box data-approval-zone="guarantee" lineHeight={0}>
-        <GuaranteeChip
+        <GuaranteeLabel
           kind={kind}
           label={label}
           isWeak={isWeak}
@@ -237,7 +235,7 @@ export function BalanceGuarantee({ kind, label, isWeak, children }: DirectionGua
   }
   return (
     <Stack gap="space.01" alignItems="flex-start" py="space.02" data-approval-zone="guarantee">
-      <GuaranteeChip kind={kind} label={label} isWeak={isWeak} />
+      <GuaranteeLabel kind={kind} label={label} isWeak={isWeak} />
       {isWeak && (
         <styled.p textStyle="caption.01" color="ink.text-subdued">
           {children}

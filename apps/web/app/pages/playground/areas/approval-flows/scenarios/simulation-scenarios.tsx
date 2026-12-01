@@ -25,7 +25,7 @@ import {
   account1Stx,
   bitflow,
   contracts,
-  dryRunSource,
+  dryRunEstimate,
   feeUnderOneCent,
   mainnet,
 } from './fixtures';
@@ -94,7 +94,7 @@ function SimulatedSwap({ dryRun }: SimulatedSwapProps) {
       {isLikelyFail && (
         <ApprovalCaution
           title="This swap is likely to fail"
-          source={`${dryRunSource} at block ${dryRunBlock}`}
+          source={`${dryRunEstimate.name} at block ${dryRunBlock}`}
           details="The dry run returns 0.00712 sBTC, below the 0.00735 sBTC minimum. A failed call is recorded on Stacks."
         >
           Below your minimum. A failed swap still costs the fee.
@@ -108,33 +108,28 @@ function SimulatedSwap({ dryRun }: SimulatedSwapProps) {
           amount={<ExactAmount value="1,000.000000" symbol="STX" />}
           fiat="$812.40"
         />
-        <ApprovalAssetRow
-          icon={<SbtcAvatarIcon size="md" />}
-          label="You receive"
-          qualifier="At least"
-          amount={<ExactAmount value="0.00735000" symbol="sBTC" />}
-          fiat="$806.87"
-          direction="in"
-        />
-        {dryRun === 'estimated' && (
+        {dryRun === 'estimated' ? (
           <ApprovalAssetRow
             icon={<SbtcAvatarIcon size="md" />}
-            label="Expected"
-            qualifier="At the pool’s current price"
+            label="You receive"
             amount={<ExactAmount value="0.00741000" symbol="sBTC" />}
             fiat="≈ $813.46"
+            qualifier="Minimum you accept: 0.00735000 sBTC"
             direction="in"
-            estimateSource={dryRunSource}
+            estimateSource={dryRunEstimate}
           />
-        )}
-        {isLikelyFail && (
+        ) : (
           <ApprovalAssetRow
             icon={<SbtcAvatarIcon size="md" />}
-            label="Expected"
-            qualifier="Below your minimum, so the swap fails"
-            amount={<ExactAmount value="0.00712000" symbol="sBTC" />}
-            fiat="≈ $781.62"
-            estimateSource={dryRunSource}
+            label="You receive"
+            amount={<ExactAmount value="0.00735000" symbol="sBTC" />}
+            fiat="$806.87"
+            direction="in"
+            qualifier={
+              isLikelyFail
+                ? 'At least, Leather’s simulation returned 0.00712000 sBTC, below your minimum.'
+                : 'At least'
+            }
           />
         )}
         <ApprovalFeeRow
@@ -155,7 +150,6 @@ function SimulatedSwap({ dryRun }: SimulatedSwapProps) {
 
 const slippage = {
   minimum: '0.00690000',
-  minimumFiat: '$757.46',
   expected: '0.00735000',
   expectedFiat: '≈ $806.87',
   percent: '6.1%',
@@ -202,19 +196,15 @@ function HighSlippageSwap() {
         <ApprovalAssetRow
           icon={<SbtcAvatarIcon size="md" />}
           label="You receive"
-          qualifier="At least"
-          amount={<ExactAmount value={slippage.minimum} symbol="sBTC" />}
-          fiat={slippage.minimumFiat}
-          direction="in"
-        />
-        <ApprovalAssetRow
-          icon={<SbtcAvatarIcon size="md" />}
-          label="Expected"
-          qualifier={`${slippage.percent} above your minimum`}
+          qualifier={`Minimum you accept: ${slippage.minimum} sBTC`}
           amount={<ExactAmount value={slippage.expected} symbol="sBTC" />}
           fiat={slippage.expectedFiat}
           direction="in"
-          estimateSource="Bitflow’s quote"
+          estimateSource={{
+            name: 'Bitflow’s quote',
+            explanation:
+              'Bitflow quoted this amount for your swap. The price can change before confirmation. Your minimum sets the lowest amount you accept.',
+          }}
         />
         <ApprovalFeeRow
           amount={<ExactAmount value="0.003000" symbol="STX" />}
@@ -243,7 +233,7 @@ export const simulationScenarios: Scenario[] = [
     label: 'Swap with a dry-run estimate',
     method: 'stx_callContract · deny mode · dry run passed',
     refs: ['#2587'],
-    note: 'Proposed: before showing the screen, Leather plays the call against the current chain without broadcasting it (a dry run; stxer’s instant simulation is one service that does this). What the dry run returns sits next to the limits as its own row, tagged Estimate, prefixed ≈ and with its source, so it never reads as one of the on-chain limits. The footer total counts only the limits. A dry run reflects the chain at one block, so the real result can differ by the time the transaction is mined. Open question: whether the dry run runs on a third-party service, which sees the unsigned transaction before it is broadcast, or on a Leather-run node. Leather has no dry run today.',
+    note: 'Proposed: before showing the screen, Leather plays the call against the current chain without broadcasting it (a dry run; stxer’s instant simulation is one service that does this). What the dry run returns is the main receive amount, marked Estimate with ≈ and its source. The same row shows the minimum you accept. The footer total counts only the limits. A dry run reflects the chain at one block, so the real result can differ by the time the transaction is mined. Open question: whether the dry run runs on a third-party service, which sees the unsigned transaction before it is broadcast, or on a Leather-run node. Leather has no dry run today.',
     render() {
       return <SimulatedSwap dryRun="estimated" />;
     },
@@ -260,7 +250,7 @@ export const simulationScenarios: Scenario[] = [
       frictionCompleted('acknowledge'),
       decided('cancel', '10_to_30s'),
     ],
-    note: 'On Stacks a call that fails is still mined: it goes into a block, changes nothing else, and still charges the full fee. So when the dry run fails, a caution says why in plain words (here the pool would pay less than the minimum the post conditions allow), the estimate row shows the failing figure, and the fee row and a footer line say the fee is paid either way. Approve stays available behind an acknowledgement, since the price can move back before the call is mined. Reasons come from what Leather can read generically, such as a post condition that would not hold; contract error codes, which are numbers each contract defines, only become words for contracts on the recognised list. Today there is no dry run, so a failure only shows up after the fee is spent.',
+    note: 'On Stacks a call that fails is still mined: it goes into a block, changes nothing else, and still charges the full fee. So when the dry run fails, a caution says why in plain words (here the pool would pay less than the minimum the post conditions allow), the receive row leads with the minimum and shows the lower simulated amount underneath, and the fee row and a footer line say the fee is paid either way. Approve stays available behind an acknowledgement, since the price can move back before the call is mined. Reasons come from what Leather can read generically, such as a post condition that would not hold; contract error codes, which are numbers each contract defines, only become words for contracts on the recognised list. Today there is no dry run, so a failure only shows up after the fee is spent.',
     render() {
       return <SimulatedSwap dryRun="likely-fail" />;
     },
@@ -289,7 +279,7 @@ export const simulationScenarios: Scenario[] = [
       decided('approve', '30_to_120s'),
       resulted('broadcast'),
     ],
-    note: `The post conditions guarantee only the minimum, so that is the You receive row, and what the app expects sits under it in the estimate treatment: ≈, an Estimate tag and where it came from, never styled like a limit. When the gap between the two is over 5%, a caution says how much less you could get in one number, and Approve waits for a switch that repeats it. Price impact, how much this trade alone moves the pool, sits in details and in the caution when it drives the gap. Today the screen shows the minimum as a post condition and nothing about what was expected, so a 6% gap looks the same as a 0.5% one. The expected amount comes from the app’s quote or from a dry run; a quote is the site’s own number, so the caution names its source. Open questions: 5% as the line, and whether a dry run should replace the site’s quote when both exist.`,
+    note: `The You receive row shows the app’s quote as an estimate and the enforced minimum underneath. When the gap between the two is over 5%, a caution says how much less you could get in one number, and Approve waits for a switch that repeats it. Price impact, how much this trade alone moves the pool, sits in details and in the caution when it drives the gap. Today the screen shows the minimum as a post condition and nothing about what was expected, so a 6% gap looks the same as a 0.5% one. The expected amount comes from the app’s quote or from a dry run; a quote is the site’s own number, so the caution names its source. Open questions: 5% as the line, and whether a dry run should replace the site’s quote when both exist.`,
     render() {
       return <HighSlippageSwap />;
     },

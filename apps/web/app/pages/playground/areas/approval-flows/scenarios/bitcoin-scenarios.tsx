@@ -1,6 +1,6 @@
 import { Flex, Stack, styled } from 'leather-styles/jsx';
 
-import { AddressDisplayer, Badge, BtcAvatarIcon, LockIcon } from '@leather.io/ui';
+import { AddressDisplayer, BtcAvatarIcon, LockIcon } from '@leather.io/ui';
 
 import { cautionShown, decided, detailsOpened, resulted, viewed } from '../approval-flows.events';
 import {
@@ -26,6 +26,7 @@ import {
 } from '../pattern/approval-rows';
 import { ApprovalIntent, ApprovalSection, ApprovalShell } from '../pattern/approval-shell';
 import { ApprovalSigners } from '../pattern/approval-signers';
+import { ApprovalStatusLabel } from '../pattern/approval-status-label';
 import { ApprovalPanel } from '../pattern/approval-tray';
 import type { ApprovalAccount, ApprovalRequester } from '../pattern/approval-types';
 import { bitcoinPsbtExtraScenarios, bitcoinSendExtraScenarios } from './bitcoin-extra-scenarios';
@@ -620,7 +621,7 @@ export const bitcoinScenarios: Scenario[] = [
             <ApprovalRow
               stacked
               label={`Before block ${bondUnlockBlock} · early exit`}
-              action={<Badge label="This proposal" variant="info" />}
+              action={<ApprovalStatusLabel tone="info">This proposal</ApprovalStatusLabel>}
               value="2 of 3 co-signers, plus the bond’s exit co-signer"
               caption="Only after the exit is announced on Stacks"
             />

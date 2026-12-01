@@ -20,7 +20,7 @@ import { HandshakeSection } from '../directions/handshake-section';
 import { ApprovalArgumentRow } from '../pattern/approval-argument-row';
 import { ApprovalDirectionProvider } from '../pattern/approval-direction';
 import { ApprovalFingerprint } from '../pattern/approval-fingerprint';
-import { ApprovalIdentityContextBadge } from '../pattern/approval-identity-context';
+import { ApprovalIdentityContextLabel } from '../pattern/approval-identity-context';
 import { ApprovalOptionsProvider } from '../pattern/approval-options';
 import {
   ApprovalAssetRow,
@@ -33,7 +33,7 @@ import { ApprovalSigners } from '../pattern/approval-signers';
 import { ApprovalSwitchRow } from '../pattern/approval-switch-row';
 import { testnetSwitchProps } from '../pattern/approval-testnet-switch';
 import type { ApprovalAccount } from '../pattern/approval-types';
-import { ledgerBitcoinAddress } from '../scenarios/fixtures';
+import { dryRunEstimate, ledgerBitcoinAddress } from '../scenarios/fixtures';
 import {
   CanvasNarrowNavigation,
   CanvasRail,
@@ -349,8 +349,8 @@ function PrimitivesGallery({ onSelectSection }: PrimitivesGalleryProps) {
         </PrimitiveExample>
         <PrimitiveExample
           title="Identity context"
-          description="Example states use facts, not a safety score. New is neutral; a lookalike deserves attention."
-          component="ApprovalIdentityContextBadge · HandshakeRecipientRow"
+          description="Use plain text for card header status. An icon can identify the state within the same line height."
+          component="ApprovalIdentityContextLabel · HandshakeRecipientRow"
         >
           <Stack gap="space.04">
             <HandshakeRecipientRow
@@ -373,21 +373,21 @@ function PrimitivesGallery({ onSelectSection }: PrimitivesGalleryProps) {
               caption="Same ends as a past recipient, different middle."
             />
             <Flex gap="space.02" flexWrap="wrap">
-              <ApprovalIdentityContextBadge
+              <ApprovalIdentityContextLabel
                 context={{
                   status: 'clear',
                   label: 'Your account',
                   description: 'Belongs to this Leather wallet.',
                 }}
               />
-              <ApprovalIdentityContextBadge
+              <ApprovalIdentityContextLabel
                 context={{
                   status: 'neutral',
                   label: 'BNS resolved',
                   description: 'A name lookup, not an endorsement.',
                 }}
               />
-              <ApprovalIdentityContextBadge
+              <ApprovalIdentityContextLabel
                 context={{
                   status: 'blocked',
                   label: 'Reported site',
@@ -413,7 +413,7 @@ function PrimitivesGallery({ onSelectSection }: PrimitivesGalleryProps) {
         </PrimitiveExample>
         <PrimitiveExample
           title="Estimated amount"
-          description="The header marks an estimate and the value keeps its source nearby."
+          description="Keep the estimate and minimum together. Select Estimate to see how the amount was calculated."
           component="HandshakeAssetRow · HandshakeLabelRow · HandshakeValueRow"
         >
           <Box className={handshakeOutline} p="space.04">
@@ -423,7 +423,8 @@ function PrimitivesGallery({ onSelectSection }: PrimitivesGalleryProps) {
               amount="0.00098000 BTC"
               fiat="$62.92"
               direction="in"
-              estimateSource="App simulation"
+              estimateSource={dryRunEstimate}
+              qualifier="Minimum you accept: 0.00095000 BTC"
             />
           </Box>
         </PrimitiveExample>

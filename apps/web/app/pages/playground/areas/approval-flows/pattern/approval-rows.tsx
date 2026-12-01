@@ -25,7 +25,7 @@ import {
   type DirectionRowProps,
   useApprovalDirection,
 } from './approval-direction';
-import { ApprovalEstimateSource, ApproxAmount } from './approval-estimate';
+import { ApprovalEstimateSource, ApproxAmount, type EstimateSource } from './approval-estimate';
 import { ApprovalFeeIcon } from './approval-fee-speed';
 import { splitContractId, splitTrailingZeros, truncateMiddle } from './approval-format';
 import { RecipientAvatar } from './approval-identity';
@@ -252,7 +252,7 @@ interface ApprovalAssetRowProps {
   amount: ReactNode;
   fiat?: string;
   direction?: ApprovalAssetDirection;
-  estimateSource?: string;
+  estimateSource?: EstimateSource;
   updated?: ReactNode;
 }
 

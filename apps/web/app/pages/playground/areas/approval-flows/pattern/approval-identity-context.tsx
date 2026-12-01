@@ -1,6 +1,8 @@
 import { styled } from 'leather-styles/jsx';
 
-import { Badge, CheckmarkCircleIcon, ErrorTriangleIcon, InfoCircleIcon } from '@leather.io/ui';
+import { CheckmarkCircleIcon, ErrorTriangleIcon, InfoCircleIcon } from '@leather.io/ui';
+
+import { ApprovalStatusLabel } from './approval-status-label';
 
 export interface ApprovalIdentityContext {
   status: 'clear' | 'neutral' | 'caution' | 'blocked';
@@ -8,18 +10,18 @@ export interface ApprovalIdentityContext {
   description: string;
 }
 
-interface ApprovalIdentityContextBadgeProps {
+interface ApprovalIdentityContextProps {
   context: ApprovalIdentityContext;
 }
 
-const contextVariants = {
+const contextTone = {
   clear: 'success',
-  neutral: 'default',
+  neutral: 'neutral',
   caution: 'warning',
   blocked: 'error',
-} satisfies Record<ApprovalIdentityContext['status'], 'success' | 'default' | 'warning' | 'error'>;
+} satisfies Record<ApprovalIdentityContext['status'], 'success' | 'neutral' | 'warning' | 'error'>;
 
-function IdentityContextIcon({ context }: ApprovalIdentityContextBadgeProps) {
+function IdentityContextIcon({ context }: ApprovalIdentityContextProps) {
   if (context.status === 'clear') {
     return <CheckmarkCircleIcon variant="small" color="green.action-primary-default" />;
   }
@@ -32,22 +34,20 @@ function IdentityContextIcon({ context }: ApprovalIdentityContextBadgeProps) {
   return <InfoCircleIcon variant="small" color="ink.text-subdued" />;
 }
 
-export function ApprovalIdentityContextBadge({ context }: ApprovalIdentityContextBadgeProps) {
+export function ApprovalIdentityContextLabel({ context }: ApprovalIdentityContextProps) {
   return (
-    <Badge
-      as="span"
-      label={context.label}
+    <ApprovalStatusLabel
       title={context.description}
-      icon={<IdentityContextIcon context={context} />}
-      variant={contextVariants[context.status]}
-      outlined
-      flexShrink={0}
+      tone={contextTone[context.status]}
       data-identity-context={context.status}
-    />
+    >
+      <IdentityContextIcon context={context} />
+      {context.label}
+    </ApprovalStatusLabel>
   );
 }
 
-export function ApprovalIdentityContextMark({ context }: ApprovalIdentityContextBadgeProps) {
+export function ApprovalIdentityContextMark({ context }: ApprovalIdentityContextProps) {
   return (
     <styled.span
       display="inline-flex"

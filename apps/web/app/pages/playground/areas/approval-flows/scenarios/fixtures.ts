@@ -171,4 +171,8 @@ export const contracts = {
   sbtcWithdrawal: 'SM3VDXK3WZZSA84XXFKAFAF15NNZX32CTSG82JFQ4.sbtc-withdrawal',
 };
 
-export const dryRunSource = 'Leather’s dry run';
+export const dryRunEstimate = {
+  name: 'Leather’s dry run',
+  explanation:
+    'Leather simulated this transaction without submitting it. The result can change before confirmation.',
+};

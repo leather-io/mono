@@ -1,6 +1,6 @@
 import { Box, Flex, Stack, styled } from 'leather-styles/jsx';
 
-import { AddressDisplayer, Badge } from '@leather.io/ui';
+import { AddressDisplayer } from '@leather.io/ui';
 
 import {
   HandshakeLabelRow,
@@ -10,6 +10,7 @@ import {
 import { useApprovalDirection } from '../pattern/approval-direction';
 import { ApprovalRow, ExactAmount } from '../pattern/approval-rows';
 import { ApprovalSection } from '../pattern/approval-shell';
+import { ApprovalStatusLabel } from '../pattern/approval-status-label';
 
 export const depositAddress = 'bc1pmzfrwwndsqmk5yh69yjr5lfgfg4ev8c0tsc06e';
 
@@ -27,22 +28,20 @@ export function BitcoinChangeDetails({ address }: BitcoinChangeDetailsProps) {
 
 type LegTag = 'yours' | 'change' | 'external' | 'data';
 
-const legTagLabel: Record<LegTag, string> = {
-  yours: 'Yours',
-  change: 'Change',
-  external: 'External',
-  data: 'Data',
-};
+const legTags = {
+  yours: { label: 'Yours', tone: 'success' },
+  change: { label: 'Change', tone: 'success' },
+  external: { label: 'External', tone: 'neutral' },
+  data: { label: 'Data', tone: 'info' },
+} satisfies Record<LegTag, { label: string; tone: 'success' | 'neutral' | 'info' }>;
 
-interface LegTagBadgeProps {
+interface LegTagLabelProps {
   tag: LegTag;
 }
 
-function LegTagBadge({ tag }: LegTagBadgeProps) {
-  if (tag === 'yours') return <Badge label={legTagLabel[tag]} variant="success" />;
-  if (tag === 'change') return <Badge label={legTagLabel[tag]} variant="success" outlined />;
-  if (tag === 'data') return <Badge label={legTagLabel[tag]} variant="info" outlined />;
-  return <Badge label={legTagLabel[tag]} />;
+function LegTagLabel({ tag }: LegTagLabelProps) {
+  const { label, tone } = legTags[tag];
+  return <ApprovalStatusLabel tone={tone}>{label}</ApprovalStatusLabel>;
 }
 
 interface PsbtLegRowProps {
@@ -59,7 +58,7 @@ export function PsbtLegRow({ index, tag, address, amount, caption }: PsbtLegRowP
     return (
       <HandshakeLabeledRow py="space.02">
         <HandshakeLabelRow
-          label={<LegTagBadge tag={tag} />}
+          label={<LegTagLabel tag={tag} />}
           trailing={
             <styled.span textStyle="caption.01" color="ink.text-subdued">
               #{index}
@@ -89,7 +88,7 @@ export function PsbtLegRow({ index, tag, address, amount, caption }: PsbtLegRowP
   return (
     <Flex gap="space.03" alignItems="flex-start" py="space.01">
       <Box width="72px" flexShrink={0} pt="2px">
-        <LegTagBadge tag={tag} />
+        <LegTagLabel tag={tag} />
       </Box>
       <Stack gap="0" flex="1" minWidth={0} pt="3px">
         <Flex justifyContent="space-between" alignItems="baseline" gap="space.03">

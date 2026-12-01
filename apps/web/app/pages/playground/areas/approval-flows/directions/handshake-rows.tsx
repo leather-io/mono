@@ -30,7 +30,7 @@ import { ApprovalEstimateLabel, ApproxAmount } from '../pattern/approval-estimat
 import { ApprovalFeeIcon } from '../pattern/approval-fee-speed';
 import { truncateMiddle } from '../pattern/approval-format';
 import { AccountAvatar } from '../pattern/approval-identity';
-import { ApprovalIdentityContextBadge } from '../pattern/approval-identity-context';
+import { ApprovalIdentityContextLabel } from '../pattern/approval-identity-context';
 import { ApprovalInteractionIndicator } from '../pattern/approval-interaction-indicator';
 import { ApprovalGuaranteeIcon } from '../pattern/approval-notices';
 import { ApprovalRecipientNameBlock } from '../pattern/approval-recipient-name';
@@ -145,7 +145,7 @@ export function HandshakeAssetRow({
   estimateSource,
 }: DirectionAssetRowProps) {
   const { meta, caption } = splitQualifier(qualifier);
-  const fiatLine = estimateSource ? estimateLine(fiat, estimateSource) : fiat;
+  const fiatLine = estimateSource ? estimateLine(fiat, estimateSource.name) : fiat;
   const indicator = assetDirectionIndicator({ direction, label });
   return (
     <HandshakeLabeledRow data-approval-zone="asset">
@@ -165,7 +165,7 @@ export function HandshakeAssetRow({
             </styled.span>
           )
         }
-        trailing={estimateSource ? <ApprovalEstimateLabel /> : meta}
+        trailing={estimateSource ? <ApprovalEstimateLabel source={estimateSource} /> : meta}
       />
       <HandshakeValueRow icon={icon}>
         <Stack gap="0" flex="1" minWidth={0}>
@@ -210,7 +210,7 @@ export function HandshakeRecipientRow({
     <HandshakeLabeledRow data-approval-zone="recipient">
       <HandshakeLabelRow
         label={label === 'To' ? 'Recipient' : label}
-        trailing={context ? <ApprovalIdentityContextBadge context={context} /> : metadata}
+        trailing={context ? <ApprovalIdentityContextLabel context={context} /> : metadata}
       />
       <HandshakeValueRow
         icon={
