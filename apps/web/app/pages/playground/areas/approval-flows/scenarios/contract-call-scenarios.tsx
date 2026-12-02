@@ -11,6 +11,7 @@ import {
   viewed,
 } from '../approval-flows.events';
 import { type ApprovalArgument, ApprovalArgumentRow } from '../pattern/approval-argument-row';
+import { ApprovalDetailGroup, ApprovalDetailGroups } from '../pattern/approval-detail-group';
 import { ApprovalFooter } from '../pattern/approval-footer';
 import { displayOrigin } from '../pattern/approval-format';
 import { ApprovalHeader } from '../pattern/approval-header';
@@ -187,23 +188,35 @@ function StakeScreen({ isVault }: StakeScreenProps) {
         <ApprovalRow label="Rewards" value="Paid in sBTC" caption="Claimable each cycle" />
       </ApprovalSection>
       <ApprovalSection label="Details" divided collapsible summary="Contract, arguments, fee">
-        <ApprovalRow
-          stacked
-          label="Contract"
-          value={<ApprovalIdentifier principal>{contracts.pox5}</ApprovalIdentifier>}
-        />
-        <ApprovalRow label="Function" value={<ApprovalIdentifier>stake</ApprovalIdentifier>} />
-        {stakeArguments.map(argument => (
-          <ApprovalArgumentRow key={argument.name} argument={argument} />
-        ))}
-        <ApprovalRow label="Post-condition mode" value="Strict" caption="Encoded as deny" />
-        <ApprovalRow
-          label="Stake exactly"
-          value={<ExactAmount value="5,000.000000" symbol="STX" />}
-          caption={isVault ? vaultAccount.vault?.name : account1.name}
-        />
-        {isVault && <ApprovalRow label="Nonce" value="Assigned when the proposal becomes active" />}
-        <ApprovalRow label="Network fee" value={<ExactAmount value={fee} symbol="STX" />} />
+        <ApprovalDetailGroups>
+          <ApprovalDetailGroup label="Call">
+            <ApprovalRow
+              stacked
+              label="Contract"
+              value={<ApprovalIdentifier principal>{contracts.pox5}</ApprovalIdentifier>}
+            />
+            <ApprovalRow label="Function" value={<ApprovalIdentifier>stake</ApprovalIdentifier>} />
+          </ApprovalDetailGroup>
+          <ApprovalDetailGroup label="Arguments">
+            {stakeArguments.map(argument => (
+              <ApprovalArgumentRow key={argument.name} argument={argument} />
+            ))}
+          </ApprovalDetailGroup>
+          <ApprovalDetailGroup label="Post conditions">
+            <ApprovalRow label="Mode" value="Strict" caption="Encoded as deny" />
+            <ApprovalRow
+              label="Stake exactly"
+              value={<ExactAmount value="5,000.000000" symbol="STX" />}
+              caption={isVault ? vaultAccount.vault?.name : account1.name}
+            />
+          </ApprovalDetailGroup>
+          <ApprovalDetailGroup label="Transaction">
+            {isVault && (
+              <ApprovalRow label="Nonce" value="Assigned when the proposal becomes active" />
+            )}
+            <ApprovalRow label="Network fee" value={<ExactAmount value={fee} symbol="STX" />} />
+          </ApprovalDetailGroup>
+        </ApprovalDetailGroups>
       </ApprovalSection>
     </ApprovalShell>
   );
@@ -226,25 +239,38 @@ const zestSupplyRawTransaction =
 function ZestSupplyDetails() {
   return (
     <ApprovalSection label="Details" divided collapsible summary="Contract, function, nonce">
-      <ApprovalRow
-        stacked
-        label="Contract"
-        value={<ApprovalIdentifier principal>{contracts.zestBorrowHelper}</ApprovalIdentifier>}
-      />
-      <ApprovalRow
-        label="Function"
-        value={<ApprovalIdentifier>{zestSupplyFunction}</ApprovalIdentifier>}
-      />
-      <ApprovalArgumentRow argument={zestSupplyArgument} />
-      <ApprovalRow label="Post-condition mode" value="Unrestricted" caption="Sent as allow" />
-      <ApprovalRow
-        label="Listed post condition"
-        value={<ExactAmount value={zestSupplyAmount} symbol="STX" />}
-        caption="Account 1 sends exactly this amount"
-      />
-      <ApprovalRow label="Nonce" value={zestSupplyNonce} />
-      <ApprovalRow label="Network fee" value={<ExactAmount value={zestSupplyFee} symbol="STX" />} />
-      <ContractRawTransaction value={zestSupplyRawTransaction} />
+      <ApprovalDetailGroups>
+        <ApprovalDetailGroup label="Call">
+          <ApprovalRow
+            stacked
+            label="Contract"
+            value={<ApprovalIdentifier principal>{contracts.zestBorrowHelper}</ApprovalIdentifier>}
+          />
+          <ApprovalRow
+            label="Function"
+            value={<ApprovalIdentifier>{zestSupplyFunction}</ApprovalIdentifier>}
+          />
+        </ApprovalDetailGroup>
+        <ApprovalDetailGroup label="Arguments">
+          <ApprovalArgumentRow argument={zestSupplyArgument} />
+        </ApprovalDetailGroup>
+        <ApprovalDetailGroup label="Post conditions">
+          <ApprovalRow label="Mode" value="Unrestricted" caption="Sent as allow" />
+          <ApprovalRow
+            label="Listed post condition"
+            value={<ExactAmount value={zestSupplyAmount} symbol="STX" />}
+            caption="Account 1 sends exactly this amount"
+          />
+        </ApprovalDetailGroup>
+        <ApprovalDetailGroup label="Transaction">
+          <ApprovalRow label="Nonce" value={zestSupplyNonce} />
+          <ApprovalRow
+            label="Network fee"
+            value={<ExactAmount value={zestSupplyFee} symbol="STX" />}
+          />
+        </ApprovalDetailGroup>
+        <ContractRawTransaction value={zestSupplyRawTransaction} />
+      </ApprovalDetailGroups>
     </ApprovalSection>
   );
 }
@@ -441,24 +467,36 @@ export const contractCallScenarios: Scenario[] = [
             />
           </ApprovalSection>
           <ApprovalSection label="Details" divided collapsible summary="Contract, arguments, fee">
-            <ApprovalRow
-              stacked
-              label="Contract"
-              value={<ApprovalIdentifier principal>{contracts.signerManager}</ApprovalIdentifier>}
-            />
-            <ApprovalRow
-              label="Function"
-              value={<ApprovalIdentifier>claim-staker-rewards</ApprovalIdentifier>}
-            />
-            {claimRewardsArguments.map(argument => (
-              <ApprovalArgumentRow key={argument.name} argument={argument} />
-            ))}
-            <ApprovalRow label="Post-condition mode" value="Originator" />
-            <ApprovalRow label="Listed post conditions" value="None" />
-            <ApprovalRow
-              label="Network fee"
-              value={<ExactAmount value="0.003000" symbol="STX" />}
-            />
+            <ApprovalDetailGroups>
+              <ApprovalDetailGroup label="Call">
+                <ApprovalRow
+                  stacked
+                  label="Contract"
+                  value={
+                    <ApprovalIdentifier principal>{contracts.signerManager}</ApprovalIdentifier>
+                  }
+                />
+                <ApprovalRow
+                  label="Function"
+                  value={<ApprovalIdentifier>claim-staker-rewards</ApprovalIdentifier>}
+                />
+              </ApprovalDetailGroup>
+              <ApprovalDetailGroup label="Arguments">
+                {claimRewardsArguments.map(argument => (
+                  <ApprovalArgumentRow key={argument.name} argument={argument} />
+                ))}
+              </ApprovalDetailGroup>
+              <ApprovalDetailGroup label="Post conditions">
+                <ApprovalRow label="Mode" value="Originator" />
+                <ApprovalRow label="Listed post conditions" value="None" />
+              </ApprovalDetailGroup>
+              <ApprovalDetailGroup label="Transaction">
+                <ApprovalRow
+                  label="Network fee"
+                  value={<ExactAmount value="0.003000" symbol="STX" />}
+                />
+              </ApprovalDetailGroup>
+            </ApprovalDetailGroups>
           </ApprovalSection>
         </ApprovalShell>
       );

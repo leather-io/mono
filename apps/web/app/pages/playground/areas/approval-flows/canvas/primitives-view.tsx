@@ -16,8 +16,8 @@ import {
   HandshakePermission,
   HandshakeRecipientRow,
 } from '../directions/handshake-rows';
-import { HandshakeSection } from '../directions/handshake-section';
 import { ApprovalArgumentRow } from '../pattern/approval-argument-row';
+import { ApprovalDetailGroup, ApprovalDetailGroups } from '../pattern/approval-detail-group';
 import { ApprovalDirectionProvider } from '../pattern/approval-direction';
 import { ApprovalFingerprint } from '../pattern/approval-fingerprint';
 import { ApprovalIdentityContextLabel } from '../pattern/approval-identity-context';
@@ -71,6 +71,7 @@ const gallerySections = [
   { id: 'approval-spacing', label: 'Spacing' },
   { id: 'approval-rows', label: 'Rows and details' },
   { id: 'approval-labels', label: 'Fields, actions and groups' },
+  { id: 'approval-detail-fields', label: 'Detail fields' },
   { id: 'approval-screens', label: 'Approval review' },
   { id: 'approval-disclosure', label: 'Details disclosure' },
   { id: 'approval-swap', label: 'Swap review' },
@@ -429,24 +430,34 @@ function PrimitivesGallery({ onSelectSection }: PrimitivesGalleryProps) {
           </Box>
         </PrimitiveExample>
         <PrimitiveExample
-          title="Contract arguments"
-          description="Raw values and their decoded amounts in a compact details group."
-          component="ApprovalArgumentRow"
+          id="approval-detail-fields"
+          title="Detail fields"
+          description="Group related fields under one heading. Argument types sit beside the label, and decoded amounts sit beneath the value."
+          component="ApprovalDetailGroup · ApprovalRow · ApprovalArgumentRow"
         >
           <ApprovalDirectionProvider direction={handshakeDirection}>
-            <HandshakeSection label="Arguments">
-              <ApprovalArgumentRow
-                argument={{
-                  name: 'amount',
-                  type: 'uint',
-                  value: 'u1000000000',
-                  decoded: <ExactAmount value="1,000.000000" symbol="STX" />,
-                }}
-              />
-              <ApprovalArgumentRow
-                argument={{ name: 'provider', type: 'optional', value: 'none' }}
-              />
-            </HandshakeSection>
+            <ApprovalDetailGroups>
+              <ApprovalDetailGroup label="Arguments">
+                <ApprovalArgumentRow
+                  argument={{
+                    name: 'amount',
+                    type: 'uint',
+                    value: 'u1000000000',
+                    decoded: <ExactAmount value="1,000.000000" symbol="STX" />,
+                  }}
+                />
+                <ApprovalArgumentRow
+                  argument={{ name: 'provider', type: 'optional', value: 'none' }}
+                />
+                <ApprovalArgumentRow
+                  argument={{ name: 'bond-index', type: 'optional', value: '(some u2)' }}
+                />
+              </ApprovalDetailGroup>
+              <ApprovalDetailGroup label="Post conditions">
+                <ApprovalRow label="Mode" value="Originator" />
+                <ApprovalRow label="Listed post conditions" value="None" />
+              </ApprovalDetailGroup>
+            </ApprovalDetailGroups>
           </ApprovalDirectionProvider>
         </PrimitiveExample>
       </Grid>

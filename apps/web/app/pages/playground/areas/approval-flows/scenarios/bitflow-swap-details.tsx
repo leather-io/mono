@@ -1,13 +1,8 @@
-import type { ReactNode } from 'react';
-
-import { Stack, styled } from 'leather-styles/jsx';
-
 import { type ApprovalArgument, ApprovalArgumentRow } from '../pattern/approval-argument-row';
+import { ApprovalDetailGroup, ApprovalDetailGroups } from '../pattern/approval-detail-group';
 import { truncateMiddle } from '../pattern/approval-format';
 import { ApprovalIdentifier, ApprovalRow, ExactAmount } from '../pattern/approval-rows';
 import { ApprovalSection } from '../pattern/approval-shell';
-import { approvalCompactRowsStyle } from '../pattern/approval-spacing';
-import { approvalFieldDividers } from '../pattern/approval-surface';
 import { ContractRawTransaction } from './contract-raw-transaction';
 import { account1, contracts } from './fixtures';
 
@@ -45,22 +40,6 @@ const swapArguments: ApprovalArgument[] = [
   },
 ];
 
-interface DetailGroupProps {
-  label: string;
-  children: ReactNode;
-}
-
-function DetailGroup({ label, children }: DetailGroupProps) {
-  return (
-    <Stack gap="space.02">
-      <styled.h3 textStyle="label.02">{label}</styled.h3>
-      <Stack gap="0" className={approvalFieldDividers}>
-        {children}
-      </Stack>
-    </Stack>
-  );
-}
-
 export function BitflowSwapDetails() {
   return (
     <ApprovalSection
@@ -69,8 +48,8 @@ export function BitflowSwapDetails() {
       collapsible
       summary="Post conditions, call, raw transaction"
     >
-      <Stack gap="space.05" style={approvalCompactRowsStyle} py="space.02">
-        <DetailGroup label="Post conditions">
+      <ApprovalDetailGroups>
+        <ApprovalDetailGroup label="Post conditions">
           <ApprovalRow label="Mode" value="Strict" caption="Encoded as deny" />
           <ApprovalRow
             label="You send, exactly"
@@ -82,8 +61,8 @@ export function BitflowSwapDetails() {
             value={<ExactAmount value="0.00735000" symbol="sBTC" />}
             caption="xyk-pool-sbtc-stx-v-1-1"
           />
-        </DetailGroup>
-        <DetailGroup label="Call">
+        </ApprovalDetailGroup>
+        <ApprovalDetailGroup label="Call">
           <ApprovalRow
             stacked
             label="Contract"
@@ -93,22 +72,22 @@ export function BitflowSwapDetails() {
             label="Function"
             value={<ApprovalIdentifier>swap-helper-a</ApprovalIdentifier>}
           />
-        </DetailGroup>
-        <DetailGroup label="Arguments">
+        </ApprovalDetailGroup>
+        <ApprovalDetailGroup label="Arguments">
           {swapArguments.map(argument => (
             <ApprovalArgumentRow key={argument.name} argument={argument} />
           ))}
-        </DetailGroup>
-        <DetailGroup label="Transaction">
+        </ApprovalDetailGroup>
+        <ApprovalDetailGroup label="Transaction">
           <ApprovalRow label="Nonce" value="42" caption="Next for Account 1" />
           <ApprovalRow
             label="Fee"
             value={<ExactAmount value="0.003000" symbol="STX" />}
             caption="3,000 µSTX"
           />
-        </DetailGroup>
+        </ApprovalDetailGroup>
         <ContractRawTransaction value={swapRawTransaction} />
-      </Stack>
+      </ApprovalDetailGroups>
     </ApprovalSection>
   );
 }
