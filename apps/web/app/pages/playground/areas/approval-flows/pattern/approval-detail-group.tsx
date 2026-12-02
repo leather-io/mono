@@ -13,6 +13,7 @@ export function ApprovalDetailGroups({ children }: { children: ReactNode }) {
       py="space.02"
       css={{
         '--approval-field-divider-color': 'token(colors.ink.border-transparent)',
+        '& > * + * > h3': { paddingTop: 'space.02' },
         '& > * + *': {
           position: 'relative',
           _before: {
