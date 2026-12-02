@@ -97,6 +97,10 @@ export const approvalDivider = css({
   '[data-approval-containers=interactive] &': { borderTopWidth: 0 },
 });
 
+export const approvalFieldDividers = css({
+  '& > * + *': { borderTopWidth: 1, borderColor: 'ink.border-default' },
+});
+
 export const approvalDimmedDigits = css({
   color: 'color-mix(in srgb, currentColor 62%, token(colors.ink.background-primary))',
 });

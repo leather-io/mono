@@ -2,13 +2,12 @@ import type { ReactNode } from 'react';
 
 import { Stack, styled } from 'leather-styles/jsx';
 
-import { Badge } from '@leather.io/ui';
-
 import { type ApprovalArgument, ApprovalArgumentRow } from '../pattern/approval-argument-row';
 import { truncateMiddle } from '../pattern/approval-format';
 import { ApprovalIdentifier, ApprovalRow, ExactAmount } from '../pattern/approval-rows';
 import { ApprovalSection } from '../pattern/approval-shell';
-import { approvalCompactRowsStyle, approvalSectionGapStyle } from '../pattern/approval-spacing';
+import { approvalCompactRowsStyle } from '../pattern/approval-spacing';
+import { approvalFieldDividers } from '../pattern/approval-surface';
 import { ContractRawTransaction } from './contract-raw-transaction';
 import { account1, contracts } from './fixtures';
 
@@ -53,11 +52,11 @@ interface DetailGroupProps {
 
 function DetailGroup({ label, children }: DetailGroupProps) {
   return (
-    <Stack gap="0">
-      <styled.h3 textStyle="label.03" color="ink.text-subdued">
-        {label}
-      </styled.h3>
-      {children}
+    <Stack gap="space.02">
+      <styled.h3 textStyle="label.02">{label}</styled.h3>
+      <Stack gap="0" className={approvalFieldDividers}>
+        {children}
+      </Stack>
     </Stack>
   );
 }
@@ -70,13 +69,9 @@ export function BitflowSwapDetails() {
       collapsible
       summary="Post conditions, call, raw transaction"
     >
-      <Stack style={{ ...approvalSectionGapStyle, ...approvalCompactRowsStyle }} py="space.02">
+      <Stack gap="space.05" style={approvalCompactRowsStyle} py="space.02">
         <DetailGroup label="Post conditions">
-          <ApprovalRow
-            label="Mode"
-            value={<Badge label="Strict" textColor="primary" />}
-            caption="Sent as deny"
-          />
+          <ApprovalRow label="Mode" value="Strict" caption="Encoded as deny" />
           <ApprovalRow
             label="You send, exactly"
             value={<ExactAmount value="1,000.000000" symbol="STX" />}

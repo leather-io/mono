@@ -201,7 +201,7 @@ function StakeScreen({ isVault }: StakeScreenProps) {
         {stakeArguments.map(argument => (
           <ApprovalArgumentRow key={argument.name} argument={argument} />
         ))}
-        <ApprovalRow label="Post-condition mode" value="Strict" caption="Sent as deny" />
+        <ApprovalRow label="Post-condition mode" value="Strict" caption="Encoded as deny" />
         <ApprovalRow
           label="Stake exactly"
           value={<ExactAmount value="5,000.000000" symbol="STX" />}
@@ -385,7 +385,7 @@ export const contractCallScenarios: Scenario[] = [
               label="Function"
               value={<ApprovalIdentifier>enter-draw</ApprovalIdentifier>}
             />
-            <ApprovalRow label="Post-condition mode" value="Strict" caption="Sent as deny" />
+            <ApprovalRow label="Post-condition mode" value="Strict" caption="Encoded as deny" />
             <ApprovalRow
               label="You send, exactly"
               value={<ExactAmount value="25.000000" symbol="STX" />}

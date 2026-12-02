@@ -9,9 +9,9 @@ interface ContractRawTransactionProps {
 
 export function ContractRawTransaction({ value }: ContractRawTransactionProps) {
   return (
-    <Stack gap="space.02">
+    <Stack gap="space.03">
       <Flex alignItems="center" gap="space.02" justifyContent="space-between" wrap="wrap">
-        <styled.h3 textStyle="label.03">Raw transaction</styled.h3>
+        <styled.h3 textStyle="label.02">Raw transaction</styled.h3>
         <ApprovalCopyAction
           value={value}
           caption={`${value.length / 2} bytes`}

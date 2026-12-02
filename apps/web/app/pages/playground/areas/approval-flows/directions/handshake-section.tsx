@@ -6,6 +6,7 @@ import { Box, Flex, Stack, styled } from 'leather-styles/jsx';
 import { ArrowDownIcon } from '@leather.io/ui';
 
 import { ApprovalAccountPickerButton } from '../pattern/approval-account-picker-sheet';
+import { ApprovalArgumentRow } from '../pattern/approval-argument-row';
 import { ApprovalChoiceList } from '../pattern/approval-choice';
 import {
   type ApprovalAssetDirection,
@@ -31,6 +32,7 @@ import {
   approvalSectionGapStyle,
   approvalSpacingValue,
 } from '../pattern/approval-spacing';
+import { approvalFieldDividers } from '../pattern/approval-surface';
 import { ApprovalSwitchRow } from '../pattern/approval-switch-row';
 import { ApprovalPanel } from '../pattern/approval-tray';
 import {
@@ -65,6 +67,9 @@ const sectionSpacing = {
 const sectionBoundary = css({
   '--approval-note-inset': '0px',
   '[data-approval-section] + &': { '--approval-section-before': '0px' },
+  '[data-approval-section] + &[data-external-heading]': {
+    '--approval-section-before': 'token(spacing.space.03)',
+  },
   '[data-approval-callout] + &': {
     '--approval-section-before': 'var(--approval-screen-inset, token(spacing.space.05))',
   },
@@ -219,10 +224,11 @@ interface ReadOnlyGroupProps {
 
 function ReadOnlyGroup({ order, children }: ReadOnlyGroupProps) {
   if (children.length === 0) return null;
+  const isFieldList = children.every(child => isOfType(child, [ApprovalRow, ApprovalArgumentRow]));
   const group = (
     <Stack
-      gap="space.01"
-      className={cx(handshakeOutline, groupUpdatedInset)}
+      gap={isFieldList ? '0' : 'space.01'}
+      className={cx(handshakeOutline, groupUpdatedInset, isFieldList && approvalFieldDividers)}
       style={children.length > 1 ? approvalCompactRowsStyle : undefined}
       px="space.04"
       py="space.02"
@@ -378,6 +384,7 @@ function ChangesSection({ label, trailing, children, isSwap }: DirectionSectionP
   return (
     <styled.section
       data-approval-section={label ?? ''}
+      data-external-heading={headingLabel ? '' : undefined}
       aria-label={headingLabel ? undefined : label}
       style={sectionSpacing}
       className={sectionBoundary}
@@ -491,6 +498,7 @@ function GroupSection({ label, trailing, children }: DirectionSectionProps) {
   return (
     <styled.section
       data-approval-section={label ?? ''}
+      data-external-heading={headingLabel ? '' : undefined}
       aria-label={headingLabel ? undefined : label}
       style={sectionSpacing}
       className={sectionBoundary}
