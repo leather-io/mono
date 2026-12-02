@@ -102,7 +102,7 @@ export const approvalFieldDividers = css({
   '& > * + *': {
     '--approval-field-padding-start': 'token(spacing.space.04)',
     borderTopWidth: 1,
-    borderColor: 'ink.border-default',
+    borderColor: 'var(--approval-field-divider-color, token(colors.ink.border-default))',
   },
 });
 

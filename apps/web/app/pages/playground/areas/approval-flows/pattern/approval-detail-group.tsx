@@ -7,7 +7,26 @@ import { approvalFieldDividers } from './approval-surface';
 
 export function ApprovalDetailGroups({ children }: { children: ReactNode }) {
   return (
-    <Stack gap="space.05" style={approvalCompactRowsStyle} py="space.02">
+    <Stack
+      gap="space.05"
+      style={approvalCompactRowsStyle}
+      py="space.02"
+      css={{
+        '--approval-field-divider-color': 'token(colors.ink.border-transparent)',
+        '& > * + *': {
+          position: 'relative',
+          _before: {
+            content: '""',
+            position: 'absolute',
+            insetInline: 'calc(-1 * token(spacing.space.04))',
+            top: 'calc(-1 * token(spacing.space.03))',
+            borderTopWidth: 1,
+            borderColor: 'ink.border-default',
+            pointerEvents: 'none',
+          },
+        },
+      }}
+    >
       {children}
     </Stack>
   );
