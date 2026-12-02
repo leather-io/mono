@@ -313,7 +313,13 @@ function Heading({ label, trailing }: HeadingProps) {
       minHeight="24px"
     >
       {label && (
-        <styled.h2 display="flex" alignItems="center" gap="space.01" textStyle="label.03">
+        <styled.h2
+          display="flex"
+          alignItems="center"
+          gap="space.01"
+          textStyle="label.03"
+          color="ink.text-subdued"
+        >
           {label}
         </styled.h2>
       )}
