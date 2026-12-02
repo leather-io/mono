@@ -87,6 +87,8 @@ export function createBtcPolicyRegistration({
         address,
         descriptor: params.descriptor,
         role,
+        ...(params.icon === undefined ? {} : { icon: params.icon }),
+        ...(params.theme === undefined ? {} : { theme: params.theme }),
       },
       name: params.name.substring(0, ACCOUNT_MAX_NAME_LENGTH),
     },

@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 import { defineRpcEndpoint } from '../../rpc/schemas';
-import { policyRoleSchema } from '../bitcoin/btc-add-account';
+import { policyArtworkIdSchema, policyRoleSchema } from '../bitcoin/btc-add-account';
 
 const compressedSecp256k1PublicKeySchema = z.string().regex(/^0[23][0-9a-fA-F]{64}$/);
 
@@ -11,6 +11,8 @@ const stxAddAccountRequestParamsSchema = z
     threshold: z.number().int().min(1),
     name: z.string(),
     network: z.string().optional(),
+    icon: policyArtworkIdSchema,
+    theme: policyArtworkIdSchema,
   })
   .refine(params => params.threshold <= params.publicKeys.length, {
     message: 'threshold must be less than or equal to the number of public keys',

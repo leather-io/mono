@@ -9,8 +9,8 @@ import { formatCurrency } from '@app/common/currency-formatter';
 import { useAccountDisplayName } from '@app/common/hooks/account/use-account-names';
 import { AccountNameLayout } from '@app/components/account/account-name';
 import { getLedgerAccountIndicator } from '@app/components/account/ledger-account-indicator';
+import { VaultAccountAvatar } from '@app/components/account/vault-account-avatar';
 import { useCurrentStacksAccount } from '@app/store/accounts/blockchain/stacks/stacks-account.hooks';
-import { parsePolicyParent } from '@app/store/policy/policy-store.utils';
 import { useCurrentPolicy, usePolicyDisplayName } from '@app/store/policy/policy.selectors';
 import { useWalletEntities } from '@app/store/wallets/wallet.selectors';
 import { AccountAvatarItem } from '@app/ui/components/account/account-avatar/account-avatar-item';
@@ -79,8 +79,6 @@ export function SigningAccountCard({
   });
   const policyName = usePolicyDisplayName(policy);
 
-  const policyParent = policy ? parsePolicyParent(policy.parentAccountId) : null;
-
   const signerAvatar = (
     <AccountAvatarItem
       index={account?.accountIndex ?? 0}
@@ -106,14 +104,12 @@ export function SigningAccountCard({
     </SkeletonLoader>
   );
 
-  if (showPolicyAccount && policy && policyParent) {
+  if (showPolicyAccount && policy) {
     return (
       <>
         <AccountApproverSection
           subheader="Transacting with account"
-          avatar={
-            <AccountAvatarItem index={policyParent.accountIndex} publicKey={policy.address} />
-          }
+          avatar={<VaultAccountAvatar policy={policy} />}
           name={policyName ?? ''}
           caption={<Caption>{truncateMiddle(policy.address, 4)}</Caption>}
           titleRight={balanceTitleRight}

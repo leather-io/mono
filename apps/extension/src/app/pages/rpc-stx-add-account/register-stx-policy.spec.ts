@@ -46,6 +46,22 @@ describe(createStxPolicyRegistration.name, () => {
     expect(registration.addPolicyPayload.policy.networkId).toBe('mainnet');
   });
 
+  test('stores artwork without changing the registered account identity', () => {
+    const args = { fingerprint: 'deadbeef', accountIndex: 0, networks };
+    const registration = createStxPolicyRegistration({ ...args, params: baseParams });
+    const withArtwork = createStxPolicyRegistration({
+      ...args,
+      params: { ...baseParams, icon: 'rocket', theme: 'Green' },
+    });
+
+    expect(withArtwork.addPolicyPayload.policy).toEqual({
+      ...registration.addPolicyPayload.policy,
+      icon: 'rocket',
+      theme: 'Green',
+    });
+    expect(withArtwork.result).toEqual(registration.result);
+  });
+
   test('returns an added result with the derived address as the account id', () => {
     const registration = createStxPolicyRegistration({
       params: baseParams,

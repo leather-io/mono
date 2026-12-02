@@ -28,6 +28,12 @@ describe('stxAddAccount', () => {
     ).toEqual(false);
   });
 
+  test('preserves optional artwork identifiers', () => {
+    expect(
+      stxAddAccount.params.parse({ ...validParams, icon: 'piggybank', theme: 'Blue' })
+    ).toEqual({ ...validParams, icon: 'piggybank', theme: 'Blue' });
+  });
+
   test('rejects a threshold greater than the number of public keys', () => {
     expect(stxAddAccount.params.safeParse({ ...validParams, threshold: 4 }).success).toEqual(false);
   });
