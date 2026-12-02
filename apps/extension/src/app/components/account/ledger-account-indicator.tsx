@@ -17,7 +17,7 @@ export function getLedgerAccountIndicator(
   return (
     <styled.span
       position="absolute"
-      bottom="-2px"
+      bottom="-6px"
       right="-4px"
       display="flex"
       alignItems="center"
