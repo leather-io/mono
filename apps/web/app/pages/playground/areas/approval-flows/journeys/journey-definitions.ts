@@ -1,4 +1,4 @@
-import { stxRecipient } from '../scenarios/fixtures';
+import { bitflowQuote, stxRecipient } from '../scenarios/fixtures';
 import type { JourneyDefinition, JourneyFeeChoice, JourneyStep } from './journey-types';
 
 const appTransactionFee = {
@@ -473,13 +473,18 @@ export const journeyDefinitions: JourneyDefinition[] = [
         chain: 'stacks',
         movements: [
           { symbol: 'STX', amount: '100', direction: 'out', fiat: '$81.24' },
-          { symbol: 'sBTC', amount: '0.00073', direction: 'in', fiat: '$80.14' },
+          {
+            symbol: 'sBTC',
+            amount: '0.00073',
+            direction: 'in',
+            fiat: '$80.14',
+            quote: { source: bitflowQuote, minimum: '0.00072' },
+          },
         ],
         fee: appTransactionFee,
         functionName: 'swap',
         feeChoices: stacksFeeChoices,
         contractName: 'demo-swap-router',
-        note: 'Quoted receipt: 0.00073 sBTC. Minimum received: 0.00072 sBTC.',
         protection: 'Below the minimum, the swap fails. The network fee may still be paid.',
       },
     ],
@@ -714,12 +719,17 @@ export const journeyDefinitions: JourneyDefinition[] = [
         chain: 'stacks',
         movements: [
           { symbol: 'STX', amount: '1,000', direction: 'out', fiat: '$812.40' },
-          { symbol: 'sBTC', amount: '0.00741', direction: 'in', fiat: '$813.44' },
+          {
+            symbol: 'sBTC',
+            amount: '0.00741',
+            direction: 'in',
+            fiat: '$813.44',
+            quote: { source: bitflowQuote, minimum: '0.00735' },
+          },
         ],
         fee: appTransactionFee,
         functionName: 'swap-helper-a',
         contractName: 'xyk-swap-helper-demo',
-        note: 'Quoted receipt: 0.00741 sBTC. Minimum received: 0.00735 sBTC.',
         protection: 'Below the minimum, the swap fails. The network fee may still be paid.',
       },
     ],

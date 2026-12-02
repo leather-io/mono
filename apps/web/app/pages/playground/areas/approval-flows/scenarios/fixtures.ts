@@ -171,6 +171,12 @@ export const contracts = {
   sbtcWithdrawal: 'SM3VDXK3WZZSA84XXFKAFAF15NNZX32CTSG82JFQ4.sbtc-withdrawal',
 };
 
+export const bitflowQuote = {
+  name: 'Bitflow’s quote',
+  explanation:
+    'Bitflow quoted this amount for your swap. The price can change before confirmation. Your minimum sets the lowest amount you accept.',
+};
+
 export const dryRunEstimate = {
   name: 'Leather’s dry run',
   explanation:

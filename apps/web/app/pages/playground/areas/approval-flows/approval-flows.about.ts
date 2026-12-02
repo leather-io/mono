@@ -287,7 +287,8 @@ export const aboutGuaranteeModes: AboutGuaranteeMode[] = [
   },
   {
     label: 'Estimate',
-    meaning: 'A dry run’s guess, marked ≈ with its source. Never counted in the total.',
+    meaning:
+      'The expected amount from a matching quote, marked ≈ with its source. The total excludes this estimate.',
     screen: 'contract-call-estimated',
   },
 ];
@@ -568,7 +569,7 @@ export const aboutPrinciples: AboutPrinciple[] = [
   {
     id: 'guarantee',
     title: 'Promise only what the chain enforces',
-    why: 'Post conditions are enforced on chain, so they read as limits with the mode first. A dry run is a guess about one moment, so it gets ≈, an Estimate tag and its source, and never counts toward the total.',
+    why: 'Post conditions are enforced on chain, so they read as limits with the mode first. For swaps, the minimum applies if the swap succeeds. A matching quote adds an estimate with its source. The total excludes that estimate.',
     sources: [metamaskSimulations, sip045],
     screens: [
       'contract-call-known',
@@ -949,10 +950,10 @@ interface AboutQuestion {
 
 export const aboutQuestions: AboutQuestion[] = [
   {
-    question: 'Who runs the dry run?',
+    question: 'Who would run a future transaction simulation?',
     detail:
-      'A third-party simulator such as stxer sees every unsigned transaction first; a Leather-run node costs infrastructure. Either way, screens have to work when it’s unavailable.',
-    screens: ['contract-call-estimated', 'contract-call-simulation-unavailable'],
+      'The failure preview illustrates a proposed feature. Integrating a provider would require checking which failure details it returns and deciding who may see the unsigned transaction.',
+    screens: ['contract-call-likely-fail'],
   },
   {
     question: 'Where do rewards land for a native BTC bond?',

@@ -147,8 +147,7 @@ function QueueScreen() {
           />
           <ApprovalAssetRow
             icon={<SbtcAvatarIcon size="md" />}
-            label="You receive"
-            qualifier="At least"
+            label="Minimum if successful"
             amount={<ExactAmount value={request.receive} symbol="sBTC" />}
             fiat={request.receiveFiat}
             direction="in"

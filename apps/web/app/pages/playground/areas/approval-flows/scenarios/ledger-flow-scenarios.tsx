@@ -274,7 +274,7 @@ const ledgerRecipes: LedgerFlowRecipe[] = [
     total: '1,000.003 STX',
     rows: [
       { label: 'You send exactly', value: '1,000 STX' },
-      { label: 'You receive at least', value: '0.00735000 sBTC' },
+      { label: 'Minimum if successful', value: '0.00735000 sBTC' },
       { label: 'Fee', value: '0.003 STX', caption: '3,000 µSTX' },
       { label: 'Contract', value: contracts.bitflowSwap, kind: 'contract' },
       { label: 'Function', value: 'swap-helper-a', kind: 'identifier' },

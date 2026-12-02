@@ -33,7 +33,7 @@ import { ApprovalSigners } from '../pattern/approval-signers';
 import { ApprovalSwitchRow } from '../pattern/approval-switch-row';
 import { testnetSwitchProps } from '../pattern/approval-testnet-switch';
 import type { ApprovalAccount } from '../pattern/approval-types';
-import { dryRunEstimate, ledgerBitcoinAddress } from '../scenarios/fixtures';
+import { bitflowQuote, ledgerBitcoinAddress } from '../scenarios/fixtures';
 import {
   CanvasNarrowNavigation,
   CanvasRail,
@@ -419,12 +419,12 @@ function PrimitivesGallery({ onSelectSection }: PrimitivesGalleryProps) {
           <Box className={handshakeOutline} p="space.04">
             <HandshakeAssetRow
               icon={<BtcAvatarIcon size="md" />}
-              label="You receive"
+              label="Estimated to receive"
               amount="0.00098000 BTC"
               fiat="$62.92"
               direction="in"
-              estimateSource={dryRunEstimate}
-              qualifier="Minimum you accept: 0.00095000 BTC"
+              estimateSource={bitflowQuote}
+              qualifier="Minimum if successful: 0.00095000 BTC"
             />
           </Box>
         </PrimitiveExample>

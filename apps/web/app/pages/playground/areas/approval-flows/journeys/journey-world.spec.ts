@@ -19,7 +19,12 @@ const step: JourneyStep = {
   chain: 'stacks',
   movements: [
     { symbol: 'STX', amount: '100', direction: 'out' },
-    { symbol: 'sBTC', amount: '0.001', direction: 'in' },
+    {
+      symbol: 'sBTC',
+      amount: '0.001',
+      direction: 'in',
+      quote: { source: { name: 'Demo quote', explanation: 'Demo rate' }, minimum: '0.0009' },
+    },
   ],
   fee: { amount: '0.003', symbol: 'STX' },
 };
@@ -42,6 +47,7 @@ describe('Journey account world', () => {
   test('keeps the receive side proportional when the editable amount changes', () => {
     const changed = effectiveStep(step, { swap: '250' });
     expect(changed.movements.map(item => item.amount)).toEqual(['250', '0.0025']);
+    expect(changed.movements[1]?.quote?.minimum).toBe('0.00225');
     expect(step.movements[0]?.amount).toBe('100');
   });
   test('changes balances only for confirmed assets and actually charged fees', () => {

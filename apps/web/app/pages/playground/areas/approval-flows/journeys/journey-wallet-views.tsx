@@ -112,7 +112,8 @@ function assetIcon(symbol: string) {
   }
 }
 
-function movementLabel(direction: 'in' | 'out' | 'neutral') {
+function movementLabel(direction: 'in' | 'out' | 'neutral', hasQuote = false) {
+  if (hasQuote) return 'Estimated to receive';
   if (direction === 'in') return 'You receive';
   if (direction === 'out') return 'You send';
   return 'Involved';
@@ -126,10 +127,14 @@ function journeyMovementRows(step: JourneyStep) {
       label={
         step.kind === 'proposal' || step.kind === 'sign'
           ? 'If broadcast'
-          : movementLabel(movement.direction)
+          : movementLabel(movement.direction, Boolean(movement.quote))
       }
       amount={<ExactAmount value={movement.amount} symbol={movement.symbol} />}
       fiat={movement.fiat}
+      qualifier={
+        movement.quote && `Minimum if successful: ${movement.quote.minimum} ${movement.symbol}`
+      }
+      estimateSource={movement.quote?.source}
       direction={movement.direction}
     />
   ));

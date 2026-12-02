@@ -19,56 +19,23 @@ import {
   ExactAmount,
 } from '../pattern/approval-rows';
 import { ApprovalIntent, ApprovalSection, ApprovalShell } from '../pattern/approval-shell';
-import { ApprovalSourceCheck } from '../pattern/approval-source';
 import { BitflowSwapDetails } from './bitflow-swap-details';
 import {
   account1Stx,
   bitflow,
+  bitflowQuote,
   contracts,
-  dryRunEstimate,
   feeUnderOneCent,
   mainnet,
 } from './fixtures';
 import type { Scenario } from './scenario';
 
-type SwapDryRun = 'estimated' | 'likely-fail' | 'unavailable';
-
-const dryRunBlock = '969,412';
-
-interface SimulatedSwapProps {
-  dryRun: SwapDryRun;
+interface SwapReviewProps {
+  state: 'quoted' | 'likely-fail' | 'minimum-only';
 }
 
-function DryRunCheck({ dryRun }: SimulatedSwapProps) {
-  if (dryRun === 'estimated') {
-    return (
-      <ApprovalSourceCheck
-        status="clear"
-        title="Dry run succeeded"
-        caption={`At block ${dryRunBlock}. Results may change before confirmation.`}
-      />
-    );
-  }
-  if (dryRun === 'likely-fail') {
-    return (
-      <ApprovalSourceCheck
-        status="caution"
-        title="The swap stops at your minimum"
-        caption="Cancel and ask the app for a new quote, or approve to try anyway."
-      />
-    );
-  }
-  return (
-    <ApprovalSourceCheck
-      status="neutral"
-      title="No dry run for this call"
-      caption="The dry-run service didn’t answer, so there’s no estimate. The limits above still hold."
-    />
-  );
-}
-
-function SimulatedSwap({ dryRun }: SimulatedSwapProps) {
-  const isLikelyFail = dryRun === 'likely-fail';
+function SwapReview({ state }: SwapReviewProps) {
+  const isLikelyFail = state === 'likely-fail';
   return (
     <ApprovalShell
       footer={
@@ -93,11 +60,11 @@ function SimulatedSwap({ dryRun }: SimulatedSwapProps) {
       />
       {isLikelyFail && (
         <ApprovalCaution
-          title="This swap is likely to fail"
-          source={`${dryRunEstimate.name} at block ${dryRunBlock}`}
-          details="The dry run returns 0.00712 sBTC, below the 0.00735 sBTC minimum. A failed call is recorded on Stacks."
+          title="Swap likely to fail"
+          source="the example simulation"
+          details="The minimum receive condition failed in this example. The pool price can change before confirmation."
         >
-          Below your minimum. A failed swap still costs the fee.
+          If the swap fails on-chain, you receive no sBTC and still pay the network fee.
         </ApprovalCaution>
       )}
       <ApprovalSection label="What moves" isSwap>
@@ -108,28 +75,23 @@ function SimulatedSwap({ dryRun }: SimulatedSwapProps) {
           amount={<ExactAmount value="1,000.000000" symbol="STX" />}
           fiat="$812.40"
         />
-        {dryRun === 'estimated' ? (
+        {state === 'quoted' ? (
           <ApprovalAssetRow
             icon={<SbtcAvatarIcon size="md" />}
-            label="You receive"
+            label="Estimated to receive"
             amount={<ExactAmount value="0.00741000" symbol="sBTC" />}
             fiat="≈ $813.46"
-            qualifier="Minimum you accept: 0.00735000 sBTC"
+            qualifier="Minimum if successful: 0.00735000 sBTC"
             direction="in"
-            estimateSource={dryRunEstimate}
+            estimateSource={bitflowQuote}
           />
         ) : (
           <ApprovalAssetRow
             icon={<SbtcAvatarIcon size="md" />}
-            label="You receive"
+            label="Minimum if successful"
             amount={<ExactAmount value="0.00735000" symbol="sBTC" />}
             fiat="$806.87"
             direction="in"
-            qualifier={
-              isLikelyFail
-                ? 'At least, Leather’s simulation returned 0.00712000 sBTC, below your minimum.'
-                : 'At least'
-            }
           />
         )}
         <ApprovalFeeRow
@@ -139,9 +101,6 @@ function SimulatedSwap({ dryRun }: SimulatedSwapProps) {
           caption="Standard"
           action={<ApprovalRowAction label="Edit" />}
         />
-      </ApprovalSection>
-      <ApprovalSection label="Dry run" divided>
-        <DryRunCheck dryRun={dryRun} />
       </ApprovalSection>
       <BitflowSwapDetails />
     </ApprovalShell>
@@ -195,16 +154,12 @@ function HighSlippageSwap() {
         />
         <ApprovalAssetRow
           icon={<SbtcAvatarIcon size="md" />}
-          label="You receive"
-          qualifier={`Minimum you accept: ${slippage.minimum} sBTC`}
+          label="Estimated to receive"
+          qualifier={`Minimum if successful: ${slippage.minimum} sBTC`}
           amount={<ExactAmount value={slippage.expected} symbol="sBTC" />}
           fiat={slippage.expectedFiat}
           direction="in"
-          estimateSource={{
-            name: 'Bitflow’s quote',
-            explanation:
-              'Bitflow quoted this amount for your swap. The price can change before confirmation. Your minimum sets the lowest amount you accept.',
-          }}
+          estimateSource={bitflowQuote}
         />
         <ApprovalFeeRow
           amount={<ExactAmount value="0.003000" symbol="STX" />}
@@ -230,19 +185,19 @@ export const simulationScenarios: Scenario[] = [
   {
     id: 'contract-call-estimated',
     family: 'contract-call',
-    label: 'Swap with a dry-run estimate',
-    method: 'stx_callContract · deny mode · dry run passed',
+    label: 'Swap with a Bitflow quote',
+    method: 'stx_callContract · deny mode · matching Bitflow quote',
     refs: ['#2587'],
-    note: 'Proposed: before showing the screen, Leather plays the call against the current chain without broadcasting it (a dry run; stxer’s instant simulation is one service that does this). What the dry run returns is the main receive amount, marked Estimate with ≈ and its source. The same row shows the minimum you accept. The footer total counts only the limits. A dry run reflects the chain at one block, so the real result can differ by the time the transaction is mined. Open question: whether the dry run runs on a third-party service, which sees the unsigned transaction before it is broadcast, or on a Leather-run node. Leather has no dry run today.',
+    note: 'This example uses a matching Bitflow quote for the estimated receipt and the transaction’s minimum for the successful swap. The quote can change before confirmation.',
     render() {
-      return <SimulatedSwap dryRun="estimated" />;
+      return <SwapReview state="quoted" />;
     },
   },
   {
     id: 'contract-call-likely-fail',
     family: 'contract-call',
-    label: 'The dry run says this call will fail',
-    method: 'stx_callContract · deny mode · dry run fails',
+    label: 'Swap likely to fail (simulation concept)',
+    method: 'stx_callContract · deny mode · example simulation',
     refs: ['#2587', '#2659'],
     events: [
       viewed('stx_callContract', 'contract_call', 'caution', true),
@@ -250,20 +205,20 @@ export const simulationScenarios: Scenario[] = [
       frictionCompleted('acknowledge'),
       decided('cancel', '10_to_30s'),
     ],
-    note: 'On Stacks a call that fails is still mined: it goes into a block, changes nothing else, and still charges the full fee. So when the dry run fails, a caution says why in plain words (here the pool would pay less than the minimum the post conditions allow), the receive row leads with the minimum and shows the lower simulated amount underneath, and the fee row and a footer line say the fee is paid either way. Approve stays available behind an acknowledgement, since the price can move back before the call is mined. Reasons come from what Leather can read generically, such as a post condition that would not hold; contract error codes, which are numbers each contract defines, only become words for contracts on the recognised list. Today there is no dry run, so a failure only shows up after the fee is spent.',
+    note: 'Future simulation concept with a mocked minimum-condition failure. A failed simulation can identify the condition without reporting an exact pool payout. The approval shows the enforced minimum and explains the fee if the transaction fails on-chain.',
     render() {
-      return <SimulatedSwap dryRun="likely-fail" />;
+      return <SwapReview state="likely-fail" />;
     },
   },
   {
     id: 'contract-call-simulation-unavailable',
     family: 'contract-call',
-    label: 'No dry run available',
-    method: 'stx_callContract · deny mode · dry run unavailable',
+    label: 'Site swap with minimum only',
+    method: 'stx_callContract · deny mode · no matching quote',
     refs: ['#2587'],
-    note: 'When the dry run can’t run (the service is down, the network is slow, or the call reads state it can’t reproduce), the screen says so in a neutral line and nothing else changes: the limits come from the post conditions and are enforced on-chain whether or not a dry run happened. No caution and no extra step, so an outage doesn’t teach people to click through warnings.',
+    note: 'A site-requested swap can specify a minimum without supplying a matching quote. The approval shows the minimum that applies if the swap succeeds.',
     render() {
-      return <SimulatedSwap dryRun="unavailable" />;
+      return <SwapReview state="minimum-only" />;
     },
   },
   {
@@ -279,7 +234,7 @@ export const simulationScenarios: Scenario[] = [
       decided('approve', '30_to_120s'),
       resulted('broadcast'),
     ],
-    note: `The You receive row shows the app’s quote as an estimate and the enforced minimum underneath. When the gap between the two is over 5%, a caution says how much less you could get in one number, and Approve waits for a switch that repeats it. Price impact, how much this trade alone moves the pool, sits in details and in the caution when it drives the gap. Today the screen shows the minimum as a post condition and nothing about what was expected, so a 6% gap looks the same as a 0.5% one. The expected amount comes from the app’s quote or from a dry run; a quote is the site’s own number, so the caution names its source. Open questions: 5% as the line, and whether a dry run should replace the site’s quote when both exist.`,
+    note: 'The estimated receipt comes from Bitflow’s quote. The minimum comes from the transaction. This example asks for acknowledgement because the minimum is 6.1% below the quote.',
     render() {
       return <HighSlippageSwap />;
     },

@@ -79,13 +79,16 @@ export function effectiveStep(
   const replacement = new BigNumber(amount.replaceAll(',', ''));
   if (!base.isPositive() || !replacement.isPositive() || !replacement.isFinite()) return withFields;
   const ratio = replacement.dividedBy(base);
+  function scaleAmount(value: string) {
+    return new BigNumber(value.replaceAll(',', '')).multipliedBy(ratio).decimalPlaces(8).toFormat();
+  }
   function scaleMovement(movement: JourneyMovement) {
     return {
       ...movement,
-      amount: new BigNumber(movement.amount.replaceAll(',', ''))
-        .multipliedBy(ratio)
-        .decimalPlaces(8)
-        .toFormat(),
+      amount: scaleAmount(movement.amount),
+      ...(movement.quote && {
+        quote: { ...movement.quote, minimum: scaleAmount(movement.quote.minimum) },
+      }),
       fiat: undefined,
     };
   }

@@ -401,8 +401,7 @@ export const stateScenarios: Scenario[] = [
             />
             <ApprovalAssetRow
               icon={<SbtcAvatarIcon size="md" />}
-              label="You receive"
-              qualifier="At least"
+              label="Minimum if successful"
               amount={<ExactAmount value="0.00182000" symbol="sBTC" />}
               fiat="$199.80"
               direction="in"

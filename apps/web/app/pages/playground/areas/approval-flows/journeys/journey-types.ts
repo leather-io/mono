@@ -1,4 +1,5 @@
 import type { ApprovalFeeSpeed } from '../pattern/approval-direction';
+import type { EstimateSource } from '../pattern/approval-estimate';
 
 type JourneyStepKind = 'connect' | 'message' | 'transaction' | 'proposal' | 'sign' | 'broadcast';
 
@@ -9,6 +10,7 @@ export interface JourneyMovement {
   amount: string;
   direction: 'in' | 'out' | 'neutral';
   fiat?: string;
+  quote?: { source: EstimateSource; minimum: string };
 }
 
 export type JourneyFeeSpeed = Exclude<ApprovalFeeSpeed, 'custom'>;

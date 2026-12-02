@@ -308,17 +308,15 @@ export const decisions: Decision[] = [
   },
   {
     id: 'simulation',
-    question: 'Does Leather dry-run Stacks calls and show the result?',
+    question: 'When can a swap show an estimated receive amount?',
     options: [
       {
-        label:
-          'Yes: dry-run results appear as estimates next to the guaranteed limits, tagged Estimate with their source, and never styled like a limit',
+        label: 'Use a matching quote and show the minimum if the swap succeeds',
         recommended: true,
       },
-      { label: 'Only warn when the dry run says the call will fail' },
-      { label: 'No dry run; post conditions only' },
+      { label: 'Show only the minimum on every swap' },
     ],
-    why: 'Post conditions are the only thing the chain enforces, but they are often loose (originator mode sets none for what arrives) and a failed call still costs its fee. A dry run fills both gaps: an expected amount where there is no limit, and a warning before a doomed call. It is a guess about one moment of the chain, so it has to look like one: ≈, an Estimate tag and a source, and it never counts toward the footer total. Open questions: a third-party service such as stxer sees each unsigned transaction first, a Leather-run node costs infrastructure, and either way the screen must work when the dry run is unavailable.',
+    why: 'Bitflow supplies a quote for in-wallet swaps. A site request with only an enforced minimum can show that minimum on its own. The future simulation example illustrates a failed minimum check and the fee consequence. Showing a precise simulated amount requires evidence from a simulator.',
     seeAlso: 'contract-call-estimated',
   },
   {
@@ -333,7 +331,7 @@ export const decisions: Decision[] = [
       { label: 'Always show the percentage, never a caution' },
       { label: 'No check, as today' },
     ],
-    why: 'The minimum is the only amount the chain guarantees, and a loose minimum is how a swap gets sandwiched or fills at a bad price. Most swaps allow 0.5 to 1%, so 5% catches settings that are almost never intended while leaving normal swaps quiet. The expected amount comes from the app or a dry run, so it always carries the estimate treatment and its source.',
+    why: 'The minimum applies if the swap succeeds, and a loose minimum is how a swap gets sandwiched or fills at a bad price. Most swaps allow 0.5 to 1%, so 5% catches settings that are almost never intended while leaving normal swaps quiet. Compare the minimum with a matching quote and name its source.',
     seeAlso: 'swap-high-slippage',
   },
   {
@@ -682,7 +680,7 @@ export const decisions: Decision[] = [
       { label: '≈ before every USD value' },
       { label: 'Plain USD values with no price time, as today' },
     ],
-    why: 'In this pattern ≈ already marks a token amount that is an estimate, such as a dry-run result. Putting it on every USD value would turn it into noise and blur that one signal. A price time next to the total says what a USD value is, a conversion at a moment, gives the re-checked state something to update, and disappears when there is no price.',
+    why: 'In this pattern ≈ already marks a token amount that is an estimate, such as a swap quote. Putting it on every USD value would turn it into noise and blur that one signal. A price time next to the total says what a USD value is, a conversion at a moment, gives the re-checked state something to update, and disappears when there is no price.',
     seeAlso: 'state-price-unavailable',
   },
   {
