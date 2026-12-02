@@ -98,7 +98,12 @@ export const approvalDivider = css({
 });
 
 export const approvalFieldDividers = css({
-  '& > * + *': { borderTopWidth: 1, borderColor: 'ink.border-default' },
+  '& > :not(:last-child)': { '--approval-field-padding-end': 'token(spacing.space.04)' },
+  '& > * + *': {
+    '--approval-field-padding-start': 'token(spacing.space.04)',
+    borderTopWidth: 1,
+    borderColor: 'ink.border-default',
+  },
 });
 
 export const approvalDimmedDigits = css({

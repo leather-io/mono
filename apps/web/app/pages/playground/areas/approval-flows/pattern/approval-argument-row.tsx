@@ -4,7 +4,7 @@ import { Flex, Stack, styled } from 'leather-styles/jsx';
 
 import { useApprovalDirection } from './approval-direction';
 import { ApprovalIdentifier } from './approval-rows';
-import { approvalSpacingValue } from './approval-spacing';
+import { approvalFieldPaddingStyle, approvalSpacingValue } from './approval-spacing';
 
 interface ApprovalArgumentField {
   key: string;
@@ -29,7 +29,11 @@ export function ApprovalArgumentRow({ argument }: ApprovalArgumentRowProps) {
     <Stack
       gap="space.01"
       py="space.02"
-      style={isHandshake ? { rowGap: approvalSpacingValue('compact') } : undefined}
+      style={
+        isHandshake
+          ? { ...approvalFieldPaddingStyle, rowGap: approvalSpacingValue('compact') }
+          : undefined
+      }
     >
       <Flex justifyContent="space-between" alignItems="baseline" gap="space.03">
         <styled.span textStyle="label.03">{argument.name}</styled.span>

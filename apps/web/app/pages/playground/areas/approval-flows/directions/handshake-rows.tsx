@@ -35,6 +35,7 @@ import { ApprovalInteractionIndicator } from '../pattern/approval-interaction-in
 import { ApprovalGuaranteeIcon } from '../pattern/approval-notices';
 import { ApprovalRecipientNameBlock } from '../pattern/approval-recipient-name';
 import { ApprovalCopyAction, ApprovalLinesText, ApprovalRowAction } from '../pattern/approval-rows';
+import { approvalFieldPaddingStyle } from '../pattern/approval-spacing';
 import { approvalSurface } from '../pattern/approval-surface';
 import {
   HandshakeActionCue,
@@ -295,7 +296,8 @@ export function HandshakeRow({ label, value, caption, action }: DirectionRowProp
   return (
     <HandshakeLabeledRow
       px={isInteractive ? 'space.04' : '0'}
-      py={isInteractive ? 'space.03' : 'space.02'}
+      py={isInteractive ? 'space.03' : undefined}
+      style={isInteractive ? undefined : approvalFieldPaddingStyle}
       minHeight="36px"
       className={isInteractive ? handshakeFilledRow : undefined}
     >

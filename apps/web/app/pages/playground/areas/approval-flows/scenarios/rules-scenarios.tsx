@@ -9,7 +9,6 @@ import { ApprovalCallout, ApprovalCaution, ApprovalPermission } from '../pattern
 import {
   ApprovalAssetRow,
   ApprovalFeeRow,
-  ApprovalIdentifier,
   ApprovalRow,
   ApprovalRowAction,
   ExactAmount,
@@ -147,7 +146,7 @@ export const rulesScenarios: Scenario[] = [
           <ApprovalSection label="Network">
             <ApprovalRow
               label="The site asked for"
-              value={<ApprovalIdentifier>{unknownNetworkKey}</ApprovalIdentifier>}
+              value={unknownNetworkKey}
               caption="Not in Leather"
             />
             <ApprovalRow label="Leather is on" value="Mainnet" />
