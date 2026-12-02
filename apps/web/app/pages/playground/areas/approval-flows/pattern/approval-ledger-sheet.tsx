@@ -4,6 +4,7 @@ import { css, cx } from 'leather-styles/css';
 import { Box, Stack, styled } from 'leather-styles/jsx';
 import { Dialog } from 'radix-ui';
 
+import { approvalContentInsetStyle } from './approval-spacing';
 import styles from './approval-tray.module.css';
 
 interface ApprovalLedgerSheetProps {
@@ -52,7 +53,7 @@ export function ApprovalLedgerSheet({
   const frameRef = useRef<HTMLElement | null>(null);
   const ownsFocus = useRef(false);
   const heading = (
-    <Stack gap="space.02" px="space.05" pt="space.05" pb="space.03" flexShrink={0}>
+    <Stack style={approvalContentInsetStyle} pt="space.05" pb="space.03" flexShrink={0}>
       {isInteractive ? (
         <Dialog.Title
           ref={titleRef}

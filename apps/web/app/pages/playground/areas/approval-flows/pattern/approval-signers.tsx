@@ -6,6 +6,7 @@ import { CheckmarkCircleIcon, CircleIcon, ErrorCircleIcon, PencilIcon } from '@l
 
 import { AccountAvatar, RecipientAvatar } from './approval-identity';
 import { useApprovalOptions } from './approval-options';
+import { approvalSpacingValue } from './approval-spacing';
 import { approvalDivider, approvalInteractiveRow, approvalSurface } from './approval-surface';
 import type { ApprovalAccount } from './approval-types';
 
@@ -138,6 +139,7 @@ function SignersDecline({ label, caption, isFilled }: SignersDeclineProps) {
   return (
     <Flex
       className={isFilled ? approvalInteractiveRow : approvalDivider}
+      style={isFilled ? { marginTop: approvalSpacingValue('section') } : undefined}
       alignItems="center"
       justifyContent="space-between"
       gap="space.03"
@@ -184,7 +186,7 @@ export function ApprovalSigners({
   const signed = Math.min(countStatus(signers, 'signed'), required);
   const declined = countStatus(signers, 'declined');
   return (
-    <Stack gap="space.02" data-approval-zone="signers">
+    <Stack gap="0" data-approval-zone="signers">
       <Box className={approvalSurface.group} px="space.04">
         <Flex alignItems="center" justifyContent="space-between" gap="space.03" py="space.03">
           <Stack gap="0" minWidth={0}>
@@ -210,7 +212,7 @@ export function ApprovalSigners({
         <SignersDecline label={declineLabel} caption={declineCaption} isFilled />
       )}
       {caption && (
-        <styled.p textStyle="caption.01" color="ink.text-subdued" px="space.01">
+        <styled.p mt="space.02" textStyle="caption.01" color="ink.text-subdued" px="space.01">
           {caption}
         </styled.p>
       )}

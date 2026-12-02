@@ -99,12 +99,7 @@ interface HandshakeValueRowProps {
 }
 
 export function HandshakeValueRow({ icon, children, centerIcon }: HandshakeValueRowProps) {
-  if (!icon)
-    return (
-      <Box minHeight="36px" minWidth={0}>
-        {children}
-      </Box>
-    );
+  if (!icon) return <Box minWidth={0}>{children}</Box>;
 
   return (
     <Flag

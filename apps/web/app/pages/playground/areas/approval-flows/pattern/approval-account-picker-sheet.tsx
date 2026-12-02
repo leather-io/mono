@@ -1,13 +1,13 @@
 import { type Ref, useState } from 'react';
 
-import { Flex, styled } from 'leather-styles/jsx';
+import { Box, Flex, styled } from 'leather-styles/jsx';
 
 import { Button, Caption } from '@leather.io/ui';
 
 import { ApprovalChoice, ApprovalChoiceList } from './approval-choice';
 import { truncateMiddle } from './approval-format';
 import { AccountAvatar, ApprovalAccountPicker } from './approval-identity';
-import { ApprovalSection } from './approval-shell';
+import { approvalContentInsetStyle } from './approval-spacing';
 import { ApprovalTray } from './approval-tray';
 import type { ApprovalAccount } from './approval-types';
 
@@ -81,7 +81,7 @@ export function ApprovalAccountPickerSheet({
         </Flex>
       }
     >
-      <ApprovalSection>
+      <Box style={approvalContentInsetStyle}>
         <ApprovalChoiceList label="Account">
           {accounts.map(option => (
             <ApprovalChoice
@@ -95,7 +95,7 @@ export function ApprovalAccountPickerSheet({
             />
           ))}
         </ApprovalChoiceList>
-      </ApprovalSection>
+      </Box>
     </ApprovalTray>
   );
 }

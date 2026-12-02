@@ -35,8 +35,7 @@ export function ApprovalFingerprint({ label, value, caption }: ApprovalFingerpri
   return (
     <Stack
       gap="space.02"
-      px="space.04"
-      py="space.03"
+      p="space.04"
       className={approvalSurface.group}
       data-approval-zone="fingerprint"
     >

@@ -30,6 +30,7 @@ import {
 } from '../pattern/approval-rows';
 import { ApprovalIntent, ApprovalSection, ApprovalShell } from '../pattern/approval-shell';
 import { ApprovalSigners } from '../pattern/approval-signers';
+import { approvalContentInsetStyle } from '../pattern/approval-spacing';
 import { ApprovalPanel } from '../pattern/approval-tray';
 import type { ApprovalAccount } from '../pattern/approval-types';
 import {
@@ -403,7 +404,7 @@ export const ledgerStateScenarios: Scenario[] = [
             title="Unlock to review this request"
             kind="A contract call from this site is waiting. Its details appear after you unlock."
           />
-          <Box px="space.05" py="space.03">
+          <Box style={approvalContentInsetStyle} py="space.03">
             <Input.Root>
               <Input.Label>Password</Input.Label>
               <Input.Field type="password" autoComplete="current-password" />

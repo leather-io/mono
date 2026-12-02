@@ -509,7 +509,7 @@ export function JourneyWalletReceipt({
     <ApprovalOptionsProvider isSolo>
       <ApprovalShell
         footer={
-          <Box p="space.05">
+          <Box py="space.05" style={approvalContentInsetStyle}>
             <Button fullWidth size="lg" onClick={onBack}>
               Done
             </Button>

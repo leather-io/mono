@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 
+import { css } from 'leather-styles/css';
 import { Box, Flex, Stack, styled } from 'leather-styles/jsx';
 
 import { Flag, InfoCircleIcon, Popover } from '@leather.io/ui';
@@ -23,7 +24,12 @@ import {
   useApprovalRegisteredIntent,
   useRegisterApprovalIntent,
 } from '../pattern/approval-shell';
-import { approvalContentInsetStyle } from '../pattern/approval-spacing';
+import { approvalContentInsetStyle, approvalSpacingValue } from '../pattern/approval-spacing';
+
+const headerInset = { ...approvalContentInsetStyle, paddingBottom: approvalSpacingValue('inset') };
+const headerBoundary = css({
+  '& + [data-approval-section]': { '--approval-section-before': '0px' },
+});
 
 interface HandshakeTitleProps {
   intent: DirectionIntentProps;
@@ -143,9 +149,9 @@ export function HandshakeHeader({
   const info = trailing ?? <NetworkChip network={network} />;
   return (
     <styled.header
-      style={approvalContentInsetStyle}
+      className={headerBoundary}
+      style={headerInset}
       pt="space.04"
-      pb="space.05"
       position="relative"
       bg="ink.background-primary"
       data-approval-zone="requester"
@@ -177,7 +183,7 @@ export function HandshakeHeader({
         <Flex flexShrink={0}>{info}</Flex>
       </Flex>
       {intent && (
-        <Box mt="space.05">
+        <Box style={{ marginTop: approvalSpacingValue('inset') }}>
           <HandshakeTitle intent={intent} />
         </Box>
       )}
@@ -190,7 +196,7 @@ export function HandshakeIntent(props: DirectionIntentProps) {
   const hasHeader = useApprovalHasHeader();
   if (hasHeader) return null;
   return (
-    <Box style={approvalContentInsetStyle} pt="space.04" pb="space.03">
+    <Box className={headerBoundary} style={headerInset} pt="space.04">
       <HandshakeTitle intent={props} />
     </Box>
   );

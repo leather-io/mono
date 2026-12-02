@@ -6,7 +6,7 @@ import { Box, Flex, Stack, styled } from 'leather-styles/jsx';
 import { CloseIcon, IconButton, Sheet } from '@leather.io/ui';
 
 import { hiddenScrollbar } from './approval-shell';
-import { approvalContentInsetStyle } from './approval-spacing';
+import { approvalContentInsetStyle, approvalSpacingValue } from './approval-spacing';
 import { approvalDivider, approvalSurface } from './approval-surface';
 import styles from './approval-tray.module.css';
 
@@ -15,9 +15,11 @@ const trayHeaderEdge = css({
 });
 
 const trayFooterPadding = {
-  pt: 'space.03',
-  pb: 'space.05',
-  style: approvalContentInsetStyle,
+  style: {
+    ...approvalContentInsetStyle,
+    paddingTop: approvalSpacingValue('section'),
+    paddingBottom: approvalSpacingValue('inset'),
+  },
   className: approvalDivider,
 } satisfies ComponentProps<typeof Box>;
 
@@ -63,7 +65,11 @@ export function ApprovalTray({
   onDismiss,
 }: ApprovalTrayProps) {
   const body = (
-    <Box overflowY="auto" className={hiddenScrollbar} pb={footer ? 'space.02' : 'space.05'}>
+    <Box
+      overflowY="auto"
+      className={hiddenScrollbar}
+      style={{ paddingBottom: footer ? 0 : approvalSpacingValue('inset') }}
+    >
       {children}
     </Box>
   );

@@ -6,6 +6,7 @@ import { Box, Flex, Stack, styled } from 'leather-styles/jsx';
 import { type DirectionChoiceProps, useApprovalDirection } from './approval-direction';
 import { useApprovalOptions } from './approval-options';
 import { ApprovalLinesText } from './approval-rows';
+import { approvalSectionGapStyle } from './approval-spacing';
 import { approvalInteractiveRow } from './approval-surface';
 
 const choiceListDividers = css({
@@ -26,7 +27,8 @@ export function ApprovalChoiceList({ label, children }: ApprovalChoiceListProps)
   const isInteractive = containers === 'interactive';
   return (
     <Stack
-      gap={isInteractive ? 'space.02' : '0'}
+      gap="0"
+      style={isInteractive ? approvalSectionGapStyle : undefined}
       role="radiogroup"
       aria-label={label}
       className={isInteractive ? undefined : choiceListDividers}

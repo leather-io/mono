@@ -1,11 +1,11 @@
 import { styled } from 'leather-styles/jsx';
 
-import { Badge, Callout, SbtcAvatarIcon, StxAvatarIcon } from '@leather.io/ui';
+import { Badge, SbtcAvatarIcon, StxAvatarIcon } from '@leather.io/ui';
 
 import { decided, resulted, viewed } from '../approval-flows.events';
 import { ApprovalFooter } from '../pattern/approval-footer';
 import { ApprovalHeader } from '../pattern/approval-header';
-import { ApprovalCaution, ApprovalPermission } from '../pattern/approval-notices';
+import { ApprovalCallout, ApprovalCaution, ApprovalPermission } from '../pattern/approval-notices';
 import {
   ApprovalAssetRow,
   ApprovalFeeRow,
@@ -76,9 +76,9 @@ export const rulesScenarios: Scenario[] = [
             title="Swap 1,000 STX for sBTC"
             kind="Contract call · Bitflow swap, recognised by Leather"
           />
-          <Callout data-approval-callout="" title="Account 1 will sign this swap" icon={null}>
+          <ApprovalCallout title="Account 1 will sign this swap" icon={null}>
             This site is connected to Account 1. Leather is currently set to Account 3.
-          </Callout>
+          </ApprovalCallout>
           <ApprovalSection label="What moves" isSwap>
             <ApprovalAssetRow
               icon={<StxAvatarIcon size="md" />}

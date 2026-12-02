@@ -13,6 +13,7 @@ import { truncateMiddle } from '../pattern/approval-format';
 import { ApprovalLedgerDevice } from '../pattern/approval-ledger-device';
 import { ApprovalLedgerSheet } from '../pattern/approval-ledger-sheet';
 import { ApprovalOptionsProvider } from '../pattern/approval-options';
+import { approvalContentInsetStyle } from '../pattern/approval-spacing';
 import { activeBridgeReceipt, bridgeStatus } from './journey-bridge';
 import { JourneyBridgeProgress } from './journey-bridge-progress';
 import { JourneyFlowPicker, JourneyFlowRail } from './journey-flow-rail';
@@ -166,7 +167,8 @@ function JourneyWalletSurface({
                   width="100%"
                   minHeight="0"
                   gap="space.04"
-                  p="space.05"
+                  py="space.05"
+                  style={approvalContentInsetStyle}
                   justifyContent="space-between"
                 >
                   <ApprovalLedgerDevice stage="device" />

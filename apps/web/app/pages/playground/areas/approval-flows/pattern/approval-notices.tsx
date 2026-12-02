@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import type { ComponentProps, ReactNode } from 'react';
 
 import { Box, Flex, Stack, styled } from 'leather-styles/jsx';
 
@@ -23,6 +23,7 @@ import {
   useApprovalDirection,
 } from './approval-direction';
 import { ApprovalExplanation } from './approval-explanation';
+import { approvalSpacingValue } from './approval-spacing';
 
 const guaranteeLabel: Record<ApprovalGuaranteeKind, string> = {
   strict: 'Strict',
@@ -167,7 +168,12 @@ interface ApprovalNoteProps {
 
 export function ApprovalNote({ children, icon = 'info' }: ApprovalNoteProps) {
   return (
-    <Flex gap="space.02" alignItems="flex-start" px="space.05" py="space.02">
+    <Flex
+      gap="space.02"
+      alignItems="flex-start"
+      style={{ paddingInline: `var(--approval-note-inset, ${approvalSpacingValue('inset')})` }}
+      py="space.02"
+    >
       <Box pt="2px" flexShrink={0} lineHeight={0}>
         {icon === 'shield' ? (
           <ShieldIcon variant="small" color="ink.text-subdued" />
@@ -179,6 +185,18 @@ export function ApprovalNote({ children, icon = 'info' }: ApprovalNoteProps) {
         {children}
       </styled.span>
     </Flex>
+  );
+}
+
+export function ApprovalCallout(props: ComponentProps<typeof Callout>) {
+  return (
+    <Callout
+      {...props}
+      data-approval-callout=""
+      css={{
+        '& > div': { paddingInline: 'var(--approval-screen-inset, token(spacing.space.05))' },
+      }}
+    />
   );
 }
 
@@ -200,8 +218,7 @@ export function ApprovalCaution({
   const direction = useApprovalDirection();
   const hasFootnote = direction?.id === 'handshake' && tone !== 'blocking' && details;
   return (
-    <Callout
-      data-approval-callout=""
+    <ApprovalCallout
       data-approval-zone="caution"
       variant={tone === 'blocking' ? 'error' : 'warning'}
       title={title}
@@ -217,6 +234,6 @@ export function ApprovalCaution({
             {details}
           </styled.span>
         ))}
-    </Callout>
+    </ApprovalCallout>
   );
 }

@@ -63,6 +63,7 @@ const sectionSpacing = {
   paddingBlockEnd: approvalSpacingValue('section'),
 };
 const sectionBoundary = css({
+  '--approval-note-inset': '0px',
   '[data-approval-section] + &': { '--approval-section-before': '0px' },
   '[data-approval-callout] + &': {
     '--approval-section-before': 'var(--approval-screen-inset, token(spacing.space.05))',

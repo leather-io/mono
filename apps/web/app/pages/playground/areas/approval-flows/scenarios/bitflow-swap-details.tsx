@@ -8,6 +8,7 @@ import { type ApprovalArgument, ApprovalArgumentRow } from '../pattern/approval-
 import { truncateMiddle } from '../pattern/approval-format';
 import { ApprovalIdentifier, ApprovalRow, ExactAmount } from '../pattern/approval-rows';
 import { ApprovalSection } from '../pattern/approval-shell';
+import { approvalCompactRowsStyle, approvalSectionGapStyle } from '../pattern/approval-spacing';
 import { ContractRawTransaction } from './contract-raw-transaction';
 import { account1, contracts } from './fixtures';
 
@@ -52,7 +53,7 @@ interface DetailGroupProps {
 
 function DetailGroup({ label, children }: DetailGroupProps) {
   return (
-    <Stack gap="0" pb="space.03">
+    <Stack gap="0">
       <styled.h3 textStyle="label.03" color="ink.text-subdued">
         {label}
       </styled.h3>
@@ -69,48 +70,50 @@ export function BitflowSwapDetails() {
       collapsible
       summary="Post conditions, call, raw transaction"
     >
-      <DetailGroup label="Post conditions">
-        <ApprovalRow
-          label="Mode"
-          value={<Badge label="Strict" textColor="primary" />}
-          caption="Sent as deny"
-        />
-        <ApprovalRow
-          label="You send, exactly"
-          value={<ExactAmount value="1,000.000000" symbol="STX" />}
-          caption={truncateMiddle(account1.address, 4)}
-        />
-        <ApprovalRow
-          label="Contract sends, at least"
-          value={<ExactAmount value="0.00735000" symbol="sBTC" />}
-          caption="xyk-pool-sbtc-stx-v-1-1"
-        />
-      </DetailGroup>
-      <DetailGroup label="Call">
-        <ApprovalRow
-          stacked
-          label="Contract"
-          value={<ApprovalIdentifier principal>{contracts.bitflowSwap}</ApprovalIdentifier>}
-        />
-        <ApprovalRow
-          label="Function"
-          value={<ApprovalIdentifier>swap-helper-a</ApprovalIdentifier>}
-        />
-      </DetailGroup>
-      <DetailGroup label="Arguments">
-        {swapArguments.map(argument => (
-          <ApprovalArgumentRow key={argument.name} argument={argument} />
-        ))}
-      </DetailGroup>
-      <DetailGroup label="Transaction">
-        <ApprovalRow label="Nonce" value="42" caption="Next for Account 1" />
-        <ApprovalRow
-          label="Fee"
-          value={<ExactAmount value="0.003000" symbol="STX" />}
-          caption="3,000 µSTX"
-        />
-      </DetailGroup>
-      <ContractRawTransaction value={swapRawTransaction} />
+      <Stack style={{ ...approvalSectionGapStyle, ...approvalCompactRowsStyle }} py="space.02">
+        <DetailGroup label="Post conditions">
+          <ApprovalRow
+            label="Mode"
+            value={<Badge label="Strict" textColor="primary" />}
+            caption="Sent as deny"
+          />
+          <ApprovalRow
+            label="You send, exactly"
+            value={<ExactAmount value="1,000.000000" symbol="STX" />}
+            caption={truncateMiddle(account1.address, 4)}
+          />
+          <ApprovalRow
+            label="Contract sends, at least"
+            value={<ExactAmount value="0.00735000" symbol="sBTC" />}
+            caption="xyk-pool-sbtc-stx-v-1-1"
+          />
+        </DetailGroup>
+        <DetailGroup label="Call">
+          <ApprovalRow
+            stacked
+            label="Contract"
+            value={<ApprovalIdentifier principal>{contracts.bitflowSwap}</ApprovalIdentifier>}
+          />
+          <ApprovalRow
+            label="Function"
+            value={<ApprovalIdentifier>swap-helper-a</ApprovalIdentifier>}
+          />
+        </DetailGroup>
+        <DetailGroup label="Arguments">
+          {swapArguments.map(argument => (
+            <ApprovalArgumentRow key={argument.name} argument={argument} />
+          ))}
+        </DetailGroup>
+        <DetailGroup label="Transaction">
+          <ApprovalRow label="Nonce" value="42" caption="Next for Account 1" />
+          <ApprovalRow
+            label="Fee"
+            value={<ExactAmount value="0.003000" symbol="STX" />}
+            caption="3,000 µSTX"
+          />
+        </DetailGroup>
+        <ContractRawTransaction value={swapRawTransaction} />
+      </Stack>
     </ApprovalSection>
   );
 }

@@ -28,6 +28,7 @@ import {
   ExactAmount,
 } from '../pattern/approval-rows';
 import { ApprovalIntent, ApprovalSection, ApprovalShell } from '../pattern/approval-shell';
+import { approvalContentInsetStyle } from '../pattern/approval-spacing';
 import { ApprovalPanel } from '../pattern/approval-tray';
 import type { ApprovalAccount } from '../pattern/approval-types';
 import { depositAddress } from './bitcoin-parts';
@@ -94,7 +95,13 @@ function SkeletonDetailRow() {
 
 function SkeletonIntent() {
   return (
-    <Stack gap="space.03" px="space.05" pt="space.05" pb="space.04" aria-hidden="true">
+    <Stack
+      gap="space.03"
+      style={approvalContentInsetStyle}
+      pt="space.05"
+      pb="space.04"
+      aria-hidden="true"
+    >
       <SkeletonLoader isLoading width="248px" height="28px" />
       <SkeletonLoader isLoading width="200px" height="12px" />
     </Stack>

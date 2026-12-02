@@ -76,7 +76,7 @@ export function ApprovalFeePicker({
                 alignItems="center"
                 width="100%"
                 gap="space.02"
-                px={{ base: 'space.02', md: 'space.03' }}
+                px="space.04"
                 py="space.03"
                 textAlign="left"
                 cursor={option.isDisabled ? 'not-allowed' : 'pointer'}

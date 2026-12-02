@@ -16,6 +16,7 @@ import { ApprovalCaution, ApprovalNote } from '../pattern/approval-notices';
 import { useApprovalOptions } from '../pattern/approval-options';
 import { ApprovalContractRow, ApprovalIdentifier, ApprovalRow } from '../pattern/approval-rows';
 import { ApprovalIntent, ApprovalSection, ApprovalShell } from '../pattern/approval-shell';
+import { approvalContentInsetStyle } from '../pattern/approval-spacing';
 import type { ApprovalAccount, ApprovalRequester } from '../pattern/approval-types';
 import {
   bitflow,
@@ -813,7 +814,7 @@ function LedgerApprovalFlow({ recipe }: LedgerApprovalFlowProps) {
           >
             <Flex direction="column" flex="1" width="100%" height="100%" minWidth={0} minHeight={0}>
               <Box flex="1" minHeight={0} overflowY="auto">
-                <Stack gap="space.01" px="space.05" pt="space.03" pb="space.02">
+                <Stack gap="space.01" style={approvalContentInsetStyle} pt="space.03" pb="space.02">
                   <styled.p textStyle="label.03">{recipe.title}</styled.p>
                   <styled.p textStyle="caption.01" color="ink.text-subdued" overflowWrap="anywhere">
                     {requesterName} · {accountName} · Mainnet
@@ -899,7 +900,12 @@ function LedgerApprovalFlow({ recipe }: LedgerApprovalFlowProps) {
                   </>
                 )}
                 <styled.details pb="space.03">
-                  <styled.summary px="space.05" py="space.03" textStyle="label.03" cursor="pointer">
+                  <styled.summary
+                    style={approvalContentInsetStyle}
+                    py="space.03"
+                    textStyle="label.03"
+                    cursor="pointer"
+                  >
                     Review request details
                   </styled.summary>
                   <LedgerReviewRows recipe={recipe} />
