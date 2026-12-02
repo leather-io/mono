@@ -29,6 +29,7 @@ import {
   approvalCompactRowsStyle,
   approvalContentInsetStyle,
   approvalSectionGapStyle,
+  approvalSpacingValue,
 } from '../pattern/approval-spacing';
 import { ApprovalSwitchRow } from '../pattern/approval-switch-row';
 import { ApprovalPanel } from '../pattern/approval-tray';
@@ -56,7 +57,17 @@ const standaloneInteractiveTypes: unknown[] = [
   ApprovalDisclosureRow,
   ApprovalSwitchRow,
 ];
-const sectionUpdatedInset = css({
+const sectionSpacing = {
+  ...approvalContentInsetStyle,
+  paddingBlockStart: `var(--approval-section-before, ${approvalSpacingValue('section')})`,
+  paddingBlockEnd: approvalSpacingValue('section'),
+};
+const sectionBoundary = css({
+  '[data-approval-section] + &': { '--approval-section-before': '0px' },
+  '[data-approval-callout] + &': {
+    '--approval-section-before': 'var(--approval-screen-inset, token(spacing.space.05))',
+  },
+
   '--approval-updated-inset': '60px',
   '& [data-approval-zone=updated]': { mt: 'space.02', pb: '0' },
 });
@@ -160,13 +171,15 @@ interface CardProps {
   children: ReactNode;
 }
 
+const amountCardInset = 'space.04';
+
 function AmountCard({ order, children }: CardProps) {
   return (
     <Rise order={order}>
       <Box
         className={cx(handshakeOutline, groupUpdatedInset)}
-        px="space.04"
-        py="space.04"
+        px={amountCardInset}
+        py={amountCardInset}
         minWidth={0}
       >
         {children}
@@ -231,7 +244,7 @@ interface InteractiveGroupProps {
 
 function InteractiveGroup({ children }: InteractiveGroupProps) {
   return (
-    <Stack gap="space.02" minWidth={0}>
+    <Stack style={approvalSectionGapStyle} minWidth={0}>
       {children.map((child, index) => (
         <Box key={index} minWidth={0}>
           {child}
@@ -363,11 +376,10 @@ function ChangesSection({ label, trailing, children, isSwap }: DirectionSectionP
     incoming.props.direction === 'in';
   return (
     <styled.section
-      data-approval-section={label}
+      data-approval-section={label ?? ''}
       aria-label={headingLabel ? undefined : label}
-      style={approvalContentInsetStyle}
-      py="space.03"
-      className={sectionUpdatedInset}
+      style={sectionSpacing}
+      className={sectionBoundary}
     >
       <Heading label={headingLabel} trailing={trailing} />
       <Stack style={approvalSectionGapStyle}>
@@ -376,9 +388,13 @@ function ChangesSection({ label, trailing, children, isSwap }: DirectionSectionP
         ))}
         {isSwapPair ? (
           <AmountCard order={0}>
-            <Stack gap="space.03" style={approvalCompactRowsStyle} data-approval-swap-movements="">
+            <Stack
+              gap={amountCardInset}
+              style={approvalCompactRowsStyle}
+              data-approval-swap-movements=""
+            >
               {outs[0]}
-              <Box borderTopWidth={1} borderColor="ink.border-default" pt="space.03">
+              <Box borderTopWidth={1} borderColor="ink.border-default" pt={amountCardInset}>
                 {incoming}
               </Box>
             </Stack>
@@ -387,7 +403,10 @@ function ChangesSection({ label, trailing, children, isSwap }: DirectionSectionP
           cards.length > 0 && (
             <Stack gap="0" isolation="isolate">
               {outs.map((child, index) => (
-                <Box key={`out-${index}`} pt={index === 0 ? '0' : '4px'}>
+                <Box
+                  key={`out-${index}`}
+                  style={{ paddingTop: index === 0 ? 0 : approvalSpacingValue('section') }}
+                >
                   <AmountCard order={index}>{child}</AmountCard>
                 </Box>
               ))}
@@ -401,7 +420,12 @@ function ChangesSection({ label, trailing, children, isSwap }: DirectionSectionP
               {targets.map((child, index) => (
                 <Box
                   key={`target-${index}`}
-                  pt={index === 0 && (connectsToRecipient || !outs.length) ? '0' : '4px'}
+                  style={{
+                    paddingTop:
+                      index === 0 && (connectsToRecipient || !outs.length)
+                        ? 0
+                        : approvalSpacingValue('section'),
+                  }}
                 >
                   <AmountCard order={outs.length + 1 + index}>{child}</AmountCard>
                 </Box>
@@ -420,10 +444,9 @@ function DisclosureSection({ label, summary, isOpen, onToggle, children }: Direc
   const items = flatten(children);
   return (
     <styled.section
-      data-approval-section={label}
-      style={approvalContentInsetStyle}
-      py="space.03"
-      className={sectionUpdatedInset}
+      data-approval-section={label ?? ''}
+      style={sectionSpacing}
+      className={sectionBoundary}
     >
       <styled.button
         type="button"
@@ -452,7 +475,7 @@ function DisclosureSection({ label, summary, isOpen, onToggle, children }: Direc
         <ApprovalInteractionIndicator presentation="inline" isExpanded={isOpen} />
       </styled.button>
       {isOpen && (
-        <Stack style={approvalSectionGapStyle} pt="space.03">
+        <Stack style={{ ...approvalSectionGapStyle, paddingTop: approvalSpacingValue('section') }}>
           {renderFlow(items.filter(child => !isStrongGuarantee(child)))}
           {items.filter(isStrongGuarantee)}
         </Stack>
@@ -466,11 +489,10 @@ function GroupSection({ label, trailing, children }: DirectionSectionProps) {
   const headingLabel = sectionHeadingLabel(label, trailing, items);
   return (
     <styled.section
-      data-approval-section={label}
+      data-approval-section={label ?? ''}
       aria-label={headingLabel ? undefined : label}
-      style={approvalContentInsetStyle}
-      py="space.03"
-      className={sectionUpdatedInset}
+      style={sectionSpacing}
+      className={sectionBoundary}
     >
       <Heading label={headingLabel} trailing={trailing} />
       <Stack style={approvalSectionGapStyle}>

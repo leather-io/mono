@@ -32,7 +32,8 @@ export function PrimitiveSpacingControls() {
         Preview spacing
       </styled.h2>
       <styled.p textStyle="caption.01" color="ink.text-subdued">
-        Choose Leather tokens. Your preview settings follow the URL into Viewer and Journeys.
+        Adjacent cards share one gap. After a full-width callout, the gap matches the screen gutter.
+        Paired swap rows use 16 px above and below each row.
       </styled.p>
       <Grid gridTemplateColumns="repeat(auto-fit, minmax(min(100%, 164px), 1fr))" gap="space.03">
         {approvalSpacingRoles.map(role => {

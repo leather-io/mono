@@ -201,6 +201,7 @@ export function ApprovalCaution({
   const hasFootnote = direction?.id === 'handshake' && tone !== 'blocking' && details;
   return (
     <Callout
+      data-approval-callout=""
       data-approval-zone="caution"
       variant={tone === 'blocking' ? 'error' : 'warning'}
       title={title}

@@ -38,14 +38,14 @@ export const approvalSpacingFields: Record<ApprovalSpacingRole, ApprovalSpacingF
     options: ['space.02', 'space.03', 'space.04'],
   },
   section: {
-    label: 'Section spacing',
+    label: 'Gap between cards',
     parameter: 'section-gap',
     variable: '--approval-section-gap',
     defaultToken: 'space.03',
     options: ['space.02', 'space.03', 'space.04', 'space.05'],
   },
   inset: {
-    label: 'Screen side padding',
+    label: 'Screen gutter',
     parameter: 'screen-inset',
     variable: '--approval-screen-inset',
     defaultToken: 'space.05',
