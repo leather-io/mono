@@ -76,7 +76,7 @@ export const rulesScenarios: Scenario[] = [
             title="Swap 1,000 STX for sBTC"
             kind="Contract call · Bitflow swap, recognised by Leather"
           />
-          <ApprovalCallout title="Account 1 will sign this swap" icon={null}>
+          <ApprovalCallout title="Account 1 will sign this swap">
             This site is connected to Account 1. Leather is currently set to Account 3.
           </ApprovalCallout>
           <ApprovalSection label="What moves" isSwap>

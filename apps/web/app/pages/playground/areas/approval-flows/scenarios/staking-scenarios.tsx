@@ -176,7 +176,7 @@ function BondRegisterScreen() {
         title={`Register your bond and lock ${bond.stxLocked}\u00a0STX`}
         kind="Contract call · PoX-5 bond, step 2 of 2"
       />
-      <ApprovalCallout title="Only the network fee can leave your account" icon={null} />
+      <ApprovalCallout title="Only the network fee can leave your account" />
       <ApprovalSection label="What moves">
         <ApprovalAssetRow
           icon={<StxAvatarIcon size="md" />}
@@ -256,7 +256,7 @@ function UnstakeScreen() {
         title={'Unstake 5,000\u00a0STX'}
         kind="Contract call · PoX-5 staking, recognised by Leather"
       />
-      <ApprovalCallout title="Only the network fee can leave your account" icon={null} />
+      <ApprovalCallout title="Only the network fee can leave your account" />
       <ApprovalSection label="What moves">
         <ApprovalFeeRow
           amount={<ExactAmount value="0.003000" symbol="STX" />}

@@ -112,10 +112,7 @@ export const messageScenarios: Scenario[] = [
         <ApprovalShell footer={<ApprovalFooter primaryLabel="Sign" />}>
           <ApprovalHeader requester={stackingDao} account={account1} network={mainnet} />
           <ApprovalIntent title="Sign structured data" kind="Stacks message · SIP-018" />
-          <ApprovalCallout
-            title="A contract can accept this signature as approval later"
-            icon={null}
-          >
+          <ApprovalCallout title="A contract can accept this signature as approval later">
             Signing this message costs no fee.
           </ApprovalCallout>
           <ApprovalSection label="Domain">

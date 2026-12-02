@@ -157,7 +157,7 @@ function RefreshedScreen() {
       <ApprovalHeader requester={explorer} account={account1Stx} network={mainnet} />
       <ApprovalIntent title="Send 1,000 STX" kind="STX transfer · built by Leather" />
       {isRechecked && (
-        <ApprovalCallout title="The price and network fee changed" icon={null}>
+        <ApprovalCallout title="The price and network fee changed">
           Review the updated total before sending.
         </ApprovalCallout>
       )}
@@ -455,7 +455,7 @@ export const stateScenarios: Scenario[] = [
         >
           <ApprovalHeader requester={explorer} account={unpricedAccount1} network={mainnet} />
           <ApprovalIntent title="Send 250 STX" kind="STX transfer · built by Leather" />
-          <ApprovalCallout title="USD price unavailable" icon={null}>
+          <ApprovalCallout title="USD price unavailable">
             The STX amounts are exact.
           </ApprovalCallout>
           <ApprovalSection label="What moves">

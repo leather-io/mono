@@ -59,7 +59,7 @@ function DelegateScreen() {
         title={`Let ${poolName} stake ${stake.amount}\u00a0STX`}
         kind="Standing permission · PoX-5 staking, recognised by Leather"
       />
-      <ApprovalCallout title="Only the network fee can leave your account" icon={null} />
+      <ApprovalCallout title="Only the network fee can leave your account" />
       <ApprovalSection label="What this lets Fast Pool do">
         <ApprovalRow label="Who" value={poolName} caption={`Signer ${signerName}`} />
         <ApprovalRow
@@ -123,7 +123,7 @@ function RevokeScreen() {
         title={`Stop ${poolName} staking your STX`}
         kind="Ends a standing permission · PoX-5 staking"
       />
-      <ApprovalCallout title="Only the network fee can leave your account" icon={null} />
+      <ApprovalCallout title="Only the network fee can leave your account" />
       <ApprovalSection label="The permission you’re ending">
         <ApprovalRow
           label="Who"

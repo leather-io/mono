@@ -180,7 +180,7 @@ function JourneyRequestFacts({
   }
   return (
     <>
-      {step.callout && <ApprovalCallout title={step.callout} icon={null} />}
+      {step.callout && <ApprovalCallout title={step.callout} />}
       {step.message && (
         <ApprovalSection>
           <ApprovalRow

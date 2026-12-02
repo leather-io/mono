@@ -188,10 +188,20 @@ export function ApprovalNote({ children, icon = 'info' }: ApprovalNoteProps) {
   );
 }
 
-export function ApprovalCallout(props: ComponentProps<typeof Callout>) {
+type ApprovalCalloutProps = Omit<ComponentProps<typeof Callout>, 'icon'>;
+
+export function ApprovalCallout({ variant = 'default', ...props }: ApprovalCalloutProps) {
+  function variantIcon() {
+    if (variant === 'default') return <InfoCircleIcon variant="small" />;
+    if (variant === 'warning' || variant === 'error') return <ErrorTriangleIcon variant="small" />;
+    return undefined;
+  }
+
   return (
     <Callout
       {...props}
+      variant={variant}
+      icon={variantIcon()}
       data-approval-callout=""
       css={{
         '& > div': { paddingInline: 'var(--approval-screen-inset, token(spacing.space.05))' },
@@ -222,7 +232,6 @@ export function ApprovalCaution({
       data-approval-zone="caution"
       variant={tone === 'blocking' ? 'error' : 'warning'}
       title={title}
-      icon={<ErrorTriangleIcon variant="small" />}
     >
       {children}
       {source && <styled.span> Reported by {source}.</styled.span>}

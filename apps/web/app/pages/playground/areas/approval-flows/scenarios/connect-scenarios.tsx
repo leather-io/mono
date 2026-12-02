@@ -48,7 +48,7 @@ export const connectScenarios: Scenario[] = [
           kind="Already connected. It is asking to connect again"
           hasExistingGrant
           notice={
-            <ApprovalCallout title="This site is connected to Account 1" icon={null}>
+            <ApprovalCallout title="This site is connected to Account 1">
               Leather is currently using Account 3.
             </ApprovalCallout>
           }
@@ -72,7 +72,7 @@ export const connectScenarios: Scenario[] = [
           requester={walletConnectSite}
           kind="It is open in another browser and asking for your addresses"
           notice={
-            <ApprovalCallout title="Connected through WalletConnect" icon={null}>
+            <ApprovalCallout title="Connected through WalletConnect">
               WalletConnect verifies the domain. Leather can’t see the requesting page.
             </ApprovalCallout>
           }

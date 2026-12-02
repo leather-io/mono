@@ -153,7 +153,6 @@ function StakeScreen({ isVault }: StakeScreenProps) {
             ? 'Only the network fee can leave the vault'
             : 'Only the network fee can leave your account'
         }
-        icon={null}
       >
         {isVault &&
           'Account 1 signs the proposal now. Two of three signers must sign the transaction before the stake can be broadcast.'}
@@ -349,7 +348,7 @@ export const contractCallScenarios: Scenario[] = [
               </>
             }
           />
-          <ApprovalCallout title="Leather doesn’t recognize this contract" icon={null}>
+          <ApprovalCallout title="Leather doesn’t recognize this contract">
             Check the contract address in Details before approving.
           </ApprovalCallout>
           <ApprovalSection label="What moves">
@@ -422,7 +421,7 @@ export const contractCallScenarios: Scenario[] = [
             title="Claim staking rewards for cycle 131"
             kind="Contract call · Fast Pool rewards, recognised by Leather"
           />
-          <ApprovalCallout title="Only the network fee can leave your account" icon={null}>
+          <ApprovalCallout title="Only the network fee can leave your account">
             This claim has no minimum reward.
           </ApprovalCallout>
           <ApprovalSection label="What moves">
@@ -589,7 +588,7 @@ export const contractCallScenarios: Scenario[] = [
             title="Deploy my-token"
             kind={`Contract deploy · code from ${displayOrigin(explorer.origin)}`}
           />
-          <ApprovalCallout title="Only the network fee can leave your account" icon={null} />
+          <ApprovalCallout title="Only the network fee can leave your account" />
           <ApprovalSection label="What moves">
             <ApprovalFeeRow
               amount={<ExactAmount value="0.012000" symbol="STX" />}
