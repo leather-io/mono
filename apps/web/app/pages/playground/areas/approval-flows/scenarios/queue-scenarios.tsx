@@ -1,8 +1,9 @@
 import { useState } from 'react';
 
 import { styled } from 'leather-styles/jsx';
+import { link } from 'leather-styles/recipes';
 
-import { AddressDisplayer, Button, SbtcAvatarIcon, StxAvatarIcon } from '@leather.io/ui';
+import { AddressDisplayer, SbtcAvatarIcon, StxAvatarIcon } from '@leather.io/ui';
 
 import { cautionShown, decided, viewed } from '../approval-flows.events';
 import { ApprovalFooter } from '../pattern/approval-footer';
@@ -190,15 +191,16 @@ function RepeatRequestScreen() {
     >
       <ApprovalHeader requester={floodingSite} account={account1Stx} network={mainnet} />
       <ApprovalIntent title={'Send 2,500\u00a0STX'} kind="STX transfer" />
-      <ApprovalCaution
-        title="3rd request from this site in a minute"
-        source="Leather, from your recent requests"
-      >
+      <ApprovalCaution title="3rd request from this site in a minute">
         You cancelled the last 2.
         <styled.span display="block" mt="space.03">
-          <Button variant="outline" size="sm">
+          <styled.button
+            type="button"
+            className={link({ size: 'sm', variant: 'underlined' })}
+            cursor="pointer"
+          >
             Block this site for 1 hour
-          </Button>
+          </styled.button>
         </styled.span>
       </ApprovalCaution>
       <ApprovalSection label="What moves">

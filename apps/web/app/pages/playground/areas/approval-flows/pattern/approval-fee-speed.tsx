@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 
-import { CoinsStackIcon, FeeSpeedIcon } from '@leather.io/ui';
+import { FeeSpeedIcon } from '@leather.io/ui';
 
 import type { ApprovalFeeSpeed } from './approval-direction';
 
@@ -12,11 +12,8 @@ interface ApprovalFeeIconProps {
   size?: number;
 }
 
-export function ApprovalFeeIcon({ icon, speed, size }: ApprovalFeeIconProps) {
+export function ApprovalFeeIcon({ icon, speed = 'custom', size }: ApprovalFeeIconProps) {
   if (icon) return icon;
-  if (!speed) {
-    return <CoinsStackIcon variant="small" color="ink.text-subdued" width={size} height={size} />;
-  }
   return (
     <FeeSpeedIcon
       speed={speed}
