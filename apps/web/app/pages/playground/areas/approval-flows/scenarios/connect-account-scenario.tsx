@@ -48,6 +48,7 @@ interface ConnectAccountScenarioProps {
   network?: ApprovalNetwork;
   title?: string;
   kind: string;
+  notice?: ReactNode;
   hasExistingGrant?: boolean;
   isStacksOnly?: boolean;
   confirmation?: ComponentProps<typeof ApprovalFooter>['confirmation'];
@@ -59,6 +60,7 @@ export function ConnectAccountScenario({
   network = mainnet,
   title = 'Connect this site to Leather',
   kind,
+  notice,
   hasExistingGrant,
   isStacksOnly,
   confirmation,
@@ -115,6 +117,7 @@ export function ConnectAccountScenario({
     >
       <ApprovalHeader requester={requester} connecting={account} network={network} />
       <ApprovalIntent title={title} kind={kind} />
+      {notice}
       <ApprovalSection label="Account">
         {hasLaunch ? (
           <ApprovalAccountPickerButton

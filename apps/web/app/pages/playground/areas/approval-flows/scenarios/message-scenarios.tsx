@@ -6,7 +6,7 @@ import { decided, resulted, viewed } from '../approval-flows.events';
 import { ApprovalFooter } from '../pattern/approval-footer';
 import { truncateMiddle } from '../pattern/approval-format';
 import { ApprovalHeader } from '../pattern/approval-header';
-import { ApprovalNote } from '../pattern/approval-notices';
+import { ApprovalCallout, ApprovalNote } from '../pattern/approval-notices';
 import {
   ApprovalAssetRow,
   ApprovalCopyAction,
@@ -112,9 +112,12 @@ export const messageScenarios: Scenario[] = [
         <ApprovalShell footer={<ApprovalFooter primaryLabel="Sign" />}>
           <ApprovalHeader requester={stackingDao} account={account1} network={mainnet} />
           <ApprovalIntent title="Sign structured data" kind="Stacks message · SIP-018" />
-          <ApprovalNote>
-            No fee now. A contract can accept this signature later as your approval.
-          </ApprovalNote>
+          <ApprovalCallout
+            title="A contract can accept this signature as approval later"
+            icon={null}
+          >
+            Signing this message costs no fee.
+          </ApprovalCallout>
           <ApprovalSection label="Domain">
             <ApprovalRow label="Chain id" value="1" caption="Mainnet · matches your network" />
             <ApprovalRow label="Name" value="StackingDAO Governance" caption="Set by the site" />

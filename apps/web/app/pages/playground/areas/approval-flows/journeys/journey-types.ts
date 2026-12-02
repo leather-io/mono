@@ -52,6 +52,7 @@ export interface JourneyStep {
   name?: string;
   note?: string;
   protection?: string;
+  callout?: string;
 }
 
 interface JourneyVariant {

@@ -188,7 +188,6 @@ function QueuedProposalScreen() {
           caption="Creating the proposal signed a commitment only."
         />
       </ApprovalSection>
-      <ApprovalNote>Nothing moves while this proposal is queued.</ApprovalNote>
     </ApprovalShell>
   );
 }
@@ -276,7 +275,6 @@ function VaultContextMismatchScreen({ reason }: VaultContextMismatchScreenProps)
         <ApprovalRow label="Proposal network" value="Mainnet" />
         <ApprovalRow label="Signing policy" value="2 of 3 transaction signatures" />
       </ApprovalSection>
-      <ApprovalNote>No signature is requested, and nothing moves.</ApprovalNote>
     </ApprovalShell>
   );
 }

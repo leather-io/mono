@@ -14,7 +14,7 @@ import { type ApprovalArgument, ApprovalArgumentRow } from '../pattern/approval-
 import { ApprovalFooter } from '../pattern/approval-footer';
 import { displayOrigin } from '../pattern/approval-format';
 import { ApprovalHeader } from '../pattern/approval-header';
-import { ApprovalCaution, ApprovalGuarantee, ApprovalNote } from '../pattern/approval-notices';
+import { ApprovalCallout, ApprovalCaution } from '../pattern/approval-notices';
 import {
   ApprovalAssetRow,
   ApprovalFeeRow,
@@ -33,14 +33,11 @@ import {
   account1Stx,
   bitflow,
   contracts,
-  dryRunEstimate,
   explorer,
   feeUnderOneCent,
   leatherApp,
   mainnet,
   vaultAccount,
-  vaultBroadcastRule,
-  vaultProposalSigned,
   zest,
 } from './fixtures';
 import type { Scenario } from './scenario';
@@ -150,11 +147,22 @@ function StakeScreen({ isVault }: StakeScreenProps) {
         network={mainnet}
       />
       <ApprovalIntent title={title} kind={kind} />
+      <ApprovalCallout
+        title={
+          isVault
+            ? 'Only the network fee can leave the vault'
+            : 'Only the network fee can leave your account'
+        }
+        icon={null}
+      >
+        {isVault &&
+          'Account 1 signs the proposal now. Two of three signers must sign the transaction before the stake can be broadcast.'}
+      </ApprovalCallout>
       <ApprovalSection label="What moves">
         <ApprovalAssetRow
           icon={<StxAvatarIcon size="md" />}
           label={isVault ? 'Team Treasury locks' : 'You lock'}
-          qualifier={isVault ? 'For up to 12 cycles' : 'Exactly, for up to 12 cycles'}
+          qualifier="Exactly"
           amount={<ExactAmount value="5,000.000000" symbol="STX" />}
           fiat="$4,062.00"
         />
@@ -165,19 +173,7 @@ function StakeScreen({ isVault }: StakeScreenProps) {
           caption={isVault ? 'Standard for 2 of 3 · paid by the vault' : 'Standard'}
           action={<ApprovalRowAction label="Edit" />}
         />
-        <ApprovalGuarantee kind="strict">
-          Only the fee can leave {isVault ? 'the vault' : 'your account'}. If anything else moves,
-          the transaction fails.
-        </ApprovalGuarantee>
-        <ApprovalGuarantee kind="staking">
-          It must stake exactly 5,000 STX. If it stakes a different amount, it fails.
-        </ApprovalGuarantee>
       </ApprovalSection>
-      {isVault && (
-        <ApprovalNote>
-          {vaultProposalSigned} Nothing locks yet. {vaultBroadcastRule}
-        </ApprovalNote>
-      )}
       <ApprovalSection label="Staking" divided>
         <ApprovalRow
           label="Pool"
@@ -330,7 +326,7 @@ export const contractCallScenarios: Scenario[] = [
       decided('approve', '30_to_120s'),
       resulted('broadcast'),
     ],
-    note: 'When the contract is not on the Leather-owned list, the title falls back to the function name and the kind line carries the full contract id, so nothing on screen is the site’s own wording. Post conditions still drive what moves and the Strict badge. The list does not exist yet: it needs a small Leather-maintained registry the extension can read.',
+    note: 'When the contract is not on the Leather-owned list, the title falls back to the function name and the kind line carries the full contract id, so nothing on screen is the site’s own wording. The neutral callout identifies the unrecognized contract. Post conditions still determine what can move. The list does not exist yet: it needs a small Leather-maintained registry the extension can read.',
     render() {
       return (
         <ApprovalShell
@@ -353,7 +349,9 @@ export const contractCallScenarios: Scenario[] = [
               </>
             }
           />
-          <ApprovalNote>Unrecognized contract. Check the contract address.</ApprovalNote>
+          <ApprovalCallout title="Leather doesn’t recognize this contract" icon={null}>
+            Check the contract address in Details before approving.
+          </ApprovalCallout>
           <ApprovalSection label="What moves">
             <ApprovalAssetRow
               icon={<StxAvatarIcon size="md" />}
@@ -405,7 +403,7 @@ export const contractCallScenarios: Scenario[] = [
     label: 'Claim staking rewards, originator mode',
     method: 'stx_callContract · originator mode, no post conditions',
     refs: ['#2659', '#2326', '#2700'],
-    note: 'Today this reads exactly like Strict (“only fees will be transferred”) and says nothing about what arrives. Originator mode gets its own badge and promise. The incoming sBTC shows the amount from a dry run of the claim (the call played against the current chain without broadcasting it), tagged Estimate with its source, because nothing on-chain limits what arrives and the contract only works it out when the claim runs. If the dry run can’t run, the row falls back to Set by the contract. The title names the cycle because each claim covers one, and You receive is shown only when the staker argument is the signing account, because the contract lets anyone claim for any staker.',
+    note: 'The claim names Account 1 as the staker and cycle 131 as the reward cycle. With no listed post conditions, originator mode protects the signing account’s outgoing assets but sets no minimum incoming reward. The contract calculates the sBTC reward when the claim runs.',
     render() {
       return (
         <ApprovalShell
@@ -424,15 +422,16 @@ export const contractCallScenarios: Scenario[] = [
             title="Claim staking rewards for cycle 131"
             kind="Contract call · Fast Pool rewards, recognised by Leather"
           />
+          <ApprovalCallout title="Only the network fee can leave your account" icon={null}>
+            This claim has no minimum reward.
+          </ApprovalCallout>
           <ApprovalSection label="What moves">
             <ApprovalAssetRow
               icon={<SbtcAvatarIcon size="md" />}
-              label="You receive"
-              qualifier="Cycle 131, after pool fees"
-              amount={<ExactAmount value="0.00012840" symbol="sBTC" />}
-              fiat="≈ $14.10"
+              label="Staking reward"
+              amount="sBTC"
+              fiat="Amount set by the contract"
               direction="in"
-              estimateSource={dryRunEstimate}
             />
             <ApprovalFeeRow
               amount={<ExactAmount value="0.003000" symbol="STX" />}
@@ -441,9 +440,6 @@ export const contractCallScenarios: Scenario[] = [
               caption="Standard"
               action={<ApprovalRowAction label="Edit" />}
             />
-            <ApprovalGuarantee kind="account-only">
-              Only the fee can leave your account. Incoming amounts aren’t checked.
-            </ApprovalGuarantee>
           </ApprovalSection>
           <ApprovalSection label="Details" divided collapsible summary="Contract, arguments, fee">
             <ApprovalRow
@@ -539,7 +535,7 @@ export const contractCallScenarios: Scenario[] = [
     label: 'Stake STX with a pool',
     method: 'stx_callContract · pox-5 stake · deny mode',
     refs: ['#2587', '#2710'],
-    note: 'Staking locks STX in your account rather than sending it, so the row says You lock and the footer separates the fee that is spent from the 5,000 STX that is locked; today the total shows only the fee. The period reads Up to 12 cycles because the stake can be ended early, and an unstake takes effect at the end of a cycle. The period, start cycle and payout come from the call’s arguments (a BTC payout would read Paid in BTC to bc1…); the pool name needs the web app’s pool list shared with the extension, which does not exist yet. Locking is not a transfer, so the strict line covers only the fee and a Staking action line, from the new staking post condition (SIP-045), says it must stake exactly 5,000 STX, as on Register the bond on Stacks.',
+    note: 'Staking locks STX in your account rather than sending it, so the row says You lock and the footer separates the fee that is spent from the 5,000 STX that is locked; today the total shows only the fee. The period reads Up to 12 cycles because the stake can be ended early, and an unstake takes effect at the end of a cycle. The period, start cycle and payout come from the call’s arguments (a BTC payout would read Paid in BTC to bc1…); the pool name needs the web app’s pool list shared with the extension, which does not exist yet. The callout explains the fee-only transfer limit. The exact lock comes from the staking post condition (SIP-045).',
     render() {
       return <StakeScreen />;
     },
@@ -573,7 +569,7 @@ export const contractCallScenarios: Scenario[] = [
       decided('approve', '30_to_120s'),
       resulted('broadcast'),
     ],
-    note: 'The contract id is written out in full, your address plus the name, next to the Clarity version that gets signed, and one quiet line says a deployed contract is permanent. The code sits in a fixed-height panel with a line count, so the fee and buttons never scroll away. The fee the app sent is kept and labelled Set by app, with Leather’s suggestion as an edit; today it is replaced without saying so.',
+    note: 'The contract id is written out in full, your address plus the name, next to the Clarity version that gets signed. The code sits in a fixed-height panel with a line count, so the fee and buttons never scroll away. The fee the app sent is kept and labelled Set by app, with Leather’s suggestion as an edit; today it is replaced without saying so.',
     render() {
       return (
         <ApprovalShell
@@ -593,6 +589,7 @@ export const contractCallScenarios: Scenario[] = [
             title="Deploy my-token"
             kind={`Contract deploy · code from ${displayOrigin(explorer.origin)}`}
           />
+          <ApprovalCallout title="Only the network fee can leave your account" icon={null} />
           <ApprovalSection label="What moves">
             <ApprovalFeeRow
               amount={<ExactAmount value="0.012000" symbol="STX" />}
@@ -607,11 +604,7 @@ export const contractCallScenarios: Scenario[] = [
               }
               action={<ApprovalRowAction label="Edit" />}
             />
-            <ApprovalGuarantee kind="strict">
-              Only the fee can leave your account. If deploying moves anything else, it fails.
-            </ApprovalGuarantee>
           </ApprovalSection>
-          <ApprovalNote>The contract code and name are permanent.</ApprovalNote>
           <ApprovalSection
             label="Details"
             divided
@@ -622,7 +615,6 @@ export const contractCallScenarios: Scenario[] = [
               stacked
               label="Contract id"
               value={<ApprovalIdentifier principal>{deployedContract}</ApprovalIdentifier>}
-              caption="Your address plus the contract name"
             />
             <ApprovalRow label="Clarity version" value="Clarity 3" />
             <ApprovalRow

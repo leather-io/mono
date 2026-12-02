@@ -14,7 +14,7 @@ import { cautionShown, decided, detailsOpened, resulted, viewed } from '../appro
 import { ApprovalFooter } from '../pattern/approval-footer';
 import { displayOrigin, noFiatPrice } from '../pattern/approval-format';
 import { ApprovalHeader } from '../pattern/approval-header';
-import { ApprovalCaution, ApprovalNote } from '../pattern/approval-notices';
+import { ApprovalCallout, ApprovalCaution, ApprovalNote } from '../pattern/approval-notices';
 import { useApprovalOptions } from '../pattern/approval-options';
 import {
   ApprovalAssetRow,
@@ -157,10 +157,9 @@ function RefreshedScreen() {
       <ApprovalHeader requester={explorer} account={account1Stx} network={mainnet} />
       <ApprovalIntent title="Send 1,000 STX" kind="STX transfer · built by Leather" />
       {isRechecked && (
-        <ApprovalNote>
-          Leather checked again after a minute. The price and the fee changed, so both are marked
-          and Send waits a moment before it works.
-        </ApprovalNote>
+        <ApprovalCallout title="The price and network fee changed" icon={null}>
+          Review the updated total before sending.
+        </ApprovalCallout>
       )}
       <ApprovalSection label="What moves">
         <ApprovalAssetRow
@@ -456,10 +455,9 @@ export const stateScenarios: Scenario[] = [
         >
           <ApprovalHeader requester={explorer} account={unpricedAccount1} network={mainnet} />
           <ApprovalIntent title="Send 250 STX" kind="STX transfer · built by Leather" />
-          <ApprovalNote>
-            Leather couldn’t get a price for STX just now. The amounts are exact; USD values come
-            back when the price does.
-          </ApprovalNote>
+          <ApprovalCallout title="USD price unavailable" icon={null}>
+            The STX amounts are exact.
+          </ApprovalCallout>
           <ApprovalSection label="What moves">
             <ApprovalAssetRow
               icon={<StxAvatarIcon size="md" />}
@@ -518,15 +516,13 @@ export const stateScenarios: Scenario[] = [
             <ApprovalFeeRow
               amount={<ExactAmount value="0.00000846" symbol="BTC" />}
               fiat="$0.93"
-              caption={['6 sat/vB · last known rate', 'From 8 min ago; no fresh estimate']}
+              caption={[
+                '6 sat/vB · last rate from 8 min ago',
+                'Confirmation may take longer. You can speed it up after sending.',
+              ]}
               action={<ApprovalRowAction label="Edit" />}
             />
           </ApprovalSection>
-          <ApprovalNote>
-            Leather couldn’t reach its fee estimate, so this uses the last rate it had. If the
-            network is busier now it may take longer to confirm, and you can speed it up after
-            sending.
-          </ApprovalNote>
           <ApprovalSection label="Details" divided collapsible summary="Paying address">
             <ApprovalRow
               stacked
@@ -577,10 +573,6 @@ export const stateScenarios: Scenario[] = [
             <ApprovalRow label="Issued" value="25 Sep 2026, 10:42" />
             <ApprovalRow label="Expired" value="25 Sep 2026, 10:52" caption="3 min ago" />
           </ApprovalSection>
-          <ApprovalNote>
-            Leather checks the expiry when the request arrives and again before it signs, so it
-            never signs something the site would turn down.
-          </ApprovalNote>
         </ApprovalShell>
       );
     },

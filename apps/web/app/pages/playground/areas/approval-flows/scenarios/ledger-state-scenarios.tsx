@@ -381,10 +381,6 @@ export const ledgerStateScenarios: Scenario[] = [
               request.
             </NumberedStep>
           </ApprovalSection>
-          <ApprovalNote>
-            A device rejection, an unsupported payload and a disconnected device need different
-            recovery steps. Use the reported error to choose the next action.
-          </ApprovalNote>
         </ApprovalShell>
       );
     },

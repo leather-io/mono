@@ -113,7 +113,6 @@ export const sip030Scenarios: Scenario[] = [
             />
             <ApprovalRow label="Stored in" value="Your Gaia storage" caption="hub.blockstack.org" />
           </ApprovalSection>
-          <ApprovalNote>You can change or clear these fields again later.</ApprovalNote>
         </ApprovalShell>
       );
     },

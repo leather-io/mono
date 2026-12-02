@@ -3,7 +3,7 @@ import { StxAvatarIcon } from '@leather.io/ui';
 import { decided, resulted, viewed } from '../approval-flows.events';
 import { ApprovalFooter } from '../pattern/approval-footer';
 import { ApprovalHeader } from '../pattern/approval-header';
-import { ApprovalGuarantee, ApprovalPermission } from '../pattern/approval-notices';
+import { ApprovalCallout, ApprovalPermission } from '../pattern/approval-notices';
 import {
   ApprovalAssetRow,
   ApprovalContractRow,
@@ -59,12 +59,12 @@ function DelegateScreen() {
         title={`Let ${poolName} stake ${stake.amount}\u00a0STX`}
         kind="Standing permission · PoX-5 staking, recognised by Leather"
       />
+      <ApprovalCallout title="Only the network fee can leave your account" icon={null} />
       <ApprovalSection label="What this lets Fast Pool do">
         <ApprovalRow label="Who" value={poolName} caption={`Signer ${signerName}`} />
         <ApprovalRow
           label="Up to"
           value={<ExactAmount value={`${stake.amount}.000000`} symbol="STX" />}
-          caption="Set in this transaction"
         />
         <ApprovalRow
           label="Until"
@@ -91,12 +91,6 @@ function DelegateScreen() {
           caption="Standard"
           action={<ApprovalRowAction label="Edit" />}
         />
-        <ApprovalGuarantee kind="strict">
-          Only the fee can leave your account. If anything else moves, the transaction fails.
-        </ApprovalGuarantee>
-        <ApprovalGuarantee kind="staking">
-          It must stake exactly {stake.amount} STX. If it stakes a different amount, it fails.
-        </ApprovalGuarantee>
       </ApprovalSection>
       <ApprovalSection label="Details" divided collapsible summary="Contract and function">
         <ApprovalContractRow label="Contract" contractId={contracts.pox5} />
@@ -129,6 +123,7 @@ function RevokeScreen() {
         title={`Stop ${poolName} staking your STX`}
         kind="Ends a standing permission · PoX-5 staking"
       />
+      <ApprovalCallout title="Only the network fee can leave your account" icon={null} />
       <ApprovalSection label="The permission you’re ending">
         <ApprovalRow
           label="Who"
@@ -157,14 +152,9 @@ function RevokeScreen() {
           caption="Standard"
           action={<ApprovalRowAction label="Edit" />}
         />
-        <ApprovalGuarantee kind="strict">
-          Only the fee can leave your account. If anything else moves, the transaction fails.
-        </ApprovalGuarantee>
-        <ApprovalGuarantee kind="staking">
-          Required: this call has to change your staking. If it doesn’t, it fails.
-        </ApprovalGuarantee>
       </ApprovalSection>
       <ApprovalSection label="Details" divided collapsible summary="Contract and function">
+        <ApprovalRow label="Required change" value="Staking state must change" />
         <ApprovalContractRow label="Contract" contractId={contracts.pox5} />
         <ApprovalRow label="Function" value={<ApprovalIdentifier>unstake</ApprovalIdentifier>} />
       </ApprovalSection>

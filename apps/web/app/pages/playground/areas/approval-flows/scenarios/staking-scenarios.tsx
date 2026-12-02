@@ -11,9 +11,9 @@ import { ApprovalFooter } from '../pattern/approval-footer';
 import { truncateMiddle } from '../pattern/approval-format';
 import { ApprovalHeader } from '../pattern/approval-header';
 import {
+  ApprovalCallout,
   ApprovalCaution,
   ApprovalCheck,
-  ApprovalGuarantee,
   ApprovalNote,
 } from '../pattern/approval-notices';
 import {
@@ -176,6 +176,7 @@ function BondRegisterScreen() {
         title={`Register your bond and lock ${bond.stxLocked}\u00a0STX`}
         kind="Contract call · PoX-5 bond, step 2 of 2"
       />
+      <ApprovalCallout title="Only the network fee can leave your account" icon={null} />
       <ApprovalSection label="What moves">
         <ApprovalAssetRow
           icon={<StxAvatarIcon size="md" />}
@@ -191,12 +192,6 @@ function BondRegisterScreen() {
           caption="Standard"
           action={<ApprovalRowAction label="Edit" />}
         />
-        <ApprovalGuarantee kind="strict">
-          Only the fee can leave your account. If anything else moves, the transaction fails.
-        </ApprovalGuarantee>
-        <ApprovalGuarantee kind="staking">
-          It must stake exactly {bond.stxLocked} STX. If it stakes a different amount, it fails.
-        </ApprovalGuarantee>
       </ApprovalSection>
       <ApprovalSection label="Bitcoin lock" divided>
         <ApprovalCheck
@@ -261,6 +256,7 @@ function UnstakeScreen() {
         title={'Unstake 5,000\u00a0STX'}
         kind="Contract call · PoX-5 staking, recognised by Leather"
       />
+      <ApprovalCallout title="Only the network fee can leave your account" icon={null} />
       <ApprovalSection label="What moves">
         <ApprovalFeeRow
           amount={<ExactAmount value="0.003000" symbol="STX" />}
@@ -269,12 +265,6 @@ function UnstakeScreen() {
           caption="Standard"
           action={<ApprovalRowAction label="Edit" />}
         />
-        <ApprovalGuarantee kind="strict">
-          Only the fee can leave your account. If anything else moves, the transaction fails.
-        </ApprovalGuarantee>
-        <ApprovalGuarantee kind="staking">
-          Required: this call has to change your staking. If it doesn’t, it fails.
-        </ApprovalGuarantee>
       </ApprovalSection>
       <ApprovalSection label="Staking" divided>
         <ApprovalRow
@@ -289,6 +279,7 @@ function UnstakeScreen() {
         />
       </ApprovalSection>
       <ApprovalSection label="Details" divided collapsible summary="Contract and function">
+        <ApprovalRow label="Required change" value="Staking state must change" />
         <ApprovalContractRow label="Contract" contractId={contracts.pox5} />
         <ApprovalRow label="Function" value={<ApprovalIdentifier>unstake</ApprovalIdentifier>} />
       </ApprovalSection>
@@ -332,12 +323,6 @@ function AnnounceExitScreen() {
           caption="Standard"
           action={<ApprovalRowAction label="Edit" />}
         />
-        <ApprovalGuarantee kind="strict">
-          Only the fee can leave your account. If anything else moves, the transaction fails.
-        </ApprovalGuarantee>
-        <ApprovalGuarantee kind="staking">
-          Required: this call has to change your staking. If it doesn’t, it fails.
-        </ApprovalGuarantee>
       </ApprovalSection>
       <ApprovalSection label="After this" divided>
         <ApprovalRow label="BTC rewards" value="Stop now" caption="For the rest of this bond" />
@@ -354,6 +339,8 @@ function AnnounceExitScreen() {
         />
       </ApprovalSection>
       <ApprovalSection label="Details" divided collapsible summary="Contract and function">
+        <ApprovalRow label="Spending limit" value="Network fee only" />
+        <ApprovalRow label="Required change" value="Staking state must change" />
         <ApprovalContractRow label="Contract" contractId={contracts.pox5} />
         <ApprovalRow
           label="Function"

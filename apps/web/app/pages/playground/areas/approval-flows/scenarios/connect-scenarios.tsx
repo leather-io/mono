@@ -1,5 +1,5 @@
 import { decided, viewed } from '../approval-flows.events';
-import { ApprovalNote, ApprovalPermission } from '../pattern/approval-notices';
+import { ApprovalCallout, ApprovalPermission } from '../pattern/approval-notices';
 import { ApprovalRow } from '../pattern/approval-rows';
 import { ApprovalSection } from '../pattern/approval-shell';
 import { ConnectAccountScenario } from './connect-account-scenario';
@@ -47,10 +47,12 @@ export const connectScenarios: Scenario[] = [
           title="Continue with this site"
           kind="Already connected. It is asking to connect again"
           hasExistingGrant
+          notice={
+            <ApprovalCallout title="This site is connected to Account 1" icon={null}>
+              Leather is currently using Account 3.
+            </ApprovalCallout>
+          }
         >
-          <ApprovalNote>
-            Leather is using Account 3. This site is currently connected to Account 1.
-          </ApprovalNote>
           <ConnectPermissions />
         </ConnectAccountScenario>
       );
@@ -69,6 +71,11 @@ export const connectScenarios: Scenario[] = [
         <ConnectAccountScenario
           requester={walletConnectSite}
           kind="It is open in another browser and asking for your addresses"
+          notice={
+            <ApprovalCallout title="Connected through WalletConnect" icon={null}>
+              WalletConnect verifies the domain. Leather can’t see the requesting page.
+            </ApprovalCallout>
+          }
         >
           <ApprovalSection label="Session" divided>
             <ApprovalRow label="Chains" value="Bitcoin and Stacks" />
@@ -78,9 +85,6 @@ export const connectScenarios: Scenario[] = [
               caption="Or when you end it in Connected sites"
             />
           </ApprovalSection>
-          <ApprovalNote icon="shield">
-            WalletConnect verifies this site’s domain. Leather can’t see the requesting page.
-          </ApprovalNote>
           <ConnectPermissions />
         </ConnectAccountScenario>
       );

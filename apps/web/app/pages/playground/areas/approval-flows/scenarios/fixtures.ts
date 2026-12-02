@@ -176,9 +176,3 @@ export const bitflowQuote = {
   explanation:
     'Bitflow quoted this amount for your swap. The price can change before confirmation. Your minimum sets the lowest amount you accept.',
 };
-
-export const dryRunEstimate = {
-  name: 'Leather’s dry run',
-  explanation:
-    'Leather simulated this transaction without submitting it. The result can change before confirmation.',
-};

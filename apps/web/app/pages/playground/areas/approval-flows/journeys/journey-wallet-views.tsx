@@ -23,7 +23,7 @@ import { ApprovalFeePicker } from '../pattern/approval-fee-picker';
 import { ApprovalFooter } from '../pattern/approval-footer';
 import { truncateMiddle } from '../pattern/approval-format';
 import { ApprovalHeader } from '../pattern/approval-header';
-import { ApprovalNote, ApprovalPermission } from '../pattern/approval-notices';
+import { ApprovalCallout, ApprovalNote, ApprovalPermission } from '../pattern/approval-notices';
 import { ApprovalOptionsProvider } from '../pattern/approval-options';
 import {
   ApprovalAssetRow,
@@ -180,6 +180,7 @@ function JourneyRequestFacts({
   }
   return (
     <>
+      {step.callout && <ApprovalCallout title={step.callout} icon={null} />}
       {step.message && (
         <ApprovalSection>
           <ApprovalRow
