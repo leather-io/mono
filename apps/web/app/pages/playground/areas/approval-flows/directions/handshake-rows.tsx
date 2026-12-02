@@ -441,6 +441,7 @@ export function HandshakeSwitchRow({
   const captionId = caption ? `${switchId}-caption` : undefined;
   return (
     <Flex
+      position="relative"
       alignItems="center"
       gap="space.03"
       px="space.04"
@@ -455,6 +456,7 @@ export function HandshakeSwitchRow({
       <Stack gap="0" flex="1" minWidth={0}>
         <styled.label
           htmlFor={switchId}
+          _after={{ content: '""', position: 'absolute', inset: 0 }}
           display="flex"
           minWidth={0}
           textStyle="label.02"
@@ -468,7 +470,7 @@ export function HandshakeSwitchRow({
           </styled.span>
         )}
       </Stack>
-      <Box flexShrink={0} lineHeight={0}>
+      <Box position="relative" flexShrink={0} lineHeight={0}>
         <Switch.Root
           id={switchId}
           aria-describedby={captionId}

@@ -18,6 +18,7 @@ function BaselineSwitchRow({
   const captionId = caption ? `${switchId}-caption` : undefined;
   return (
     <Flex
+      position="relative"
       alignItems="center"
       gap={icon ? 'space.03' : 'space.04'}
       py="space.02"
@@ -31,6 +32,7 @@ function BaselineSwitchRow({
       <Stack gap="0" flex="1" minWidth={0}>
         <styled.label
           htmlFor={switchId}
+          _after={{ content: '""', position: 'absolute', inset: 0 }}
           display="flex"
           minWidth={0}
           textStyle="label.02"
@@ -44,7 +46,7 @@ function BaselineSwitchRow({
           </styled.span>
         )}
       </Stack>
-      <Box flexShrink={0} lineHeight={0}>
+      <Box position="relative" flexShrink={0} lineHeight={0}>
         <Switch.Root
           id={switchId}
           aria-describedby={captionId}
@@ -63,6 +65,7 @@ interface ApprovalSwitchRowProps {
   caption?: ReactNode;
   icon?: ReactNode;
   isDefaultOn?: boolean;
+  onCheckedChange?(checked: boolean): void;
 }
 
 export function ApprovalSwitchRow({
@@ -70,6 +73,7 @@ export function ApprovalSwitchRow({
   caption,
   icon,
   isDefaultOn = false,
+  onCheckedChange,
 }: ApprovalSwitchRowProps) {
   const [isChecked, setIsChecked] = useState(isDefaultOn);
   const switchId = useId();
@@ -81,7 +85,10 @@ export function ApprovalSwitchRow({
       caption={caption}
       icon={icon}
       isChecked={isChecked}
-      onCheckedChange={setIsChecked}
+      onCheckedChange={checked => {
+        setIsChecked(checked);
+        onCheckedChange?.(checked);
+      }}
     />
   );
 }

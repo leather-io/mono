@@ -12,12 +12,13 @@ import {
 
 import { Box, Flex, Stack, styled } from 'leather-styles/jsx';
 
-import { Button, CheckmarkIcon, Switch } from '@leather.io/ui';
+import { Button, CheckmarkIcon } from '@leather.io/ui';
 
 import { useApprovalDirection } from './approval-direction';
 import { useApprovalLaunching } from './approval-launch';
 import motion from './approval-motion.module.css';
-import { approvalInteractiveTrigger, approvalSurface } from './approval-surface';
+import { approvalInteractiveTrigger } from './approval-surface';
+import { ApprovalSwitchRow } from './approval-switch-row';
 
 interface ApprovalHoldConfirmation {
   mode: 'hold';
@@ -299,40 +300,10 @@ interface AcknowledgeFieldProps {
 }
 
 function AcknowledgeField({ statement, onConfirmedChange }: AcknowledgeFieldProps) {
-  const [isChecked, setIsChecked] = useState(false);
-  const switchId = useId();
   return (
-    <Flex
-      alignItems="center"
-      gap="space.03"
-      px="space.03"
-      py="space.03"
-      className={approvalSurface.interactive}
-      data-approval-zone="confirmation"
-    >
-      <styled.label
-        htmlFor={switchId}
-        flex="1"
-        minWidth={0}
-        textStyle="label.03"
-        color="ink.text-primary"
-        cursor="pointer"
-      >
-        {statement}
-      </styled.label>
-      <Box flexShrink={0} lineHeight={0}>
-        <Switch.Root
-          id={switchId}
-          checked={isChecked}
-          onCheckedChange={checked => {
-            setIsChecked(checked);
-            onConfirmedChange(checked);
-          }}
-        >
-          <Switch.Thumb />
-        </Switch.Root>
-      </Box>
-    </Flex>
+    <Box data-approval-zone="confirmation">
+      <ApprovalSwitchRow title={statement} onCheckedChange={onConfirmedChange} />
+    </Box>
   );
 }
 
