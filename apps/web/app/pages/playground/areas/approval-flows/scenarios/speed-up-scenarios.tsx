@@ -45,7 +45,7 @@ function SpeedUpBitcoinScreen() {
     >
       <ApprovalHeader requester={gamma} account={btcSigner} network={mainnet} />
       <ApprovalIntent
-        title="Speed up your 0.003 BTC send"
+        title="Speed up your BTC send"
         kind="Bitcoin replace-by-fee · built by Leather"
       />
       <ApprovalSection label="What changes">
@@ -107,7 +107,7 @@ function SpeedUpStacksScreen() {
     >
       <ApprovalHeader requester={leatherApp} account={account1Stx} network={mainnet} />
       <ApprovalIntent
-        title="Speed up your 50 STX transfer"
+        title="Speed up your STX transfer"
         kind="Same nonce, higher fee · built by Leather"
       />
       <ApprovalSection label="What changes">

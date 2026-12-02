@@ -15,11 +15,8 @@ export const decisions: Decision[] = [
   {
     id: 'headline',
     question: 'Does the amount live in the headline?',
-    options: [
-      { label: 'Yes: “Send 1,234,999 STX”, written by Leather', recommended: true },
-      { label: 'No: an amount-free title (“Send STX”), the amount once, in the rows' },
-    ],
-    why: 'In the headline, the amount is the first thing read and sits at the top, where support feedback asked for it. The amount-free title avoids saying the number twice and cannot go stale after a fee edit. Either way, no separate large amount.',
+    options: [{ label: 'Name the action and assets, e.g. “Swap STX for sBTC”', recommended: true }],
+    why: 'Movement rows show exact amounts and minimums alongside their labels. Queue entries can include amounts to distinguish similar requests.',
     seeAlso: 'transfer-stx-large',
   },
   {

@@ -240,7 +240,7 @@ export function ApprovalDeviceExample() {
           }
         >
           <ApprovalHeader requester={gamma} account={previewLedgerAccount} network={mainnet} />
-          <ApprovalIntent title="Send 0.001 BTC" />
+          <ApprovalIntent title="Send BTC" />
           <ApprovalSection label="What moves">
             <ApprovalAssetRow
               icon={<BtcAvatarIcon size="md" />}

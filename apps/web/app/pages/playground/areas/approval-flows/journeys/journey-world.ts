@@ -94,7 +94,6 @@ export function effectiveStep(
   }
   return {
     ...withFields,
-    title: withFields.title.replace(initial.amount, replacement.toFormat()),
     movements: step.movements.map(scaleMovement),
     ...(step.bridgeCredit ? { bridgeCredit: scaleMovement(step.bridgeCredit) } : {}),
   };

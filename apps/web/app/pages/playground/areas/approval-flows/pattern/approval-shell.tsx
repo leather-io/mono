@@ -233,9 +233,28 @@ interface ApprovalTitleProps {
 
 export function ApprovalTitle({ title }: ApprovalTitleProps) {
   const titleRef = useApprovalTitleFocus();
+  const phrases = /^(\S+ \S+) ((?:for|to|with|from|in) .+)$/i.exec(title);
   return (
-    <styled.h1 ref={titleRef} tabIndex={-1} outline="none" textStyle="heading.03">
-      {title}
+    <styled.h1
+      ref={titleRef}
+      tabIndex={-1}
+      outline="none"
+      textStyle="heading.03"
+      textWrap="balance"
+      overflowWrap="anywhere"
+    >
+      {phrases ? (
+        <>
+          <styled.span display="inline-block" maxWidth="100%">
+            {phrases[1]}
+          </styled.span>{' '}
+          <styled.span display="inline-block" maxWidth="100%">
+            {phrases[2]}
+          </styled.span>
+        </>
+      ) : (
+        title
+      )}
     </styled.h1>
   );
 }

@@ -79,7 +79,7 @@ export const transferScenarios: Scenario[] = [
           }
         >
           <ApprovalHeader requester={explorer} account={account1Stx} network={mainnet} />
-          <ApprovalIntent title="Send 1,234,999 STX" kind="STX transfer · built by Leather" />
+          <ApprovalIntent title="Send STX" kind="STX transfer · built by Leather" />
           <ApprovalSection label="What moves">
             <ApprovalAssetRow
               icon={<StxAvatarIcon size="md" />}
@@ -117,7 +117,7 @@ export const transferScenarios: Scenario[] = [
     label: 'Send a SIP-10 token (sBTC)',
     method: 'stx_transferSip10Ft · deny mode, built by Leather',
     refs: ['#2624'],
-    note: 'A token transfer reads like the STX one: the amount in the title, sBTC to 8 decimals priced as sBTC, and the kind line says when Leather recognises the token contract, so a look-alike cannot pass for it; the contract and its deployer sit in details. Today this screen is titled “Sign transaction”, shows the amount only in the post-condition row and as a raw uint argument, and prices the base units as STX in the total. The total now keeps the token and the STX fee on separate lines instead of converting one into the other.',
+    note: 'A token transfer reads like the STX one: the amount in the movement row, sBTC to 8 decimals priced as sBTC, and the kind line says when Leather recognises the token contract, so a look-alike cannot pass for it; the contract and its deployer sit in details. Today this screen is titled “Sign transaction”, shows the amount only in the post-condition row and as a raw uint argument, and prices the base units as STX in the total. The total now keeps the token and the STX fee on separate lines instead of converting one into the other.',
     render() {
       return (
         <ApprovalShell
@@ -140,10 +140,7 @@ export const transferScenarios: Scenario[] = [
           }
         >
           <ApprovalHeader requester={explorer} account={account1Sbtc} network={mainnet} />
-          <ApprovalIntent
-            title="Send 0.025 sBTC"
-            kind="sBTC transfer · token recognised by Leather"
-          />
+          <ApprovalIntent title="Send sBTC" kind="sBTC transfer · token recognised by Leather" />
           <ApprovalSection label="What moves">
             <ApprovalAssetRow
               icon={<SbtcAvatarIcon size="md" />}

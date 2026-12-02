@@ -144,7 +144,7 @@ export const sip030Scenarios: Scenario[] = [
         >
           <ApprovalHeader requester={gamma} account={account1Stx} network={mainnet} />
           <ApprovalIntent
-            title="Send 1.5 STX"
+            title="Send STX"
             kind={`STX transfer · built by ${displayOrigin(gamma.origin)}, sent by Leather`}
           />
           <ApprovalSection label="What moves">

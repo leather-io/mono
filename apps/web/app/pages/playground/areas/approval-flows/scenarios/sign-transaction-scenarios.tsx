@@ -85,7 +85,7 @@ export const signTransactionScenarios: Scenario[] = [
         >
           <ApprovalHeader requester={gamma} account={account1Stx} network={mainnet} />
           <ApprovalIntent
-            title="Sign a transfer of 1.5 STX"
+            title="Sign an STX transfer"
             kind={`STX transfer · built by ${displayOrigin(gamma.origin)}`}
           />
           <ApprovalSection label="What moves">
@@ -147,7 +147,7 @@ export const signTransactionScenarios: Scenario[] = [
         >
           <ApprovalHeader requester={leatherApp} account={vaultAccount} network={mainnet} />
           <ApprovalIntent
-            title={'Sign a transfer of 1,500\u00a0STX from Team Treasury'}
+            title="Sign an STX transfer from Team Treasury"
             kind="STX vault transfer · you are co-signing"
           />
           <ApprovalSection label="What moves">
@@ -220,7 +220,7 @@ export const signTransactionScenarios: Scenario[] = [
         >
           <ApprovalHeader requester={zest} account={account1Sbtc} network={mainnet} />
           <ApprovalIntent
-            title="Sign a supply of 0.05 sBTC to Zest"
+            title="Sign an sBTC deposit to Zest"
             kind="Contract call · Zest lending, recognised by Leather"
           />
           <ApprovalSection label="What moves">
@@ -282,7 +282,7 @@ export const signTransactionScenarios: Scenario[] = [
         >
           <ApprovalHeader requester={gamma} account={account1Stx} network={mainnet} />
           <ApprovalIntent
-            title="Sign a transfer of 1.5 STX"
+            title="Sign an STX transfer"
             kind={`STX transfer · built by ${displayOrigin(gamma.origin)}`}
           />
           <ApprovalCaution

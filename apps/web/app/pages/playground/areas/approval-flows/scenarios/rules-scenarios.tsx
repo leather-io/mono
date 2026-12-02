@@ -72,7 +72,7 @@ export const rulesScenarios: Scenario[] = [
         >
           <ApprovalHeader requester={bitflow} account={account1Stx} network={mainnet} />
           <ApprovalIntent
-            title="Swap 1,000 STX for sBTC"
+            title="Swap STX for sBTC"
             kind="Contract call · Bitflow swap, recognised by Leather"
           />
           <ApprovalCallout title="Account 1 will sign this swap">

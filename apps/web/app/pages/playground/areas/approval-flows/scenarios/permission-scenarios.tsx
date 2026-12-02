@@ -56,7 +56,7 @@ function DelegateScreen() {
     >
       <ApprovalHeader requester={fastPool} account={account1Stx} network={mainnet} />
       <ApprovalIntent
-        title={`Let ${poolName} stake ${stake.amount}\u00a0STX`}
+        title={`Let ${poolName} stake STX`}
         kind="Standing permission · PoX-5 staking, recognised by Leather"
       />
       <ApprovalCallout title="Only the network fee can leave your account" />

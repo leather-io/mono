@@ -143,7 +143,7 @@ export const sourceScenarios: Scenario[] = [
         >
           <ApprovalHeader requester={bitflow} account={account1Stx} network={mainnet} />
           <ApprovalIntent
-            title="Swap 1,000 STX for sBTC"
+            title="Swap STX for sBTC"
             kind="Contract call · Bitflow swap, recognised by Leather"
           />
           <ApprovalSection label="What moves" isSwap>
@@ -225,7 +225,7 @@ export const sourceScenarios: Scenario[] = [
         >
           <ApprovalHeader requester={lookalikeSite} account={account1Stx} network={mainnet} />
           <ApprovalIntent
-            title="Call swap-helper-a, sending 1,000 STX"
+            title="Call swap-helper-a, sending STX"
             kind={
               <>
                 Contract call to{' '}
@@ -402,7 +402,7 @@ export const sourceScenarios: Scenario[] = [
           }
         >
           <ApprovalHeader requester={bitflow} account={account1Stx} network={mainnet} />
-          <ApprovalIntent title="Send 500 STX" kind="STX transfer" />
+          <ApprovalIntent title="Send STX" kind="STX transfer" />
           <ApprovalSection label="What moves">
             <ApprovalAssetRow
               icon={<StxAvatarIcon size="md" />}
@@ -481,7 +481,7 @@ export const sourceScenarios: Scenario[] = [
           }
         >
           <ApprovalHeader requester={bitflow} account={account1Stx} network={mainnet} />
-          <ApprovalIntent title="Send 2,400 STX" kind="STX transfer" />
+          <ApprovalIntent title="Send STX" kind="STX transfer" />
           <ApprovalCaution
             title="This address only looks like one you’ve used"
             source="Leather’s address history check"

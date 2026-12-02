@@ -58,7 +58,7 @@ export const sbtcScenarios: Scenario[] = [
         >
           <ApprovalHeader requester={sbtcBridge} account={btcSigner} network={mainnet} />
           <ApprovalIntent
-            title="Bridge 0.01 BTC to sBTC"
+            title="Bridge BTC to sBTC"
             kind="sBTC deposit · built by Leather, checked against the deposit script"
           />
           <ApprovalSection label="What moves">
@@ -149,7 +149,7 @@ export const sbtcScenarios: Scenario[] = [
         >
           <ApprovalHeader requester={sbtcBridge} account={account1Sbtc} network={mainnet} />
           <ApprovalIntent
-            title="Withdraw 0.01 sBTC to Bitcoin"
+            title="Withdraw sBTC to Bitcoin"
             kind="Contract call · sBTC withdrawal, recognised by Leather"
           />
           <ApprovalSection label="What moves">

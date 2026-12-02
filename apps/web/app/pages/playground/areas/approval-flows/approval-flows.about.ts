@@ -41,7 +41,7 @@ export const aboutIntro = {
 export const aboutInShort: string[] = [
   'One shell with seven zones replaces today’s four ways of building an approval.',
   'The header has one job: the site and the network on one line, quiet on Mainnet and amber anywhere else. A second line appears only for exceptions.',
-  'The title is a sentence Leather writes from the decoded request, amount included. Never the site’s own words.',
+  'Leather names the decoded action and assets in the title. Movement rows show amounts. Queue entries can include amounts to distinguish similar requests. Never the site’s own words.',
   'What moves is said as a guarantee. Post conditions become limits, with the mode as the first word: Strict, Your account only or Unrestricted.',
   'You choose an account only when connecting. Every signing request uses the connected account, read-only, on a network that is named on every screen.',
   'Loading keeps its layout, Cancel stays available during review, and immediate feedback says what Leather did or how to recover.',

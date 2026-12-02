@@ -112,7 +112,7 @@ function internalBitcoinSendSteps(): JourneyStep[] {
     {
       id: 'send',
       kind: 'transaction',
-      title: 'Send 0.001 BTC',
+      title: 'Send BTC',
       primaryLabel: 'Send',
       method: 'Leather · Bitcoin transfer',
       recipient: '1BoatSLRHtKNngkdXEeobR76b53LETtpyT',
@@ -132,7 +132,7 @@ function internalStacksSendSteps(symbol: 'STX' | 'sBTC'): JourneyStep[] {
     {
       id: 'send',
       kind: 'transaction',
-      title: `Send ${amount} ${symbol}`,
+      title: `Send ${symbol}`,
       primaryLabel: 'Send',
       method: isStx ? 'Leather · STX transfer' : 'Leather · SIP-010 transfer',
       recipient: 'SPXH3HNBPM5YP15VH16ZXZ9AX6CK289K3MCXRKCB',
@@ -173,7 +173,7 @@ function stacksVaultSteps(): JourneyStep[] {
     {
       id: 'propose',
       kind: 'proposal',
-      title: 'Propose a 1,500 STX vault send',
+      title: 'Propose an STX vault send',
       primaryLabel: 'Propose',
       method: 'Vault · SIP-018 proposal commitment',
       chain: 'stacks',
@@ -217,7 +217,7 @@ function bitcoinVaultSteps(): JourneyStep[] {
     {
       id: 'propose',
       kind: 'proposal',
-      title: 'Propose a 0.01 BTC vault send',
+      title: 'Propose a BTC vault send',
       primaryLabel: 'Propose',
       method: 'Vault · BIP-322 proposal commitment',
       chain: 'bitcoin',
@@ -330,7 +330,7 @@ export const journeyDefinitions: JourneyDefinition[] = [
       {
         id: 'pay',
         kind: 'transaction',
-        title: 'Pay 0.0005 BTC',
+        title: 'Pay BTC',
         primaryLabel: 'Send',
         method: 'sendTransfer',
         chain: 'bitcoin',
@@ -348,7 +348,7 @@ export const journeyDefinitions: JourneyDefinition[] = [
           {
             id: 'pay',
             kind: 'sign',
-            title: 'Sign a 0.0005 BTC payment',
+            title: 'Sign a BTC payment',
             primaryLabel: 'Sign transaction',
             method: 'sendTransfer · sign only',
             chain: 'bitcoin',
@@ -388,7 +388,7 @@ export const journeyDefinitions: JourneyDefinition[] = [
       {
         id: 'sign-stacks',
         kind: 'sign',
-        title: 'Sign a 250 STX transfer',
+        title: 'Sign an STX transfer',
         primaryLabel: 'Sign transaction',
         method: 'stx_signTransaction · sign only',
         chain: 'stacks',
@@ -412,7 +412,7 @@ export const journeyDefinitions: JourneyDefinition[] = [
       {
         id: 'pay-invoice',
         kind: 'transaction',
-        title: 'Send 25 STX',
+        title: 'Send STX',
         primaryLabel: 'Send',
         method: 'stx_transferStx',
         chain: 'stacks',
@@ -466,7 +466,7 @@ export const journeyDefinitions: JourneyDefinition[] = [
       {
         id: 'swap',
         kind: 'transaction',
-        title: 'Swap 100 STX for sBTC',
+        title: 'Swap STX for sBTC',
         primaryLabel: 'Swap',
         method: 'Leather · Stacks contract call',
         chain: 'stacks',
@@ -495,7 +495,7 @@ export const journeyDefinitions: JourneyDefinition[] = [
           {
             id: 'bridge-deposit',
             kind: 'transaction',
-            title: 'Deposit 0.001 BTC for sBTC',
+            title: 'Deposit BTC for sBTC',
             primaryLabel: 'Confirm swap',
             method: 'Leather · Bitcoin bridge deposit',
             chain: 'bitcoin',
@@ -538,7 +538,7 @@ export const journeyDefinitions: JourneyDefinition[] = [
       {
         id: 'lock',
         kind: 'transaction',
-        title: 'Lock 0.01 BTC for the bond',
+        title: 'Lock BTC for the bond',
         primaryLabel: 'Lock Bitcoin',
         method: 'signPsbt · staking lock and submit',
         chain: 'bitcoin',
@@ -579,7 +579,7 @@ export const journeyDefinitions: JourneyDefinition[] = [
       {
         id: 'supply',
         kind: 'transaction',
-        title: 'Supply 0.01 sBTC',
+        title: 'Supply sBTC',
         primaryLabel: 'Supply',
         method: 'stx_callContract',
         chain: 'stacks',
@@ -595,7 +595,7 @@ export const journeyDefinitions: JourneyDefinition[] = [
       {
         id: 'withdraw',
         kind: 'transaction',
-        title: 'Withdraw 0.004 sBTC',
+        title: 'Withdraw sBTC',
         primaryLabel: 'Withdraw',
         method: 'stx_callContract',
         chain: 'stacks',
@@ -625,7 +625,7 @@ export const journeyDefinitions: JourneyDefinition[] = [
       {
         id: 'borrow',
         kind: 'transaction',
-        title: 'Borrow 100 USDCx',
+        title: 'Borrow USDCx',
         primaryLabel: 'Borrow',
         method: 'stx_callContract',
         chain: 'stacks',
@@ -643,7 +643,7 @@ export const journeyDefinitions: JourneyDefinition[] = [
       {
         id: 'repay',
         kind: 'transaction',
-        title: 'Repay 100.10 USDCx',
+        title: 'Repay USDCx',
         primaryLabel: 'Repay',
         method: 'stx_callContract',
         chain: 'stacks',
@@ -712,7 +712,7 @@ export const journeyDefinitions: JourneyDefinition[] = [
       {
         id: 'swap',
         kind: 'transaction',
-        title: 'Swap 1,000 STX for sBTC',
+        title: 'Swap STX for sBTC',
         primaryLabel: 'Approve swap',
         method: 'stx_callContract',
         chain: 'stacks',
@@ -746,7 +746,7 @@ export const journeyDefinitions: JourneyDefinition[] = [
       {
         id: 'stack',
         kind: 'transaction',
-        title: 'Lock 5,000 STX with the pool',
+        title: 'Lock STX with the pool',
         primaryLabel: 'Stack',
         method: 'stx_callContract · staking',
         chain: 'stacks',
@@ -770,7 +770,7 @@ export const journeyDefinitions: JourneyDefinition[] = [
       {
         id: 'unstack',
         kind: 'transaction',
-        title: 'Stop stacking 5,000 STX',
+        title: 'Stop stacking STX',
         primaryLabel: 'Unstack',
         method: 'stx_callContract · staking change',
         chain: 'stacks',

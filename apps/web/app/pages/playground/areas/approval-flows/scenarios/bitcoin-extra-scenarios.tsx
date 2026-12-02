@@ -336,7 +336,7 @@ function SourcesSheet() {
 const sourcesSendProps = {
   signer: sourcesSigner,
   requester: sbtcBridge,
-  title: 'Send 0.005 BTC',
+  title: 'Send BTC',
   amount: '0.00500000',
   fiat: '$548.89',
   fee: '0.00001105',
@@ -538,7 +538,7 @@ function BtcFeeEditorScreen() {
     <BtcSendScreen
       signer={btcSigner}
       requester={sbtcBridge}
-      title="Send 0.003 BTC"
+      title="Send BTC"
       amount={formatBtc(feeEditorAmountSats)}
       fiat={formatUsd(feeEditorAmountSats)}
       fee={formatBtc(feeSats)}
@@ -701,10 +701,7 @@ function MultiSend() {
       }
     >
       <ApprovalHeader requester={multiRequester} account={btcSigner} network={mainnet} />
-      <ApprovalIntent
-        title="Send 0.0085 BTC to 3 recipients"
-        kind="Bitcoin transfer · built by Leather"
-      />
+      <ApprovalIntent title="Send BTC to 3 recipients" kind="Bitcoin transfer · built by Leather" />
       <ApprovalSection label="What moves">
         <ApprovalAssetRow
           icon={<BtcAvatarIcon size="md" />}
@@ -753,7 +750,7 @@ function ListingPsbt() {
     >
       <ApprovalHeader requester={gamma} account={btcSigner} network={mainnet} />
       <ApprovalIntent
-        title="List 1 inscription for 0.0042 BTC"
+        title="List an inscription for BTC"
         kind="PSBT · a listing, built by gamma.io"
       />
       <ApprovalSection label="What moves">
@@ -927,7 +924,7 @@ export const bitcoinSendExtraScenarios: Scenario[] = [
         <BtcSendScreen
           signer={btcSigner}
           requester={sbtcBridge}
-          title="Send 0.00005 BTC"
+          title="Send BTC"
           amount="0.00005000"
           fiat="$5.49"
           fee="0.00000765"

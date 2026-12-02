@@ -237,7 +237,7 @@ function MarketplacePsbt() {
     >
       <ApprovalHeader requester={gamma} account={btcSigner} network={mainnet} />
       <ApprovalIntent
-        title="Sign a spend of 0.0211 BTC"
+        title="Sign a BTC spend"
         kind="PSBT · you sign 4 of 5 inputs · built by gamma.io"
       />
       <ApprovalSection label="What moves">
@@ -303,7 +303,7 @@ export const bitcoinScenarios: Scenario[] = [
           }
         >
           <ApprovalHeader requester={sbtcBridge} account={taprootSpendSigner} network={mainnet} />
-          <ApprovalIntent title="Send 0.00442 BTC" kind="Bitcoin transfer · built by Leather" />
+          <ApprovalIntent title="Send BTC" kind="Bitcoin transfer · built by Leather" />
           <ApprovalCaution title="Some coins come from Taproot">
             Coins held there may carry inscriptions or runes. Spending them destroys those assets.
             <styled.span display="flex" mt="space.03">
@@ -379,7 +379,7 @@ export const bitcoinScenarios: Scenario[] = [
           }
         >
           <ApprovalHeader requester={sbtcBridge} account={btcSigner} network={mainnet} />
-          <ApprovalIntent title="Send 0.003 BTC" kind="Bitcoin transfer · built by Leather" />
+          <ApprovalIntent title="Send BTC" kind="Bitcoin transfer · built by Leather" />
           <ApprovalSection label="What moves">
             <ApprovalAssetRow
               icon={<BtcAvatarIcon size="md" />}
@@ -431,7 +431,7 @@ export const bitcoinScenarios: Scenario[] = [
         >
           <ApprovalHeader requester={sbtcBridge} account={btcSigner} network={mainnet} />
           <ApprovalIntent
-            title="Sign a transfer of 0.01 BTC"
+            title="Sign a BTC transfer"
             kind="Bitcoin transfer · built by Leather, for the app to broadcast"
           />
           <ApprovalSection label="What moves">
@@ -507,7 +507,7 @@ export const bitcoinScenarios: Scenario[] = [
         >
           <ApprovalHeader requester={leatherApp} account={btcVault} network={mainnet} />
           <ApprovalIntent
-            title={'Sign a transfer of 0.25\u00a0BTC from Team Treasury'}
+            title="Sign a BTC transfer from Team Treasury"
             kind="Bitcoin vault transfer · you are co-signing"
           />
           <ApprovalSection label="What moves">
@@ -579,7 +579,7 @@ export const bitcoinScenarios: Scenario[] = [
         >
           <ApprovalHeader requester={bondApp} account={btcVault} network={mainnet} />
           <ApprovalIntent
-            title="Propose a 0.5 BTC early bond exit"
+            title="Propose an early BTC bond exit"
             kind="Vault proposal · co-signers approve later"
           />
           <ApprovalSection label="What moves">

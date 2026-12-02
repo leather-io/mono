@@ -118,9 +118,7 @@ interface StakeScreenProps {
 
 function StakeScreen({ isVault }: StakeScreenProps) {
   const fee = isVault ? '0.004800' : '0.003000';
-  const title = isVault
-    ? 'Propose staking 5,000\u00a0STX with Fast Pool'
-    : 'Stake 5,000\u00a0STX with Fast Pool';
+  const title = isVault ? 'Propose staking STX with Fast Pool' : 'Stake STX with Fast Pool';
   const kind = isVault
     ? 'Vault proposal · PoX-5 staking, recognised by Leather'
     : 'Contract call · PoX-5 staking, recognised by Leather';
@@ -290,7 +288,7 @@ function BitflowSwapScreen() {
     >
       <ApprovalHeader requester={bitflow} account={account1Stx} network={mainnet} />
       <ApprovalIntent
-        title="Swap 1,000 STX for sBTC"
+        title="Swap STX for sBTC"
         kind="Contract call · Bitflow swap, recognised by Leather"
       />
       <ApprovalSection label="What moves" isSwap>
@@ -367,7 +365,7 @@ export const contractCallScenarios: Scenario[] = [
         >
           <ApprovalHeader requester={lottoSite} account={account1Stx} network={mainnet} />
           <ApprovalIntent
-            title="Call enter-draw, sending 25 STX"
+            title="Call enter-draw, sending STX"
             kind={
               <>
                 Contract call to <ApprovalIdentifier principal>{lottoContract}</ApprovalIdentifier>
@@ -539,7 +537,7 @@ export const contractCallScenarios: Scenario[] = [
         >
           <ApprovalHeader requester={zest} account={account1Stx} network={mainnet} />
           <ApprovalIntent
-            title="Supply 1,500 STX to Zest"
+            title="Supply STX to Zest"
             kind="Contract call · Zest lending, recognised by Leather"
           />
           <ApprovalCaution title="This call can move any of your assets" source="the app’s request">

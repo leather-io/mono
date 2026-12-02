@@ -150,7 +150,7 @@ export const recipientNameScenarios: Scenario[] = [
     render() {
       return (
         <NamedTransfer
-          title={`Send 250 STX to ${bnsName}`}
+          title={`Send STX to ${bnsName}`}
           amount="250.000000"
           fiat="$203.10"
           total="250.003000"
@@ -177,7 +177,7 @@ export const recipientNameScenarios: Scenario[] = [
     render() {
       return (
         <NamedTransfer
-          title={`Send 250 STX to ${bnsName}`}
+          title={`Send STX to ${bnsName}`}
           amount="250.000000"
           fiat="$203.10"
           total="250.003000"
@@ -203,7 +203,7 @@ export const recipientNameScenarios: Scenario[] = [
     render() {
       return (
         <NamedTransfer
-          title="Send 1,000 STX to Account 2"
+          title="Send STX to Account 2"
           amount="1,000.000000"
           fiat="$812.40"
           total="1,000.003000"

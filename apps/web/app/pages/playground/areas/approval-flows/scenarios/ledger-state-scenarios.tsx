@@ -186,7 +186,7 @@ export const ledgerStateScenarios: Scenario[] = [
         >
           <ApprovalHeader requester={bitflow} account={ledgerAccount} network={mainnet} />
           <ApprovalIntent
-            title="Swap 1,000 STX for sBTC"
+            title="Swap STX for sBTC"
             kind="Contract call · Bitflow swap, recognised by Leather"
           />
           <ApprovalSection label="What moves" isSwap>
@@ -252,7 +252,7 @@ export const ledgerStateScenarios: Scenario[] = [
         >
           <ApprovalHeader requester={gamma} account={ledgerBtcSigner} network={mainnet} />
           <ApprovalIntent
-            title="Sign a spend of 0.0211 BTC"
+            title="Sign a BTC spend"
             kind="PSBT · you sign 4 of 5 inputs · built by gamma.io"
           />
           <ApprovalSection label="On your Ledger">

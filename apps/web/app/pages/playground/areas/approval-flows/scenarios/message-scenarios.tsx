@@ -214,7 +214,7 @@ export const messageScenarios: Scenario[] = [
         >
           <ApprovalHeader requester={leatherApp} account={btcVault} network={mainnet} />
           <ApprovalIntent
-            title={'Propose sending 0.1\u00a0BTC from Team Treasury'}
+            title="Propose sending BTC from Team Treasury"
             kind="Vault proposal · decoded by Leather"
           />
           <ApprovalSection label="What moves">

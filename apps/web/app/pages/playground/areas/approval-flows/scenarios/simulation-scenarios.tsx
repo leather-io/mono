@@ -55,7 +55,7 @@ function SwapReview({ state }: SwapReviewProps) {
     >
       <ApprovalHeader requester={bitflow} account={account1Stx} network={mainnet} />
       <ApprovalIntent
-        title="Swap 1,000 STX for sBTC"
+        title="Swap STX for sBTC"
         kind="Contract call · Bitflow swap, recognised by Leather"
       />
       {isLikelyFail && (
@@ -134,7 +134,7 @@ function HighSlippageSwap() {
     >
       <ApprovalHeader requester={bitflow} account={account1Stx} network={mainnet} />
       <ApprovalIntent
-        title="Swap 1,000 STX for sBTC"
+        title="Swap STX for sBTC"
         kind="Contract call · Bitflow swap, recognised by Leather"
       />
       <ApprovalCaution

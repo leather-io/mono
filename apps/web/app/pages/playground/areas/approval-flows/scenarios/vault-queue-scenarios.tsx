@@ -207,7 +207,7 @@ function BroadcastReadyScreen() {
     >
       <ApprovalHeader requester={leatherApp} account={vaultAccount} network={mainnet} />
       <ApprovalIntent
-        title="Broadcast 1,500 STX from Team Treasury"
+        title="Broadcast STX from Team Treasury"
         kind="2 of 3 signatures collected · no new signature requested"
       />
       <TransferMoves />

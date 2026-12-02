@@ -83,7 +83,7 @@ function BondLockScreen() {
     >
       <ApprovalHeader requester={leatherApp} account={bondSigner} network={mainnet} />
       <ApprovalIntent
-        title="Lock 0.5 BTC in a staking bond"
+        title="Lock BTC in a staking bond"
         kind="Bitcoin transfer · PoX-5 bond, step 1 of 2"
       />
       <ApprovalSection label="What moves">
@@ -173,7 +173,7 @@ function BondRegisterScreen() {
     >
       <ApprovalHeader requester={leatherApp} account={account1Stx} network={mainnet} />
       <ApprovalIntent
-        title={`Register your bond and lock ${bond.stxLocked}\u00a0STX`}
+        title="Register your bond and lock STX"
         kind="Contract call · PoX-5 bond, step 2 of 2"
       />
       <ApprovalCallout title="Only the network fee can leave your account" />
@@ -253,7 +253,7 @@ function UnstakeScreen() {
     >
       <ApprovalHeader requester={leatherApp} account={account1Stx} network={mainnet} />
       <ApprovalIntent
-        title={'Unstake 5,000\u00a0STX'}
+        title="Unstake STX"
         kind="Contract call · PoX-5 staking, recognised by Leather"
       />
       <ApprovalCallout title="Only the network fee can leave your account" />
