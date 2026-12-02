@@ -55,7 +55,7 @@ export const aboutAsks: string[] = [
 
 export const aboutAgreed: string[] = [
   'Each approval uses one inline Details section for supporting facts. Amounts, fees and material warnings stay visible. A separate view has a specific task, such as editing the network fee.',
-  'Approval titles use heading.03 (32px Marche, uppercase).',
+  'Approval titles use heading.03 (32px Marche, uppercase). Set four or more words on two lines at a phrase boundary, aiming for at least two words per line. Keep short titles together, with an exception for a strong opening verb such as “Sign” above “structured data”. Allow extra wrapping on narrow screens.',
   'One construction path: rules first, then specific cases. No rebuild.',
   'The connected account and network answer every request. The wallet’s active selection is no longer a fallback.',
   'An unknown network is an error, never a quiet fallback to another one.',

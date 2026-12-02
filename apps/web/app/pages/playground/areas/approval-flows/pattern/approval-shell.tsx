@@ -231,9 +231,33 @@ interface ApprovalTitleProps {
   title: string;
 }
 
+function approvalTitleLines(title: string) {
+  const words = title.trim().split(/ +/);
+  if (words.length === 3 && /^(Claim|Deploy|Review|Sign|Verify) /.test(title)) {
+    return [words[0], words.slice(1).join(' ')];
+  }
+  if (words.length < 4) return;
+
+  const candidates = words.slice(2, -1).map((word, index) => {
+    const first = words.slice(0, index + 2).join(' ');
+    const second = words.slice(index + 2).join(' ');
+    const endsWithConnector = /\b(a|an|the|to|in|of|for|from|with|on|and|your|this)$/i.test(first);
+    const startsPhrase = /^(to|in|for|from|with|on|and)$/i.test(word);
+    return { first, second, endsWithConnector, startsPhrase };
+  });
+  const natural = candidates.filter(candidate => !candidate.endsWithConnector);
+  const preferred = natural.filter(candidate => candidate.startsPhrase);
+  const choices = preferred.length ? preferred : natural;
+  const [best] = (choices.length ? choices : candidates).sort(
+    (a, b) =>
+      Math.abs(a.first.length - a.second.length) - Math.abs(b.first.length - b.second.length)
+  );
+  return best && [best.first, best.second];
+}
+
 export function ApprovalTitle({ title }: ApprovalTitleProps) {
   const titleRef = useApprovalTitleFocus();
-  const phrases = /^(\S+ \S+) ((?:for|to|with|from|in) .+)$/i.exec(title);
+  const phrases = approvalTitleLines(title);
   return (
     <styled.h1
       ref={titleRef}
@@ -245,12 +269,8 @@ export function ApprovalTitle({ title }: ApprovalTitleProps) {
     >
       {phrases ? (
         <>
-          <styled.span display="inline-block" maxWidth="100%">
-            {phrases[1]}
-          </styled.span>{' '}
-          <styled.span display="inline-block" maxWidth="100%">
-            {phrases[2]}
-          </styled.span>
+          <styled.span display="block">{phrases[0]}</styled.span>{' '}
+          <styled.span display="block">{phrases[1]}</styled.span>
         </>
       ) : (
         title
