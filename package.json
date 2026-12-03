@@ -55,7 +55,7 @@
     "@testing-library/jest-dom": "6.6.3",
     "@testing-library/react": "16.3.0",
     "@trivago/prettier-plugin-sort-imports": "5.2.2",
-    "@types/jest": "29.5.14",
+    "@types/jest": "30.0.0",
     "@types/node": "24.0.8",
     "@vitest/coverage-v8": "2.1.9",
     "dependency-cruiser": "16.10.0",
@@ -83,7 +83,7 @@
     "overrides": {
       "levelup>semver": "5.7.2",
       "glob": "11.1.0",
-      "tar": ">=7.5.19",
+      "tar": ">=8.0.2 <9",
       "rollup@<4.59.0": ">=4.59.0",
       "esbuild@>=0.17.0 <0.28.1": ">=0.28.1",
       "minimatch@9": "9.0.7",
@@ -91,7 +91,7 @@
       "filelist@1": "2.0.2",
       "readdir-glob@1": "2.0.3",
       "svgo@>=3.0.0": ">=4.1.0",
-      "ws@>=8.0.0 <8.21.0": ">=8.21.0",
+      "ws@>=8.0.0 <8.23.0": ">=8.23.0 <9",
       "picomatch@4": "4.0.4",
       "postcss@<8.5.12": ">=8.5.12 <9",
       "adm-zip@<0.6.1": ">=0.6.1",
@@ -108,12 +108,14 @@
       "@sanity/codegen>zod": "4.6.7",
       "follow-redirects@>=1.0.0 <1.16.2": ">=1.16.2 <2",
       "node-forge@>=1.0.0 <1.4.1": ">=1.4.1 <2",
-      "bitcoinjs-lib@>=6.0.0 <6.1.8": ">=6.1.8 <7"
+      "bitcoinjs-lib@>=6.0.0 <6.1.8": ">=6.1.8 <7",
+      "cross-spawn@>=7.0.0 <7.1.0": ">=7.1.0 <8",
+      "ws@>=7.0.0 <7.5.14": ">=7.5.14 <8"
     },
     "patchedDependencies": {
       "pofile@1.1.4": "patches/pofile@1.1.4.patch",
-      "expo-secure-store@15.0.8": "patches/expo-secure-store@15.0.8.patch",
-      "react-native-webview@13.15.0": "patches/react-native-webview@13.15.0.patch"
+      "react-native-webview@14.0.1": "patches/react-native-webview@14.0.1.patch",
+      "expo-secure-store@58.0.3": "patches/expo-secure-store@58.0.3.patch"
     },
     "onlyBuiltDependencies": [
       "better-sqlite3",
