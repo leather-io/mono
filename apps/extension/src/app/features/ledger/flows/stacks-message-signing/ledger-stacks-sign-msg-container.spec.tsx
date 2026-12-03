@@ -276,6 +276,26 @@ describe(LedgerSignMsgContainer.name, () => {
     expect(mocks.disconnect).toHaveBeenCalledWith({ sessionId: fakeLedgerSessionId });
   });
 
+  test('shows the invalid payload step with the device reason', async () => {
+    const { context } = setupSignMessage();
+    mocks.signUtf8Message.mockReturnValue(() =>
+      Promise.resolve({
+        returnCode: LedgerError.DataIsInvalid,
+        errorMessage: 'Data is invalid : Value out of range',
+      })
+    );
+
+    await act(async () => {
+      await context.signMessage();
+    });
+
+    expect(mocks.toDevicePayloadInvalid).toHaveBeenCalledOnce();
+    expect(mocks.toDevicePayloadInvalid).toHaveBeenCalledWith(
+      'Data is invalid : Value out of range'
+    );
+    expect(mocks.settleLedgerAction).not.toHaveBeenCalled();
+  });
+
   test('resolves without signing or navigating when the connection is cancelled', async () => {
     const { context } = setupSignMessage();
     mocks.prepareConnection.mockRejectedValue(new Error('Unable to initiate Ledger app'));

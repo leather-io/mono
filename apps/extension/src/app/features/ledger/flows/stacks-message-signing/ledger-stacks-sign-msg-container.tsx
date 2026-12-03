@@ -132,7 +132,7 @@ function LedgerSignStacksMsg({ account, request }: LedgerSignMsgProps) {
       // Assuming here that public keys are wrong. Alternatively, we may want
       // to proactively check the key before signing
       if (hasLedgerReturnCode(resp, LedgerError.DataIsInvalid)) {
-        ledgerNavigate.toDevicePayloadInvalid();
+        ledgerNavigate.toDevicePayloadInvalid(resp.errorMessage);
         return;
       }
 

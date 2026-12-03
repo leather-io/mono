@@ -47,7 +47,7 @@ function renderLedgerStep(step: LedgerStep, overrides: LedgerStepOverrides) {
     case 'connection-success':
       return <ConnectLedgerSuccessLayout chain={step.chain} />;
     case 'payload-invalid':
-      return <LedgerDeviceInvalidPayload />;
+      return <LedgerDeviceInvalidPayload errorMessage={step.errorMessage} />;
     case 'operation-rejected':
       return <OperationRejected description={step.description} />;
     case 'disconnected':
