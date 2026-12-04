@@ -6,7 +6,7 @@ import { CustomFeeItem } from './components/custom-fee-item';
 import { DefaultFeesList } from './components/default-fees-list';
 import { FeeItem } from './components/fee-item';
 import { SelectedFeeItem } from './components/selected-fee-item';
-import { useFeeEditorContext } from './fee-editor.context';
+import { useFeeEditorContextWithOptionalFees } from './fee-editor.context';
 
 interface FeeEditorProps {
   children?: React.ReactNode;
@@ -23,19 +23,19 @@ function FeeEditor({ children }: FeeEditorProps) {
     onSetCustomFee,
     onSetLoadedFee,
     onSetSelectedFee,
-  } = useFeeEditorContext();
+  } = useFeeEditorContextWithOptionalFees();
 
   const customFeeValue = Number(customFee);
-  const isCustomFeeValid = selectedFee.priority !== 'custom' || customFeeValue > 0;
+  const isCustomFeeValid = selectedFee?.priority !== 'custom' || customFeeValue > 0;
 
   useOnMount(() => {
-    onSetLoadedFee(selectedFee);
+    if (selectedFee) onSetLoadedFee(selectedFee);
   });
 
   function onCancel() {
     // Reset if user cancels
     onSetCustomFee(selectedFee?.feeRate?.toString());
-    onSetSelectedFee(loadedFee);
+    if (loadedFee) onSetSelectedFee(loadedFee);
     onGoBack();
   }
 

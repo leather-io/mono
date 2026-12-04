@@ -1,3 +1,5 @@
+import { useEffect, useState } from 'react';
+
 import { BitcoinError } from '@leather.io/bitcoin';
 import type { OwnedUtxo } from '@leather.io/models';
 import type { AccountRequest } from '@leather.io/services';
@@ -12,14 +14,15 @@ import { getBitcoinFee, getBitcoinSendMaxFee } from './bitcoin-fees.utils';
 import { useBitcoinFees } from './use-bitcoin-fees';
 
 interface BitcoinFees {
-  fees: Fees;
+  fees: Fees | undefined;
+  isInsufficientFunds: boolean;
   isLoading: boolean;
   getCustomFee(rate: number): Fee;
 }
 
 interface BitcoinFeesLoaderProps {
   account: AccountRequest;
-  children({ fees, isLoading, getCustomFee }: BitcoinFees): React.ReactNode;
+  children({ fees, isInsufficientFunds, isLoading, getCustomFee }: BitcoinFees): React.ReactNode;
   isSendingMax?: boolean;
   recipients: TransferRecipient[];
   utxos: OwnedUtxo[];
@@ -41,6 +44,14 @@ export function BitcoinFeesLoader({
     isMaxSpend: isSendingMax,
   });
   const fees = useBitcoinFees({ feeRates });
+  const isInsufficientFundsError =
+    error instanceof BitcoinError && error.message === 'InsufficientFunds';
+  const [hasHadInsufficientFunds, setHasHadInsufficientFunds] = useState(false);
+  const isInsufficientFunds = isInsufficientFundsError || hasHadInsufficientFunds;
+
+  useEffect(() => {
+    if (isInsufficientFundsError) setHasHadInsufficientFunds(true);
+  }, [isInsufficientFundsError]);
 
   function getCustomFee(feeRate: number): Fee {
     const determineUtxosForFeeArgs = {
@@ -59,10 +70,7 @@ export function BitcoinFeesLoader({
       time: '',
     };
   }
-  if (error instanceof BitcoinError && error.message === 'InsufficientFunds') {
-    throw error;
-  }
 
-  if (!fees) return null;
-  return children({ fees, isLoading, getCustomFee });
+  if (!fees && !isInsufficientFunds) return null;
+  return children({ fees, isInsufficientFunds, isLoading, getCustomFee });
 }
