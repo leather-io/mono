@@ -1,9 +1,9 @@
-import { useFeeEditorContext } from '../fee-editor.context';
+import { useFeeEditorContextWithOptionalFees } from '../fee-editor.context';
 import { CustomFeeItem } from './custom-fee-item';
 import { FeeItem } from './fee-item';
 
 export function DefaultFeesList() {
-  const { customFee, fees, getCustomFee } = useFeeEditorContext();
+  const { customFee, fees, getCustomFee } = useFeeEditorContextWithOptionalFees();
   if (!fees) return null;
   const customFeeValue = Number(customFee);
   return (

@@ -5,7 +5,7 @@ import { Stack } from 'leather-styles/jsx';
 
 import { FormError } from '@app/components/form-error';
 
-import { type Fee, useFeeEditorContext } from '../fee-editor.context';
+import { type Fee, useFeeEditorContextWithOptionalFees } from '../fee-editor.context';
 import { FeeItemButton } from './fee-item-button';
 import { FeeRateItemLayout } from './fee-rate-item.layout';
 import { FeeValueItemLayout } from './fee-value-item.layout';
@@ -16,10 +16,12 @@ interface FeeItemProps {
 export function FeeItem({ fee }: FeeItemProps) {
   const [isTouched, setIsTouched] = useState(false);
   const { availableBalance, feeType, marketData, onSetSelectedFee, selectedFee } =
-    useFeeEditorContext();
+    useFeeEditorContextWithOptionalFees();
 
   const isSelected = selectedFee?.priority === fee.priority;
-  const isInsufficientBalance = availableBalance.amount.isLessThan(selectedFee.txFee.amount);
+  const isInsufficientBalance = selectedFee
+    ? availableBalance.amount.isLessThan(selectedFee.txFee.amount)
+    : false;
   const showInsufficientBalanceError = isTouched && isInsufficientBalance;
 
   return (
