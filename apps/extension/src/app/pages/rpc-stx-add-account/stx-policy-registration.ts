@@ -72,6 +72,8 @@ export function createStxPolicyRegistration({
         publicKeys: params.publicKeys,
         threshold: params.threshold,
         role,
+        ...(params.icon === undefined ? {} : { icon: params.icon }),
+        ...(params.theme === undefined ? {} : { theme: params.theme }),
       },
       name: params.name.substring(0, ACCOUNT_MAX_NAME_LENGTH),
     },

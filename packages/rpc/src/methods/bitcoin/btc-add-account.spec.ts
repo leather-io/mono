@@ -21,6 +21,21 @@ describe('btcAddAccount', () => {
     expect(btcAddAccount.params.safeParse({ name: 'Treasury vault' }).success).toEqual(false);
   });
 
+  test('preserves artwork identifiers and ignores URLs', () => {
+    expect(btcAddAccount.params.parse({ ...validParams, icon: 'rocket', theme: 'Green' })).toEqual({
+      ...validParams,
+      icon: 'rocket',
+      theme: 'Green',
+    });
+    expect(
+      btcAddAccount.params.parse({
+        ...validParams,
+        icon: 'https://example.com/icon.svg',
+        theme: '../theme',
+      })
+    ).toEqual(validParams);
+  });
+
   test('rejects a missing name', () => {
     expect(btcAddAccount.params.safeParse({ descriptor: validParams.descriptor }).success).toEqual(
       false

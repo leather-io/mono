@@ -7,6 +7,11 @@ import { resolveWalletRpcNetwork } from '~/features/multisig/network/resolve-wal
 import { getMultisigDescriptor } from '~/features/multisig/transactions/btc-multisig-descriptor';
 import { getOrderedSigningPubkeys } from '~/features/multisig/transactions/derive-multisig-address';
 import { useToast } from '~/features/toasts/use-toast';
+import {
+  accountIcons,
+  defaultAccountIcon,
+  vaultThemeFromName,
+} from '~/pages/multisig/multisig-tokens';
 import { isLeatherInstalled } from '~/utils/utils';
 
 import type { Vault, VaultAccount } from '@leather.io/models';
@@ -41,6 +46,10 @@ export function useAddAccountToWallet(vault?: Vault, account?: VaultAccount) {
     }
 
     const network = resolveWalletRpcNetwork(vault.network);
+    const artwork = {
+      icon: account.icon && accountIcons.includes(account.icon) ? account.icon : defaultAccountIcon,
+      theme: vaultThemeFromName(vault.theme).name,
+    };
 
     setIsAddingToWallet(true);
     try {
@@ -49,6 +58,7 @@ export function useAddAccountToWallet(vault?: Vault, account?: VaultAccount) {
           descriptor: getMultisigDescriptor(account),
           name: account.name,
           network,
+          ...artwork,
         });
       } else {
         await multisigLeather.stxAddAccount({
@@ -56,6 +66,7 @@ export function useAddAccountToWallet(vault?: Vault, account?: VaultAccount) {
           threshold: account.threshold,
           name: account.name,
           network,
+          ...artwork,
         });
       }
       setAddedAccounts(previous => ({ ...previous, [addedAccountKey(account)]: true }));

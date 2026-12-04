@@ -13,6 +13,8 @@ interface BasePolicyStore {
   networkId: string;
   address: string;
   role: PolicyRole;
+  icon?: string;
+  theme?: string;
 }
 
 interface BitcoinPolicyStore extends BasePolicyStore {

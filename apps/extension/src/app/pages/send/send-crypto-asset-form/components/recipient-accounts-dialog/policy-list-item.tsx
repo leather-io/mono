@@ -8,9 +8,9 @@ import { type BitcoinSendFormValues, type StacksSendFormValues } from '@shared/m
 import { AccountListItemLayout } from '@app/components/account/account-list-item.layout';
 import { AccountNameLayout } from '@app/components/account/account-name';
 import { PolicyTotalBalance } from '@app/components/account/policy-total-balance';
+import { VaultAccountAvatar } from '@app/components/account/vault-account-avatar';
 import { type PolicyStore, parsePolicyParent } from '@app/store/policy/policy-store.utils';
 import { usePolicyDisplayName } from '@app/store/policy/policy.selectors';
-import { AccountAvatarItem } from '@app/ui/components/account/account-avatar/account-avatar-item';
 
 interface PolicyListItemProps {
   policy: PolicyStore;
@@ -31,7 +31,7 @@ export function PolicyListItem({ policy, onClose }: PolicyListItemProps) {
       {...parent}
       accountAddresses={<Caption>{truncateMiddle(policy.address, 5)}</Caption>}
       accountName={<AccountNameLayout>{displayName}</AccountNameLayout>}
-      avatar={<AccountAvatarItem index={parent.accountIndex} publicKey={policy.address} />}
+      avatar={<VaultAccountAvatar policy={policy} />}
       balanceLabel={<PolicyTotalBalance policy={policy} />}
       isLoading={false}
       isSelected={false}
