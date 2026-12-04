@@ -44,3 +44,11 @@ export const defaultMetaTags = [
     content: 'index, follow',
   },
 ] satisfies MetaDescriptor[];
+
+export function canonicalLinkTag(path: `/${string}`) {
+  return {
+    tagName: 'link',
+    rel: 'canonical',
+    href: `${SITE_ORIGIN}${path}`,
+  } satisfies MetaDescriptor;
+}
