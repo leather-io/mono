@@ -1,10 +1,20 @@
+import { values } from 'remeda';
+import { z } from 'zod';
+
 import {
+  type RpcMethodNames,
   type RpcRequest,
   type RpcRequests,
+  endpoints,
   getInfo,
   parseEndpointRequest,
   supportedMethods,
 } from '@leather.io/rpc';
+
+const rpcMessageIdentitySchema = z.object({
+  id: z.string(),
+  method: z.literal(values(endpoints).map(endpoint => endpoint.method)),
+});
 
 export function getVerifiedMessageOrigin(
   frameUrl: string,
@@ -26,7 +36,8 @@ type BrowserRpcAction =
   | { type: 'drop' }
   | { type: 'get-info'; request: RpcRequest<typeof getInfo> }
   | { type: 'supported-methods'; request: RpcRequest<typeof supportedMethods> }
-  | { type: 'present'; request: RpcRequests; origin: string };
+  | { type: 'present'; request: RpcRequests; origin: string }
+  | { type: 'invalid-params'; id: string; method: RpcMethodNames };
 
 interface ResolveBrowserRpcRequestArgs {
   data: string;
@@ -50,7 +61,11 @@ export function resolveBrowserRpcRequest({
   }
 
   const parsedMessage = parseEndpointRequest(newMessage);
-  if (!parsedMessage) return { type: 'drop' };
+  if (!parsedMessage) {
+    const messageIdentity = rpcMessageIdentitySchema.safeParse(newMessage);
+    if (!messageIdentity.success) return { type: 'drop' };
+    return { type: 'invalid-params', ...messageIdentity.data };
+  }
 
   const getInfoMessage = getInfo.request.safeParse(parsedMessage);
   if (getInfoMessage.success) return { type: 'get-info', request: getInfoMessage.data };

@@ -12,10 +12,11 @@ import { useAppDispatch } from '@/store/utils';
 import * as Linking from 'expo-linking';
 
 import injectedProvider from '@leather.io/provider/mobile';
-import { type RpcResponses } from '@leather.io/rpc';
+import { RpcErrorCode, type RpcResponses, createRpcErrorResponse } from '@leather.io/rpc';
 import { Box, useTheme } from '@leather.io/ui/native';
 
 import { ApproverSheet } from '../approver-sheet/approver-sheet';
+import { RpcErrorMessage } from '../approver-sheet/utils';
 import { resolveBrowserRpcRequest } from './message-routing';
 import { captureScreenshot, createGetInfoResponse, createSupportedMethodsResponse } from './utils';
 
@@ -131,6 +132,14 @@ export function Browser({
         return sendResult(createSupportedMethodsResponse(action.request));
       case 'present':
         return approverSheetRef.current?.present(action.request, action.origin);
+      case 'invalid-params':
+        return sendResult(
+          createRpcErrorResponse(action.method, {
+            id: action.id,
+            error: { code: RpcErrorCode.INVALID_PARAMS, message: RpcErrorMessage.InvalidParams },
+          })
+        );
+      case 'drop':
       default:
         return;
     }

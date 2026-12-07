@@ -96,6 +96,61 @@ describe('resolveBrowserRpcRequest', () => {
     }
   });
 
+  test('presents a sendTransfer without a network', () => {
+    const action = resolveBrowserRpcRequest({
+      data: makeRequest('sendTransfer', {
+        recipients: [{ address: 'bc1qar0srrr7xfkvy5l643lydnw9re59gtzzwf5mdq', amount: '10000' }],
+        broadcast: false,
+      }),
+      frameUrl: 'https://app.example.com/',
+      topFrameOrigin: topOrigin,
+    });
+    expect(action.type).toBe('present');
+    if (action.type === 'present') {
+      expect(action.request.method).toBe('sendTransfer');
+    }
+  });
+
+  test('answers a sendTransfer with invalid params as invalid params', () => {
+    expect(
+      resolveBrowserRpcRequest({
+        data: makeRequest('sendTransfer', { recipients: 'not-an-array' }),
+        frameUrl: 'https://app.example.com/',
+        topFrameOrigin: topOrigin,
+      })
+    ).toEqual({ type: 'invalid-params', id: 'test-id', method: 'sendTransfer' });
+  });
+
+  test('drops an invalid sendTransfer from a cross-origin subframe', () => {
+    expect(
+      resolveBrowserRpcRequest({
+        data: makeRequest('sendTransfer', { recipients: 'not-an-array' }),
+        frameUrl: 'https://ads.evil.example/widget',
+        topFrameOrigin: topOrigin,
+      })
+    ).toEqual({ type: 'drop' });
+  });
+
+  test('drops a request with an unknown method', () => {
+    expect(
+      resolveBrowserRpcRequest({
+        data: makeRequest('unknownMethod', {}),
+        frameUrl: 'https://app.example.com/',
+        topFrameOrigin: topOrigin,
+      })
+    ).toEqual({ type: 'drop' });
+  });
+
+  test('drops an invalid request without an id', () => {
+    expect(
+      resolveBrowserRpcRequest({
+        data: JSON.stringify({ jsonrpc: '2.0', method: 'sendTransfer', params: {} }),
+        frameUrl: 'https://app.example.com/',
+        topFrameOrigin: topOrigin,
+      })
+    ).toEqual({ type: 'drop' });
+  });
+
   test('auto-answers getInfo and supportedMethods for the main frame', () => {
     expect(
       resolveBrowserRpcRequest({
