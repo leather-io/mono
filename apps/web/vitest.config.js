@@ -18,6 +18,8 @@ export default defineProject({
     environmentMatchGlobs: [
       ['app/pages/playground/shared/recipes/**/*.spec.tsx', 'jsdom'],
       ['app/features/bitcoin-staking/**/*.spec.tsx', 'jsdom'],
+      ['app/pages/multisig/components/vault-activity-row.spec.tsx', 'jsdom'],
+      ['app/pages/multisig/tx/components/signer-rollcall.spec.tsx', 'jsdom'],
       ['app/queries/activity/use-fetch-past-empty-activity-pages.spec.ts', 'jsdom'],
       ['app/features/multisig/vaults/use-add-account-to-wallet.spec.tsx', 'jsdom'],
       ['app/pages/multisig/account/components/account-wallet-offer.spec.tsx', 'jsdom'],
