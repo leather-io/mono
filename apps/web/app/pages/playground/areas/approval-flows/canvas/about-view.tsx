@@ -801,7 +801,7 @@ function IssuesSection({ sections }: IssuesSectionProps) {
     >
       <Flex gap="space.04" rowGap="space.02" alignItems="center" flexWrap="wrap">
         <styled.span textStyle="label.02">
-          {approvalIssues.length} open issues · {statusSummary()}
+          {approvalIssues.length} issues · {statusSummary()}
         </styled.span>
         <styled.button
           type="button"

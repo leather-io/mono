@@ -55,7 +55,16 @@ const ledgerVaultAccount: ApprovalAccount = {
   vault: vaultAccount.vault,
 };
 
-function TransferMoves() {
+const vaultAddress = vaultAccount.vault?.address ?? '';
+const otherVaultAddress = 'SM3VDXK3WZZSA84XXFKAFAF15NNZX32CTSG82JFQ4';
+
+interface TransferMovesProps {
+  feeCaption?: string[];
+}
+
+function TransferMoves({
+  feeCaption = ['Set by the proposer · paid by the vault', 'Fixed once signing starts'],
+}: TransferMovesProps) {
   return (
     <ApprovalSection label="What moves">
       <ApprovalAssetRow
@@ -65,11 +74,17 @@ function TransferMoves() {
         amount={<ExactAmount value="1,500.000000" symbol="STX" />}
         fiat="$1,218.60"
       />
+      <ApprovalRow
+        stacked
+        label="From vault"
+        value={<AddressDisplayer address={vaultAddress} />}
+        caption="Team Treasury · the address this transaction spends from"
+      />
       <ApprovalRecipientRow address={<AddressDisplayer address={stxVaultRecipient} />} />
       <ApprovalFeeRow
         amount={<ExactAmount value="0.004200" symbol="STX" />}
         fiat={feeUnderOneCent}
-        caption={['Set by the proposer · paid by the vault', 'Fixed once signing starts']}
+        caption={feeCaption}
       />
       <ApprovalGuarantee kind="strict">
         Only this amount and the fee can leave the vault. If the fee, nonce or recipient changes,
@@ -200,6 +215,7 @@ function BroadcastReadyScreen() {
           signerLabel="Vault member"
           total={transferTotal}
           reversibility="once-confirmed"
+          outcome="Sends it now and can’t be undone once confirmed. Close leaves it ready to broadcast."
         />
       }
     >
@@ -208,7 +224,9 @@ function BroadcastReadyScreen() {
         title="Broadcast STX from Team Treasury"
         kind="2 of 3 signatures collected · no new signature requested"
       />
-      <TransferMoves />
+      <TransferMoves
+        feeCaption={['Paid by the vault, not your account', 'Charged when confirmed']}
+      />
       <ApprovalSection label="Signers" divided>
         <ApprovalSigners
           required={vaultRequiredSignatures}
@@ -220,10 +238,6 @@ function BroadcastReadyScreen() {
           caption="The threshold is met. Broadcast submits the signed transaction to Stacks."
         />
       </ApprovalSection>
-      <ApprovalNote>
-        Nothing has been sent yet. The vault pays the 0.004200 STX fee when this transaction is
-        confirmed; your personal account pays no fee. Close leaves it ready to broadcast.
-      </ApprovalNote>
     </ApprovalShell>
   );
 }
@@ -277,9 +291,47 @@ function VaultContextMismatchScreen({ reason }: VaultContextMismatchScreenProps)
   );
 }
 
+function VaultSpendMismatchScreen() {
+  const title = 'This transaction doesn’t spend from this vault';
+  return (
+    <ApprovalShell
+      footer={<ApprovalFooter primaryLabel="Sign" secondaryLabel="Close" blockedReason={title} />}
+    >
+      <ApprovalHeader requester={leatherApp} account={vaultAccount} network={mainnet} />
+      <ApprovalIntent title="Review a vault transfer" kind="1,500 STX from Team Treasury" />
+      <ApprovalCaution tone="blocking" title={title} source="Leather, from the transaction">
+        The proposal is shown under Team Treasury, but the transaction to sign spends from a
+        different address. Close this request and open the proposal from the vault it spends from.
+      </ApprovalCaution>
+      <ApprovalSection label="Vault account">
+        <ApprovalRow
+          stacked
+          label="You’re reviewing"
+          value={<AddressDisplayer address={vaultAddress} />}
+          caption="Team Treasury"
+        />
+        <ApprovalRow
+          stacked
+          label="Transaction spends from"
+          value={<AddressDisplayer address={otherVaultAddress} />}
+          caption="Not this vault"
+        />
+      </ApprovalSection>
+    </ApprovalShell>
+  );
+}
+
 function DeclineConfirmScreen() {
   return (
-    <ApprovalShell footer={<ApprovalFooter primaryLabel="Decline" secondaryLabel="Back" />}>
+    <ApprovalShell
+      footer={
+        <ApprovalFooter
+          primaryLabel="Decline"
+          secondaryLabel="Back"
+          outcome="Closing the window leaves the proposal pending."
+        />
+      }
+    >
       <ApprovalHeader requester={leatherApp} account={vaultAccount} network={mainnet} />
       <ApprovalIntent
         title="Decline this proposal?"
@@ -315,7 +367,6 @@ function DeclineConfirmScreen() {
           ]}
         />
       </ApprovalSection>
-      <ApprovalNote>Closing the window leaves the proposal pending.</ApprovalNote>
     </ApprovalShell>
   );
 }
@@ -375,7 +426,7 @@ function LedgerHashScreen() {
         <ApprovalRow
           stacked
           label="From"
-          value={<AddressDisplayer address={vaultAccount.vault?.address ?? ''} />}
+          value={<AddressDisplayer address={vaultAddress} />}
           caption="Team Treasury"
         />
         <ApprovalRow stacked label="To" value={<AddressDisplayer address={stxVaultRecipient} />} />
@@ -442,6 +493,18 @@ export const vaultQueueScenarios: Scenario[] = [
     note: 'The network belongs to the vault account and cannot be inferred from the member’s personal account. Production pre-sign verification rejects a transaction whose network differs from the account’s pinned network. The blocked review names both networks and directs the member to reopen the correct proposal; no signature is requested and no network is silently changed.',
     render() {
       return <VaultContextMismatchScreen reason="network" />;
+    },
+  },
+  {
+    id: 'vault-spend-mismatch',
+    family: 'account',
+    label: 'Transaction doesn’t spend from this vault',
+    method: 'stx_signTransaction · multisig co-sign · vault mismatch',
+    refs: ['#2587', '#2464'],
+    securityRefs: [228, 173, 46],
+    note: 'The vault a co-signer reviews and the vault the transaction spends from have to be the same one. Leather reads the spending address from the transaction it is about to sign, not from the page that opened it, and compares it with the vault on the review. When they differ, signing is blocked, both addresses are shown, and the member is sent back to open the proposal from the vault it really spends from. On a matching review, the spending vault’s address is its own row under What moves.',
+    render() {
+      return <VaultSpendMismatchScreen />;
     },
   },
   {

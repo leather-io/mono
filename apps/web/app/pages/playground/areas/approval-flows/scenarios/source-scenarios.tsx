@@ -199,6 +199,7 @@ export const sourceScenarios: Scenario[] = [
     label: 'A contract that copies a known contract’s name',
     method: 'stx_callContract · lookalike contract',
     refs: ['#2700'],
+    securityRefs: [104],
     events: [
       viewed('stx_callContract', 'contract_call', 'caution', false),
       cautionShown('contract_origin'),
@@ -287,6 +288,7 @@ export const sourceScenarios: Scenario[] = [
     family: 'source',
     label: 'A site on a scam list',
     method: 'stx_callContract · origin on a phishing list',
+    securityRefs: [179],
     events: [
       viewed('stx_callContract', 'contract_call', 'blocking', false),
       cautionShown('scam_list', 'blocking'),

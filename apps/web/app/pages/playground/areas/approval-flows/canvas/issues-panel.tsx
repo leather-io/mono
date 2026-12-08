@@ -13,6 +13,7 @@ import {
   issueStatusDescriptions,
   issueStatusLabels,
   issueStatusOrder,
+  securityFindingUrl,
 } from '../approval-flows.issues';
 import type { Scenario } from '../scenarios/scenario';
 import { useCanvasNavigation } from './canvas-navigation';
@@ -106,6 +107,26 @@ function IssueTitleLink({ issue }: IssueTitleLinkProps) {
   );
 }
 
+interface SecurityFindingLinkProps {
+  number: number;
+}
+
+function SecurityFindingLink({ number }: SecurityFindingLinkProps) {
+  return (
+    <styled.a
+      href={securityFindingUrl(number)}
+      target="_blank"
+      rel="noreferrer"
+      textStyle="caption.02"
+      color="ink.text-subdued"
+      textDecoration="underline"
+      textUnderlineOffset="2px"
+    >
+      #{number}
+    </styled.a>
+  );
+}
+
 interface ViewerIssuesProps {
   scenario: Scenario;
 }
@@ -120,7 +141,8 @@ export function ViewerIssues({ scenario }: ViewerIssuesProps) {
   const related = numbers.filter(
     number => !addressedNumbers.includes(number) && number !== initiativeIssue.number
   );
-  if (addressed.length === 0 && related.length === 0) return null;
+  const findings = scenario.securityRefs ?? [];
+  if (addressed.length === 0 && related.length === 0 && findings.length === 0) return null;
   return (
     <Stack as="section" aria-label="Issues this screen addresses" gap="space.03">
       <Flex alignItems="baseline" justifyContent="space-between">
@@ -168,6 +190,16 @@ export function ViewerIssues({ scenario }: ViewerIssuesProps) {
             >
               #{number}
             </styled.a>
+          ))}
+        </Flex>
+      )}
+      {findings.length > 0 && (
+        <Flex gap="space.02" flexWrap="wrap" alignItems="baseline">
+          <styled.span textStyle="caption.02" color="ink.text-subdued">
+            Security findings
+          </styled.span>
+          {findings.map(number => (
+            <SecurityFindingLink key={number} number={number} />
           ))}
         </Flex>
       )}
@@ -252,6 +284,11 @@ function IssueItem({ issue, labels, extraCount, onJump }: IssueItemProps) {
       <styled.p textStyle="caption.01" color="ink.text-primary">
         {issue.how}
       </styled.p>
+      {issue.tracking && (
+        <styled.p textStyle="caption.02" color="ink.text-subdued">
+          On GitHub: {issue.tracking}
+        </styled.p>
+      )}
       {issue.asks && (
         <Stack as="ul" gap="2px">
           {issue.asks.map(ask => (
@@ -335,6 +372,9 @@ export function IssuesOverview({ sections, onJump }: IssuesOverviewProps) {
   const statusGroups = issueStatusOrder
     .map(status => ({ status, items: approvalIssues.filter(issue => issue.status === status) }))
     .filter(group => group.items.length > 0);
+  const findingNumbers = [
+    ...new Set(scenarios.flatMap(scenario => scenario.securityRefs ?? [])),
+  ].sort((first, second) => first - second);
 
   return (
     <>
@@ -370,6 +410,45 @@ export function IssuesOverview({ sections, onJump }: IssuesOverviewProps) {
           ))}
         </Stack>
       ))}
+      {findingNumbers.length > 0 && (
+        <Stack gap="space.02">
+          <Stack gap="1px">
+            <Flex alignItems="center" gap="space.02">
+              <styled.span textStyle="label.03">Security findings</styled.span>
+              <styled.span textStyle="caption.02" color="ink.text-subdued">
+                {findingNumbers.length}
+              </styled.span>
+            </Flex>
+            <styled.span textStyle="caption.02" color="ink.text-subdued">
+              Tracked in the private security repository, listed here by number only. The screens
+              show the intended behaviour.
+            </styled.span>
+          </Stack>
+          {findingNumbers.map(number => (
+            <Flex
+              key={number}
+              gap="space.02"
+              flexWrap="wrap"
+              alignItems="baseline"
+              pt="space.02"
+              borderTopWidth={1}
+              borderColor="ink.border-default"
+            >
+              <SecurityFindingLink number={number} />
+              {scenarios
+                .filter(scenario => scenario.securityRefs?.includes(number))
+                .map(scenario => (
+                  <JumpChip
+                    key={scenario.id}
+                    label={labels.get(scenario.id) ?? scenario.label}
+                    title="Open this screen in the viewer"
+                    onJump={() => onJump(scenario.id)}
+                  />
+                ))}
+            </Flex>
+          ))}
+        </Stack>
+      )}
     </>
   );
 }

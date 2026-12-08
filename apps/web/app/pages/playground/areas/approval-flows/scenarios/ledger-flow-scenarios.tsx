@@ -282,7 +282,7 @@ const ledgerRecipes: LedgerFlowRecipe[] = [
       { label: 'Nonce', value: '8' },
     ],
     deviceNote:
-      'Compare the contract and function your Ledger displays. Some arguments may not be readable on the device; review them in Leather before approving. Device warnings vary by app version and payload.',
+      'Compare the contract and function your Ledger displays. Some arguments may not be readable on the device; review them in Leather before approving. Your Ledger may ask you to allow blind signing and warn that you could lose assets. It shows that when it can’t read a contract call itself. Leather has decoded this one; the details below are what you’re signing.',
     outcomeTitle: 'Swap signed',
     outcome:
       'Your Ledger signed the contract call. Signing is complete; network submission and confirmation are separate steps.',

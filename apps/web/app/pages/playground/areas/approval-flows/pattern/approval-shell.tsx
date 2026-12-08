@@ -392,6 +392,8 @@ function revealExpandedDetails(trigger: HTMLButtonElement) {
   });
 }
 
+const detailsSectionLabel = 'Details';
+
 export function ApprovalSection({
   isSwap,
   label,
@@ -405,7 +407,9 @@ export function ApprovalSection({
   const { signer, hasAccountSlot } = useContext(ApprovalSignerContext);
   const direction = useApprovalDirection();
   const Section = direction?.Section ?? BaselineSection;
-  const isOpen = !collapsible || isDetailsOpen;
+  const [isSectionOpen, setSectionOpen] = useState(false);
+  const followsDetails = label === detailsSectionLabel;
+  const isOpen = !collapsible || (followsDetails ? isDetailsOpen : isSectionOpen);
   const openingTrigger = useRef<HTMLButtonElement | null>(null);
   const showAccount =
     accountPlacement === 'body' && hasAccountSlot && isWhatMovesLabel(label) && signer;
@@ -428,7 +432,8 @@ export function ApprovalSection({
         isOpen={isOpen}
         onToggle={event => {
           openingTrigger.current = isOpen ? null : event.currentTarget;
-          setDetailsOpen(!isOpen);
+          if (followsDetails) setDetailsOpen(!isOpen);
+          else setSectionOpen(!isOpen);
         }}
       >
         {children}

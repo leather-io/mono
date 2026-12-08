@@ -37,6 +37,7 @@ export const sbtcScenarios: Scenario[] = [
     label: 'Bridge BTC to sBTC',
     method: 'sendTransfer · to an sBTC deposit address (P2TR), scripts sent with it',
     refs: ['#2719', '#2738'],
+    securityRefs: [32, 142],
     events: [
       viewed('sendTransfer', 'bitcoin_send', 'note'),
       decided('approve', '10_to_30s'),

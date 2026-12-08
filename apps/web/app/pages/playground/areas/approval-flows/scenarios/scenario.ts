@@ -22,6 +22,7 @@ export interface Scenario {
   method: string;
   note: string;
   refs?: string[];
+  securityRefs?: number[];
   captureId?: string;
   detailsInitiallyOpen?: boolean;
   events?: ApprovalEvent[];

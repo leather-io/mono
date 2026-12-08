@@ -17,7 +17,7 @@ import { cautionShown, decided, resulted, viewed } from '../approval-flows.event
 import { ApprovalFooter } from '../pattern/approval-footer';
 import { displayOrigin, truncateMiddle } from '../pattern/approval-format';
 import { ApprovalHeader } from '../pattern/approval-header';
-import { ApprovalCaution, ApprovalNote } from '../pattern/approval-notices';
+import { ApprovalCallout, ApprovalCaution, ApprovalNote } from '../pattern/approval-notices';
 import {
   ApprovalAssetRow,
   ApprovalContractRow,
@@ -164,7 +164,7 @@ export const ledgerStateScenarios: Scenario[] = [
       viewed('stx_callContract', 'contract_call', 'note', true),
       decided('approve', '10_to_30s'),
     ],
-    note: 'The same contract-call review, with a quiet reminder that approval continues on the Ledger. The existing Stacks signer checks the app version before signing and shows transaction fields for device comparison. Exact prompts and supported payloads need validation on the installed app; the current code does not establish a blind-signing setting or predict every warning. Keep the post-condition limits visible without presenting them as a guarantee of what the device can display.',
+    note: 'The same contract-call review, with a quiet reminder that approval continues on the Ledger. The existing Stacks signer checks the app version before signing and shows transaction fields for device comparison. Exact prompts and supported payloads need validation on the installed app; the current code does not establish a blind-signing setting or predict every warning. Keep the post-condition limits visible without presenting them as a guarantee of what the device can display. On Stacks contract calls only, one calm line says the device may ask to allow blind signing with a warning about losing assets, and that the decoded details are what is being signed, so the warning doesn’t land cold. It is static because Leather can’t predict that prompt client-side, it never tells anyone to change a device setting, and it still needs checking on a physical device. Remove it once the fix in the Ledger Stacks app (Zondax/ledger-stacks#239) ships.',
     render() {
       return (
         <ApprovalShell
@@ -189,6 +189,10 @@ export const ledgerStateScenarios: Scenario[] = [
             title="Swap STX for sBTC"
             kind="Contract call · Bitflow swap, recognised by Leather"
           />
+          <ApprovalCallout title="Your Ledger may warn about blind signing">
+            It shows that when it can’t read a contract call itself, and may say you could lose
+            assets. Leather has decoded this one; the details below are what you’re signing.
+          </ApprovalCallout>
           <ApprovalSection label="What moves" isSwap>
             <ApprovalAssetRow
               icon={<StxAvatarIcon size="md" />}
@@ -509,12 +513,21 @@ export const ledgerStateScenarios: Scenario[] = [
     label: 'Signed, not broadcast',
     method: 'stx_signTransaction · sign only',
     refs: ['#2587', '#2399'],
+    securityRefs: [222, 190],
     events: [resulted('signed')],
     note: 'The end of a sign-only request says what happened, in the same words as the request: signed and returned, not broadcast by Leather, with the transaction ID to match later. Today the button reads “Submitting...” and the window closes, which suggests Leather sent it. The line that a signed transaction stays valid is new; today nothing says it.',
     render() {
       return (
         <ApprovalShell
-          footer={<ApprovalFooter single primaryLabel="Close" signerLabel="Signed with" />}
+          footer={
+            <ApprovalFooter
+              single
+              primaryLabel="Close"
+              signerLabel="Signed with"
+              reversibility="signed-copy"
+              outcome="Nothing moves until it is broadcast. It stays valid until nonce 41 is used, so the site could also send it later."
+            />
+          }
         >
           <ApprovalHeader requester={gamma} account={account1} network={mainnet} />
           <ApprovalIntent
@@ -540,10 +553,6 @@ export const ledgerStateScenarios: Scenario[] = [
             />
             <ApprovalRow label="Nonce" value="41" caption="Set by app" />
           </ApprovalSection>
-          <ApprovalNote>
-            Nothing moves until it is broadcast. It stays valid until nonce 41 is used, so the site
-            could also send it later.
-          </ApprovalNote>
         </ApprovalShell>
       );
     },

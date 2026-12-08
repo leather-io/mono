@@ -1,6 +1,6 @@
 import { type ChangeEvent, type ReactNode, type Ref, useEffect, useRef, useState } from 'react';
 
-import { Flex, Stack, styled } from 'leather-styles/jsx';
+import { Box, Flex, Stack, styled } from 'leather-styles/jsx';
 
 import {
   AddressDisplayer,
@@ -49,6 +49,7 @@ import {
   ExactAmount,
 } from '../pattern/approval-rows';
 import { ApprovalIntent, ApprovalSection, ApprovalShell } from '../pattern/approval-shell';
+import { ApprovalStatusLabel } from '../pattern/approval-status-label';
 import { approvalIconTile } from '../pattern/approval-surface';
 import { ApprovalSwitchRow } from '../pattern/approval-switch-row';
 import { ApprovalTray } from '../pattern/approval-tray';
@@ -740,6 +741,8 @@ function ListingPsbt() {
       footer={
         <ApprovalFooter
           primaryLabel="Sign"
+          reversibility="signed-copy"
+          outcome="gamma.io gets the signed listing and shows it to buyers. Nothing moves until someone buys."
           total={{
             label: 'You get if it sells',
             amount: <ExactAmount value="0.00420000" symbol="BTC" />,
@@ -798,10 +801,6 @@ function ListingPsbt() {
           caption="That’s a transaction, so it costs a network fee. Taking the listing down on gamma.io alone doesn’t stop a copy someone already has."
         />
       </ApprovalSection>
-      <ApprovalNote>
-        Leather signs your one input and returns the listing to gamma.io, which shows it to buyers.
-        Nothing moves until someone buys.
-      </ApprovalNote>
       <ApprovalSection
         label="Details"
         divided
@@ -871,6 +870,480 @@ function SighashNonePsbt() {
   );
 }
 
+interface FlaggedLegRowProps {
+  index: number;
+  flag: string;
+  tone: 'success' | 'warning' | 'error';
+  address: ReactNode;
+  amount: ReactNode;
+  caption?: string;
+  warning?: string;
+}
+
+function FlaggedLegRow({
+  index,
+  flag,
+  tone,
+  address,
+  amount,
+  caption,
+  warning,
+}: FlaggedLegRowProps) {
+  const isHandshake = useApprovalDirection()?.id === 'handshake';
+  const tag = <ApprovalStatusLabel tone={tone}>{flag}</ApprovalStatusLabel>;
+  const lines = (
+    <>
+      {address}
+      {caption && (
+        <styled.span textStyle="caption.01" color="ink.text-subdued">
+          {caption}
+        </styled.span>
+      )}
+      {warning && (
+        <styled.span textStyle="caption.01" color="red.action-primary-default">
+          {warning}
+        </styled.span>
+      )}
+    </>
+  );
+  if (isHandshake) {
+    return (
+      <HandshakeLabeledRow py="space.02">
+        <HandshakeLabelRow
+          label={tag}
+          trailing={
+            <styled.span textStyle="caption.01" color="ink.text-subdued">
+              #{index}
+            </styled.span>
+          }
+        />
+        <HandshakeValueRow>
+          <Stack gap="space.01" minWidth={0}>
+            <styled.span textStyle="label.02">{amount}</styled.span>
+            {lines}
+          </Stack>
+        </HandshakeValueRow>
+      </HandshakeLabeledRow>
+    );
+  }
+  return (
+    <Flex gap="space.03" alignItems="flex-start" py="space.01">
+      <Box width="72px" flexShrink={0} pt="2px">
+        {tag}
+      </Box>
+      <Stack gap="0" flex="1" minWidth={0} pt="3px">
+        <Flex justifyContent="space-between" alignItems="baseline" gap="space.03">
+          <styled.span textStyle="label.03" color="ink.text-subdued">
+            #{index}
+          </styled.span>
+          <styled.span textStyle="label.03" flexShrink={0}>
+            {amount}
+          </styled.span>
+        </Flex>
+        {lines}
+      </Stack>
+    </Flex>
+  );
+}
+
+const swapSite: ApprovalRequester = {
+  origin: 'https://swap.example',
+  connection: 'connected',
+};
+
+const unverifiedInputSats = 400_000;
+
+function UnverifiedInputPsbt() {
+  return (
+    <ApprovalShell
+      footer={
+        <ApprovalFooter
+          primaryLabel="Sign"
+          blockedReason="Leather won’t sign an input it can’t verify."
+        />
+      }
+    >
+      <ApprovalHeader requester={swapSite} account={btcSigner} network={mainnet} />
+      <ApprovalIntent
+        title="Leather won’t sign this"
+        kind="PSBT · one of your inputs can’t be checked · built by swap.example"
+      />
+      <ApprovalCaution
+        tone="blocking"
+        title="Leather won’t sign an input it can’t verify"
+        source="Leather’s input check"
+      >
+        Leather checks each of your coins against the transaction that created it. For input #1 it
+        couldn’t confirm the amount or that your key can spend it, so it can’t show what you’d sign.
+      </ApprovalCaution>
+      <ApprovalSection label="Your inputs">
+        <PsbtLegRow
+          index={0}
+          tag="yours"
+          address={btcAccount1.nativeSegwit}
+          amount={formatBtc(unverifiedInputSats)}
+          caption="Checked against its previous transaction"
+        />
+        <FlaggedLegRow
+          index={1}
+          flag="Can’t verify"
+          tone="error"
+          address={<AddressDisplayer address={btcAccount1.nativeSegwit} />}
+          amount="Not confirmed"
+          warning="Amount and owner not confirmed by Leather"
+        />
+      </ApprovalSection>
+      <ApprovalSection label="What you can do" divided>
+        <styled.p textStyle="body.02" py="space.02">
+          Nothing was signed. Ask the site to include the full previous transaction for each of your
+          coins, then try again.
+        </styled.p>
+      </ApprovalSection>
+    </ApprovalShell>
+  );
+}
+
+const unreadableOutput = {
+  externalSats: 300_000,
+  unreadableSats: 200_000,
+  changeSats: 498_000,
+  feeSats: 2_000,
+};
+
+const unreadableLeavingSats =
+  unreadableOutput.externalSats + unreadableOutput.unreadableSats + unreadableOutput.feeSats;
+
+function UnreadableOutputPsbt() {
+  return (
+    <ApprovalShell
+      footer={
+        <ApprovalFooter
+          primaryLabel="Sign"
+          total={{
+            amount: <FeeAmount sats={unreadableLeavingSats} />,
+            fiat: formatUsd(unreadableLeavingSats),
+          }}
+          blockedReason="Leather won’t sign an output it can’t read."
+        />
+      }
+    >
+      <ApprovalHeader requester={swapSite} account={btcSigner} network={mainnet} />
+      <ApprovalIntent
+        title="Leather won’t sign this"
+        kind="PSBT · one output goes somewhere Leather can’t read · built by swap.example"
+      />
+      <ApprovalCaution
+        tone="blocking"
+        title="Leather can’t read where one output goes"
+        source="Leather’s output check"
+      >
+        Output #1 doesn’t pay a standard Bitcoin address, so Leather can’t tell who could spend it.
+        It counts as leaving your wallet.
+      </ApprovalCaution>
+      <ApprovalSection label="What it asked for">
+        <ApprovalAssetRow
+          icon={<BtcAvatarIcon size="md" />}
+          label="You send"
+          qualifier="Including the unreadable output"
+          amount={<FeeAmount sats={unreadableLeavingSats} />}
+          fiat={formatUsd(unreadableLeavingSats)}
+        />
+      </ApprovalSection>
+      <ApprovalSection label="Outputs" divided>
+        <PsbtLegRow
+          index={0}
+          tag="external"
+          address={depositAddress}
+          amount={formatBtc(unreadableOutput.externalSats)}
+        />
+        <FlaggedLegRow
+          index={1}
+          flag="Unreadable output"
+          tone="error"
+          address={<styled.span textStyle="code">Script · 7c93…e04a</styled.span>}
+          amount={<FeeAmount sats={unreadableOutput.unreadableSats} />}
+          warning="Not yours and not change. Counted in what you send."
+        />
+        <PsbtLegRow
+          index={2}
+          tag="change"
+          address={btcAccount1.nativeSegwit}
+          amount={formatBtc(unreadableOutput.changeSats)}
+          caption="Native SegWit change"
+        />
+      </ApprovalSection>
+      <ApprovalSection label="What you can do" divided>
+        <styled.p textStyle="body.02" py="space.02">
+          Nothing was signed. Ask the site to pay a standard Bitcoin address, then try again.
+        </styled.p>
+      </ApprovalSection>
+    </ApprovalShell>
+  );
+}
+
+const scriptPathAddress = 'bc1p5d7rjq7g6rdk2yhzks9smlaqtedr4dekq08ge8ztwac72sfr9rusxg3297';
+
+const scriptPath = {
+  yoursSats: 300_000,
+  scriptSats: 150_000,
+  recipientSats: 448_000,
+  feeSats: 2_000,
+  lockBlock: '925,000',
+};
+
+const scriptPathLeavingSats = scriptPath.yoursSats + scriptPath.scriptSats;
+
+function ScriptPathPsbt() {
+  return (
+    <ApprovalShell
+      footer={
+        <ApprovalFooter
+          primaryLabel="Sign"
+          total={{
+            amount: <FeeAmount sats={scriptPathLeavingSats} />,
+            fiat: formatUsd(scriptPathLeavingSats),
+          }}
+        />
+      }
+    >
+      <ApprovalHeader requester={swapSite} account={btcSigner} network={mainnet} />
+      <ApprovalIntent
+        title="Sign a BTC spend"
+        kind="PSBT · you sign 2 inputs, 1 inside a script · built by swap.example"
+      />
+      <ApprovalCaution title="One input is signed inside a script" source="Leather’s input check">
+        Input #1 isn’t held at your address. It’s locked by a script that includes your key, and
+        your signature helps spend it. It counts in what you send.
+      </ApprovalCaution>
+      <ApprovalSection label="What moves">
+        <ApprovalAssetRow
+          icon={<BtcAvatarIcon size="md" />}
+          label="You send"
+          qualifier="From 2 inputs, 1 inside a script"
+          amount={<FeeAmount sats={scriptPathLeavingSats} />}
+          fiat={formatUsd(scriptPathLeavingSats)}
+        />
+        <ApprovalRecipientRow address={<AddressDisplayer address={depositAddress} />} />
+        <ApprovalFeeRow
+          amount={<FeeAmount sats={scriptPath.feeSats} />}
+          fiat={formatUsd(scriptPath.feeSats)}
+          icon={<LockIcon variant="small" color="ink.text-subdued" />}
+          caption={['Locked · part of You send', 'Leather signs it as swap.example built it']}
+        />
+      </ApprovalSection>
+      <ApprovalSection label="Details" divided collapsible summary="Inputs, outputs, locktime">
+        <ApprovalSection label="Inputs · you sign both">
+          <PsbtLegRow
+            index={0}
+            tag="yours"
+            address={btcAccount1.taproot}
+            amount={formatBtc(scriptPath.yoursSats)}
+            caption="Taproot"
+          />
+          <FlaggedLegRow
+            index={1}
+            flag="Script path"
+            tone="warning"
+            address={<AddressDisplayer address={scriptPathAddress} />}
+            amount={<FeeAmount sats={scriptPath.scriptSats} />}
+            caption="A script that includes your key"
+            warning="Your key signs one of its spending paths"
+          />
+        </ApprovalSection>
+        <ApprovalSection label="Outputs" divided>
+          <PsbtLegRow
+            index={0}
+            tag="external"
+            address={depositAddress}
+            amount={formatBtc(scriptPath.recipientSats)}
+          />
+        </ApprovalSection>
+        <ApprovalSection divided>
+          <ApprovalRow
+            label="Fee · inputs minus outputs"
+            value={<FeeAmount sats={scriptPath.feeSats} />}
+          />
+          <ApprovalRow
+            label="Locktime"
+            value={`Can’t confirm before block ${scriptPath.lockBlock}`}
+          />
+        </ApprovalSection>
+      </ApprovalSection>
+    </ApprovalShell>
+  );
+}
+
+const inscriptionCoin = {
+  yoursSats: 600_000,
+  flaggedSats: 10_000,
+  recipientSats: 500_000,
+  changeSats: 108_000,
+  feeSats: 2_000,
+};
+
+const inscriptionLeavingSats = inscriptionCoin.recipientSats + inscriptionCoin.feeSats;
+
+function InscriptionCoinPsbt() {
+  return (
+    <ApprovalShell
+      footer={
+        <ApprovalFooter
+          primaryLabel="Sign"
+          confirmation={{
+            mode: 'acknowledge',
+            statement: 'I know this coin may hold an inscription or rune',
+          }}
+          total={{
+            amount: <FeeAmount sats={inscriptionLeavingSats} />,
+            fiat: formatUsd(inscriptionLeavingSats),
+          }}
+        />
+      }
+    >
+      <ApprovalHeader requester={swapSite} account={btcSigner} network={mainnet} />
+      <ApprovalIntent
+        title="Sign a BTC spend"
+        kind="PSBT · you sign 2 inputs · built by swap.example"
+      />
+      <ApprovalCaution
+        title="One coin may hold an inscription or rune"
+        source="Leather’s coin check"
+      >
+        swap.example didn’t mention it. Spending input #1 here can lose what it holds for good.
+      </ApprovalCaution>
+      <ApprovalSection label="What moves">
+        <ApprovalAssetRow
+          icon={<BtcAvatarIcon size="md" />}
+          label="You send"
+          qualifier={`Native SegWit · ${truncateMiddle(btcAccount1.nativeSegwit, 4)}`}
+          amount={<FeeAmount sats={inscriptionLeavingSats} />}
+          fiat={formatUsd(inscriptionLeavingSats)}
+        />
+        <ApprovalRecipientRow address={<AddressDisplayer address={depositAddress} />} />
+        <ApprovalFeeRow
+          amount={<FeeAmount sats={inscriptionCoin.feeSats} />}
+          fiat={formatUsd(inscriptionCoin.feeSats)}
+          icon={<LockIcon variant="small" color="ink.text-subdued" />}
+          caption="Locked · part of You send"
+        />
+      </ApprovalSection>
+      <ApprovalSection label="Your inputs" divided>
+        <PsbtLegRow
+          index={0}
+          tag="yours"
+          address={btcAccount1.nativeSegwit}
+          amount={formatBtc(inscriptionCoin.yoursSats)}
+        />
+        <FlaggedLegRow
+          index={1}
+          flag="Yours"
+          tone="success"
+          address={<AddressDisplayer address={btcAccount1.nativeSegwit} />}
+          amount={<FeeAmount sats={inscriptionCoin.flaggedSats} />}
+          warning="May hold an inscription or rune"
+        />
+      </ApprovalSection>
+      <ApprovalSection label="Details" divided collapsible summary="Outputs">
+        <PsbtLegRow
+          index={0}
+          tag="external"
+          address={depositAddress}
+          amount={formatBtc(inscriptionCoin.recipientSats)}
+        />
+        <PsbtLegRow
+          index={1}
+          tag="change"
+          address={btcAccount1.nativeSegwit}
+          amount={formatBtc(inscriptionCoin.changeSats)}
+          caption="Native SegWit change"
+        />
+      </ApprovalSection>
+    </ApprovalShell>
+  );
+}
+
+const signInSite: ApprovalRequester = {
+  origin: 'https://login.example',
+  connection: 'connected',
+};
+
+function MessageAsPsbt() {
+  return (
+    <ApprovalShell
+      footer={
+        <ApprovalFooter
+          primaryLabel="Sign"
+          blockedReason="Leather won’t sign a message sent as a PSBT."
+        />
+      }
+    >
+      <ApprovalHeader requester={signInSite} account={btcSigner} network={mainnet} />
+      <ApprovalIntent
+        title="Leather won’t sign this"
+        kind="PSBT · really a message to sign · from login.example"
+      />
+      <ApprovalCaution
+        tone="blocking"
+        title="This is a message, not a transaction"
+        source="Leather’s request check"
+      >
+        It moves no bitcoin. Leather signs messages only through message signing, where you can read
+        the text first.
+      </ApprovalCaution>
+      <ApprovalSection label="What it asked for">
+        <ApprovalRow
+          label="Request"
+          value="Sign a PSBT"
+          caption="Holds a message, no bitcoin moves"
+        />
+      </ApprovalSection>
+      <ApprovalSection label="What you can do" divided>
+        <styled.p textStyle="body.02" py="space.02">
+          Nothing was signed. The site needs to ask with message signing, so Leather can show you
+          the text before you sign it.
+        </styled.p>
+      </ApprovalSection>
+    </ApprovalShell>
+  );
+}
+
+function WrongNetworkRequest() {
+  return (
+    <ApprovalShell
+      footer={
+        <ApprovalFooter
+          primaryLabel="Send"
+          blockedReason="This request is for Testnet. swap.example is connected on Mainnet."
+        />
+      }
+    >
+      <ApprovalHeader requester={swapSite} account={btcSigner} network={mainnet} />
+      <ApprovalIntent
+        title="This request is for another network"
+        kind="Bitcoin transfer · stopped before anything was built"
+      />
+      <ApprovalCaution
+        tone="blocking"
+        title="Leather won’t switch network from a request"
+        source="the site’s request, network “testnet”"
+      >
+        Leather stays on the network the site is connected on. It never switches because a request
+        asks.
+      </ApprovalCaution>
+      <ApprovalSection label="Network">
+        <ApprovalRow label="The site is connected on" value="Mainnet" />
+        <ApprovalRow label="This request names" value="Testnet" />
+      </ApprovalSection>
+      <ApprovalSection label="What you can do" divided>
+        <styled.p textStyle="body.02" py="space.02">
+          Nothing was signed. If you meant to use Testnet, switch the site’s connection to Testnet
+          first, then send the request again.
+        </styled.p>
+      </ApprovalSection>
+    </ApprovalShell>
+  );
+}
+
 export const bitcoinSendExtraScenarios: Scenario[] = [
   {
     id: 'send-transfer-edit-sources',
@@ -911,6 +1384,7 @@ export const bitcoinSendExtraScenarios: Scenario[] = [
     label: 'The fee is a large share of the send',
     method: 'sendTransfer · fee over 10% of the amount',
     refs: ['#2738'],
+    securityRefs: [206],
     events: [
       viewed('sendTransfer', 'bitcoin_send', 'caution'),
       cautionShown('fee_ratio'),
@@ -971,6 +1445,18 @@ export const bitcoinSendExtraScenarios: Scenario[] = [
       return <MultiSend />;
     },
   },
+  {
+    id: 'send-transfer-wrong-network',
+    family: 'bitcoin',
+    label: 'A request for a different network',
+    method: 'sendTransfer or signPsbt · network: "testnet" · site connected on Mainnet',
+    securityRefs: [83, 85, 184],
+    events: [viewed('sendTransfer', 'bitcoin_send', 'blocking'), decided('cancel', '3_to_10s')],
+    note: 'A sendTransfer or signPsbt that names a different Bitcoin network from the one the site is connected on stops before anything is built. Leather never switches network because a request asks. The header keeps the connected network, the Network rows name both, and so does the reason in the footer. Moving a site to another network is its own request, Switch this site to Testnet under SIP-030; only after that can a Testnet request go through. A request that names no network uses the one the site is connected on.',
+    render() {
+      return <WrongNetworkRequest />;
+    },
+  },
 ];
 
 export const bitcoinPsbtExtraScenarios: Scenario[] = [
@@ -980,6 +1466,7 @@ export const bitcoinPsbtExtraScenarios: Scenario[] = [
     label: 'List an inscription for sale',
     method: 'signPsbt · your input SINGLE|ANYONECANPAY',
     refs: ['#2587'],
+    securityRefs: [182],
     note: 'A marketplace listing. You sign only your own coin, the one carrying the inscription, together with the one output that pays you; that is what SINGLE|ANYONECANPAY means. A buyer later adds their own coins and outputs to complete the trade, so the guarantee says outputs can change but the payment to you is fixed. Nothing moves now and there is no fee now. The listing has no expiry: it stays valid until that coin is spent, and cancelling means moving the inscription to a new coin, which costs a fee. Today Leather refuses this signature type unless the site lists it in allowedSighash, and then shows a generic “details are not guaranteed” caution.',
     render() {
       return <ListingPsbt />;
@@ -999,6 +1486,89 @@ export const bitcoinPsbtExtraScenarios: Scenario[] = [
     note: 'A signature normally says which coins go in and where the bitcoin goes out. SIGHASH_NONE, or NONE|ANYONECANPAY, covers only your coin and none of the outputs, so whoever holds the signature can write any destination: a blank cheque. For your own coins Leather blocks it, with no Sign, and still shows what was asked so the stop is explainable. Today Leather refuses it unless the site lists it in allowedSighash; since the site writes that list itself, the proposal is to block for your own inputs even when it is listed.',
     render() {
       return <SighashNonePsbt />;
+    },
+  },
+  {
+    id: 'sign-psbt-unverified-input',
+    family: 'bitcoin',
+    label: 'An input Leather can’t verify',
+    method: 'signPsbt · your input without a verifiable previous transaction',
+    securityRefs: [110, 121, 174],
+    events: [
+      viewed('signPsbt', 'psbt', 'blocking'),
+      cautionShown('decoder', 'blocking'),
+      decided('cancel', '3_to_10s'),
+    ],
+    note: 'Before signing one of your own coins, Leather confirms from the transaction that created it how much the coin holds and that your key can spend it. When it can’t, it doesn’t sign. The screen follows the SIGHASH_NONE block: no Sign, a banner saying why, and the input tagged Can’t verify with its amount shown as Not confirmed, never as a figure Leather hasn’t checked. Inputs Leather could check keep their amounts. There is no total, because Leather won’t state one it hasn’t verified. The same rule applies to vault inputs signed for a descriptor. The site fixes it by including the full previous transaction for each of your inputs.',
+    render() {
+      return <UnverifiedInputPsbt />;
+    },
+  },
+  {
+    id: 'sign-psbt-unreadable-output',
+    family: 'bitcoin',
+    label: 'An output Leather can’t read',
+    method: 'signPsbt · an output with a non-standard script',
+    securityRefs: [47, 124],
+    events: [
+      viewed('signPsbt', 'psbt', 'blocking'),
+      cautionShown('decoder', 'blocking'),
+      decided('cancel', '3_to_10s'),
+    ],
+    note: 'An output whose destination Leather can’t turn into an address, or that uses a script outside the standard types, gets its own row tagged Unreadable output with its amount. It is never tagged Yours or Change and never netted out, so it counts in You send and in the total. The screen blocks rather than asking for an acknowledgement, for the same reason as the SIGHASH_NONE block: Leather can’t say who could spend that bitcoin, so it can’t show where your money goes. Data outputs stay readable and are tagged Data, as on the marketplace PSBT.',
+    render() {
+      return <UnreadableOutputPsbt />;
+    },
+  },
+  {
+    id: 'sign-psbt-script-path',
+    family: 'bitcoin',
+    label: 'Your key signs inside a Taproot script',
+    method: 'signPsbt · Taproot script-path input with your key',
+    securityRefs: [120, 190],
+    events: [
+      viewed('signPsbt', 'psbt', 'caution'),
+      cautionShown('decoder'),
+      decided('approve', '30_to_120s'),
+      resulted('signed'),
+    ],
+    note: 'When your key signs one spending path inside a Taproot script, rather than a coin at your own address, that input is its own row, tagged Script path, and counts in You send and the total like any other input you sign. A caution under the title says so, because your signature helps move bitcoin you don’t hold alone. The fee is locked as on other site-built PSBTs. Details also shows the transaction’s locktime as a plain row whenever one is set, here Can’t confirm before block 925,000, so a transaction meant for later reads that way.',
+    render() {
+      return <ScriptPathPsbt />;
+    },
+  },
+  {
+    id: 'sign-psbt-inscription-coin',
+    family: 'bitcoin',
+    label: 'A coin that may hold an inscription',
+    method: 'signPsbt · spends your coin that may hold an inscription or rune',
+    securityRefs: [183, 202],
+    events: [
+      viewed('signPsbt', 'psbt', 'caution'),
+      cautionShown('coin_selection'),
+      frictionCompleted('acknowledge'),
+      decided('approve', '10_to_30s'),
+      resulted('signed'),
+    ],
+    note: 'A site-built PSBT spends one of your coins that may hold an inscription or rune the site didn’t mention. The coin is flagged on its row with the same May hold an inscription language as Edit sources, and the caution under the title says spending it can lose what it holds. Sign stays off until you switch on a line naming the fact, because the loss can’t be undone and Leather can’t take the coin out of a transaction it didn’t build. The check runs on every address type, not only Taproot; here the coin sits on Native SegWit. A listing that names the inscription it sells, like List an inscription for sale, doesn’t get this caution.',
+    render() {
+      return <InscriptionCoinPsbt />;
+    },
+  },
+  {
+    id: 'sign-psbt-message-envelope',
+    family: 'bitcoin',
+    label: 'A PSBT that is really a message',
+    method: 'signPsbt · message-signing envelope',
+    securityRefs: [112],
+    events: [
+      viewed('signPsbt', 'psbt', 'blocking'),
+      cautionShown('decoder', 'blocking'),
+      decided('cancel', '3_to_10s'),
+    ],
+    note: 'A signPsbt request whose transaction is a message-signing envelope is refused as a PSBT: no Sign, and a banner saying it is a message, not a transaction. Messages go through message signing, where Leather shows the text and the site it’s for before you sign. What you can do tells the user what the site needs to ask for instead.',
+    render() {
+      return <MessageAsPsbt />;
     },
   },
 ];

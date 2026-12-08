@@ -137,6 +137,7 @@ function NamedTransfer({
 export const recipientNameScenarios: Scenario[] = [
   {
     id: 'transfer-bns-name',
+    securityRefs: [123],
     family: 'transfer',
     label: 'Send to a BNS name',
     method: 'stx_transferStx · recipient entered as a BNS name',
@@ -162,6 +163,7 @@ export const recipientNameScenarios: Scenario[] = [
   },
   {
     id: 'transfer-bns-name-changed',
+    securityRefs: [123],
     family: 'transfer',
     label: 'Send to a BNS name that changed owner',
     method: 'stx_transferStx · BNS name transferred 3 days ago',

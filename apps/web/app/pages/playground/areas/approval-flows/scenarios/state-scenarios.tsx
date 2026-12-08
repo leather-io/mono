@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { type ReactNode, useEffect, useState } from 'react';
 
 import { Flex, Stack, styled } from 'leather-styles/jsx';
 
@@ -34,6 +34,7 @@ import type { ApprovalAccount } from '../pattern/approval-types';
 import { depositAddress } from './bitcoin-parts';
 import {
   account1,
+  account1Sbtc,
   account1Stx,
   bitflow,
   btcAccount1,
@@ -61,12 +62,83 @@ const unpricedAccount1: ApprovalAccount = {
   balance: { amount: '1,402,118.550000', symbol: 'STX' },
 };
 
+const lowSbtcAccount1: ApprovalAccount = {
+  ...account1,
+  balance: { amount: '0.01200000', symbol: 'sBTC', fiat: '$1,317.34' },
+};
+
+const sip10Recipient = 'SP2F8VNY5K3T9QH6RAW0XJ4ZDMC7EB1GPSN3KHT8V';
+
+interface Sip10TransferScreenProps {
+  account: ApprovalAccount;
+  blockedReason: ReactNode;
+}
+
+function Sip10TransferScreen({ account, blockedReason }: Sip10TransferScreenProps) {
+  return (
+    <ApprovalShell
+      footer={
+        <ApprovalFooter
+          primaryLabel="Send"
+          total={{
+            amount: (
+              <>
+                <styled.span display="block">
+                  <ExactAmount value="0.02500000" symbol="sBTC" />
+                </styled.span>
+                <styled.span display="block">
+                  + <ExactAmount value="0.003000" symbol="STX" />
+                </styled.span>
+              </>
+            ),
+            fiat: '$2,744.45',
+          }}
+          blockedReason={blockedReason}
+        />
+      }
+    >
+      <ApprovalHeader requester={explorer} account={account} network={mainnet} />
+      <ApprovalIntent title="Send sBTC" kind="sBTC transfer · token recognised by Leather" />
+      <ApprovalSection label="What moves">
+        <ApprovalAssetRow
+          icon={<SbtcAvatarIcon size="md" />}
+          label="You send"
+          qualifier="Exactly"
+          amount={<ExactAmount value="0.02500000" symbol="sBTC" />}
+          fiat="$2,744.45"
+        />
+        <ApprovalRecipientRow address={<AddressDisplayer address={sip10Recipient} />} />
+        <ApprovalFeeRow
+          amount={<ExactAmount value="0.003000" symbol="STX" />}
+          fiat={feeUnderOneCent}
+          speed="standard"
+          caption="Standard"
+          action={<ApprovalRowAction label="Edit" />}
+        />
+      </ApprovalSection>
+      <ApprovalSection label="Details" divided collapsible summary="Token contract and function">
+        <ApprovalContractRow
+          label="Token contract"
+          contractId={contracts.sbtcToken}
+          caption="recognised by Leather"
+        />
+        <ApprovalRow label="Function" value={<ApprovalIdentifier>transfer</ApprovalIdentifier>} />
+      </ApprovalSection>
+    </ApprovalShell>
+  );
+}
+
 const refreshDelayMs = 2400;
 
 const undecodableTransaction =
   '00000000010400a46ff88886c2ef9762d970b4d2c63678835bd39d000000000000002a0000000000000bb8000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000302000000010216a6a37f2c9e04ffffff0d1ce37b90a2';
 
 const undecodableTransactionBytes = undecodableTransaction.length / 2;
+
+const unshowableTransaction =
+  '00000000010400a46ff88886c2ef9762d970b4d2c63678835bd39d000000000000002b0000000000000bb8000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000030200000000021605b65e5089ed1b09b299fe0d910a82e37570781f';
+
+const unshowableTransactionBytes = unshowableTransaction.length / 2;
 
 function SkeletonAssetRow() {
   return (
@@ -295,14 +367,54 @@ export const stateScenarios: Scenario[] = [
               action={<ApprovalRowAction label="Edit" />}
             />
           </ApprovalSection>
-          <ApprovalNote>
-            Leather signs and returns it to {displayOrigin(localDapp.origin)}, which decides whether
-            and when to broadcast it.
-          </ApprovalNote>
           <ApprovalSection label="Details" divided collapsible summary="Nonce">
             <ApprovalRow label="Nonce" value="41" caption="Set by app" />
           </ApprovalSection>
         </ApprovalShell>
+      );
+    },
+  },
+  {
+    id: 'state-insufficient-token',
+    family: 'state',
+    label: 'Token balance does not cover the amount',
+    method: 'stx_transferSip10Ft · token balance too low',
+    refs: ['#2624', '#2995'],
+    events: [viewed('stx_transferSip10Ft', 'transfer', 'blocking'), decided('cancel', '3_to_10s')],
+    note: 'A token transfer is checked in the token’s own units: 0.01200000 sBTC against the 0.02500000 sBTC being sent, both to sBTC’s 8 decimals. The footer names the token and both numbers, and Cancel stays. The STX fee is checked separately against the STX balance, so the two are never added together. Today the token’s base units are read as STX, which produced a false insufficient balance on transfers the account could cover.',
+    render() {
+      return (
+        <Sip10TransferScreen
+          account={lowSbtcAccount1}
+          blockedReason={
+            <>
+              You have <ExactAmount value="0.01200000" symbol="sBTC" />. This needs{' '}
+              <ExactAmount value="0.02500000" symbol="sBTC" />.
+            </>
+          }
+        />
+      );
+    },
+  },
+  {
+    id: 'state-insufficient-fee-stx',
+    family: 'state',
+    label: 'Enough tokens, not enough STX for the fee',
+    method: 'stx_transferSip10Ft · STX balance below the fee',
+    refs: ['#2624', '#2995'],
+    events: [viewed('stx_transferSip10Ft', 'transfer', 'blocking'), decided('cancel', '3_to_10s')],
+    note: 'The account holds plenty of sBTC but no STX, and every Stacks transaction pays its fee in STX. The footer says it is the fee that can’t be paid, in STX, with both numbers, so it doesn’t read as a token shortfall. The header still shows the sBTC balance, which makes clear the tokens are there. Getting STX into the account is the way out.',
+    render() {
+      return (
+        <Sip10TransferScreen
+          account={account1Sbtc}
+          blockedReason={
+            <>
+              You have <ExactAmount value="0.000000" symbol="STX" /> for the fee. This needs{' '}
+              <ExactAmount value="0.003000" symbol="STX" />.
+            </>
+          }
+        />
       );
     },
   },
@@ -312,6 +424,7 @@ export const stateScenarios: Scenario[] = [
     label: 'Leather could not read the transaction',
     method: 'stx_signTransaction · payload fails to decode',
     refs: ['#2587'],
+    securityRefs: [159, 160, 167],
     events: [
       viewed('stx_signTransaction', 'sign_transaction', 'blocking'),
       cautionShown('decoder', 'blocking'),
@@ -360,11 +473,65 @@ export const stateScenarios: Scenario[] = [
     },
   },
   {
+    id: 'state-cant-show-exactly',
+    family: 'state',
+    label: 'Leather can’t show exactly what would be signed',
+    method: 'stx_signTransaction · display doesn’t match the signed bytes',
+    securityRefs: [229, 126, 79],
+    events: [
+      viewed('stx_signTransaction', 'sign_transaction', 'blocking'),
+      cautionShown('decoder', 'blocking'),
+      decided('cancel', '10_to_30s'),
+    ],
+    note: 'What is shown must be what is signed. Before a review is drawn, what Leather would display is turned back into bytes and compared with the bytes it would sign; if they differ, for example because a name would be cut or changed for display, Leather refuses instead of showing an approximation. Like Leather could not read the transaction, the bytes are shown exactly as the site sent them so they can be reported, and there is nothing to approve.',
+    render() {
+      return (
+        <ApprovalShell
+          footer={
+            <ApprovalFooter
+              primaryLabel="Sign"
+              blockedReason="Leather only signs what it can show exactly."
+            />
+          }
+        >
+          <ApprovalHeader requester={gamma} account={account1} network={mainnet} />
+          <ApprovalIntent
+            title="Leather can’t show exactly what would be signed"
+            kind={`Transaction signing · built by ${displayOrigin(gamma.origin)}`}
+          />
+          <ApprovalCaution
+            tone="blocking"
+            title="Leather won’t show an approximation"
+            source="Leather’s display check"
+          >
+            Part of this transaction, such as a name, can’t be shown exactly as it would be signed.
+            Leather only asks you to approve what it can show in full.
+          </ApprovalCaution>
+          <ApprovalSection
+            label="What the site sent"
+            trailing={
+              <ApprovalCopyAction
+                caption={`${unshowableTransactionBytes} bytes`}
+                value={unshowableTransaction}
+                label="Copy raw transaction"
+              />
+            }
+          >
+            <ApprovalPanel mono maxHeight="200px">
+              {unshowableTransaction}
+            </ApprovalPanel>
+          </ApprovalSection>
+        </ApprovalShell>
+      );
+    },
+  },
+  {
     id: 'state-embedded',
     family: 'state',
     label: 'Request from a site embedded in another',
     method: 'stx_callContract · from a cross-origin frame',
     refs: ['#2737'],
+    securityRefs: [116],
     events: [
       viewed('stx_callContract', 'contract_call', 'caution', true),
       cautionShown('frame_check'),
@@ -480,6 +647,58 @@ export const stateScenarios: Scenario[] = [
     },
   },
   {
+    id: 'state-privacy-mode',
+    family: 'state',
+    label: 'Hide balances is on',
+    method: 'stx_transferStx · wallet set to hide balances',
+    securityRefs: [208],
+    events: [
+      viewed('stx_transferStx', 'transfer', 'note'),
+      decided('approve', '3_to_10s'),
+      resulted('broadcast'),
+    ],
+    note: 'Hide balances covers what the account holds, not what you are approving. Every amount, fee and total on an approval stays visible with the setting on, because approving an amount you can’t see is not a real choice. The header leaves out the account balance, as the rest of Leather does in this mode, and one small note says why the amounts are still here.',
+    render() {
+      return (
+        <ApprovalShell
+          footer={
+            <ApprovalFooter
+              primaryLabel="Send"
+              reversibility="once-confirmed"
+              total={{
+                amount: <ExactAmount value="250.003000" symbol="STX" />,
+                fiat: '$203.10',
+              }}
+            />
+          }
+        >
+          <ApprovalHeader requester={explorer} account={account1} network={mainnet} />
+          <ApprovalIntent title="Send STX" kind="STX transfer · built by Leather" />
+          <ApprovalNote>
+            Amounts are shown here because you’re approving them, even with Hide balances on.
+          </ApprovalNote>
+          <ApprovalSection label="What moves">
+            <ApprovalAssetRow
+              icon={<StxAvatarIcon size="md" />}
+              label="You send"
+              qualifier="Exactly"
+              amount={<ExactAmount value="250.000000" symbol="STX" />}
+              fiat="$203.10"
+            />
+            <ApprovalRecipientRow address={<AddressDisplayer address={stxRecipient} />} />
+            <ApprovalFeeRow
+              amount={<ExactAmount value="0.003000" symbol="STX" />}
+              fiat={feeUnderOneCent}
+              speed="standard"
+              caption="Standard"
+              action={<ApprovalRowAction label="Edit" />}
+            />
+          </ApprovalSection>
+        </ApprovalShell>
+      );
+    },
+  },
+  {
     id: 'state-fee-unavailable',
     family: 'state',
     label: 'Fee estimate unavailable',
@@ -536,10 +755,59 @@ export const stateScenarios: Scenario[] = [
     },
   },
   {
+    id: 'state-fee-default-stx',
+    family: 'state',
+    label: 'STX fee estimate unavailable',
+    method: 'stx_transferStx · fee estimate failed, default used',
+    refs: ['#2399'],
+    events: [
+      viewed('stx_transferStx', 'transfer', 'note'),
+      decided('approve', '10_to_30s'),
+      resulted('broadcast'),
+    ],
+    note: 'The Stacks side of Fee estimate unavailable. When Leather can’t get a live STX estimate it falls back to a default fee, and the fee row says Default estimate instead of a speed, so a fallback never passes for a fresh estimate. The fee shown is exact and is the one signed; Edit stays one tap away. This is the third of the three fee sources the fee row names, with Set by app and Estimated by Leather.',
+    render() {
+      return (
+        <ApprovalShell
+          footer={
+            <ApprovalFooter
+              primaryLabel="Send"
+              reversibility="once-confirmed"
+              total={{
+                amount: <ExactAmount value="250.003000" symbol="STX" />,
+                fiat: '$203.10',
+              }}
+            />
+          }
+        >
+          <ApprovalHeader requester={explorer} account={account1Stx} network={mainnet} />
+          <ApprovalIntent title="Send STX" kind="STX transfer · built by Leather" />
+          <ApprovalSection label="What moves">
+            <ApprovalAssetRow
+              icon={<StxAvatarIcon size="md" />}
+              label="You send"
+              qualifier="Exactly"
+              amount={<ExactAmount value="250.000000" symbol="STX" />}
+              fiat="$203.10"
+            />
+            <ApprovalRecipientRow address={<AddressDisplayer address={stxRecipient} />} />
+            <ApprovalFeeRow
+              amount={<ExactAmount value="0.003000" symbol="STX" />}
+              fiat={feeUnderOneCent}
+              caption={['Default estimate', 'Leather couldn’t get a live estimate.']}
+              action={<ApprovalRowAction label="Edit" />}
+            />
+          </ApprovalSection>
+        </ApprovalShell>
+      );
+    },
+  },
+  {
     id: 'state-refreshed',
     family: 'state',
     label: 'Facts changed while the window was open',
     method: 'stx_transferStx · re-checked after 60 s',
+    securityRefs: [25],
     events: [
       viewed('stx_transferStx', 'transfer', 'note'),
       decided('approve', 'over_120s'),

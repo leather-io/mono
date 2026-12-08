@@ -199,7 +199,7 @@ export const decisions: Decision[] = [
       },
       { label: 'Replace it with the Leather estimate, as today' },
     ],
-    why: 'What is shown is what is signed, and a low fee can still be raised. For multisig co-signing the fee is read-only and shown.',
+    why: 'What is shown is what is signed, and the fee can always be edited on a sign-only request. A fee below what the network asks gets a caution and a fee far above it gets a quiet note, each with Leather’s estimate one tap away (#2399). Editing changes the transaction the app built, so the app gets it back with the new fee. For multisig co-signing the fee is read-only and shown.',
     seeAlso: 'sign-transaction-app-fee',
   },
   {
@@ -290,6 +290,34 @@ export const decisions: Decision[] = [
     seeAlso: 'sign-psbt-sighash-none',
   },
   {
+    id: 'shown-is-signed',
+    question: 'What happens when Leather can’t show exactly what it would sign?',
+    options: [
+      {
+        label:
+          'Every value on the screen is read from the bytes being signed, and Leather refuses when it can’t show them exactly or can’t verify them',
+        recommended: true,
+      },
+      { label: 'Show the closest reading and let the user decide' },
+    ],
+    why: 'An approval is only worth something if the screen and the signature describe the same thing. So the amounts, recipients, fee, nonce, network and contract shown are decoded from the exact transaction that gets signed, never from what the site said alongside it. When part of a request can’t be read, can’t be verified against the chain, or belongs to another network than the site is connected on, the screen is blocked and says why, instead of showing an approximation with a Sign button.',
+    seeAlso: 'state-cant-decode',
+  },
+  {
+    id: 'notice-placement',
+    question: 'Where does a notice go: the banner, beside a row, or the footer?',
+    options: [
+      {
+        label:
+          'Banner for anything that should change whether you approve. Beside the row for what explains that row. Footer only for the total and one line about what pressing the button does',
+        recommended: true,
+      },
+      { label: 'Wherever it fits on each screen, as before' },
+    ],
+    why: 'The same fact was showing up twice, once as a note in the body and once above the buttons, and warnings were split between the top and the bottom. The footer now holds four things only: the total with when it was priced, one line saying what happens after you press (who sends it, whether it can be undone), the reason the button is disabled when it is, and the confirmation control. A blocked screen shows the reason instead of the outcome line. Everything that calls something out goes in the banner under the title, one per screen where possible.',
+    seeAlso: 'sign-transaction-app-fee',
+  },
+  {
     id: 'post-condition-modes',
     question: 'How do post-condition modes read?',
     options: [
@@ -300,7 +328,7 @@ export const decisions: Decision[] = [
       },
       { label: 'Use the protocol names: deny, originator, allow' },
     ],
-    why: 'Originator currently reads exactly like deny. Plain words avoid exposing protocol jargon, and Unrestricted keeps the list visible under the caution instead of replacing it.',
+    why: 'Originator currently reads exactly like deny (#2659). Plain words avoid exposing protocol jargon, which is the worry raised on that issue about showing deny and allow, and Unrestricted keeps the list visible under the caution instead of replacing it. PR #2996 ships the same sentences under the titles Standard checks, Originator mode and Allow mode; the plain names are the step after it, and the protocol name stays in Details for developers.',
     seeAlso: 'contract-call-originator',
   },
   {
@@ -590,13 +618,14 @@ export const decisions: Decision[] = [
     question: 'How does Leather prepare you for the Ledger review?',
     options: [
       {
-        label: 'A short device hint, with comparison details and verified warnings when available',
+        label:
+          'A short device hint, one calm sentence about the blind-signing warning on contract calls, and comparison details',
         recommended: true,
       },
       { label: 'Only the hint line' },
       { label: 'No, the device speaks for itself, as today' },
     ],
-    why: 'Keep the reviewed request visible while explaining the next device action. Show known comparison fields and warnings supported by the payload and installed app. Exact prompt wording, ordering and capabilities need device validation; a generic payload error does not establish that a blind-signing setting exists or should be enabled.',
+    why: 'Keep the reviewed request visible while explaining the next device action. On contract calls the hint says the device may ask for blind signing and warn about losing assets, and that Leather has decoded the call (#2699). It is static and says “may”, because Leather can’t predict the prompt, and it never tells you to change a device setting. Exact prompt wording, ordering and capabilities still need device validation; a generic payload error does not establish that a blind-signing setting exists or should be enabled. The sentence goes away when the Ledger Stacks app fix ships.',
     seeAlso: 'ledger-btc-preflight',
   },
   {

@@ -56,6 +56,11 @@ const taprootSpendSigner: ApprovalAccount = {
   balance: { amount: '0.00467120', symbol: 'BTC', fiat: '$512.79' },
 };
 
+const lowBalanceBtcSigner: ApprovalAccount = {
+  ...btcSigner,
+  balance: { amount: '0.00120000', symbol: 'BTC', fiat: '$131.73' },
+};
+
 const bondApp: ApprovalRequester = {
   origin: 'https://bonds.example',
   connection: 'connected',
@@ -267,8 +272,7 @@ function MarketplacePsbt() {
         />
       </ApprovalSection>
       <ApprovalNote>
-        Leather signs your 4 inputs and returns the transaction to gamma.io, which decides whether
-        and when to broadcast it. One input is already signed by its owner. Leather reads bitcoin
+        Leather signs your 4 inputs. One input is already signed by its owner. Leather reads bitcoin
         amounts only, not inscriptions.
       </ApprovalNote>
       <MarketplaceDetails />
@@ -284,6 +288,7 @@ export const bitcoinScenarios: Scenario[] = [
     method: 'sendTransfer',
     captureId: '07-send-transfer',
     refs: ['#2738'],
+    securityRefs: [129],
     events: [
       viewed('sendTransfer', 'bitcoin_send', 'caution'),
       cautionShown('coin_selection'),
@@ -366,6 +371,7 @@ export const bitcoinScenarios: Scenario[] = [
     label: 'Send BTC from Native SegWit only',
     method: 'sendTransfer',
     refs: ['#2738'],
+    securityRefs: [129],
     note: 'The same send when every coin comes from Native SegWit: no caution appears, and Spending from folds into one quiet row with Edit sources, so the address that pays is still named. Today the screen shows one address next to a combined balance and never says which coins are spent. It needs Leather to build the transaction once, before this screen, so the source and fee shown are the ones signed; today coin selection runs again when you press Approve.',
     render() {
       return (
@@ -414,6 +420,7 @@ export const bitcoinScenarios: Scenario[] = [
     label: 'Sign BTC for the app to broadcast',
     method: 'sendTransfer · broadcast: false',
     refs: ['#2719'],
+    securityRefs: [190],
     note: 'An sBTC deposit where the app asks Leather to sign but not broadcast. The title starts with Sign, a quiet note says the app decides whether and when it goes out, the guarantee says it can only go out as signed, and the button says Sign. Today this is a warning callout that names the full origin twice, which makes an expected step read like a risk. Bridge BTC to sBTC, under Staking and sBTC, shows the same deposit read as a bridge, with the Stacks account it mints to.',
     render() {
       return (
@@ -422,6 +429,7 @@ export const bitcoinScenarios: Scenario[] = [
             <ApprovalFooter
               primaryLabel="Sign"
               reversibility="signed-copy"
+              outcome="sbtc.stacks.co gets the signed transaction and decides when to send it. It stays valid until it’s used."
               total={{
                 amount: <ExactAmount value="0.01000765" symbol="BTC" />,
                 fiat: '$1,098.62',
@@ -457,11 +465,53 @@ export const bitcoinScenarios: Scenario[] = [
               action={<ApprovalRowAction label="Edit" />}
             />
           </ApprovalSection>
-          <ApprovalNote>
-            Leather signs and returns it to sbtc.stacks.co, which decides whether and when to
-            broadcast it.
-          </ApprovalNote>
           <BitcoinChangeDetails address={btcAccount1.nativeSegwit} />
+        </ApprovalShell>
+      );
+    },
+  },
+  {
+    id: 'send-transfer-insufficient',
+    family: 'bitcoin',
+    label: 'Balance does not cover a BTC send',
+    method: 'sendTransfer',
+    refs: ['#3098', '#3019'],
+    events: [viewed('sendTransfer', 'bitcoin_send', 'blocking'), decided('cancel', '3_to_10s')],
+    note: 'A send the account can’t fund opens the same screen as any send: what the site asked for, then the footer says why in BTC, with the spendable balance against amount plus fee. Send stays disabled and Cancel is the only action; it closes the request and the site gets an insufficient-funds error, not the user-rejected 4001 it would get from a refusal. Today this request crashes the popup with “Leather has crashed” and the site never hears back. An amount that isn’t a whole number of sats is refused before any screen opens, with an invalid-params answer. How to word coins that are still waiting to confirm is tracked separately.',
+    render() {
+      return (
+        <ApprovalShell
+          footer={
+            <ApprovalFooter
+              primaryLabel="Send"
+              total={{ amount: <ExactAmount value="0.00300765" symbol="BTC" />, fiat: '$330.17' }}
+              blockedReason={
+                <>
+                  You have <ExactAmount value="0.00120000" symbol="BTC" /> to spend. This needs{' '}
+                  <ExactAmount value="0.00300765" symbol="BTC" />.
+                </>
+              }
+            />
+          }
+        >
+          <ApprovalHeader requester={sbtcBridge} account={lowBalanceBtcSigner} network={mainnet} />
+          <ApprovalIntent title="Send BTC" kind="Bitcoin transfer · requested by sbtc.stacks.co" />
+          <ApprovalSection label="What moves">
+            <ApprovalAssetRow
+              icon={<BtcAvatarIcon size="md" />}
+              label="You send"
+              qualifier="Exactly"
+              amount={<ExactAmount value="0.00300000" symbol="BTC" />}
+              fiat="$329.33"
+            />
+            <ApprovalRecipientRow address={<AddressDisplayer address={depositAddress} />} />
+            <ApprovalFeeRow
+              amount={<ExactAmount value="0.00000765" symbol="BTC" />}
+              fiat="$0.84"
+              speed="standard"
+              caption="5 sat/vB · about 30 min"
+            />
+          </ApprovalSection>
         </ApprovalShell>
       );
     },
@@ -662,6 +712,7 @@ export const bitcoinScenarios: Scenario[] = [
     method: 'signPsbt · details expanded',
     detailsInitiallyOpen: true,
     refs: ['#2587'],
+    securityRefs: [99],
     note: 'The expanded Details section on the marketplace request. Inputs and outputs are listed in index order and tagged Yours, Change, External and Data, each with its amount, so the seller input and the output it locks line up at #2; the fee sits on its own line as inputs minus outputs, and the raw PSBT underneath has its size and a copy action. Today outputs without an address are left out of this list, although they still count toward the fee.',
     render() {
       return <MarketplacePsbt />;

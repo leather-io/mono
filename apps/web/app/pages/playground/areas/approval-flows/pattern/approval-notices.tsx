@@ -63,6 +63,7 @@ function BaselineGuarantee({ kind, label, isWeak, children }: DirectionGuarantee
 
 interface ApprovalGuaranteeProps {
   kind: ApprovalGuaranteeKind;
+  isStandalone?: boolean;
   children: ReactNode;
 }
 

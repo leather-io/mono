@@ -14,7 +14,7 @@ import {
   ApprovalCallout,
   ApprovalCaution,
   ApprovalCheck,
-  ApprovalNote,
+  ApprovalGuarantee,
 } from '../pattern/approval-notices';
 import {
   ApprovalAssetRow,
@@ -82,6 +82,10 @@ function BondLockScreen() {
         title="Lock BTC in a staking bond"
         kind="Bitcoin transfer · PoX-5 bond, step 1 of 2"
       />
+      <ApprovalCallout title="Step 1 of 2">
+        Next, register the bond on Stacks and lock at least {bond.stxMinimum} STX before block{' '}
+        {bond.startBlock}, in about 3 weeks. An unregistered bond earns no rewards.
+      </ApprovalCallout>
       <ApprovalSection label="What moves">
         <ApprovalAssetRow
           icon={<BtcAvatarIcon size="md" />}
@@ -103,10 +107,6 @@ function BondLockScreen() {
           action={<ApprovalRowAction label="Edit" />}
         />
       </ApprovalSection>
-      <ApprovalNote>
-        Next, register the bond on Stacks and lock at least {bond.stxMinimum} STX before block{' '}
-        {bond.startBlock}, in about 3 weeks. An unregistered bond earns no rewards.
-      </ApprovalNote>
       <ApprovalSection label="Ways out" divided>
         <ApprovalRow
           stacked
@@ -171,7 +171,6 @@ function BondRegisterScreen() {
         title="Register your bond and lock STX"
         kind="Contract call · PoX-5 bond, step 2 of 2"
       />
-      <ApprovalCallout title="Only the network fee can leave your account" />
       <ApprovalSection label="What moves">
         <ApprovalAssetRow
           icon={<StxAvatarIcon size="md" />}
@@ -187,6 +186,9 @@ function BondRegisterScreen() {
           caption="Standard"
           action={<ApprovalRowAction label="Edit" />}
         />
+        <ApprovalGuarantee kind="strict" isStandalone>
+          No asset transfers are permitted. Any movement of assets cancels the transaction.
+        </ApprovalGuarantee>
       </ApprovalSection>
       <ApprovalSection label="Bitcoin lock" divided>
         <ApprovalCheck
@@ -251,7 +253,6 @@ function UnstakeScreen() {
         title="Unstake STX"
         kind="Contract call · PoX-5 staking, recognised by Leather"
       />
-      <ApprovalCallout title="Only the network fee can leave your account" />
       <ApprovalSection label="What moves">
         <ApprovalFeeRow
           amount={<ExactAmount value="0.003000" symbol="STX" />}
@@ -260,6 +261,12 @@ function UnstakeScreen() {
           caption="Standard"
           action={<ApprovalRowAction label="Edit" />}
         />
+        <ApprovalGuarantee kind="strict" isStandalone>
+          No asset transfers are permitted. Any movement of assets cancels the transaction.
+        </ApprovalGuarantee>
+        <ApprovalGuarantee kind="staking" isStandalone>
+          This call has to change your staking, or it is cancelled.
+        </ApprovalGuarantee>
       </ApprovalSection>
       <ApprovalSection label="Staking" divided>
         <ApprovalRow
@@ -274,9 +281,77 @@ function UnstakeScreen() {
         />
       </ApprovalSection>
       <ApprovalSection label="Details" divided collapsible summary="Contract and function">
+        <ApprovalRow label="Post-condition mode" value="Strict" caption="Encoded as deny" />
         <ApprovalRow label="Required change" value="Staking state must change" />
         <ApprovalContractRow label="Contract" contractId={contracts.pox5} />
         <ApprovalRow label="Function" value={<ApprovalIdentifier>unstake</ApprovalIdentifier>} />
+      </ApprovalSection>
+    </ApprovalShell>
+  );
+}
+
+const currentRewardAddress = btcSigner.address;
+const newRewardAddress = 'bc1qxy2kgdygjrsqtzq2n0yrf2493p83kkfjhx0wlh';
+
+function UpdateRewardAddressScreen() {
+  return (
+    <ApprovalShell
+      footer={
+        <ApprovalFooter
+          primaryLabel="Update"
+          total={{
+            label: 'Total spent',
+            amount: <ExactAmount value="0.003000" symbol="STX" />,
+            fiat: feeUnderOneCent,
+          }}
+        />
+      }
+    >
+      <ApprovalHeader requester={leatherApp} account={account1Stx} network={mainnet} />
+      <ApprovalIntent
+        title="Update your stake"
+        kind="Contract call · PoX-5 staking, recognised by Leather"
+      />
+      <ApprovalCaution
+        title="This changes where your BTC rewards are paid"
+        source="Leather, from the signer data"
+      >
+        {`Rewards would go to ${truncateMiddle(newRewardAddress, 4)} instead of ${truncateMiddle(currentRewardAddress, 4)}. Continue only if you chose this address.`}
+      </ApprovalCaution>
+      <ApprovalSection label="What moves">
+        <ApprovalFeeRow
+          amount={<ExactAmount value="0.003000" symbol="STX" />}
+          fiat={feeUnderOneCent}
+          speed="standard"
+          caption="Standard"
+          action={<ApprovalRowAction label="Edit" />}
+        />
+        <ApprovalGuarantee kind="strict" isStandalone>
+          No asset transfers are permitted. Any movement of assets cancels the transaction.
+        </ApprovalGuarantee>
+      </ApprovalSection>
+      <ApprovalSection label="Rewards" divided>
+        <ApprovalRow
+          stacked
+          label="Rewards paid to"
+          value={<AddressDisplayer address={newRewardAddress} />}
+          caption="New · not one of your addresses"
+        />
+        <ApprovalRow
+          stacked
+          label="Paid to now"
+          value={<AddressDisplayer address={currentRewardAddress} />}
+          caption="Account 1 · Native SegWit"
+        />
+        <ApprovalRow label="Signer" value="Fast Pool" caption="fast-pool-signer-v1" />
+      </ApprovalSection>
+      <ApprovalSection label="Details" divided collapsible summary="Contract and function">
+        <ApprovalRow label="Signer data" value="Reward address and claim fee" caption="Decoded" />
+        <ApprovalContractRow label="Contract" contractId={contracts.pox5} />
+        <ApprovalRow
+          label="Function"
+          value={<ApprovalIdentifier>stake-update</ApprovalIdentifier>}
+        />
       </ApprovalSection>
     </ApprovalShell>
   );
@@ -375,9 +450,21 @@ export const stakingScenarios: Scenario[] = [
     label: 'Unstake STX',
     method: 'stx_callContract · pox-5 unstake · deny mode · PoX post condition, must perform',
     refs: ['#2587', '#2659', '#2326'],
-    note: `An unstake moves no assets: the STX stays in your account and unlocks when the current cycle ends. Today this would read as “only fees will be transferred”, which hides the one thing the call does. The new PoX post condition (SIP-045, type 0x04) says whether the account must not, may, or must perform a staking action, so here it becomes a Staking action line saying the call has to change your staking. ${stakingPostConditionNote} The staked amount and unlock timing are read from your stake, not promised by the chain. An unstake sent in the last blocks of a cycle is refused by the contract, the kind of failure a dry run catches before the fee is spent.`,
+    note: `An unstake moves no assets: the STX stays in your account and unlocks when the current cycle ends. Today this would read as “only fees will be transferred”, which hides the one thing the call does. Here the mode is named in plain words: a Strict line says no asset transfers are permitted, so any movement of assets cancels the transaction, and the protocol name, deny, stays in Details. The new PoX post condition (SIP-045, type 0x04) says whether the account must not, may, or must perform a staking action, so it becomes a second line, Staking action, saying the call has to change your staking. ${stakingPostConditionNote} The staked amount and unlock timing are read from your stake, not promised by the chain. An unstake sent in the last blocks of a cycle is refused by the contract, the kind of failure a dry run catches before the fee is spent.`,
     render() {
       return <UnstakeScreen />;
+    },
+  },
+  {
+    id: 'stake-update-reward-address',
+    family: 'contract-call',
+    label: 'Update stake changes the reward address',
+    method: 'stx_callContract · pox-5 stake-update · signer data with a reward address',
+    refs: ['#2587'],
+    securityRefs: [118],
+    note: 'Staking calls can carry signer data, and that data can set where BTC rewards are paid. Leather decodes it instead of showing it as raw bytes, so the payout address is its own row on the main view, next to the address rewards go to now. When the call would change it, a caution under the title names both addresses, and an address that isn’t one of yours says so. The raw signer data stays available in Details. Addresses and values are examples.',
+    render() {
+      return <UpdateRewardAddressScreen />;
     },
   },
   {

@@ -53,6 +53,7 @@ interface ApprovalTrayProps {
   title: string;
   children: ReactNode;
   maxHeight?: string;
+  isTall?: boolean;
   footer?: ReactNode;
   onDismiss?(): void;
 }
@@ -61,6 +62,7 @@ export function ApprovalTray({
   title,
   children,
   maxHeight = '78%',
+  isTall,
   footer,
   onDismiss,
 }: ApprovalTrayProps) {
@@ -68,6 +70,8 @@ export function ApprovalTray({
     <Box
       overflowY="auto"
       className={hiddenScrollbar}
+      flex={isTall ? '1 1 100vh' : undefined}
+      minHeight={isTall ? 0 : undefined}
       style={{ paddingBottom: footer ? 0 : approvalSpacingValue('inset') }}
     >
       {children}

@@ -20,6 +20,7 @@ import {
 } from '../pattern/approval-rows';
 import { ApprovalIntent, ApprovalSection, ApprovalShell } from '../pattern/approval-shell';
 import { BitflowSwapDetails } from './bitflow-swap-details';
+import { ClaimRewardsScreen } from './contract-call-scenarios';
 import {
   account1Stx,
   bitflow,
@@ -94,6 +95,11 @@ function SwapReview({ state }: SwapReviewProps) {
             direction="in"
           />
         )}
+        <ApprovalContractRow
+          label="Calls"
+          contractId={contracts.bitflowSwap}
+          caption="Bitflow swap · recognised by Leather"
+        />
         <ApprovalFeeRow
           amount={<ExactAmount value="0.003000" symbol="STX" />}
           fiat={feeUnderOneCent}
@@ -188,7 +194,8 @@ export const simulationScenarios: Scenario[] = [
     label: 'Swap with a Bitflow quote',
     method: 'stx_callContract · deny mode · matching Bitflow quote',
     refs: ['#2587'],
-    note: 'This example uses a matching Bitflow quote for the estimated receipt and the transaction’s minimum for the successful swap. The quote can change before confirmation.',
+    securityRefs: [12],
+    note: 'This example uses a matching Bitflow quote for the estimated receipt and the transaction’s minimum for the successful swap. The quote can change before confirmation. The send side reads Exactly because the transaction caps it at the amount entered, and the contract being called is named on the main view, not only in Details. The same holds for a swap started inside Leather.',
     render() {
       return <SwapReview state="quoted" />;
     },
@@ -208,6 +215,23 @@ export const simulationScenarios: Scenario[] = [
     note: 'Future simulation concept with a mocked minimum-condition failure. A failed simulation can identify the condition without reporting an exact pool payout. The approval shows the enforced minimum and explains the fee if the transaction fails on-chain.',
     render() {
       return <SwapReview state="likely-fail" />;
+    },
+  },
+  {
+    id: 'contract-call-strict-unlisted-likely-fail',
+    family: 'contract-call',
+    label: 'Claim with nothing listed, likely to fail (simulation concept)',
+    method: 'stx_callContract · deny mode, no post conditions · example simulation',
+    refs: ['#2659', '#2326', '#2700'],
+    events: [
+      viewed('stx_callContract', 'contract_call', 'caution', true),
+      cautionShown('dry_run'),
+      frictionCompleted('acknowledge'),
+      decided('cancel', '10_to_30s'),
+    ],
+    note: 'Future simulation concept, mocked, of the failure in #2659: a reward claim sent in deny mode with no post conditions. Strict with nothing listed means no asset transfers are permitted, so when the contract pays out sBTC the chain cancels the transaction and the fee is still spent. The quiet Strict line states the rule; the caution, sourced to the dry run, says the contract moves an asset that isn’t listed and what that costs, and Approve asks for the same acknowledgement as the failing swap. The detail points at the two fixes, listing the reward or sending it as Your account only. Without a simulation, only the Strict line would show.',
+    render() {
+      return <ClaimRewardsScreen mode="strict" />;
     },
   },
   {

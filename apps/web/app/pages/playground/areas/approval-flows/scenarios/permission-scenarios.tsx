@@ -3,7 +3,7 @@ import { StxAvatarIcon } from '@leather.io/ui';
 import { decided, resulted, viewed } from '../approval-flows.events';
 import { ApprovalFooter } from '../pattern/approval-footer';
 import { ApprovalHeader } from '../pattern/approval-header';
-import { ApprovalCallout, ApprovalPermission } from '../pattern/approval-notices';
+import { ApprovalGuarantee, ApprovalPermission } from '../pattern/approval-notices';
 import {
   ApprovalAssetRow,
   ApprovalContractRow,
@@ -59,7 +59,6 @@ function DelegateScreen() {
         title={`Let ${poolName} stake STX`}
         kind="Standing permission · PoX-5 staking, recognised by Leather"
       />
-      <ApprovalCallout title="Only the network fee can leave your account" />
       <ApprovalSection label="What this lets Fast Pool do">
         <ApprovalRow label="Who" value={poolName} caption={`Signer ${signerName}`} />
         <ApprovalRow
@@ -91,6 +90,9 @@ function DelegateScreen() {
           caption="Standard"
           action={<ApprovalRowAction label="Edit" />}
         />
+        <ApprovalGuarantee kind="strict" isStandalone>
+          No asset transfers are permitted. Any movement of assets cancels the transaction.
+        </ApprovalGuarantee>
       </ApprovalSection>
       <ApprovalSection label="Details" divided collapsible summary="Contract and function">
         <ApprovalContractRow label="Contract" contractId={contracts.pox5} />
@@ -123,7 +125,6 @@ function RevokeScreen() {
         title={`Stop ${poolName} staking your STX`}
         kind="Ends a standing permission · PoX-5 staking"
       />
-      <ApprovalCallout title="Only the network fee can leave your account" />
       <ApprovalSection label="The permission you’re ending">
         <ApprovalRow
           label="Who"
@@ -152,6 +153,9 @@ function RevokeScreen() {
           caption="Standard"
           action={<ApprovalRowAction label="Edit" />}
         />
+        <ApprovalGuarantee kind="strict" isStandalone>
+          No asset transfers are permitted. Any movement of assets cancels the transaction.
+        </ApprovalGuarantee>
       </ApprovalSection>
       <ApprovalSection label="Details" divided collapsible summary="Contract and function">
         <ApprovalRow label="Required change" value="Staking state must change" />

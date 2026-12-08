@@ -202,11 +202,6 @@ function SbtcFeeFlow({ id, isLedger }: SbtcFeeFlowProps) {
           primaryLabel={primaryLabel()}
           single={submitted || isStopped}
           isPrimaryDisabled={showSheet || submitted}
-          hint={
-            isReview ? (
-              <styled.p textStyle="caption.01">The fee stays paid if the call fails.</styled.p>
-            ) : undefined
-          }
           secondaryLabel={stage === 'signed' ? 'Discard both' : 'Cancel'}
           total={{
             label: isStopped ? 'You paid' : 'Maximum out',
@@ -317,6 +312,12 @@ function SbtcFeeFlow({ id, isLedger }: SbtcFeeFlowProps) {
         kind="Contract call · fee paid in sBTC"
       />
       {isReview && (
+        <ApprovalCaution title="The fee is paid even if the call fails">
+          The fee payment and contract call are separate transactions. Nothing is submitted until
+          both are signed.
+        </ApprovalCaution>
+      )}
+      {isReview && (
         <>
           <ApprovalSection label="What moves">
             <ApprovalAssetRow
@@ -344,10 +345,6 @@ function SbtcFeeFlow({ id, isLedger }: SbtcFeeFlowProps) {
                   : 'Both signed with this approval'
               }
             />
-            <ApprovalCaution title="The fee is paid even if the call fails">
-              The fee payment and contract call are separate transactions. Nothing is submitted
-              until both are signed.
-            </ApprovalCaution>
           </ApprovalSection>
         </>
       )}

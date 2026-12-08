@@ -3,7 +3,16 @@ import { type ReactNode, type Ref, useEffect, useRef, useState } from 'react';
 import { css } from 'leather-styles/css';
 import { Box, Flex, Stack, styled } from 'leather-styles/jsx';
 
-import { Avatar, Badge, Favicon, GlobeIcon, LedgerIcon, UserIcon, VaultIcon } from '@leather.io/ui';
+import {
+  Avatar,
+  Badge,
+  Favicon,
+  GlobeIcon,
+  LeatherLettermarkIcon,
+  LedgerIcon,
+  UserIcon,
+  VaultIcon,
+} from '@leather.io/ui';
 
 import { ApprovalAccountIcon } from './approval-account-icon';
 import { type DirectionAccountPickerProps, useApprovalDirection } from './approval-direction';
@@ -297,9 +306,25 @@ interface RequesterIconProps {
   size?: RequesterIconSize;
 }
 
+const leatherOrigins = ['https://leather.io', 'https://app.leather.io'];
+
+interface RequesterGlyphProps {
+  origin: string;
+  size: RequesterIconSize;
+  isSecure: boolean;
+}
+
+function RequesterGlyph({ origin, size, isSecure }: RequesterGlyphProps) {
+  const glyphSize = toPx(size * requesterIconGlyphRatio);
+  if (leatherOrigins.includes(origin)) {
+    return <LeatherLettermarkIcon width={glyphSize} height={glyphSize} />;
+  }
+  if (isSecure) return <Favicon origin={origin} size={faviconSourceSize(size)} />;
+  return <GlobeIcon color="ink.text-subdued" width={glyphSize} height={glyphSize} />;
+}
+
 export function RequesterIcon({ origin, size = 28 }: RequesterIconProps) {
   const isSecure = origin.startsWith(securePrefix);
-  const glyphSize = toPx(size * requesterIconGlyphRatio);
   return (
     <Flex
       position="relative"
@@ -317,11 +342,7 @@ export function RequesterIcon({ origin, size = 28 }: RequesterIconProps) {
       style={{ width: size, height: size, borderRadius: toPx(size * requesterIconRadiusRatio) }}
       data-approval-site-icon=""
     >
-      {isSecure ? (
-        <Favicon origin={origin} size={faviconSourceSize(size)} />
-      ) : (
-        <GlobeIcon color="ink.text-subdued" width={glyphSize} height={glyphSize} />
-      )}
+      <RequesterGlyph origin={origin} size={size} isSecure={isSecure} />
     </Flex>
   );
 }

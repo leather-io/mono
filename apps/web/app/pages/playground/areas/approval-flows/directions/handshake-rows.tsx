@@ -566,7 +566,7 @@ export function HandshakeGuarantee({ kind, label, isWeak, children }: DirectionG
         <ApprovalGuaranteeIcon kind={kind} isWeak={false} />
       </StatementLane>
       <styled.p textStyle="caption.01" color="ink.text-subdued" textWrapStyle="pretty">
-        {children}
+        <styled.span color="ink.text-primary">{label}.</styled.span> {children}
       </styled.p>
     </Flex>
   );

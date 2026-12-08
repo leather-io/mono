@@ -9,7 +9,7 @@ import { cautionShown, decided, viewed } from '../approval-flows.events';
 import { ApprovalFooter } from '../pattern/approval-footer';
 import { displayOrigin } from '../pattern/approval-format';
 import { ApprovalHeader } from '../pattern/approval-header';
-import { ApprovalCaution, ApprovalNote } from '../pattern/approval-notices';
+import { ApprovalCaution } from '../pattern/approval-notices';
 import { ApprovalQueueBar } from '../pattern/approval-queue';
 import {
   ApprovalAssetRow,
@@ -107,6 +107,7 @@ function QueueScreen() {
         <ApprovalFooter
           primaryLabel={isSwap ? 'Approve' : 'Sign'}
           reversibility={isSwap ? 'once-confirmed' : undefined}
+          outcome={isSwap ? undefined : 'No fee, and no bitcoin moves.'}
           total={
             isSwap
               ? {
@@ -170,7 +171,6 @@ function QueueScreen() {
           <ApprovalPanel maxHeight="132px">{request.message}</ApprovalPanel>
         </ApprovalSection>
       )}
-      {request.kind === 'message' && <ApprovalNote>No fee, and no bitcoin moves.</ApprovalNote>}
     </ApprovalShell>
   );
 }
@@ -234,6 +234,7 @@ export const queueScenarios: Scenario[] = [
     label: 'Several requests at once',
     method: 'any request · 3 waiting',
     refs: ['#2587'],
+    securityRefs: [177, 178],
     events: [
       viewed('stx_callContract', 'contract_call', 'none', true),
       decided('approve', '3_to_10s'),
@@ -251,6 +252,7 @@ export const queueScenarios: Scenario[] = [
     label: 'A site keeps asking after you cancel',
     method: 'stx_transferStx · 3rd in a minute',
     refs: ['#2587'],
+    securityRefs: [178],
     events: [
       viewed('stx_transferStx', 'transfer', 'caution'),
       cautionShown('request_rate'),

@@ -1,14 +1,16 @@
 import { styled } from 'leather-styles/jsx';
 
-import { Badge, SbtcAvatarIcon, StxAvatarIcon } from '@leather.io/ui';
+import { AddressDisplayer, Badge, SbtcAvatarIcon, StxAvatarIcon } from '@leather.io/ui';
 
 import { decided, resulted, viewed } from '../approval-flows.events';
 import { ApprovalFooter } from '../pattern/approval-footer';
+import { displayOrigin } from '../pattern/approval-format';
 import { ApprovalHeader } from '../pattern/approval-header';
 import { ApprovalCallout, ApprovalCaution, ApprovalPermission } from '../pattern/approval-notices';
 import {
   ApprovalAssetRow,
   ApprovalFeeRow,
+  ApprovalRecipientRow,
   ApprovalRow,
   ApprovalRowAction,
   ExactAmount,
@@ -17,16 +19,20 @@ import { ApprovalIntent, ApprovalSection, ApprovalShell } from '../pattern/appro
 import { ApprovalSwitchRow } from '../pattern/approval-switch-row';
 import { testnetSwitchProps } from '../pattern/approval-testnet-switch';
 import { ApprovalPanel } from '../pattern/approval-tray';
-import type { ApprovalRequester } from '../pattern/approval-types';
+import type { ApprovalAccount, ApprovalRequester } from '../pattern/approval-types';
 import { BitflowSwapDetails } from './bitflow-swap-details';
 import { ConnectAccountScenario } from './connect-account-scenario';
 import {
   account1Stx,
+  account3,
   bitflow,
+  explorer,
   feeUnderOneCent,
   leatherApp,
   localDapp,
   mainnet,
+  newSite,
+  stxRecipient,
   testnet,
   vaultAccount,
   zest,
@@ -40,6 +46,11 @@ const leatherAppFirstVisit: ApprovalRequester = {
   connection: 'not-connected',
 };
 
+const hiddenAccount3: ApprovalAccount = {
+  ...account3,
+  balance: { amount: '3,250.000000', symbol: 'STX', fiat: '$2,640.30' },
+};
+
 const signInMessage = `Sign in to Zest
 Nonce: 8f2c41d7
 Issued: 2026-09-25 09:14 UTC`;
@@ -51,6 +62,7 @@ export const rulesScenarios: Scenario[] = [
     label: 'Signing while Leather is set to another account',
     method: 'stx_callContract · deny mode',
     refs: ['#2752', '#2708'],
+    securityRefs: [15, 74, 100],
     events: [
       viewed('stx_callContract', 'contract_call', 'note', true),
       decided('approve', '10_to_30s'),
@@ -107,6 +119,102 @@ export const rulesScenarios: Scenario[] = [
     },
   },
   {
+    id: 'sign-hidden-account',
+    family: 'rules',
+    label: 'Signing with an account hidden in Leather',
+    method: 'stx_transferStx · connected account hidden in the account list',
+    securityRefs: [226],
+    events: [
+      viewed('stx_transferStx', 'transfer', 'note'),
+      decided('approve', '10_to_30s'),
+      resulted('broadcast'),
+    ],
+    note: 'Hiding an account only tidies the account list; it never hides who signs. The header always names the account that will sign, hidden or not, and one neutral line says it is hidden in Leather, so a request from a site connected to that account is never signed by an account the user can’t see.',
+    render() {
+      return (
+        <ApprovalShell
+          footer={
+            <ApprovalFooter
+              primaryLabel="Send"
+              reversibility="once-confirmed"
+              total={{
+                amount: <ExactAmount value="250.003000" symbol="STX" />,
+                fiat: '$203.10',
+              }}
+            />
+          }
+        >
+          <ApprovalHeader requester={explorer} account={hiddenAccount3} network={mainnet} />
+          <ApprovalIntent title="Send STX" kind="STX transfer · built by Leather" />
+          <ApprovalCallout title="Account 3 is hidden in Leather">
+            It’s still the account this site is connected to, and it signs this transfer.
+          </ApprovalCallout>
+          <ApprovalSection label="What moves">
+            <ApprovalAssetRow
+              icon={<StxAvatarIcon size="md" />}
+              label="You send"
+              qualifier="Exactly"
+              amount={<ExactAmount value="250.000000" symbol="STX" />}
+              fiat="$203.10"
+            />
+            <ApprovalRecipientRow address={<AddressDisplayer address={stxRecipient} />} />
+            <ApprovalFeeRow
+              amount={<ExactAmount value="0.003000" symbol="STX" />}
+              fiat={feeUnderOneCent}
+              speed="standard"
+              caption="Standard"
+              action={<ApprovalRowAction label="Edit" />}
+            />
+          </ApprovalSection>
+        </ApprovalShell>
+      );
+    },
+  },
+  {
+    id: 'sign-not-connected',
+    family: 'rules',
+    label: 'A site that isn’t connected asks to sign',
+    method: 'stx_callContract · from a site with no connection',
+    securityRefs: [10, 22],
+    events: [
+      viewed('stx_callContract', 'contract_call', 'blocking'),
+      decided('cancel', '3_to_10s'),
+    ],
+    note: 'Signing starts from a connection. A request from a site that hasn’t connected gets the Connect screen first, or, as here, a refusal: no account is shown because none was shared with this site, and nothing from the request is offered for approval. Cancel stays, and the site hears a rejection it can act on by asking to connect.',
+    render() {
+      return (
+        <ApprovalShell
+          footer={
+            <ApprovalFooter
+              primaryLabel="Approve"
+              blockedReason="Connect this site before it asks you to sign."
+            />
+          }
+        >
+          <ApprovalHeader requester={newSite} network={mainnet} />
+          <ApprovalIntent
+            title="This site isn’t connected"
+            kind="Contract call · stopped before anything was shown"
+          />
+          <ApprovalCaution
+            tone="blocking"
+            title="Leather only signs for connected sites"
+            source="Leather’s connection list"
+          >
+            {displayOrigin(newSite.origin)} hasn’t connected to Leather, so it can’t ask you to
+            sign.
+          </ApprovalCaution>
+          <ApprovalSection label="What you can do" divided>
+            <styled.p textStyle="body.02" py="space.02">
+              Connect from {displayOrigin(newSite.origin)} first, choose the account to share, then
+              try again from the site.
+            </styled.p>
+          </ApprovalSection>
+        </ApprovalShell>
+      );
+    },
+  },
+  {
     id: 'network-unknown',
     family: 'rules',
     label: 'The site asks for a network Leather does not have',
@@ -156,6 +264,53 @@ export const rulesScenarios: Scenario[] = [
               If you run this network, add it in Leather’s network settings with the network key{' '}
               {unknownNetworkKey}, then try again from the site. Otherwise, switch the site to
               Mainnet or Testnet.
+            </styled.p>
+          </ApprovalSection>
+        </ApprovalShell>
+      );
+    },
+  },
+  {
+    id: 'network-transaction-mismatch',
+    family: 'rules',
+    label: 'The transaction is built for another network',
+    method: 'stx_signTransaction · built for Mainnet, site on Testnet',
+    securityRefs: [111, 17, 16, 29, 175, 34],
+    events: [
+      viewed('stx_signTransaction', 'sign_transaction', 'blocking'),
+      decided('cancel', '3_to_10s'),
+    ],
+    note: 'A Stacks transaction carries its own network. When that differs from the network the site is connected on, here Mainnet against Testnet, Leather stops: the header shows the network the site is connected on, the rows name both, and Leather never switches networks or signs for another one from a request. The same rule covers every Stacks method, transfers, contract calls, deploys and sign-only requests, and a custom network whose parts don’t agree with each other is treated the same way. Cancel stays.',
+    render() {
+      return (
+        <ApprovalShell
+          footer={
+            <ApprovalFooter
+              primaryLabel="Sign"
+              blockedReason="This transaction is for Mainnet, and this site is on Testnet."
+            />
+          }
+        >
+          <ApprovalHeader requester={localDapp} account={account1Stx} network={testnet} />
+          <ApprovalIntent
+            title="This transaction is for another network"
+            kind={`STX transfer · built by ${displayOrigin(localDapp.origin)}`}
+          />
+          <ApprovalCaution
+            tone="blocking"
+            title="Leather won’t sign across networks"
+            source="Leather’s network check"
+          >
+            This site is connected on Testnet, but the transaction is built for Mainnet.
+          </ApprovalCaution>
+          <ApprovalSection label="Network">
+            <ApprovalRow label="This site is on" value="Testnet" />
+            <ApprovalRow label="The transaction is for" value="Mainnet" />
+          </ApprovalSection>
+          <ApprovalSection label="What you can do" divided>
+            <styled.p textStyle="body.02" py="space.02">
+              Ask the site to build the transaction for Testnet, or connect it on Mainnet and try
+              again.
             </styled.p>
           </ApprovalSection>
         </ApprovalShell>

@@ -177,6 +177,12 @@ interface StacksKeyRowProps {
   account?: ApprovalAccount;
 }
 
+const [, repeatedStacksKey] = stacksPolicyKeys;
+
+const repeatedStacksPolicyKeys: StacksPolicyKey[] = repeatedStacksKey
+  ? [...stacksPolicyKeys.slice(0, 2), { ...repeatedStacksKey, label: 'Key 3 · same as key 2' }]
+  : stacksPolicyKeys;
+
 function StacksKeyRow({ policyKey, position, account }: StacksKeyRowProps) {
   return (
     <Flex alignItems="center" gap="space.03" py="space.01" minHeight="36px">
@@ -287,6 +293,7 @@ export const accountScenarios: Scenario[] = [
     label: 'Add a Stacks multisig account',
     method: 'stx_addAccount · add mode (app.leather.io)',
     refs: ['#2631', '#2587'],
+    securityRefs: [115],
     events: [viewed('stx_addAccount', 'account', 'none'), decided('approve', '10_to_30s')],
     note: 'The Stacks version of Add a multisig account: Leather reads the keys back in the order they were sent, marks yours, states the threshold, and shows the SM address it worked out from them, with a check that your Stacks key is one of them. On Stacks the order of the keys is part of the address, so the same three keys in another order make a different vault; the screen numbers them and says so, and every member has to add them in the same order. The request carries only public keys, a threshold and a name, so the name sits in a row marked as set by the site. Like the Bitcoin case, only Leather’s own web app can add; any other site gets a verify screen. Open question: whether Leather should also accept the keys sorted, the way Bitcoin’s sortedmulti does, so order stops mattering.',
     render() {
@@ -324,6 +331,59 @@ export const accountScenarios: Scenario[] = [
             Key order is part of the address. The same keys in another order make a different vault,
             so every member adds them in this order.
           </ApprovalNote>
+        </ApprovalShell>
+      );
+    },
+  },
+  {
+    id: 'account-stx-add-vault-repeated-key',
+    family: 'account',
+    label: 'Stacks multisig lists the same key twice',
+    method: 'stx_addAccount · blocked · repeated key',
+    refs: ['#2631', '#2587'],
+    securityRefs: [115],
+    events: [
+      viewed('stx_addAccount', 'account', 'blocking'),
+      cautionShown('vault_policy', 'blocking'),
+      decided('cancel', '3_to_10s'),
+    ],
+    note: 'Beside Add a Stacks multisig account: before anything is stored, Leather checks that every key in the policy is different. When two match, adding is blocked, the caution names which keys are the same, and the key list marks the repeat so it can be checked. A threshold only means what it says when each signature has to come from its own key, so a repeated key is never something to approve past. Cancel remains, and the fix is for whoever set up the vault to send the right keys.',
+    render() {
+      const [firstKey, ...otherKeys] = repeatedStacksPolicyKeys;
+      return (
+        <ApprovalShell
+          footer={
+            <ApprovalFooter
+              primaryLabel="Add account"
+              blockedReason="Each key in a vault has to be different."
+            />
+          }
+        >
+          <ApprovalHeader requester={leatherApp} account={account1} network={mainnet} />
+          <ApprovalIntent
+            title={`Add ${vaultName} to Leather`}
+            kind="Stacks multisig account · works on Mainnet only"
+          />
+          <ApprovalCaution
+            tone="blocking"
+            title="Key 2 and key 3 are the same"
+            source="Leather, from the keys"
+          >
+            Each signer needs its own key, so this vault can’t be added. Ask whoever set it up to
+            check the keys and send the request again.
+          </ApprovalCaution>
+          <ApprovalSection
+            label="Keys, in this order"
+            trailing={<styled.span textStyle="label.03">{vaultThreshold} must sign</styled.span>}
+          >
+            {firstKey && <StacksKeyRow policyKey={firstKey} position={1} account={account1} />}
+            {otherKeys.map((policyKey, index) => (
+              <StacksKeyRow key={policyKey.label} policyKey={policyKey} position={index + 2} />
+            ))}
+          </ApprovalSection>
+          <ApprovalSection divided>
+            <ApprovalRow label="Name" value={vaultName} caption="Set by the site" />
+          </ApprovalSection>
         </ApprovalShell>
       );
     },

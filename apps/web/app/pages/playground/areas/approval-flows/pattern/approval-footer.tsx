@@ -75,17 +75,22 @@ function ReversibilityIcon({ reversibility }: ReversibilityIconProps) {
 }
 
 interface ReversibilityLineProps {
-  reversibility: ApprovalReversibility;
+  reversibility?: ApprovalReversibility;
+  outcome?: ReactNode;
 }
 
-function ReversibilityLine({ reversibility }: ReversibilityLineProps) {
+function ReversibilityLine({ reversibility, outcome }: ReversibilityLineProps) {
   return (
-    <Flex gap="space.02" alignItems="center" data-approval-zone="reversibility">
-      <Box flexShrink={0} lineHeight={0}>
-        <ReversibilityIcon reversibility={reversibility} />
+    <Flex gap="space.02" alignItems="flex-start" data-approval-zone="reversibility">
+      <Box flexShrink={0} pt="2px" lineHeight={0}>
+        {reversibility ? (
+          <ReversibilityIcon reversibility={reversibility} />
+        ) : (
+          <InfoCircleIcon variant="small" color="ink.text-subdued" />
+        )}
       </Box>
       <styled.span textStyle="caption.01" color="ink.text-subdued">
-        {reversibilityCopy[reversibility]}
+        {outcome ?? (reversibility && reversibilityCopy[reversibility])}
       </styled.span>
     </Flex>
   );
@@ -111,6 +116,7 @@ interface ApprovalFooterProps {
   signerLabel?: string;
   confirmation?: ApprovalConfirmation;
   reversibility?: ApprovalReversibility;
+  outcome?: ReactNode;
   onPrimaryClick?(): void;
   onSecondaryClick?(): void;
 }
@@ -156,6 +162,7 @@ export function ApprovalFooter({
   signerLabel = 'Signing with',
   confirmation,
   reversibility,
+  outcome,
   onPrimaryClick,
   onSecondaryClick,
 }: ApprovalFooterProps) {
@@ -243,7 +250,9 @@ export function ApprovalFooter({
             <AccountLine account={signer} compact />
           </Flex>
         )}
-        {reversibility && !blockedReason && <ReversibilityLine reversibility={reversibility} />}
+        {(reversibility || outcome) && !blockedReason && (
+          <ReversibilityLine reversibility={reversibility} outcome={outcome} />
+        )}
         {single && isBusy && (
           <Button variant="outline" size="lg" fullWidth onClick={onSecondaryClick}>
             {secondaryLabel}

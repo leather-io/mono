@@ -35,6 +35,7 @@ import {
 import { approvalFieldDividers } from '../pattern/approval-surface';
 import { ApprovalSwitchRow } from '../pattern/approval-switch-row';
 import { ApprovalPanel } from '../pattern/approval-tray';
+import { HandshakeLabelRow } from './handshake-primitives';
 import {
   HandshakeAction,
   handshakeInteractiveSurface,
@@ -90,6 +91,7 @@ interface AssetElementProps {
 
 interface GuaranteeElementProps {
   kind?: unknown;
+  isStandalone?: unknown;
 }
 
 interface ActionElementProps {
@@ -139,6 +141,14 @@ function isWeakGuarantee(child: ReactNode) {
 
 function isStrongGuarantee(child: ReactNode) {
   return isGuarantee(child) && !isWeakGuarantee(child);
+}
+
+function isAttachedGuarantee(child: ReactNode) {
+  return (
+    isStrongGuarantee(child) &&
+    isValidElement<GuaranteeElementProps>(child) &&
+    !child.props.isStandalone
+  );
 }
 
 function hasAction(child: ReactNode) {
@@ -192,6 +202,46 @@ function AmountCard({ order, children }: CardProps) {
       </Box>
     </Rise>
   );
+}
+
+interface LimitsProps {
+  children: ReactNode[];
+}
+
+function LimitsFooter({ children }: LimitsProps) {
+  return (
+    <Stack
+      gap="space.03"
+      borderTopWidth={1}
+      borderColor="ink.border-default"
+      pt={amountCardInset}
+      data-approval-limits="attached"
+    >
+      {children}
+    </Stack>
+  );
+}
+
+interface LimitsCardProps extends LimitsProps {
+  order?: number;
+}
+
+function LimitsCard({ order, children }: LimitsCardProps) {
+  if (children.length === 0) return null;
+  const card = (
+    <Stack
+      gap="space.03"
+      className={cx(handshakeOutline, groupUpdatedInset)}
+      px={amountCardInset}
+      py={amountCardInset}
+      minWidth={0}
+      data-approval-limits="card"
+    >
+      <HandshakeLabelRow label="Limits" />
+      {children}
+    </Stack>
+  );
+  return order === undefined ? card : <Rise order={order}>{card}</Rise>;
 }
 
 function RecipientConnector() {
@@ -379,6 +429,7 @@ function ChangesSection({ label, trailing, children, isSwap }: DirectionSectionP
   const rest = items.filter(child => !isAsset(child) && !isRecipient(child) && !isGuarantee(child));
   const cards = [...outs, ...targets];
   const [incoming] = targets;
+  const lastOutIndex = outs.length - 1;
   const connectsToRecipient = !isSwap && outs.length > 0 && isRecipient(incoming);
   const isSwapPair =
     isSwap &&
@@ -387,6 +438,9 @@ function ChangesSection({ label, trailing, children, isSwap }: DirectionSectionP
     isValidElement<AssetElementProps>(incoming) &&
     incoming.type === ApprovalAssetRow &&
     incoming.props.direction === 'in';
+  const hasAnchor = isSwapPair || outs.length > 0;
+  const attached = hasAnchor ? strong.filter(isAttachedGuarantee) : [];
+  const detached = strong.filter(child => !attached.includes(child));
   return (
     <styled.section
       data-approval-section={label ?? ''}
@@ -411,6 +465,7 @@ function ChangesSection({ label, trailing, children, isSwap }: DirectionSectionP
               <Box borderTopWidth={1} borderColor="ink.border-default" pt={amountCardInset}>
                 {incoming}
               </Box>
+              {attached.length > 0 && <LimitsFooter>{attached}</LimitsFooter>}
             </Stack>
           </AmountCard>
         ) : (
@@ -421,7 +476,16 @@ function ChangesSection({ label, trailing, children, isSwap }: DirectionSectionP
                   key={`out-${index}`}
                   style={{ paddingTop: index === 0 ? 0 : approvalSpacingValue('section') }}
                 >
-                  <AmountCard order={index}>{child}</AmountCard>
+                  <AmountCard order={index}>
+                    {index === lastOutIndex && attached.length > 0 ? (
+                      <Stack gap={amountCardInset}>
+                        {child}
+                        <LimitsFooter>{attached}</LimitsFooter>
+                      </Stack>
+                    ) : (
+                      child
+                    )}
+                  </AmountCard>
                 </Box>
               ))}
               {connectsToRecipient && (
@@ -447,7 +511,7 @@ function ChangesSection({ label, trailing, children, isSwap }: DirectionSectionP
             </Stack>
           )
         )}
-        {strong.length > 0 && <Stack gap="space.03">{strong}</Stack>}
+        <LimitsCard>{detached}</LimitsCard>
         {renderFlow(rest, isSwapPair ? 1 : cards.length + 1)}
       </Stack>
     </styled.section>
@@ -515,9 +579,7 @@ function GroupSection({ label, trailing, children }: DirectionSectionProps) {
           items.filter(child => !isStrongGuarantee(child)),
           0
         )}
-        {items.some(isStrongGuarantee) && (
-          <Stack gap="space.03">{items.filter(isStrongGuarantee)}</Stack>
-        )}
+        <LimitsCard>{items.filter(isStrongGuarantee)}</LimitsCard>
       </Stack>
     </styled.section>
   );
