@@ -225,7 +225,13 @@ function SbtcFeeFlow({ id, isLedger }: SbtcFeeFlowProps) {
             onDismiss={() => flow.setStage('canceled')}
           >
             <Flex direction="column" flex="1" minHeight={0} width="100%">
-              <Box flex="1" minHeight={0} overflowY="auto" aria-live="polite">
+              <Box
+                flex="1"
+                minHeight={0}
+                overflowY="auto"
+                data-approval-scroll-area=""
+                aria-live="polite"
+              >
                 <ApprovalSection>
                   <ApprovalLedgerDevice stage={stage === 'connect' ? 'connect' : 'device'} />
                   <styled.p textStyle="label.02">

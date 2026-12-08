@@ -23,7 +23,8 @@ export function journeyHandoff(definition: JourneyDefinition, step: JourneyStep)
   if (step.kind === 'message' && step.chain === 'bitcoin') {
     return { destination: 'dismiss', delay: 1200 };
   }
-  if (step.kind === 'connect' || definition.id === 'app-btc-send') {
+  if (step.kind === 'connect') return { destination: 'dismiss', delay: 2850 };
+  if (definition.id === 'app-btc-send') {
     return { destination: 'dismiss', delay: 500 };
   }
   if (step.kind === 'transaction' || step.kind === 'broadcast' || step.kind === 'proposal') {

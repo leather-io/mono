@@ -3,7 +3,7 @@ import { type ReactNode, useEffect, useRef } from 'react';
 import { css } from 'leather-styles/css';
 import { Box, Flex, Stack, styled } from 'leather-styles/jsx';
 
-import { CloseIcon } from '@leather.io/ui';
+import { ArrowLeftIcon, GridIcon } from '@leather.io/ui';
 
 import { findApprovalDirection } from '../directions/direction-registry';
 import type { ApprovalDirection } from '../pattern/approval-direction';
@@ -73,30 +73,55 @@ function ViewerButton({ isPressed, isDisabled, title, onClick, children }: Viewe
   );
 }
 
-function CloseViewerButton() {
-  const { closeViewer } = useCanvasNavigation();
-  return (
-    <ViewerButton onClick={closeViewer} title="Close viewer (Esc)">
-      <CloseIcon variant="small" /> Close viewer <Kbd>Esc</Kbd>
-    </ViewerButton>
-  );
-}
-
-interface StepButtonsProps {
+interface ViewerNavigationProps {
   index: number;
   count: number;
 }
 
-function StepButtons({ index, count }: StepButtonsProps) {
-  const { move } = useCanvasNavigation();
+const navigationAction = css({
+  display: 'inline-flex',
+  alignItems: 'center',
+  gap: 'space.01',
+  height: '28px',
+  px: 'space.02',
+  borderRadius: 'sm',
+  textStyle: 'label.03',
+  color: 'ink.text-subdued',
+  cursor: 'pointer',
+  _hover: { bg: 'ink.component-background-hover', color: 'ink.text-primary' },
+  _disabled: { opacity: 0.4, cursor: 'default' },
+  _focusVisible: { outline: 'focus' },
+  '& svg': { color: 'inherit' },
+});
+
+function ViewerNavigation({ index, count }: ViewerNavigationProps) {
+  const { setView, move } = useCanvasNavigation();
   return (
-    <Flex gap="space.02" alignItems="center">
-      <ViewerButton isDisabled={index <= 0} onClick={() => move(-1)} title="Previous screen">
-        <Kbd>←</Kbd> Previous
-      </ViewerButton>
-      <ViewerButton isDisabled={index >= count - 1} onClick={() => move(1)} title="Next screen">
-        Next <Kbd>→</Kbd>
-      </ViewerButton>
+    <Flex as="nav" aria-label="Viewer navigation" alignItems="center" gap="space.01">
+      <button type="button" className={navigationAction} onClick={() => setView('screens')}>
+        <GridIcon variant="small" aria-hidden /> Overview
+      </button>
+      <button
+        type="button"
+        className={navigationAction}
+        disabled={index === 0}
+        onClick={() => move(-1)}
+      >
+        <ArrowLeftIcon variant="small" aria-hidden /> Previous
+      </button>
+      <button
+        type="button"
+        className={navigationAction}
+        disabled={index >= count - 1}
+        onClick={() => move(1)}
+      >
+        Next{' '}
+        <ArrowLeftIcon
+          variant="small"
+          aria-hidden
+          className={css({ transform: 'rotate(180deg)' })}
+        />
+      </button>
     </Flex>
   );
 }
@@ -157,29 +182,38 @@ function ViewerSidePanel({ entry, index, count }: ViewerPanelProps) {
       borderLeftWidth={{ base: 0, lg: 1 }}
       borderTopWidth={{ base: 1, lg: 0 }}
       borderColor="ink.border-default"
-      p="space.05"
     >
-      <Flex>
-        <CloseViewerButton />
-      </Flex>
-      <ScreenMeta entry={entry} index={index} count={count} />
-      <LedgerPreviewControls scenarioId={entry.scenario.id} />
-      <SbtcFeePreviewControls scenarioId={entry.scenario.id} />
-      <styled.p
-        textStyle="body.02"
-        color="ink.text-primary"
-        borderLeft="default"
-        pl="space.03"
-        whiteSpace="pre-line"
+      <Box
+        position="sticky"
+        top={{ base: 'var(--canvas-toolbar-height, 0px)', lg: '0' }}
+        zIndex={1}
+        bg="ink.background-secondary"
+        borderBottomWidth={1}
+        borderColor="ink.border-default"
+        px="space.03"
+        py="space.02"
       >
-        {entry.scenario.note}
-      </styled.p>
-      <ViewerIssues scenario={entry.scenario} />
-      <ViewerWhy scenarioId={entry.scenario.id} />
-      <StepButtons index={index} count={count} />
-      <TodayToggle />
-      <ViewerDecisions scenarioId={entry.scenario.id} />
-      <ViewerMeasurement events={entry.scenario.events} directionId={direction} />
+        <ViewerNavigation index={index} count={count} />
+      </Box>
+      <Stack gap="space.05" px="space.05" pb="space.05">
+        <ScreenMeta entry={entry} index={index} count={count} />
+        <LedgerPreviewControls scenarioId={entry.scenario.id} />
+        <SbtcFeePreviewControls scenarioId={entry.scenario.id} />
+        <styled.p
+          textStyle="body.02"
+          color="ink.text-primary"
+          borderLeft="default"
+          pl="space.03"
+          whiteSpace="pre-line"
+        >
+          {entry.scenario.note}
+        </styled.p>
+        <ViewerIssues scenario={entry.scenario} />
+        <ViewerWhy scenarioId={entry.scenario.id} />
+        <TodayToggle />
+        <ViewerDecisions scenarioId={entry.scenario.id} />
+        <ViewerMeasurement events={entry.scenario.events} directionId={direction} />
+      </Stack>
     </Stack>
   );
 }
@@ -187,11 +221,10 @@ function ViewerSidePanel({ entry, index, count }: ViewerPanelProps) {
 function ViewerInfoBar({ entry, index, count }: ViewerPanelProps) {
   return (
     <Flex gap="space.05" rowGap="space.03" alignItems="center" flexWrap="wrap" flexShrink={0}>
-      <CloseViewerButton />
+      <ViewerNavigation index={index} count={count} />
       <Box flex="1" minWidth="240px">
         <ScreenMeta entry={entry} index={index} count={count} />
       </Box>
-      <StepButtons index={index} count={count} />
       <TodayToggle />
       <styled.p
         width="100%"

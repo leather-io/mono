@@ -3,7 +3,15 @@ import { type ReactNode, useEffect, useRef } from 'react';
 import { css } from 'leather-styles/css';
 import { Flex, Stack, styled } from 'leather-styles/jsx';
 
-import { ArrowRotateClockwiseIcon } from '@leather.io/ui';
+import {
+  ArrowRotateClockwiseIcon,
+  Button,
+  ChevronDownIcon,
+  ExitIcon,
+  ExternalLinkIcon,
+  MoonIcon,
+  SunIcon,
+} from '@leather.io/ui';
 
 import { catalogReturnUrl } from '../journeys/journey-navigation';
 import { useCanvasNavigation } from './canvas-navigation';
@@ -34,24 +42,15 @@ interface ToggleGroupProps<T extends string> {
   label: string;
   value: T;
   options: ToggleOption<T>[];
-  isLabelHidden?: boolean;
   onChange(value: T): void;
 }
 
-function ToggleGroup<T extends string>({
-  label,
-  value,
-  options,
-  isLabelHidden = false,
-  onChange,
-}: ToggleGroupProps<T>) {
+function ToggleGroup<T extends string>({ label, value, options, onChange }: ToggleGroupProps<T>) {
   return (
     <Flex alignItems="center" gap="space.02" minWidth="0" maxWidth="100%">
-      {!isLabelHidden && (
-        <styled.span textStyle="caption.02" color="ink.text-subdued" flexShrink={0}>
-          {label}
-        </styled.span>
-      )}
+      <styled.span textStyle="caption.02" color="ink.text-subdued" flexShrink={0}>
+        {label}
+      </styled.span>
       <Flex
         role="group"
         aria-label={label}
@@ -99,6 +98,29 @@ const viewOptions: ToggleOption<CanvasView>[] = [
   { value: 'primitives', label: 'Primitives', title: 'The live approval building blocks' },
 ];
 
+const segmentTrack = css({
+  height: '32px',
+  p: '2px',
+  gap: '2px',
+  borderWidth: 1,
+  borderColor: 'ink.border-default',
+  borderRadius: 'sm',
+  bg: 'ink.background-secondary',
+});
+
+const segmentButton = css({
+  borderRadius: 'xs',
+  cursor: 'pointer',
+  bg: 'transparent',
+  color: 'ink.text-subdued',
+  _hover: { color: 'ink.text-primary' },
+  _pressed: {
+    bg: 'ink.background-primary',
+    color: 'ink.text-primary',
+    boxShadow: '0 1px 2px rgba(18, 16, 15, 0.12)',
+  },
+});
+
 function ViewSwitcher() {
   const { view } = useCanvasSettings();
   const { setView } = useCanvasNavigation();
@@ -106,18 +128,14 @@ function ViewSwitcher() {
     <Flex
       role="group"
       aria-label="View"
-      flexWrap="wrap"
+      className={[segmentTrack, hiddenScrollbar].join(' ')}
+      overflowX="auto"
       maxWidth="100%"
-      borderWidth={1}
-      borderColor="ink.border-default"
-      borderRadius="sm"
-      p="2px"
-      gap="2px"
-      bg="ink.background-secondary"
       minWidth="0"
     >
       {viewOptions.map(option => (
         <styled.button
+          className={segmentButton}
           key={option.value}
           type="button"
           aria-pressed={option.value === view}
@@ -126,13 +144,7 @@ function ViewSwitcher() {
           textStyle="label.03"
           px="space.03"
           py="space.01"
-          borderRadius="xs"
-          cursor="pointer"
           whiteSpace="nowrap"
-          bg={option.value === view ? 'ink.background-primary' : 'transparent'}
-          color={option.value === view ? 'ink.text-primary' : 'ink.text-subdued'}
-          boxShadow={option.value === view ? '0 1px 2px rgba(18, 16, 15, 0.12)' : 'none'}
-          _hover={{ color: 'ink.text-primary' }}
         >
           {option.label}
         </styled.button>
@@ -271,12 +283,12 @@ function ReplayButton() {
       title="Replay the visible screens (r)"
       display="flex"
       alignItems="center"
-      gap="space.02"
+      justifyContent="center"
       flexShrink={0}
-      textStyle="caption.01"
+      aria-label="Replay"
+      width="32px"
+      height="32px"
       color="ink.text-primary"
-      px="space.02"
-      py="2px"
       borderWidth={1}
       borderColor="ink.border-default"
       borderRadius="round"
@@ -285,24 +297,36 @@ function ReplayButton() {
       _hover={{ borderColor: 'ink.text-primary' }}
     >
       <ArrowRotateClockwiseIcon variant="small" aria-hidden />
-      Replay <Kbd>r</Kbd>
     </styled.button>
   );
 }
 
+const themeOptions = [
+  { value: 'light', label: 'Light', Icon: SunIcon },
+  { value: 'dark', label: 'Dark', Icon: MoonIcon },
+] as const;
+
 function ThemeToggle() {
   const { theme, update } = useCanvasSettings();
   return (
-    <ToggleGroup
-      label="Theme"
-      value={theme}
-      isLabelHidden
-      options={[
-        { value: 'light', label: 'Light' },
-        { value: 'dark', label: 'Dark' },
-      ]}
-      onChange={next => update({ theme: next })}
-    />
+    <Flex role="group" aria-label="Theme" className={segmentTrack}>
+      {themeOptions.map(({ value, label, Icon }) => (
+        <styled.button
+          className={segmentButton}
+          key={value}
+          type="button"
+          aria-label={label}
+          title={label}
+          aria-pressed={theme === value}
+          onClick={() => update({ theme: value })}
+          display="grid"
+          placeItems="center"
+          width="32px"
+        >
+          <Icon variant="small" className={css({ color: 'inherit' })} aria-hidden />
+        </styled.button>
+      ))}
+    </Flex>
   );
 }
 
@@ -336,19 +360,41 @@ const formFactorOptions: ToggleOption<CanvasFormFactor>[] = [
 function FormFactorToggle() {
   const { formFactor, update } = useCanvasSettings();
   return (
-    <Stack gap="space.01" minWidth="0">
-      <ToggleGroup
-        label="Form factor"
+    <Flex position="relative" alignItems="center">
+      <styled.select
+        aria-label="Form factor"
         value={formFactor}
-        options={formFactorOptions}
-        onChange={next => update({ formFactor: next })}
-      />
-      {formFactor !== 'extension' && (
-        <styled.span textStyle="caption.02" color="ink.text-subdued">
-          Layout preview · native safe areas, navigation and device signing need validation.
-        </styled.span>
-      )}
-    </Stack>
+        title={
+          formFactor === 'extension'
+            ? 'Form factor'
+            : 'Layout preview · native safe areas, navigation and device signing need validation.'
+        }
+        onChange={event => {
+          const selected = formFactorOptions.find(option => option.value === event.target.value);
+          if (selected) update({ formFactor: selected.value });
+        }}
+        appearance="none"
+        height="32px"
+        pl="space.03"
+        pr="space.06"
+        textStyle="label.03"
+        borderWidth={1}
+        borderColor="ink.border-default"
+        borderRadius="round"
+        color="ink.text-primary"
+        bg="ink.background-primary"
+        cursor="pointer"
+      >
+        {formFactorOptions.map(option => (
+          <option key={option.value} value={option.value} title={option.title}>
+            {option.label}
+          </option>
+        ))}
+      </styled.select>
+      <Flex position="absolute" right="space.02" pointerEvents="none">
+        <ChevronDownIcon variant="small" aria-hidden />
+      </Flex>
+    </Flex>
   );
 }
 
@@ -427,24 +473,18 @@ export function CanvasToolbar({ navigation }: CanvasToolbarProps) {
             </>
           )}
         </Flex>
-        <styled.button
-          type="button"
-          textStyle="label.03"
-          px="space.03"
-          py="space.02"
-          flexShrink={0}
-          whiteSpace="nowrap"
-          borderRadius="round"
+        <Button
+          variant="outline"
+          size="sm"
           cursor="pointer"
-          bg="ink.action-primary-default"
-          color="ink.background-primary"
+          iconStart={isPrototype ? ExitIcon : ExternalLinkIcon}
           onClick={() => {
             if (isPrototype) window.location.assign(catalogReturnUrl(window.location.search));
             else setView('journeys');
           }}
         >
           {isPrototype ? 'Leave prototype' : 'Launch prototype'}
-        </styled.button>
+        </Button>
       </Flex>
       {navigation}
     </Stack>

@@ -8,7 +8,6 @@ import {
   CheckmarkIcon,
   ShieldIcon,
   Switch,
-  UnlockIcon,
   UserIcon,
 } from '@leather.io/ui';
 
@@ -32,11 +31,10 @@ import { truncateMiddle } from '../pattern/approval-format';
 import { AccountAvatar } from '../pattern/approval-identity';
 import { ApprovalIdentityContextLabel } from '../pattern/approval-identity-context';
 import { ApprovalInteractionIndicator } from '../pattern/approval-interaction-indicator';
-import { ApprovalGuaranteeIcon } from '../pattern/approval-notices';
+import { ApprovalCaution, ApprovalGuaranteeIcon } from '../pattern/approval-notices';
 import { ApprovalRecipientNameBlock } from '../pattern/approval-recipient-name';
 import { ApprovalCopyAction, ApprovalLinesText, ApprovalRowAction } from '../pattern/approval-rows';
 import { approvalFieldPaddingStyle } from '../pattern/approval-spacing';
-import { approvalSurface } from '../pattern/approval-surface';
 import {
   HandshakeActionCue,
   HandshakeLabelRow,
@@ -561,25 +559,7 @@ export function HandshakeChoice({
 }
 
 export function HandshakeGuarantee({ kind, label, isWeak, children }: DirectionGuaranteeProps) {
-  if (isWeak) {
-    return (
-      <Flex
-        gap="space.02"
-        alignItems="flex-start"
-        px="space.04"
-        py="space.03"
-        className={approvalSurface.notice}
-        data-approval-zone="guarantee"
-      >
-        <StatementLane>
-          <UnlockIcon variant="small" color="yellow.action-primary-default" />
-        </StatementLane>
-        <styled.p textStyle="caption.01" color="ink.text-primary">
-          <styled.span textStyle="label.03">{label}.</styled.span> {children}
-        </styled.p>
-      </Flex>
-    );
-  }
+  if (isWeak) return <ApprovalCaution title={label}>{children}</ApprovalCaution>;
   return (
     <Flex gap="space.02" alignItems="flex-start" data-approval-zone="guarantee">
       <StatementLane>

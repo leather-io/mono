@@ -37,7 +37,7 @@ import { ApprovalFooter } from '../pattern/approval-footer';
 import { truncateMiddle } from '../pattern/approval-format';
 import { ApprovalHeader } from '../pattern/approval-header';
 import { RecipientAvatar } from '../pattern/approval-identity';
-import { ApprovalCaution, ApprovalGuarantee, ApprovalNote } from '../pattern/approval-notices';
+import { ApprovalCaution, ApprovalNote } from '../pattern/approval-notices';
 import { useApprovalOptions } from '../pattern/approval-options';
 import {
   ApprovalAssetRow,
@@ -753,6 +753,9 @@ function ListingPsbt() {
         title="List an inscription for BTC"
         kind="PSBT · a listing, built by gamma.io"
       />
+      <ApprovalCaution title="Outputs can change">
+        The buyer can add their coins and outputs, but the payment to you is fixed.
+      </ApprovalCaution>
       <ApprovalSection label="What moves">
         <ApprovalAssetRow
           icon={
@@ -780,9 +783,6 @@ function ListingPsbt() {
           amount="None now"
           caption="The buyer pays the network fee when they complete the trade"
         />
-        <ApprovalGuarantee kind="open">
-          The buyer can add their coins and outputs, but the payment to you is fixed.
-        </ApprovalGuarantee>
       </ApprovalSection>
       <ApprovalSection label="How long it lasts" divided>
         <ApprovalRow

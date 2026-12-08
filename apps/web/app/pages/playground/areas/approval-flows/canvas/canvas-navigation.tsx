@@ -415,19 +415,23 @@ export function CanvasNavigationProvider({ groups, children }: CanvasNavigationP
     [requestJump]
   );
 
-  const closeViewer = useCallback(() => {
-    if (viewerOrigin) {
+  const closeViewer = useCallback(
+    (destination?: 'screens') => {
+      if (viewerOrigin && destination !== 'screens') {
+        setViewerOrigin(null);
+        update({ view: 'about', screen: null });
+        requestJump(viewerOrigin, 'restore');
+        return;
+      }
       setViewerOrigin(null);
-      update({ view: 'about', screen: null });
-      requestJump(viewerOrigin, 'restore');
-      return;
-    }
-    const id = screen;
-    update({ view: 'screens', screen: null });
-    if (!id) return;
-    setObservedId(id);
-    requestJump(canvasTargetId('screens', id), 'return');
-  }, [requestJump, screen, update, viewerOrigin]);
+      const id = screen;
+      update({ view: 'screens', screen: null });
+      if (!id) return;
+      setObservedId(id);
+      requestJump(canvasTargetId('screens', id), 'return');
+    },
+    [requestJump, screen, update, viewerOrigin]
+  );
 
   const setView = useCallback(
     (next: CanvasView) => {
@@ -453,7 +457,7 @@ export function CanvasNavigationProvider({ groups, children }: CanvasNavigationP
         window.scrollTo({ top: 0 });
         return;
       }
-      closeViewer();
+      closeViewer('screens');
     },
     [activeId, closeViewer, openAbout, openViewer, order, update, view]
   );

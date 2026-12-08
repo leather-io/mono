@@ -5,9 +5,7 @@ import { Box, Flex, Stack, styled } from 'leather-styles/jsx';
 import { CheckmarkCircleIcon, CircleIcon, ErrorCircleIcon, PencilIcon } from '@leather.io/ui';
 
 import { AccountAvatar, RecipientAvatar } from './approval-identity';
-import { useApprovalOptions } from './approval-options';
-import { approvalSpacingValue } from './approval-spacing';
-import { approvalDivider, approvalInteractiveRow, approvalSurface } from './approval-surface';
+import { approvalDivider, approvalSurface } from './approval-surface';
 import type { ApprovalAccount } from './approval-types';
 
 type ApprovalSignerStatus = 'signed' | 'waiting' | 'declined' | 'signing' | 'not-needed';
@@ -129,60 +127,13 @@ function thresholdCaption(required: number, total: number, declined: number) {
   return rule;
 }
 
-interface SignersDeclineProps {
-  label: string;
-  caption?: string;
-  isFilled?: boolean;
-}
-
-function SignersDecline({ label, caption, isFilled }: SignersDeclineProps) {
-  return (
-    <Flex
-      className={isFilled ? approvalInteractiveRow : approvalDivider}
-      style={isFilled ? { marginTop: approvalSpacingValue('section') } : undefined}
-      alignItems="center"
-      justifyContent="space-between"
-      gap="space.03"
-      py="space.03"
-    >
-      <styled.button
-        type="button"
-        textStyle="label.03"
-        color="ink.text-primary"
-        textDecoration={isFilled ? 'none' : 'underline'}
-        textUnderlineOffset="3px"
-        textDecorationColor="ink.border-default"
-        cursor="pointer"
-        whiteSpace="nowrap"
-        flexShrink={0}
-      >
-        {label}
-      </styled.button>
-      {caption && (
-        <styled.span textStyle="caption.01" color="ink.text-subdued" textAlign="right" minWidth={0}>
-          {caption}
-        </styled.span>
-      )}
-    </Flex>
-  );
-}
-
 interface ApprovalSignersProps {
   required: number;
   signers: ApprovalSignerEntry[];
   caption?: ReactNode;
-  declineLabel?: string;
-  declineCaption?: string;
 }
 
-export function ApprovalSigners({
-  required,
-  signers,
-  caption,
-  declineLabel,
-  declineCaption,
-}: ApprovalSignersProps) {
-  const isFilled = useApprovalOptions().containers === 'interactive';
+export function ApprovalSigners({ required, signers, caption }: ApprovalSignersProps) {
   const signed = Math.min(countStatus(signers, 'signed'), required);
   const declined = countStatus(signers, 'declined');
   return (
@@ -204,13 +155,7 @@ export function ApprovalSigners({
             <SignerRow signer={signer} />
           </Box>
         ))}
-        {declineLabel && !isFilled && (
-          <SignersDecline label={declineLabel} caption={declineCaption} />
-        )}
       </Box>
-      {declineLabel && isFilled && (
-        <SignersDecline label={declineLabel} caption={declineCaption} isFilled />
-      )}
       {caption && (
         <styled.p mt="space.02" textStyle="caption.01" color="ink.text-subdued" px="space.01">
           {caption}

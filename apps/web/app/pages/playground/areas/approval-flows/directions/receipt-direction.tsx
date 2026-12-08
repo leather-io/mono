@@ -2,8 +2,6 @@ import { Children, type ReactNode, cloneElement, isValidElement } from 'react';
 
 import { Box, Flex, Stack, styled } from 'leather-styles/jsx';
 
-import { UnlockIcon } from '@leather.io/ui';
-
 import {
   type ApprovalDirection,
   type ApprovalGuaranteeKind,
@@ -20,6 +18,7 @@ import { truncateMiddle } from '../pattern/approval-format';
 import { AccountAvatar, ApprovalAccountPicker } from '../pattern/approval-identity';
 import { ApprovalInteractionIndicator } from '../pattern/approval-interaction-indicator';
 import {
+  ApprovalCaution,
   ApprovalGuarantee,
   ApprovalGuaranteeIcon,
   ApprovalPermission,
@@ -393,26 +392,7 @@ function ReceiptFeeRow({ label, amount, fiat, caption, action }: DirectionFeeRow
 }
 
 function ReceiptGuarantee({ kind, label, isWeak, children }: DirectionGuaranteeProps) {
-  if (isWeak) {
-    return (
-      <Flex
-        gap="space.02"
-        alignItems="flex-start"
-        mt="space.02"
-        px="space.04"
-        py="space.03"
-        className={approvalSurface.notice}
-        data-approval-zone="guarantee"
-      >
-        <Box flexShrink={0} pt="2px" lineHeight={0}>
-          <UnlockIcon variant="small" color="yellow.action-primary-default" />
-        </Box>
-        <styled.p textStyle="caption.01" color="ink.text-primary">
-          <styled.span fontWeight={500}>{label}.</styled.span> {children}
-        </styled.p>
-      </Flex>
-    );
-  }
+  if (isWeak) return <ApprovalCaution title={label}>{children}</ApprovalCaution>;
   return (
     <Flex
       gap="space.02"

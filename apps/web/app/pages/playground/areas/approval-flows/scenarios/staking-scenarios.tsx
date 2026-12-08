@@ -66,10 +66,6 @@ function BondLockScreen() {
       footer={
         <ApprovalFooter
           primaryLabel="Lock"
-          confirmation={{
-            mode: 'acknowledge',
-            statement: 'I understand it stays locked until April 2027',
-          }}
           total={{
             amount: <ExactAmount value="0.50001540" symbol="BTC" />,
             fiat: '$54,890.69',
@@ -90,7 +86,7 @@ function BondLockScreen() {
         <ApprovalAssetRow
           icon={<BtcAvatarIcon size="md" />}
           label="You lock"
-          qualifier={`Exactly, until block ${bond.unlockBlock}`}
+          qualifier="Exactly"
           amount={<ExactAmount value="0.50000000" symbol="BTC" />}
           fiat="$54,889.00"
         />
@@ -109,8 +105,7 @@ function BondLockScreen() {
       </ApprovalSection>
       <ApprovalNote>
         Next, register the bond on Stacks and lock at least {bond.stxMinimum} STX before block{' '}
-        {bond.startBlock}, in about 3 weeks. If it isn’t registered in time, this BTC stays locked
-        until block {bond.unlockBlock} and earns nothing.
+        {bond.startBlock}, in about 3 weeks. An unregistered bond earns no rewards.
       </ApprovalNote>
       <ApprovalSection label="Ways out" divided>
         <ApprovalRow
@@ -358,7 +353,7 @@ export const stakingScenarios: Scenario[] = [
     label: 'Lock BTC in a staking bond',
     method: 'sendTransfer · to a PoX-5 bond lock address (P2WSH)',
     refs: ['#2648', '#2587'],
-    note: 'The Bitcoin half of a PoX-5 bond (SIP-045): your BTC moves into a special address that only your own key can spend, and only after an unlock block about 6 months out. The address is worked out from your Stacks address, the unlock block and the bond’s exit script, so Leather can rebuild it and confirm it before showing this framing; that needs the app to send those terms with the request. There are two ways out: wait for the unlock block and spend with your key alone, or exit early with the bond’s exit co-signer, after announcing it on Stacks, which gives up the rest of the rewards. The early path also reveals a value worked out from your Stacks address, which is what ties the bond to it; it is not a secret you have to keep. Rewards default to weekly sBTC (target 3% a year at launch, not guaranteed). Open questions: exactly where the weekly rewards land for a native BTC bond, and what the exit co-signer is (the SIP says a signer set, the developer docs a single service). Block heights, dates and the STX minimum are example values.',
+    note: 'The Bitcoin half of a PoX-5 bond (SIP-045): your BTC moves into a bond address with a scheduled unlock and a co-signed early exit. The address is worked out from your Stacks address, the unlock block and the bond’s exit script, so Leather can rebuild it and confirm it before showing this framing; that needs the app to send those terms with the request. There are two ways out: wait for the unlock block and spend with your key alone, or exit early with the bond’s exit co-signer, after announcing it on Stacks, which gives up the rest of the rewards. The early path also reveals a value worked out from your Stacks address, which is what ties the bond to it; it is not a secret you have to keep. Rewards default to weekly sBTC (target 3% a year at launch, not guaranteed). Open questions: exactly where the weekly rewards land for a native BTC bond, and what the exit co-signer is (the SIP says a signer set, the developer docs a single service). Block heights, dates and the STX minimum are example values.',
     render() {
       return <BondLockScreen />;
     },

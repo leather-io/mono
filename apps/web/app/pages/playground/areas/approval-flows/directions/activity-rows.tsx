@@ -11,7 +11,7 @@ import {
 import { css } from 'leather-styles/css';
 import { Box, Flex, Stack, styled } from 'leather-styles/jsx';
 
-import { BlockchainActivityIndicatorIcon, UnlockIcon, UserIcon } from '@leather.io/ui';
+import { BlockchainActivityIndicatorIcon, UserIcon } from '@leather.io/ui';
 
 import {
   type ApprovalRecipientName,
@@ -27,14 +27,10 @@ import { ApprovalEstimateSource, ApproxAmount } from '../pattern/approval-estima
 import { truncateMiddle } from '../pattern/approval-format';
 import { AccountAvatar, RecipientAvatar } from '../pattern/approval-identity';
 import { ApprovalInteractionIndicator } from '../pattern/approval-interaction-indicator';
-import { ApprovalGuaranteeIcon } from '../pattern/approval-notices';
+import { ApprovalCaution, ApprovalGuaranteeIcon } from '../pattern/approval-notices';
 import { ApprovalRecipientNameBlock } from '../pattern/approval-recipient-name';
 import { ApprovalLinesText, ApprovalRecipientRow, ExactAmount } from '../pattern/approval-rows';
-import {
-  approvalInteractiveRow,
-  approvalInteractiveTrigger,
-  approvalSurface,
-} from '../pattern/approval-surface';
+import { approvalInteractiveRow, approvalInteractiveTrigger } from '../pattern/approval-surface';
 
 const headingIndicatorSize = 16;
 const chipIconSize = 14;
@@ -430,26 +426,7 @@ export function ActivityFeeRow({ label, amount, fiat, caption, action }: Directi
 }
 
 export function ActivityGuarantee({ kind, label, isWeak, children }: DirectionGuaranteeProps) {
-  if (isWeak) {
-    return (
-      <Flex
-        gap="space.02"
-        alignItems="flex-start"
-        mt="space.03"
-        px="space.03"
-        py="space.02"
-        className={approvalSurface.notice}
-        data-approval-zone="guarantee"
-      >
-        <Box pt="2px" flexShrink={0} lineHeight={0}>
-          <UnlockIcon variant="small" color="yellow.action-primary-default" />
-        </Box>
-        <styled.p textStyle="caption.01" color="ink.text-primary">
-          <styled.span textStyle="label.03">{label}.</styled.span> {children}
-        </styled.p>
-      </Flex>
-    );
-  }
+  if (isWeak) return <ApprovalCaution title={label}>{children}</ApprovalCaution>;
   return (
     <Flex gap="space.02" alignItems="flex-start" mt="space.02" data-approval-zone="guarantee">
       <Box pt="2px" flexShrink={0} lineHeight={0}>
@@ -514,7 +491,7 @@ interface CollapsibleHeadingProps {
   label: string;
   summary?: ReactNode;
   isOpen: boolean;
-  onToggle(): void;
+  onToggle: DirectionSectionProps['onToggle'];
 }
 
 function CollapsibleHeading({ label, summary, isOpen, onToggle }: CollapsibleHeadingProps) {

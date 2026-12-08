@@ -48,29 +48,7 @@ export function ApprovalGuaranteeIcon({ kind, isWeak }: ApprovalGuaranteeIconPro
 }
 
 function BaselineGuarantee({ kind, label, isWeak, children }: DirectionGuaranteeProps) {
-  if (isWeak) {
-    return (
-      <Flex gap="space.03" alignItems="flex-start" py="space.02" data-approval-zone="guarantee">
-        <Flex
-          width="32px"
-          height="32px"
-          flexShrink={0}
-          alignItems="center"
-          justifyContent="center"
-          borderRadius="round"
-          bg="yellow.background-secondary"
-        >
-          <ApprovalGuaranteeIcon kind={kind} isWeak />
-        </Flex>
-        <styled.p textStyle="caption.01" color="ink.text-subdued" pt="1px">
-          <styled.span textStyle="label.03" color="ink.text-primary">
-            {label}.
-          </styled.span>{' '}
-          {children}
-        </styled.p>
-      </Flex>
-    );
-  }
+  if (isWeak) return <ApprovalCaution title={label}>{children}</ApprovalCaution>;
   return (
     <Flex gap="space.03" alignItems="flex-start" py="space.01" data-approval-zone="guarantee">
       <Flex width="32px" justifyContent="center" flexShrink={0} pt="2px">

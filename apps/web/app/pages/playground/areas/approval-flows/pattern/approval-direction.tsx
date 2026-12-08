@@ -1,4 +1,4 @@
-import { type ReactNode, createContext, useContext } from 'react';
+import { type MouseEvent, type ReactNode, createContext, useContext } from 'react';
 
 import type { EstimateSource } from './approval-estimate';
 import type { ApprovalIdentityContext } from './approval-identity-context';
@@ -32,7 +32,7 @@ export interface DirectionSectionProps {
   collapsible?: boolean;
   summary?: ReactNode;
   isOpen: boolean;
-  onToggle(): void;
+  onToggle(event: MouseEvent<HTMLButtonElement>): void;
   children: ReactNode;
 }
 

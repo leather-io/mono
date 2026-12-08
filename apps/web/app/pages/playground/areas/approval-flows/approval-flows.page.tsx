@@ -45,14 +45,25 @@ import { transferScenarios } from './scenarios/transfer-scenarios';
 import { vaultQueueScenarios } from './scenarios/vault-queue-scenarios';
 
 const screenSections: CanvasScreenSection[] = [
-  { id: 'accounts', label: 'Accounts and networks', scenarios: rulesScenarios },
   { id: 'connect', label: 'Connect', scenarios: connectScenarios },
   { id: 'source', label: 'Who is asking', scenarios: sourceScenarios },
-  { id: 'sip-030', label: 'SIP-030 gaps', scenarios: sip030Scenarios },
+  { id: 'accounts', label: 'Accounts and networks', scenarios: rulesScenarios },
+  { id: 'message', label: 'Messages', scenarios: messageScenarios },
+  {
+    id: 'transfer',
+    label: 'Stacks transfers',
+    scenarios: [...transferScenarios, ...recipientNameScenarios],
+  },
+  { id: 'bitcoin', label: 'Bitcoin', scenarios: bitcoinScenarios },
   {
     id: 'contract-call',
     label: 'Stacks contract calls',
     scenarios: [...contractCallScenarios, ...simulationScenarios],
+  },
+  {
+    id: 'sign-transaction',
+    label: 'App-built transactions',
+    scenarios: signTransactionScenarios,
   },
   {
     id: 'staking',
@@ -65,29 +76,18 @@ const screenSections: CanvasScreenSection[] = [
     ],
   },
   {
-    id: 'transfer',
-    label: 'Stacks transfers',
-    scenarios: [...transferScenarios, ...recipientNameScenarios],
-  },
-  {
-    id: 'sign-transaction',
-    label: 'App-built transactions',
-    scenarios: signTransactionScenarios,
-  },
-  { id: 'bitcoin', label: 'Bitcoin', scenarios: bitcoinScenarios },
-  { id: 'message', label: 'Messages', scenarios: messageScenarios },
-  { id: 'ledger-signing', label: 'Ledger signing journeys', scenarios: ledgerFlowScenarios },
-  {
     id: 'account',
     label: 'Vault accounts',
     scenarios: [...accountScenarios, ...vaultQueueScenarios],
   },
-  { id: 'state', label: 'States', scenarios: [...stateScenarios, ...queueScenarios] },
+  { id: 'ledger-signing', label: 'Ledger signing journeys', scenarios: ledgerFlowScenarios },
   {
     id: 'ledger',
     label: 'Device screens and results',
     scenarios: [...ledgerStateScenarios, ...speedUpScenarios],
   },
+  { id: 'state', label: 'States', scenarios: [...stateScenarios, ...queueScenarios] },
+  { id: 'sip-030', label: 'SIP-030 gaps', scenarios: sip030Scenarios },
 ];
 
 function toNavItems(scenarios: Scenario[]) {

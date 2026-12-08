@@ -2,8 +2,6 @@ import { Children, Fragment, type ReactNode, isValidElement } from 'react';
 
 import { Box, Flex, Stack, styled } from 'leather-styles/jsx';
 
-import { UnlockIcon } from '@leather.io/ui';
-
 import {
   type ApprovalGuaranteeKind,
   type DirectionGuaranteeProps,
@@ -23,11 +21,7 @@ import { useApprovalOptions } from '../pattern/approval-options';
 import { ApprovalAssetRow, ApprovalRecipientRow } from '../pattern/approval-rows';
 import { useApprovalAccountSlot, useApprovalSigner } from '../pattern/approval-shell';
 import { ApprovalSigners } from '../pattern/approval-signers';
-import {
-  approvalGroupFill,
-  approvalSegmentedGroup,
-  approvalSurface,
-} from '../pattern/approval-surface';
+import { approvalGroupFill, approvalSegmentedGroup } from '../pattern/approval-surface';
 import { ApprovalPanel } from '../pattern/approval-tray';
 import { PhantomAccountRow } from './phantom-rows';
 
@@ -275,26 +269,7 @@ export function PhantomSection(props: DirectionSectionProps) {
 }
 
 export function PhantomGuarantee({ kind, label, isWeak, children }: DirectionGuaranteeProps) {
-  if (isWeak) {
-    return (
-      <Flex
-        gap="space.03"
-        alignItems="flex-start"
-        mx="space.04"
-        px="space.04"
-        py="space.03"
-        className={approvalSurface.notice}
-        data-approval-zone="guarantee"
-      >
-        <Flex width="32px" flexShrink={0} justifyContent="center" pt="2px" lineHeight={0}>
-          <UnlockIcon variant="small" color="yellow.action-primary-default" />
-        </Flex>
-        <styled.p textStyle="caption.01" color="ink.text-primary">
-          <styled.span textStyle="label.03">{label}.</styled.span> {children}
-        </styled.p>
-      </Flex>
-    );
-  }
+  if (isWeak) return <ApprovalCaution title={label}>{children}</ApprovalCaution>;
   return (
     <styled.p
       textStyle="caption.01"

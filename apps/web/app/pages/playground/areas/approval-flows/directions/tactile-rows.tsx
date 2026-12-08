@@ -2,8 +2,6 @@ import { type ReactNode, isValidElement } from 'react';
 
 import { Box, Flex, Stack, styled } from 'leather-styles/jsx';
 
-import { UnlockIcon } from '@leather.io/ui';
-
 import type {
   DirectionAssetRowProps,
   DirectionFeeRowProps,
@@ -13,10 +11,10 @@ import type {
 import { ApprovalEstimateSource, ApproxAmount } from '../pattern/approval-estimate';
 import { truncateMiddle } from '../pattern/approval-format';
 import { AccountAvatar, RecipientAvatar } from '../pattern/approval-identity';
-import { ApprovalGuaranteeIcon } from '../pattern/approval-notices';
+import { ApprovalCaution, ApprovalGuaranteeIcon } from '../pattern/approval-notices';
 import { ApprovalRecipientNameBlock } from '../pattern/approval-recipient-name';
 import { ApprovalLinesText, ExactAmount } from '../pattern/approval-rows';
-import { approvalInteractiveRow, approvalSurface } from '../pattern/approval-surface';
+import { approvalInteractiveRow } from '../pattern/approval-surface';
 import type { ApprovalAccount } from '../pattern/approval-types';
 import { tactilePress } from './tactile-motion';
 
@@ -218,25 +216,7 @@ export function TactileAccountRow({ account }: TactileAccountRowProps) {
 }
 
 export function TactileGuarantee({ kind, label, isWeak, children }: DirectionGuaranteeProps) {
-  if (isWeak) {
-    return (
-      <Flex
-        gap="space.03"
-        alignItems="flex-start"
-        px="space.04"
-        py="space.03"
-        className={approvalSurface.notice}
-        data-approval-zone="guarantee"
-      >
-        <Box flexShrink={0} pt="2px" lineHeight={0}>
-          <UnlockIcon variant="small" color="yellow.action-primary-default" />
-        </Box>
-        <styled.p textStyle="caption.01" color="ink.text-primary">
-          <styled.span textStyle="label.03">{label}.</styled.span> {children}
-        </styled.p>
-      </Flex>
-    );
-  }
+  if (isWeak) return <ApprovalCaution title={label}>{children}</ApprovalCaution>;
   return (
     <Stack gap="space.02" alignItems="flex-start" data-approval-zone="guarantee">
       <Flex

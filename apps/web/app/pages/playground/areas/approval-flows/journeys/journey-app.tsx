@@ -12,6 +12,7 @@ import { ApprovalDirectionProvider } from '../pattern/approval-direction';
 import { truncateMiddle } from '../pattern/approval-format';
 import { ApprovalLedgerDevice } from '../pattern/approval-ledger-device';
 import { ApprovalLedgerSheet } from '../pattern/approval-ledger-sheet';
+import motion from '../pattern/approval-motion.module.css';
 import { ApprovalOptionsProvider } from '../pattern/approval-options';
 import { approvalContentInsetStyle } from '../pattern/approval-spacing';
 import { activeBridgeReceipt, bridgeStatus } from './journey-bridge';
@@ -23,7 +24,10 @@ import { JourneyReference } from './journey-reference';
 import { JourneySourceContext, journeySourceActionLabel } from './journey-source-context';
 import { type JourneyEvent, type JourneyRun, reduceJourneyRun } from './journey-state';
 import { exportJourney, startJourney, useJourneyRun } from './journey-store';
-import { JourneySubmissionFeedback } from './journey-submission-feedback';
+import {
+  JourneyConnectionFeedback,
+  JourneySubmissionFeedback,
+} from './journey-submission-feedback';
 import type { JourneyDefinition, JourneyFeeSpeed, JourneyStep } from './journey-types';
 import { JourneyWalletBrowser } from './journey-wallet-browser';
 import { JourneyWalletPopover } from './journey-wallet-popover';
@@ -130,10 +134,15 @@ function JourneyWalletSurface({
     : undefined;
   const feedbackTone = isRefreshing ? 'waiting' : 'success';
   const tone = status === 'notification-failed' ? 'warning' : feedbackTone;
+  const connected = Boolean(feedback && run.stage === 'confirmed' && step.kind === 'connect');
   if (run.stage === 'review' || run.stage === 'device' || feedback) {
     return (
       <Box height="100%" position="relative">
-        <Box height="100%" inert={run.stage === 'device' || Boolean(feedback)}>
+        <Box
+          height="100%"
+          className={connected ? motion.connectionReview : undefined}
+          inert={run.stage === 'device' || Boolean(feedback)}
+        >
           <JourneyApprovalView
             key={run.requestId}
             definition={definition}
@@ -146,7 +155,13 @@ function JourneyWalletSurface({
             feeBalances={journeyBalances(definition, run)}
           />
         </Box>
-        {feedback && (
+        {connected && (
+          <JourneyConnectionFeedback
+            origin={definition.origin}
+            account={journeyAccount(definition, step, run.signer)}
+          />
+        )}
+        {feedback && !connected && (
           <JourneySubmissionFeedback
             {...feedback}
             tone={tone}

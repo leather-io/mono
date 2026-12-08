@@ -2,7 +2,7 @@ import { type ReactNode, cloneElement, createContext, isValidElement, useContext
 
 import { Box, Flex, Stack, styled } from 'leather-styles/jsx';
 
-import { ArrowDownIcon, UnlockIcon } from '@leather.io/ui';
+import { ArrowDownIcon } from '@leather.io/ui';
 
 import type {
   ApprovalAssetDirection,
@@ -21,10 +21,10 @@ import {
 import { ApprovalFeeIcon } from '../pattern/approval-fee-speed';
 import { truncateMiddle } from '../pattern/approval-format';
 import { AccountAvatar, RecipientAvatar } from '../pattern/approval-identity';
-import { ApprovalGuaranteeIcon } from '../pattern/approval-notices';
+import { ApprovalCaution, ApprovalGuaranteeIcon } from '../pattern/approval-notices';
 import { ApprovalRecipientNameBlock } from '../pattern/approval-recipient-name';
 import { ApprovalLinesText, ExactAmount } from '../pattern/approval-rows';
-import { approvalInteractiveRow, approvalSurface } from '../pattern/approval-surface';
+import { approvalInteractiveRow } from '../pattern/approval-surface';
 import type { ApprovalAccount } from '../pattern/approval-types';
 
 export type LedgerNode =
@@ -492,25 +492,7 @@ export function BreakdownMetaLine({ label, value }: BreakdownMetaLineProps) {
 }
 
 export function BreakdownGuarantee({ kind, label, isWeak, children }: DirectionGuaranteeProps) {
-  if (isWeak) {
-    return (
-      <Flex
-        gap="space.02"
-        alignItems="flex-start"
-        px="space.04"
-        py="space.03"
-        className={approvalSurface.notice}
-        data-approval-zone="guarantee"
-      >
-        <Box flexShrink={0} pt="2px" lineHeight={0}>
-          <UnlockIcon variant="small" color="yellow.action-primary-default" />
-        </Box>
-        <styled.p textStyle="caption.01" color="ink.text-primary">
-          <styled.span fontWeight={500}>{label}.</styled.span> {children}
-        </styled.p>
-      </Flex>
-    );
-  }
+  if (isWeak) return <ApprovalCaution title={label}>{children}</ApprovalCaution>;
   return (
     <Flex gap="space.02" alignItems="flex-start" py="space.02" data-approval-zone="guarantee">
       <Box flexShrink={0} pt="2px" lineHeight={0}>

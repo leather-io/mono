@@ -1,6 +1,6 @@
 import { css } from 'leather-styles/css';
 
-type ApprovalSurfaceRole = 'group' | 'inset' | 'notice' | 'outline' | 'interactive';
+type ApprovalSurfaceRole = 'group' | 'inset' | 'outline' | 'interactive';
 
 export const approvalSurface: Record<ApprovalSurfaceRole, string> = {
   group: css({
@@ -21,7 +21,6 @@ export const approvalSurface: Record<ApprovalSurfaceRole, string> = {
       borderColor: 'ink.border-default',
     },
   }),
-  notice: css({ bg: 'yellow.background-primary', borderRadius: 'md' }),
   outline: css({ borderWidth: 1, borderColor: 'ink.border-default', borderRadius: 'md' }),
   interactive: css({
     bg: 'ink.background-secondary',

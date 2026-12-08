@@ -1,6 +1,6 @@
 import { styled } from 'leather-styles/jsx';
 
-import { AddressDisplayer, Badge, SbtcAvatarIcon, StxAvatarIcon } from '@leather.io/ui';
+import { AddressDisplayer, GiftIcon, SbtcAvatarIcon, StxAvatarIcon } from '@leather.io/ui';
 
 import {
   cautionShown,
@@ -130,7 +130,7 @@ export const signTransactionScenarios: Scenario[] = [
     method: 'stx_signTransaction · multisig co-sign',
     captureId: '05-stx-sign-transaction-multisig',
     refs: ['#2587'],
-    note: 'A co-signer sees the vault the funds leave, that their account is a signer, and how close it is to its threshold, in the same Signers block as a Bitcoin vault spend; fee and nonce come from the proposed transaction and are read-only, because changing either voids the signatures already collected. Today both rows are hidden, the total shows a Leather estimate that is not what gets signed, and nothing checks that Leather’s key belongs to the transaction. The Signers block lists each member with their device and status against the 2 of 3 threshold, which lives here rather than in the header. It needs app.leather.io to send the signatures collected so far, since today each co-signer gets the unsigned proposal, and a member then broadcasts it from app.leather.io. Decline proposal sits in that block, away from the two buttons: it is recorded for every signer, while Cancel only closes this window, which is all the popup offers today.',
+    note: 'A co-signer sees the vault the funds leave, that their account is a signer, and how close it is to its threshold, in the same Signers block as a Bitcoin vault spend; fee and nonce come from the proposed transaction and are read-only, because changing either voids the signatures already collected. Today both rows are hidden, the total shows a Leather estimate that is not what gets signed, and nothing checks that Leather’s key belongs to the transaction. The Signers block lists each member with their device and status against the 2 of 3 threshold, which lives here rather than in the header. It needs app.leather.io to send the signatures collected so far, since today each co-signer gets the unsigned proposal, and a member then broadcasts it from app.leather.io. Cancel closes the signing request and leaves the proposal pending.',
     render() {
       return (
         <ApprovalShell
@@ -182,8 +182,6 @@ export const signTransactionScenarios: Scenario[] = [
                 { ...vaultMember3, status: 'waiting' },
               ]}
               caption={`Yours makes 2 of 2, then ${displayOrigin(leatherApp.origin)} can broadcast it.`}
-              declineLabel="Decline proposal"
-              declineCaption="Recorded for every signer"
             />
           </ApprovalSection>
           <ApprovalSection label="Details" divided collapsible summary="Vault nonce">
@@ -232,7 +230,8 @@ export const signTransactionScenarios: Scenario[] = [
               fiat="$5,488.90"
             />
             <ApprovalFeeRow
-              amount={<Badge label="Sponsored" textColor="primary" />}
+              icon={<GiftIcon color="ink.text-primary" aria-hidden />}
+              amount="Sponsored"
               caption="Set and paid by the sponsor after you sign"
             />
           </ApprovalSection>

@@ -490,7 +490,7 @@ export const bitcoinScenarios: Scenario[] = [
     label: 'Co-sign a Bitcoin vault spend',
     method: 'signPsbt · descriptor, vault co-sign',
     refs: ['#2587', '#2672'],
-    note: 'A co-signer approving a vault spend proposed in Leather Multisig. The vault and the signing account share the header with no switcher, Leather confirms before Sign that Account 1 holds a key in this vault, and the signature count comes from the PSBT, which needs app.leather.io to send it with the signatures collected so far. The fee is locked because the signature already collected covers it, and changing it would void that signature. The Signers block shows each member’s device and status against the threshold, with Decline proposal as a quiet action there: it is recorded for every signer, while Cancel only closes this window. Today the screen calls it a “contract transaction”, offers a switcher, and only reports a non-signer after Confirm; naming the vault needs the descriptor matched to a vault added in Leather, and the member names and statuses need Leather Multisig to send them with the PSBT.',
+    note: 'A co-signer approving a vault spend proposed in Leather Multisig. The vault and the signing account share the header with no switcher, Leather confirms before Sign that Account 1 holds a key in this vault, and the signature count comes from the PSBT, which needs app.leather.io to send it with the signatures collected so far. The fee is locked because the signature already collected covers it, and changing it would void that signature. The Signers block shows each member’s device and status against the threshold. Cancel closes the signing request. Today the screen calls it a “contract transaction”, offers a switcher, and only reports a non-signer after Confirm; naming the vault needs the descriptor matched to a vault added in Leather, and the member names and statuses need Leather Multisig to send them with the PSBT.',
     render() {
       return (
         <ApprovalShell
@@ -547,8 +547,6 @@ export const bitcoinScenarios: Scenario[] = [
                 { ...vaultMember3, status: 'waiting' },
               ]}
               caption="Yours makes 2 of 2, then app.leather.io can broadcast it."
-              declineLabel="Decline proposal"
-              declineCaption="Recorded for every signer"
             />
           </ApprovalSection>
           <BitcoinChangeDetails address={btcVaultAddress} />

@@ -180,6 +180,7 @@ export function ApprovalShell({
             minHeight={0}
             overflowY="auto"
             className={hiddenScrollbar}
+            data-approval-scroll-area=""
             inert={isBackgroundInert}
             aria-hidden={isBackgroundInert || undefined}
           >
@@ -364,6 +365,33 @@ function BaselineSection({
   );
 }
 
+const detailsPreviewHeight = 120;
+const detailsFocusInset = 4;
+
+function revealExpandedDetails(trigger: HTMLButtonElement) {
+  const section = trigger.closest('[data-approval-section]');
+  const scrollArea = trigger.closest('[data-approval-scroll-area]');
+  if (!section || !(scrollArea instanceof HTMLElement) || !scrollArea.offsetHeight) return;
+
+  const viewport = scrollArea.getBoundingClientRect();
+  const scale = viewport.height / scrollArea.offsetHeight;
+  if (scale <= 0) return;
+
+  const { top, bottom } = trigger.getBoundingClientRect();
+  const previewBottom = Math.min(
+    section.getBoundingClientRect().bottom,
+    bottom + detailsPreviewHeight * scale
+  );
+  const visibleTriggerSpace = top - viewport.top - detailsFocusInset * scale;
+  const scrollDistance = Math.min(previewBottom - viewport.bottom, visibleTriggerSpace);
+  if (scrollDistance <= 0) return;
+
+  scrollArea.scrollBy({
+    top: scrollDistance / scale,
+    behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
+  });
+}
+
 export function ApprovalSection({
   isSwap,
   label,
@@ -378,8 +406,16 @@ export function ApprovalSection({
   const direction = useApprovalDirection();
   const Section = direction?.Section ?? BaselineSection;
   const isOpen = !collapsible || isDetailsOpen;
+  const openingTrigger = useRef<HTMLButtonElement | null>(null);
   const showAccount =
     accountPlacement === 'body' && hasAccountSlot && isWhatMovesLabel(label) && signer;
+
+  useLayoutEffect(() => {
+    const trigger = openingTrigger.current;
+    openingTrigger.current = null;
+    if (isOpen && trigger) revealExpandedDetails(trigger);
+  }, [isOpen]);
+
   return (
     <>
       <Section
@@ -390,7 +426,10 @@ export function ApprovalSection({
         collapsible={collapsible}
         summary={summary}
         isOpen={isOpen}
-        onToggle={() => setDetailsOpen(!isOpen)}
+        onToggle={event => {
+          openingTrigger.current = isOpen ? null : event.currentTarget;
+          setDetailsOpen(!isOpen);
+        }}
       >
         {children}
       </Section>

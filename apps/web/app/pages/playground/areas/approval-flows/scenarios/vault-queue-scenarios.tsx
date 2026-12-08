@@ -138,8 +138,6 @@ function NonceClashScreen() {
             { ...vaultYou, status: 'signing' },
             { ...vaultMember3, status: 'waiting' },
           ]}
-          declineLabel="Decline proposal"
-          declineCaption="Recorded for every signer"
         />
       </ApprovalSection>
       <ApprovalSection label="Details" divided collapsible summary="Nonce">
@@ -466,10 +464,10 @@ export const vaultQueueScenarios: Scenario[] = [
   {
     id: 'vault-decline-confirm',
     family: 'account',
-    label: 'Decline a vault proposal',
+    label: 'Decline a vault proposal (concept)',
     method: 'multisig co-sign · decline',
     refs: ['#2464'],
-    note: 'Decline proposal, in the Signers block of a co-sign screen, opens this step. Declining is recorded for every signer, signed with your key so no one can decline for you, and costs no fee; Cancel on the review only closes the window and leaves the proposal waiting. The screen says plainly that one decline is not a veto in a 2 of 3 vault: the proposal closes only once too few members are left to reach the threshold, and the Signers block previews that. Back returns to the review. Declines need the vault coordinator to store them; today the popup only offers Cancel.',
+    note: 'This concept explores a recorded decline if the coordinator adds support. Declining is recorded for every signer, signed with your key so no one can decline for you, and costs no fee; Cancel on the review only closes the window and leaves the proposal waiting. The screen says plainly that one decline is not a veto in a 2 of 3 vault: the proposal closes only once too few members are left to reach the threshold, and the Signers block previews that. Back returns to the review. Declines need the vault coordinator to store them; today the popup only offers Cancel.',
     render() {
       return <DeclineConfirmScreen />;
     },

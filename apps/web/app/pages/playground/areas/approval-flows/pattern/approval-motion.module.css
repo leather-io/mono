@@ -37,3 +37,73 @@
     }
   }
 }
+
+.connectionMark {
+  display: grid;
+  place-items: center;
+}
+
+.connectionMark > * {
+  grid-area: 1 / 1;
+}
+
+.connectionIcon {
+  opacity: 0;
+}
+
+.connectionReview {
+  opacity: 0;
+}
+
+.connectionReview [data-approval-pair] {
+  visibility: hidden;
+}
+
+.connectedDisc {
+  width: 80px;
+  height: 80px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .connectionReview {
+    transition: opacity 400ms ease-out;
+  }
+
+  .connectedDisc {
+    animation: growConnectedDisc 340ms 1150ms cubic-bezier(0.23, 1, 0.32, 1) both;
+  }
+
+  .connectedCheck path {
+    stroke-dasharray: 32;
+    animation: drawConnectedCheck 240ms 1500ms ease-out both;
+  }
+}
+
+@keyframes growConnectedDisc {
+  from {
+    transform: scale(0.6);
+    border-radius: 22%;
+    opacity: 0;
+  }
+  30% {
+    opacity: 1;
+  }
+  72% {
+    transform: scale(1.025);
+    border-radius: 50%;
+  }
+  to {
+    transform: scale(1);
+    border-radius: 50%;
+    opacity: 1;
+  }
+}
+
+@keyframes drawConnectedCheck {
+  from {
+    stroke-dashoffset: 32;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
