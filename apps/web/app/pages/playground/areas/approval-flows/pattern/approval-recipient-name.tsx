@@ -41,7 +41,7 @@ export function ApprovalRecipientNameNotes({ name }: ApprovalRecipientNameProps)
   return (
     <Stack gap="space.01">
       {name.source && (
-        <styled.span textStyle="caption.01" color="ink.text-subdued">
+        <styled.span textStyle="caption.02" color="ink.text-subdued">
           {name.source}
         </styled.span>
       )}
@@ -61,7 +61,7 @@ export function ApprovalRecipientNameNotes({ name }: ApprovalRecipientNameProps)
 
 export function ApprovalRecipientNameBlock({ name, showKind = true }: ApprovalRecipientNameProps) {
   return (
-    <Stack gap="space.01">
+    <Stack gap="0">
       <ApprovalRecipientNameValue name={name} showKind={showKind} />
       <ApprovalRecipientNameNotes name={name} />
     </Stack>

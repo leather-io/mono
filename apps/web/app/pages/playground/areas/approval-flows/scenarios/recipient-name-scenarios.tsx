@@ -85,7 +85,6 @@ function NamedTransfer({
       footer={
         <ApprovalFooter
           primaryLabel="Send"
-          reversibility="once-confirmed"
           confirmation={
             isChanged
               ? { mode: 'acknowledge', statement: 'I checked the new address with them' }

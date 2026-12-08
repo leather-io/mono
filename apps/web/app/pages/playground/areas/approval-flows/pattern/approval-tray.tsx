@@ -131,9 +131,45 @@ interface ApprovalPanelProps {
   children: ReactNode;
   maxHeight?: string;
   mono?: boolean;
+  label?: string;
+  trailing?: ReactNode;
 }
 
-export function ApprovalPanel({ children, maxHeight = '176px', mono }: ApprovalPanelProps) {
+export function ApprovalPanel({
+  children,
+  maxHeight = '176px',
+  mono,
+  label,
+  trailing,
+}: ApprovalPanelProps) {
+  if (label) {
+    return (
+      <Stack
+        gap="space.02"
+        className={approvalSurface.inset}
+        px="space.04"
+        py="space.03"
+        role="group"
+        aria-label={label}
+      >
+        <Flex alignItems="center" justifyContent="space-between" gap="space.03">
+          <styled.span textStyle="label.03" color="ink.text-subdued">
+            {label}
+          </styled.span>
+          {trailing}
+        </Flex>
+        <Box
+          overflowY="auto"
+          style={{ maxHeight }}
+          textStyle={mono ? 'code' : 'body.02'}
+          whiteSpace="pre-wrap"
+          wordBreak="break-word"
+        >
+          {children}
+        </Box>
+      </Stack>
+    );
+  }
   return (
     <Box
       className={approvalSurface.inset}

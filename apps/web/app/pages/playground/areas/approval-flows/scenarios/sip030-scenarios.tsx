@@ -161,6 +161,7 @@ export const sip030Scenarios: Scenario[] = [
             />
             <ApprovalFeeRow
               amount={<ExactAmount value="0.000400" symbol="STX" />}
+              icon={<RequesterIcon origin={gamma.origin} size={32} />}
               fiat={feeUnderOneCent}
               caption="Set by app"
               action={<ApprovalRowAction label="Edit" />}

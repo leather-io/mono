@@ -29,6 +29,7 @@ import {
   ApprovalCaution,
   ApprovalCheck,
   ApprovalGuarantee,
+  ApprovalInlineAction,
   ApprovalNote,
 } from '../pattern/approval-notices';
 import { useApprovalOptions } from '../pattern/approval-options';
@@ -160,31 +161,13 @@ function feeChoiceLabel(id: StxFeeChoiceId) {
 
 function signOnlyFeeCaption(fee: StxFeeSelection): ApprovalLines {
   if (fee.id === appFeeId) {
-    return [
-      'Set by app',
-      <>
-        Leather suggests <ExactAmount value={formatStx(leatherEstimateMicroStx)} symbol="STX" />
-      </>,
-    ];
+    return 'Set by app';
   }
   const source =
     fee.id === customFeeId
       ? feeSourceLabel(fee.id)
       : `${feeSourceLabel(fee.id)} · ${feeChoiceLabel(fee.id)}`;
   return [source, 'Replaces the app’s fee'];
-}
-
-interface FeeActionProps {
-  label: string;
-  onSelect(): void;
-}
-
-function FeeAction({ label, onSelect }: FeeActionProps) {
-  return (
-    <styled.button type="button" cursor="pointer" onClick={onSelect}>
-      <ApprovalRowAction label={label} />
-    </styled.button>
-  );
 }
 
 interface StxFeeSheetProps {
@@ -377,15 +360,10 @@ function SignOnlyFeeScreen({
         kind={`STX transfer · built by ${displayOrigin(gamma.origin)}`}
       />
       {isBelowSlow(fee.microStx) && (
-        <ApprovalCaution
-          title="This fee is below what the network is asking now"
-          source="Leather’s fee estimate"
-        >
+        <ApprovalCaution title="This fee is below what the network is asking now">
           The transaction may not confirm. Leather estimates{' '}
           <ExactAmount value={formatStx(leatherEstimateMicroStx)} symbol="STX" />.
-          <styled.span display="block" mt="space.02">
-            <FeeAction label="Use Leather’s estimate" onSelect={applyLeatherEstimate} />
-          </styled.span>
+          <ApprovalInlineAction label="Use Leather’s estimate" onSelect={applyLeatherEstimate} />
         </ApprovalCaution>
       )}
       <ApprovalSection label="What moves">
@@ -403,20 +381,30 @@ function SignOnlyFeeScreen({
         <ApprovalFeeRow
           amount={<ExactAmount value={formatStx(fee.microStx)} symbol="STX" />}
           fiat={formatStxUsd(fee.microStx)}
+          icon={fee.id === appFeeId ? <RequesterIcon origin={gamma.origin} size={32} /> : undefined}
           speed={fee.id === appFeeId ? undefined : fee.id}
           caption={signOnlyFeeCaption(fee)}
           action={hasLaunch ? undefined : <ApprovalRowAction label="Edit" />}
           editTriggerRef={feeTrigger}
           onEdit={hasLaunch ? () => setFeeSheetOpen(true) : undefined}
+          footnote={
+            fee.id === appFeeId && !isBelowSlow(fee.microStx) ? (
+              <>
+                {isFarAboveFast(fee.microStx) && (
+                  <styled.span color="ink.text-primary">Much higher than needed. </styled.span>
+                )}
+                Leather estimates{' '}
+                <ExactAmount value={formatStx(leatherEstimateMicroStx)} symbol="STX" />.{' '}
+                <ApprovalInlineAction
+                  label="Use Leather’s estimate"
+                  isInline
+                  onSelect={applyLeatherEstimate}
+                />
+              </>
+            ) : undefined
+          }
         />
       </ApprovalSection>
-      {isFarAboveFast(fee.microStx) && (
-        <ApprovalNote>
-          This fee is much higher than needed. Leather estimates{' '}
-          <ExactAmount value={formatStx(leatherEstimateMicroStx)} symbol="STX" />.{' '}
-          <FeeAction label="Use Leather’s estimate" onSelect={applyLeatherEstimate} />
-        </ApprovalNote>
-      )}
       <ApprovalSection label="Details" divided collapsible summary="Nonce">
         <ApprovalRow label="Nonce" value="41" caption="Set by app" />
       </ApprovalSection>
@@ -677,12 +665,9 @@ export const signTransactionScenarios: Scenario[] = [
           />
           <ApprovalCaution
             title={`This replaces your pending transfer of ${pendingTransfer.amount}\u00a0STX`}
-            source="Leather, from your pending transactions"
           >
             {`Both use nonce ${pendingTransfer.nonce} and only one can confirm, so the transfer to ${truncateMiddle(pendingTransfer.recipient, 4)} would never happen.`}
-            <styled.span display="block" mt="space.02">
-              <ApprovalRowAction label="View pending transfer" />
-            </styled.span>
+            <ApprovalInlineAction label="View pending transfer" />
           </ApprovalCaution>
           <ApprovalSection label="What moves">
             <ApprovalAssetRow
@@ -694,6 +679,7 @@ export const signTransactionScenarios: Scenario[] = [
             />
             <ApprovalRecipientRow address={<AddressDisplayer address={stxRecipient} />} />
             <ApprovalFeeRow
+              icon={<RequesterIcon origin={gamma.origin} size={32} />}
               amount={<ExactAmount value="0.002000" symbol="STX" />}
               fiat={feeUnderOneCent}
               caption="Set by app · higher than the pending one’s"

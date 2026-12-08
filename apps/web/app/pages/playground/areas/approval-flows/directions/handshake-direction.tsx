@@ -6,6 +6,7 @@ import {
   HandshakeCheckRow,
   HandshakeChoice,
   HandshakeDisclosureRow,
+  HandshakeFeeFootnote,
   HandshakeFeeRow,
   HandshakeGuarantee,
   HandshakePermission,
@@ -39,6 +40,9 @@ export const handshakeDirection: ApprovalDirection = {
   },
   FeeRow(props) {
     return <HandshakeFeeRow {...props} />;
+  },
+  FeeFootnote(props) {
+    return <HandshakeFeeFootnote {...props} />;
   },
   Guarantee(props) {
     return <HandshakeGuarantee {...props} />;

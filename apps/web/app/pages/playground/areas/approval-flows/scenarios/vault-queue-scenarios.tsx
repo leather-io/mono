@@ -214,8 +214,7 @@ function BroadcastReadyScreen() {
           secondaryLabel="Close"
           signerLabel="Vault member"
           total={transferTotal}
-          reversibility="once-confirmed"
-          outcome="Sends it now and can’t be undone once confirmed. Close leaves it ready to broadcast."
+          outcome="Close leaves it ready to broadcast."
         />
       }
     >
@@ -268,7 +267,6 @@ function VaultContextMismatchScreen({ reason }: VaultContextMismatchScreenProps)
       <ApprovalCaution
         tone="blocking"
         title={title}
-        source="Leather, from the signing policy"
         details={
           isNetworkMismatch
             ? 'Leather checks the proposal’s network against the vault account’s saved network before asking for a signature. Matching the personal account alone is not enough.'
@@ -282,7 +280,7 @@ function VaultContextMismatchScreen({ reason }: VaultContextMismatchScreenProps)
           stacked
           label="Funds leave"
           value="Team Treasury"
-          caption={vaultAccount.vault?.address}
+          caption={truncateMiddle(vaultAddress, 8)}
         />
         <ApprovalRow label="Proposal network" value="Mainnet" />
         <ApprovalRow label="Signing policy" value="2 of 3 transaction signatures" />
@@ -299,7 +297,7 @@ function VaultSpendMismatchScreen() {
     >
       <ApprovalHeader requester={leatherApp} account={vaultAccount} network={mainnet} />
       <ApprovalIntent title="Review a vault transfer" kind="1,500 STX from Team Treasury" />
-      <ApprovalCaution tone="blocking" title={title} source="Leather, from the transaction">
+      <ApprovalCaution tone="blocking" title={title}>
         The proposal is shown under Team Treasury, but the transaction to sign spends from a
         different address. Close this request and open the proposal from the vault it spends from.
       </ApprovalCaution>

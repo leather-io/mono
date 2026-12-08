@@ -131,9 +131,7 @@ function journeyMovementRows(step: JourneyStep) {
       }
       amount={<ExactAmount value={movement.amount} symbol={movement.symbol} />}
       fiat={movement.fiat}
-      qualifier={
-        movement.quote && `Minimum if successful: ${movement.quote.minimum} ${movement.symbol}`
-      }
+      qualifier={movement.quote && `At least ${movement.quote.minimum} ${movement.symbol}`}
       estimateSource={movement.quote?.source}
       direction={movement.direction}
     />

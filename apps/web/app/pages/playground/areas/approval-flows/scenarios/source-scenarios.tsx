@@ -156,7 +156,8 @@ export const sourceScenarios: Scenario[] = [
             />
             <ApprovalAssetRow
               icon={<SbtcAvatarIcon size="md" />}
-              label="Minimum if successful"
+              label="You receive"
+              qualifier="At least"
               amount={<ExactAmount value="0.00735000" symbol="sBTC" />}
               fiat="$806.87"
               direction="in"
@@ -234,10 +235,7 @@ export const sourceScenarios: Scenario[] = [
               </>
             }
           />
-          <ApprovalCaution
-            title="This contract copies a Bitflow contract’s name"
-            source="Leather’s contract origin check"
-          >
+          <ApprovalCaution title="This contract copies a Bitflow contract’s name">
             Bitflow’s own swap contract has the same name but a different deployer. Check you are on
             the site you meant to use.
           </ApprovalCaution>
@@ -395,7 +393,6 @@ export const sourceScenarios: Scenario[] = [
           footer={
             <ApprovalFooter
               primaryLabel="Send"
-              reversibility="once-confirmed"
               total={{
                 amount: <ExactAmount value="500.002100" symbol="STX" />,
                 fiat: '$406.20',
@@ -467,7 +464,6 @@ export const sourceScenarios: Scenario[] = [
           footer={
             <ApprovalFooter
               primaryLabel="Send"
-              reversibility="once-confirmed"
               confirmation={{
                 mode: 'retype',
                 prompt: 'Type the highlighted characters from the address',
@@ -484,10 +480,7 @@ export const sourceScenarios: Scenario[] = [
         >
           <ApprovalHeader requester={bitflow} account={account1Stx} network={mainnet} />
           <ApprovalIntent title="Send STX" kind="STX transfer" />
-          <ApprovalCaution
-            title="This address only looks like one you’ve used"
-            source="Leather’s address history check"
-          >
+          <ApprovalCaution title="This address only looks like one you’ve used">
             It starts and ends like SP2R…9WQK, which you sent to on 12 September, but the middle is
             different. Check it against the address you meant to use.
           </ApprovalCaution>

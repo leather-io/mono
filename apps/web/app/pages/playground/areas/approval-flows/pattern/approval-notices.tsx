@@ -1,6 +1,7 @@
 import type { ComponentProps, ReactNode } from 'react';
 
 import { Box, Flex, Stack, styled } from 'leather-styles/jsx';
+import { link } from 'leather-styles/recipes';
 
 import {
   ArrowRotateClockwiseIcon,
@@ -186,6 +187,31 @@ export function ApprovalCallout({ variant = 'default', ...props }: ApprovalCallo
         '& > div': { paddingInline: 'var(--approval-screen-inset, token(spacing.space.05))' },
       }}
     />
+  );
+}
+
+interface ApprovalInlineActionProps {
+  label: string;
+  isInline?: boolean;
+  onSelect?(): void;
+}
+
+export function ApprovalInlineAction({ label, isInline, onSelect }: ApprovalInlineActionProps) {
+  const action = (
+    <styled.button
+      type="button"
+      className={link({ size: 'sm', variant: 'underlined' })}
+      cursor="pointer"
+      onClick={onSelect}
+    >
+      {label}
+    </styled.button>
+  );
+  if (isInline) return action;
+  return (
+    <styled.span display="block" mt="space.03">
+      {action}
+    </styled.span>
   );
 }
 

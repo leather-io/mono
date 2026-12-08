@@ -15,10 +15,12 @@ import { ApprovalDetailGroup, ApprovalDetailGroups } from '../pattern/approval-d
 import { ApprovalFooter } from '../pattern/approval-footer';
 import { displayOrigin } from '../pattern/approval-format';
 import { ApprovalHeader } from '../pattern/approval-header';
+import { RequesterIcon } from '../pattern/approval-identity';
 import {
   ApprovalCallout,
   ApprovalCaution,
   ApprovalGuarantee,
+  ApprovalInlineAction,
   ApprovalNote,
 } from '../pattern/approval-notices';
 import {
@@ -497,7 +499,8 @@ function BitflowSwapScreen() {
         />
         <ApprovalAssetRow
           icon={<SbtcAvatarIcon size="md" />}
-          label="Minimum if successful"
+          label="You receive"
+          qualifier="At least"
           amount={<ExactAmount value="0.00735000" symbol="sBTC" />}
           fiat="$806.87"
           direction="in"
@@ -541,7 +544,7 @@ export function DeployContractScreen({ isSignOnly }: DeployContractScreenProps) 
             total={deployTotal}
           />
         ) : (
-          <ApprovalFooter primaryLabel="Deploy" reversibility="permanent" total={deployTotal} />
+          <ApprovalFooter primaryLabel="Deploy" total={deployTotal} />
         )
       }
     >
@@ -558,15 +561,15 @@ export function DeployContractScreen({ isSignOnly }: DeployContractScreenProps) 
         <ApprovalFeeRow
           amount={<ExactAmount value="0.012000" symbol="STX" />}
           fiat={feeUnderOneCent}
-          caption={
+          icon={<RequesterIcon origin={explorer.origin} size={32} />}
+          caption="Set by app"
+          action={<ApprovalRowAction label="Edit" />}
+          footnote={
             <>
-              <styled.span display="block">Set by app</styled.span>
-              <styled.span display="block">
-                Leather suggests <ExactAmount value="0.050000" symbol="STX" />
-              </styled.span>
+              Leather estimates <ExactAmount value="0.050000" symbol="STX" />.{' '}
+              <ApprovalInlineAction label="Use Leather’s estimate" isInline />
             </>
           }
-          action={<ApprovalRowAction label="Edit" />}
         />
         <ApprovalGuarantee kind="strict" isStandalone>
           No asset transfers are permitted. Any movement of assets cancels the transaction.

@@ -72,6 +72,12 @@ export interface DirectionFeeRowProps {
   fiat?: string;
   caption?: ApprovalLines;
   action?: ReactNode;
+  isGrouped?: boolean;
+}
+
+export interface DirectionFeeFootnoteProps {
+  row: ReactNode;
+  children: ReactNode;
 }
 
 export interface DirectionGuaranteeProps {
@@ -173,6 +179,7 @@ export interface ApprovalDirection {
   AssetRow?(props: DirectionAssetRowProps): ReactNode;
   RecipientRow?(props: DirectionRecipientRowProps): ReactNode;
   FeeRow?(props: DirectionFeeRowProps): ReactNode;
+  FeeFootnote?(props: DirectionFeeFootnoteProps): ReactNode;
   Guarantee?(props: DirectionGuaranteeProps): ReactNode;
   Row?(props: DirectionRowProps): ReactNode;
   CheckRow?(props: DirectionCheckRowProps): ReactNode;

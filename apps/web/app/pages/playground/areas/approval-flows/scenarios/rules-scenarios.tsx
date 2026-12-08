@@ -100,7 +100,8 @@ export const rulesScenarios: Scenario[] = [
             />
             <ApprovalAssetRow
               icon={<SbtcAvatarIcon size="md" />}
-              label="Minimum if successful"
+              label="You receive"
+              qualifier="At least"
               amount={<ExactAmount value="0.00735000" symbol="sBTC" />}
               fiat="$806.87"
               direction="in"
@@ -136,7 +137,6 @@ export const rulesScenarios: Scenario[] = [
           footer={
             <ApprovalFooter
               primaryLabel="Send"
-              reversibility="once-confirmed"
               total={{
                 amount: <ExactAmount value="250.003000" symbol="STX" />,
                 fiat: '$203.10',
@@ -196,11 +196,7 @@ export const rulesScenarios: Scenario[] = [
             title="This site isn’t connected"
             kind="Contract call · stopped before anything was shown"
           />
-          <ApprovalCaution
-            tone="blocking"
-            title="Leather only signs for connected sites"
-            source="Leather’s connection list"
-          >
+          <ApprovalCaution tone="blocking" title="Leather only signs for connected sites">
             {displayOrigin(newSite.origin)} hasn’t connected to Leather, so it can’t ask you to
             sign.
           </ApprovalCaution>
@@ -296,11 +292,7 @@ export const rulesScenarios: Scenario[] = [
             title="This transaction is for another network"
             kind={`STX transfer · built by ${displayOrigin(localDapp.origin)}`}
           />
-          <ApprovalCaution
-            tone="blocking"
-            title="Leather won’t sign across networks"
-            source="Leather’s network check"
-          >
+          <ApprovalCaution tone="blocking" title="Leather won’t sign across networks">
             This site is connected on Testnet, but the transaction is built for Mainnet.
           </ApprovalCaution>
           <ApprovalSection label="Network">

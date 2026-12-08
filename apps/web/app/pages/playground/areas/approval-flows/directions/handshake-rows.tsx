@@ -6,6 +6,7 @@ import {
   Badge,
   BlockchainActivityIndicatorIcon,
   CheckmarkIcon,
+  InfoCircleIcon,
   ShieldIcon,
   Switch,
   UserIcon,
@@ -18,6 +19,7 @@ import type {
   DirectionCheckRowProps,
   DirectionChoiceProps,
   DirectionDisclosureRowProps,
+  DirectionFeeFootnoteProps,
   DirectionFeeRowProps,
   DirectionGuaranteeProps,
   DirectionPermissionProps,
@@ -28,7 +30,7 @@ import type {
 import { ApprovalEstimateLabel, ApproxAmount } from '../pattern/approval-estimate';
 import { ApprovalFeeIcon } from '../pattern/approval-fee-speed';
 import { truncateMiddle } from '../pattern/approval-format';
-import { AccountAvatar } from '../pattern/approval-identity';
+import { AccountAvatar, RequesterIcon } from '../pattern/approval-identity';
 import { ApprovalIdentityContextLabel } from '../pattern/approval-identity-context';
 import { ApprovalInteractionIndicator } from '../pattern/approval-interaction-indicator';
 import { ApprovalCaution, ApprovalGuaranteeIcon } from '../pattern/approval-notices';
@@ -220,7 +222,7 @@ export function HandshakeRecipientRow({
           )
         }
       >
-        <Stack gap="space.01" flex="1" minWidth={0}>
+        <Stack gap={name ? 'space.02' : 'space.01'} flex="1" minWidth={0}>
           {name && <ApprovalRecipientNameBlock name={name} showKind={!context} />}
           <Box textStyle="label.02" minWidth={0}>
             {address}
@@ -236,6 +238,10 @@ export function HandshakeRecipientRow({
   );
 }
 
+function isRequesterIcon(icon: ReactNode) {
+  return isValidElement(icon) && icon.type === RequesterIcon;
+}
+
 function compactFeeCaption(caption: ReactNode) {
   if (typeof caption !== 'string') return caption;
   return caption.replace(/ · about (\d+) min(?:utes)?\b/g, ' (≈$1m)');
@@ -249,22 +255,28 @@ export function HandshakeFeeRow({
   action,
   icon,
   speed,
+  isGrouped,
 }: DirectionFeeRowProps) {
   const isInteractive = isHandshakeAction(action);
+  const isPadded = isInteractive || isGrouped;
   const [summary, ...notes] = Array.isArray(caption) ? caption : [caption];
   return (
     <HandshakeLabeledRow
-      py={isInteractive ? 'space.03' : 'space.02'}
-      px={isInteractive ? 'space.04' : '0'}
-      className={isInteractive ? handshakeFilledRow : undefined}
+      py={isPadded ? 'space.03' : 'space.02'}
+      px={isPadded ? 'space.04' : '0'}
+      className={isInteractive && !isGrouped ? handshakeFilledRow : undefined}
       data-approval-zone="fee"
     >
       <HandshakeLabelRow label={label} trailing={action && <HandshakeAction action={action} />} />
       <HandshakeValueRow
         icon={
-          <HandshakeTile>
-            <ApprovalFeeIcon icon={icon} speed={speed} size={24} />
-          </HandshakeTile>
+          isRequesterIcon(icon) ? (
+            icon
+          ) : (
+            <HandshakeTile>
+              <ApprovalFeeIcon icon={icon} speed={speed} size={24} />
+            </HandshakeTile>
+          )
         }
       >
         <Stack gap="0" flex="1" minWidth={0}>
@@ -289,6 +301,37 @@ export function HandshakeFeeRow({
   );
 }
 
+export function HandshakeFeeFootnote({ row, children }: DirectionFeeFootnoteProps) {
+  return (
+    <Stack
+      gap="0"
+      bg="ink.background-secondary"
+      borderWidth={1}
+      borderColor="ink.border-default"
+      borderRadius="md"
+      data-approval-zone="fee-group"
+    >
+      {row}
+      <Flex
+        gap="space.02"
+        alignItems="flex-start"
+        mx="space.04"
+        py="space.03"
+        borderTopWidth={1}
+        borderColor="ink.border-default"
+        data-approval-zone="fee-footnote"
+      >
+        <StatementLane>
+          <InfoCircleIcon variant="small" color="ink.text-subdued" />
+        </StatementLane>
+        <styled.p textStyle="caption.01" color="ink.text-subdued" textWrapStyle="pretty">
+          {children}
+        </styled.p>
+      </Flex>
+    </Stack>
+  );
+}
+
 export function HandshakeRow({ label, value, caption, action }: DirectionRowProps) {
   const isInteractive = isHandshakeAction(action);
   return (
@@ -308,7 +351,12 @@ export function HandshakeRow({ label, value, caption, action }: DirectionRowProp
           {value}
         </Box>
         {caption && (
-          <styled.span textStyle="caption.01" color="ink.text-subdued" textWrapStyle="pretty">
+          <styled.span
+            textStyle="caption.01"
+            color="ink.text-subdued"
+            textWrapStyle="pretty"
+            overflowWrap="anywhere"
+          >
             <ApprovalLinesText lines={caption} />
           </styled.span>
         )}

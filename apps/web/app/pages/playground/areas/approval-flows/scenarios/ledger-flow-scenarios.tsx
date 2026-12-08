@@ -16,7 +16,7 @@ import { ApprovalCaution, ApprovalNote } from '../pattern/approval-notices';
 import { useApprovalOptions } from '../pattern/approval-options';
 import { ApprovalContractRow, ApprovalIdentifier, ApprovalRow } from '../pattern/approval-rows';
 import { ApprovalIntent, ApprovalSection, ApprovalShell } from '../pattern/approval-shell';
-import { approvalContentInsetStyle } from '../pattern/approval-spacing';
+import { ApprovalPanel } from '../pattern/approval-tray';
 import type { ApprovalAccount, ApprovalRequester } from '../pattern/approval-types';
 import {
   bitflow,
@@ -275,7 +275,7 @@ const ledgerRecipes: LedgerFlowRecipe[] = [
     total: '1,000.003 STX',
     rows: [
       { label: 'You send exactly', value: '1,000 STX' },
-      { label: 'Minimum if successful', value: '0.00735000 sBTC' },
+      { label: 'You receive, at least', value: '0.00735000 sBTC' },
       { label: 'Fee', value: '0.003 STX', caption: '3,000 µSTX' },
       { label: 'Contract', value: contracts.bitflowSwap, kind: 'contract' },
       { label: 'Function', value: 'swap-helper-a', kind: 'identifier' },
@@ -504,28 +504,76 @@ function ledgerRowValue(row: LedgerReviewRow) {
   return row.value;
 }
 
-interface LedgerPayloadDisclosureProps {
-  label: string;
-  payload: string;
+function ledgerPayloadRows(recipe: LedgerFlowRecipe) {
+  return (
+    <>
+      {recipe.payload && (
+        <ApprovalRow
+          stacked
+          label="Raw payload to sign"
+          value={
+            <ApprovalPanel mono maxHeight="132px">
+              {recipe.payload}
+            </ApprovalPanel>
+          }
+        />
+      )}
+      {recipe.policy && (
+        <ApprovalRow
+          stacked
+          label="Wallet policy and participant keys"
+          value={
+            <ApprovalPanel mono maxHeight="132px">
+              {recipe.policy}
+            </ApprovalPanel>
+          }
+        />
+      )}
+      {recipe.source && (
+        <ApprovalRow
+          stacked
+          label="Full contract source"
+          value={
+            <ApprovalPanel mono maxHeight="132px">
+              {recipe.source}
+            </ApprovalPanel>
+          }
+        />
+      )}
+    </>
+  );
 }
 
-function LedgerPayloadDisclosure({ label, payload }: LedgerPayloadDisclosureProps) {
+function ledgerRequestRows(recipe: LedgerFlowRecipe) {
   return (
-    <styled.details py="space.02">
-      <styled.summary textStyle="label.03" cursor="pointer" py="space.02">
-        {label}
-      </styled.summary>
-      <styled.pre
-        textStyle="caption.01"
-        whiteSpace="pre-wrap"
-        overflowWrap="anywhere"
-        maxWidth="100%"
-        py="space.02"
-      >
-        {payload}
-      </styled.pre>
-    </styled.details>
+    <>
+      <ApprovalRow
+        stacked
+        label="Signing account address"
+        value={<AddressDisplayer address={recipe.account.address} />}
+      />
+      {recipe.rows.map(row => {
+        if (row.kind === 'contract') {
+          return <ApprovalContractRow key={row.label} label={row.label} contractId={row.value} />;
+        }
+        return (
+          <ApprovalRow
+            key={row.label}
+            label={row.label}
+            stacked={row.kind === 'address' || row.kind === 'identifier'}
+            value={ledgerRowValue(row)}
+            caption={row.caption}
+          />
+        );
+      })}
+    </>
   );
+}
+
+function ledgerPayloadSummary(recipe: LedgerFlowRecipe) {
+  if (recipe.source) return 'Raw payload and contract source';
+  if (recipe.policy) return 'Raw payload and wallet policy';
+  return 'Raw payload';
 }
 
 function LedgerReviewRows({ recipe }: LedgerReviewRowsProps) {
@@ -544,41 +592,10 @@ function LedgerReviewRows({ recipe }: LedgerReviewRowsProps) {
           </styled.pre>
         </ApprovalSection>
       )}
-      <ApprovalSection label="Request details">
-        <ApprovalRow
-          stacked
-          label="Signing account address"
-          value={<AddressDisplayer address={recipe.account.address} />}
-        />
-        {recipe.rows.map(row => {
-          if (row.kind === 'contract') {
-            return <ApprovalContractRow key={row.label} label={row.label} contractId={row.value} />;
-          }
-          return (
-            <ApprovalRow
-              key={row.label}
-              label={row.label}
-              stacked={row.kind === 'address' || row.kind === 'identifier'}
-              value={ledgerRowValue(row)}
-              caption={row.caption}
-            />
-          );
-        })}
-      </ApprovalSection>
+      <ApprovalSection label="Request details">{ledgerRequestRows(recipe)}</ApprovalSection>
       {(recipe.payload || recipe.policy || recipe.source) && (
-        <ApprovalSection label="More details">
-          {recipe.payload && (
-            <LedgerPayloadDisclosure label="Raw payload to sign" payload={recipe.payload} />
-          )}
-          {recipe.policy && (
-            <LedgerPayloadDisclosure
-              label="Wallet policy and participant keys"
-              payload={recipe.policy}
-            />
-          )}
-          {recipe.source && (
-            <LedgerPayloadDisclosure label="Full contract source" payload={recipe.source} />
-          )}
+        <ApprovalSection label="Details" divided collapsible summary={ledgerPayloadSummary(recipe)}>
+          {ledgerPayloadRows(recipe)}
         </ApprovalSection>
       )}
     </>
@@ -745,9 +762,6 @@ function LedgerApprovalFlow({ recipe }: LedgerApprovalFlowProps) {
     stage === 'signed' || stage === 'submitting' || stage === 'broadcast' || stage === 'canceled';
   const requesterName =
     recipe.requester.source === 'internal' ? 'Leather' : displayOrigin(recipe.requester.origin);
-  const accountName = recipe.account.vault
-    ? `${recipe.account.vault.name} · ${recipe.account.name}`
-    : recipe.account.name;
 
   function advanceReview() {
     if (stage === 'review') {
@@ -799,7 +813,6 @@ function LedgerApprovalFlow({ recipe }: LedgerApprovalFlowProps) {
           }
           isPrimaryDisabled={showSheet || stage === 'submitting' || isDone}
           total={ledgerTotal(recipe)}
-          reversibility={recipe.id === 'ledger-flow-deploy' ? 'once-confirmed' : undefined}
           onPrimaryClick={advanceReview}
           onSecondaryClick={() => setStage('canceled')}
         />
@@ -814,12 +827,6 @@ function LedgerApprovalFlow({ recipe }: LedgerApprovalFlowProps) {
           >
             <Flex direction="column" flex="1" width="100%" height="100%" minWidth={0} minHeight={0}>
               <Box flex="1" minHeight={0} overflowY="auto">
-                <Stack gap="space.01" style={approvalContentInsetStyle} pt="space.03" pb="space.02">
-                  <styled.p textStyle="label.03">{recipe.title}</styled.p>
-                  <styled.p textStyle="caption.01" color="ink.text-subdued" overflowWrap="anywhere">
-                    {requesterName} · {accountName} · Mainnet
-                  </styled.p>
-                </Stack>
                 {isPhone && (
                   <ApprovalNote>
                     Phone layout study. Ledger signing currently requires Leather’s desktop
@@ -899,17 +906,22 @@ function LedgerApprovalFlow({ recipe }: LedgerApprovalFlowProps) {
                     <ApprovalNote>Required app: {recipe.app}.</ApprovalNote>
                   </>
                 )}
-                <styled.details pb="space.03">
-                  <styled.summary
-                    style={approvalContentInsetStyle}
-                    py="space.03"
-                    textStyle="label.03"
-                    cursor="pointer"
-                  >
-                    Review request details
-                  </styled.summary>
-                  <LedgerReviewRows recipe={recipe} />
-                </styled.details>
+                <ApprovalSection
+                  label="Details"
+                  divided
+                  collapsible
+                  summary="The request you reviewed"
+                >
+                  {recipe.message && (
+                    <ApprovalRow
+                      stacked
+                      label="Message"
+                      value={<ApprovalPanel maxHeight="132px">{recipe.message}</ApprovalPanel>}
+                    />
+                  )}
+                  {ledgerRequestRows(recipe)}
+                  {ledgerPayloadRows(recipe)}
+                </ApprovalSection>
               </Box>
               <ApprovalFooter
                 primaryLabel={ledgerSheetAction(stage)}

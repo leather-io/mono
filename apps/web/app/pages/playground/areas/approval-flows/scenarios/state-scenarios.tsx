@@ -14,6 +14,7 @@ import { cautionShown, decided, detailsOpened, resulted, viewed } from '../appro
 import { ApprovalFooter } from '../pattern/approval-footer';
 import { displayOrigin, noFiatPrice } from '../pattern/approval-format';
 import { ApprovalHeader } from '../pattern/approval-header';
+import { RequesterIcon } from '../pattern/approval-identity';
 import { ApprovalCallout, ApprovalCaution, ApprovalNote } from '../pattern/approval-notices';
 import { useApprovalOptions } from '../pattern/approval-options';
 import {
@@ -71,10 +72,17 @@ const sip10Recipient = 'SP2F8VNY5K3T9QH6RAW0XJ4ZDMC7EB1GPSN3KHT8V';
 
 interface Sip10TransferScreenProps {
   account: ApprovalAccount;
-  blockedReason: ReactNode;
+  blockedTitle: string;
+  blockedDetail: ReactNode;
+  blockedReason: string;
 }
 
-function Sip10TransferScreen({ account, blockedReason }: Sip10TransferScreenProps) {
+function Sip10TransferScreen({
+  account,
+  blockedTitle,
+  blockedDetail,
+  blockedReason,
+}: Sip10TransferScreenProps) {
   return (
     <ApprovalShell
       footer={
@@ -99,6 +107,9 @@ function Sip10TransferScreen({ account, blockedReason }: Sip10TransferScreenProp
     >
       <ApprovalHeader requester={explorer} account={account} network={mainnet} />
       <ApprovalIntent title="Send sBTC" kind="sBTC transfer · token recognised by Leather" />
+      <ApprovalCaution tone="blocking" title={blockedTitle}>
+        {blockedDetail}
+      </ApprovalCaution>
       <ApprovalSection label="What moves">
         <ApprovalAssetRow
           icon={<SbtcAvatarIcon size="md" />}
@@ -217,7 +228,6 @@ function RefreshedScreen() {
       footer={
         <ApprovalFooter
           primaryLabel="Send"
-          reversibility="once-confirmed"
           total={{
             amount: <ExactAmount value={facts.total} symbol="STX" />,
             fiat: facts.fiat,
@@ -332,12 +342,7 @@ export const stateScenarios: Scenario[] = [
                 amount: <ExactAmount value="1,234,999.000400" symbol="STX" />,
                 fiat: '$1,003,313.19',
               }}
-              blockedReason={
-                <>
-                  You have <ExactAmount value="0.000000" symbol="STX" />. This needs{' '}
-                  <ExactAmount value="1,234,999.000400" symbol="STX" />.
-                </>
-              }
+              blockedReason="Add STX to this account to sign this."
             />
           }
         >
@@ -346,6 +351,10 @@ export const stateScenarios: Scenario[] = [
             title="Sign an STX transfer"
             kind={`STX transfer · built by ${displayOrigin(localDapp.origin)}`}
           />
+          <ApprovalCaution tone="blocking" title="Not enough STX">
+            You have <ExactAmount value="0.000000" symbol="STX" />. This needs{' '}
+            <ExactAmount value="1,234,999.000400" symbol="STX" />.
+          </ApprovalCaution>
           <ApprovalSection label="What moves">
             <ApprovalAssetRow
               icon={<StxAvatarIcon size="md" />}
@@ -358,12 +367,8 @@ export const stateScenarios: Scenario[] = [
             <ApprovalFeeRow
               amount={<ExactAmount value="0.000400" symbol="STX" />}
               fiat={feeUnderOneCent}
-              caption={[
-                'Set by app',
-                <>
-                  Leather suggests <ExactAmount value="0.002100" symbol="STX" />
-                </>,
-              ]}
+              icon={<RequesterIcon origin={localDapp.origin} size={32} />}
+              caption="Set by app"
               action={<ApprovalRowAction label="Edit" />}
             />
           </ApprovalSection>
@@ -386,12 +391,14 @@ export const stateScenarios: Scenario[] = [
       return (
         <Sip10TransferScreen
           account={lowSbtcAccount1}
-          blockedReason={
+          blockedTitle="Not enough sBTC"
+          blockedDetail={
             <>
               You have <ExactAmount value="0.01200000" symbol="sBTC" />. This needs{' '}
               <ExactAmount value="0.02500000" symbol="sBTC" />.
             </>
           }
+          blockedReason="Add sBTC to this account to send this."
         />
       );
     },
@@ -408,12 +415,14 @@ export const stateScenarios: Scenario[] = [
       return (
         <Sip10TransferScreen
           account={account1Sbtc}
-          blockedReason={
+          blockedTitle="Not enough STX for the fee"
+          blockedDetail={
             <>
               You have <ExactAmount value="0.000000" symbol="STX" /> for the fee. This needs{' '}
               <ExactAmount value="0.003000" symbol="STX" />.
             </>
           }
+          blockedReason="Add STX to this account to pay the fee."
         />
       );
     },
@@ -446,11 +455,7 @@ export const stateScenarios: Scenario[] = [
             title="Leather couldn’t read this transaction"
             kind={`Transaction signing · built by ${displayOrigin(gamma.origin)}`}
           />
-          <ApprovalCaution
-            tone="blocking"
-            title="Nothing here can be checked"
-            source="Leather’s transaction decoder"
-          >
+          <ApprovalCaution tone="blocking" title="Nothing here can be checked">
             These bytes don’t decode as a Stacks transaction, so Leather can’t show what they would
             move or authorise.
           </ApprovalCaution>
@@ -499,11 +504,7 @@ export const stateScenarios: Scenario[] = [
             title="Leather can’t show exactly what would be signed"
             kind={`Transaction signing · built by ${displayOrigin(gamma.origin)}`}
           />
-          <ApprovalCaution
-            tone="blocking"
-            title="Leather won’t show an approximation"
-            source="Leather’s display check"
-          >
+          <ApprovalCaution tone="blocking" title="Leather won’t show an approximation">
             Part of this transaction, such as a name, can’t be shown exactly as it would be signed.
             Leather only asks you to approve what it can show in full.
           </ApprovalCaution>
@@ -557,10 +558,7 @@ export const stateScenarios: Scenario[] = [
             title="Swap STX for sBTC"
             kind="Contract call · Velar swap, recognised by Leather"
           />
-          <ApprovalCaution
-            title="Asked by app.velar.com, not stx.asigna.io"
-            source="Leather’s frame check"
-          >
+          <ApprovalCaution title="Asked by app.velar.com, not stx.asigna.io">
             app.velar.com runs inside a frame on stx.asigna.io. Only continue if you trust
             app.velar.com.
           </ApprovalCaution>
@@ -574,7 +572,8 @@ export const stateScenarios: Scenario[] = [
             />
             <ApprovalAssetRow
               icon={<SbtcAvatarIcon size="md" />}
-              label="Minimum if successful"
+              label="You receive"
+              qualifier="At least"
               amount={<ExactAmount value="0.00182000" symbol="sBTC" />}
               fiat="$199.80"
               direction="in"
@@ -612,7 +611,6 @@ export const stateScenarios: Scenario[] = [
           footer={
             <ApprovalFooter
               primaryLabel="Send"
-              reversibility="once-confirmed"
               total={{
                 amount: <ExactAmount value="250.003000" symbol="STX" />,
                 fiat: noFiatPrice,
@@ -664,7 +662,6 @@ export const stateScenarios: Scenario[] = [
           footer={
             <ApprovalFooter
               primaryLabel="Send"
-              reversibility="once-confirmed"
               total={{
                 amount: <ExactAmount value="250.003000" symbol="STX" />,
                 fiat: '$203.10',
@@ -716,7 +713,6 @@ export const stateScenarios: Scenario[] = [
           footer={
             <ApprovalFooter
               primaryLabel="Send"
-              reversibility="once-confirmed"
               total={{ amount: <ExactAmount value="0.00300846" symbol="BTC" />, fiat: '$330.26' }}
             />
           }
@@ -772,7 +768,6 @@ export const stateScenarios: Scenario[] = [
           footer={
             <ApprovalFooter
               primaryLabel="Send"
-              reversibility="once-confirmed"
               total={{
                 amount: <ExactAmount value="250.003000" symbol="STX" />,
                 fiat: '$203.10',

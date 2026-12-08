@@ -312,10 +312,7 @@ function UpdateRewardAddressScreen() {
         title="Update your stake"
         kind="Contract call · PoX-5 staking, recognised by Leather"
       />
-      <ApprovalCaution
-        title="This changes where your BTC rewards are paid"
-        source="Leather, from the signer data"
-      >
+      <ApprovalCaution title="This changes where your BTC rewards are paid">
         {`Rewards would go to ${truncateMiddle(newRewardAddress, 4)} instead of ${truncateMiddle(currentRewardAddress, 4)}. Continue only if you chose this address.`}
       </ApprovalCaution>
       <ApprovalSection label="What moves">
@@ -363,7 +360,6 @@ function AnnounceExitScreen() {
       footer={
         <ApprovalFooter
           primaryLabel="Announce"
-          reversibility="permanent"
           confirmation={{
             mode: 'acknowledge',
             statement: 'I understand the rest of the rewards are lost',

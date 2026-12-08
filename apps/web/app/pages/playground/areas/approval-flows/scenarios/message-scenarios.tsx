@@ -93,15 +93,18 @@ export const messageScenarios: Scenario[] = [
         >
           <ApprovalHeader requester={gamma} account={btcSigner} network={mainnet} />
           <ApprovalIntent title="Sign a message" kind="Bitcoin message · BIP-322" />
-          <ApprovalSection
-            label="Message"
-            trailing={
-              <styled.span textStyle="caption.01" color="ink.text-subdued">
-                Scroll to read all
-              </styled.span>
-            }
-          >
-            <ApprovalPanel maxHeight="208px">{ownershipMessage}</ApprovalPanel>
+          <ApprovalSection>
+            <ApprovalPanel
+              label="Message"
+              maxHeight="208px"
+              trailing={
+                <styled.span textStyle="caption.01" color="ink.text-subdued">
+                  Scroll to read all
+                </styled.span>
+              }
+            >
+              {ownershipMessage}
+            </ApprovalPanel>
           </ApprovalSection>
           <ApprovalSection>
             <ApprovalRow
@@ -359,8 +362,10 @@ export const messageScenarios: Scenario[] = [
         >
           <ApprovalHeader requester={gamma} account={btcSigner} network={mainnet} />
           <ApprovalIntent title="Sign a message" kind="Bitcoin message · BIP-322 · Taproot" />
-          <ApprovalSection label="Message">
-            <ApprovalPanel maxHeight="176px">{taprootMessage}</ApprovalPanel>
+          <ApprovalSection>
+            <ApprovalPanel label="Message" maxHeight="176px">
+              {taprootMessage}
+            </ApprovalPanel>
           </ApprovalSection>
           <ApprovalSection>
             <ApprovalRow label="Format" value="BIP-322" caption="For SegWit and Taproot" />
@@ -396,8 +401,10 @@ export const messageScenarios: Scenario[] = [
           <ApprovalCallout title="Leather didn’t check this text">
             It isn’t a sign-in message, so read it before you sign.
           </ApprovalCallout>
-          <ApprovalSection label="Message">
-            <ApprovalPanel maxHeight="176px">{stacksPlainMessage}</ApprovalPanel>
+          <ApprovalSection>
+            <ApprovalPanel label="Message" maxHeight="176px">
+              {stacksPlainMessage}
+            </ApprovalPanel>
           </ApprovalSection>
           <ApprovalSection>
             <ApprovalRow
@@ -427,8 +434,10 @@ export const messageScenarios: Scenario[] = [
           <ApprovalCallout title="Leather didn’t check this text">
             It isn’t a sign-in message, so read it before you sign.
           </ApprovalCallout>
-          <ApprovalSection label="Message">
-            <ApprovalPanel maxHeight="176px">{stacksPlainMessage}</ApprovalPanel>
+          <ApprovalSection>
+            <ApprovalPanel label="Message" maxHeight="176px">
+              {stacksPlainMessage}
+            </ApprovalPanel>
           </ApprovalSection>
           <ApprovalSection>
             <ApprovalRow

@@ -33,17 +33,9 @@ interface ApprovalTotal {
   priced?: string;
 }
 
-type ApprovalReversibility =
-  | 'permanent'
-  | 'once-confirmed'
-  | 'replaceable'
-  | 'signed-copy'
-  | 'proposal'
-  | 'cycle-end';
+type ApprovalReversibility = 'replaceable' | 'signed-copy' | 'proposal' | 'cycle-end';
 
 const reversibilityCopy: Record<ApprovalReversibility, string> = {
-  permanent: 'Can’t be undone',
-  'once-confirmed': 'Can’t be undone once confirmed',
   replaceable: 'Can be sped up or replaced while pending',
   'signed-copy': 'Once signed, it stays valid until it’s used',
   proposal: 'Can be replaced by a newer proposal until it’s sent',

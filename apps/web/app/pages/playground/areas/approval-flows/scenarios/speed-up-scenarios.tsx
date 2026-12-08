@@ -162,11 +162,7 @@ function SpeedUpSbtcDepositBlockedScreen() {
     >
       <ApprovalHeader requester={leatherApp} account={btcSigner} network={mainnet} />
       <ApprovalIntent title="Speed up your sBTC deposit" kind="sBTC deposit · pending on Bitcoin" />
-      <ApprovalCaution
-        tone="blocking"
-        title="This deposit can’t be sped up"
-        source="Leather, from the deposit"
-      >
+      <ApprovalCaution tone="blocking" title="This deposit can’t be sped up">
         The sBTC signers process the deposit as it was sent, so Leather doesn’t replace it. It still
         confirms at its current fee, and if it isn’t processed, you can reclaim the BTC.
       </ApprovalCaution>

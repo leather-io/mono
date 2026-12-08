@@ -12,7 +12,7 @@ import { decided, resulted, viewed } from '../approval-flows.events';
 import { ApprovalFooter } from '../pattern/approval-footer';
 import { noFiatPrice } from '../pattern/approval-format';
 import { ApprovalHeader } from '../pattern/approval-header';
-import { ApprovalCallout } from '../pattern/approval-notices';
+import { ApprovalCallout, ApprovalCaution } from '../pattern/approval-notices';
 import {
   ApprovalAssetRow,
   ApprovalContractRow,
@@ -86,7 +86,6 @@ export const transferScenarios: Scenario[] = [
           footer={
             <ApprovalFooter
               primaryLabel="Send"
-              reversibility="once-confirmed"
               total={{
                 amount: <ExactAmount value="1,234,999.003000" symbol="STX" />,
                 fiat: '$1,003,313.19',
@@ -145,7 +144,6 @@ export const transferScenarios: Scenario[] = [
           footer={
             <ApprovalFooter
               primaryLabel="Send"
-              reversibility="once-confirmed"
               total={{
                 amount: <ExactAmount value="250.003000" symbol="STX" />,
                 fiat: '$203.10',
@@ -201,7 +199,6 @@ export const transferScenarios: Scenario[] = [
           footer={
             <ApprovalFooter
               primaryLabel="Send"
-              reversibility="once-confirmed"
               total={{
                 amount: (
                   <>
@@ -274,7 +271,6 @@ export const transferScenarios: Scenario[] = [
           footer={
             <ApprovalFooter
               primaryLabel="Send"
-              reversibility="once-confirmed"
               total={{
                 amount: (
                   <>
@@ -348,7 +344,6 @@ export const transferScenarios: Scenario[] = [
           footer={
             <ApprovalFooter
               primaryLabel="Send"
-              reversibility="once-confirmed"
               total={{
                 amount: (
                   <>
@@ -412,7 +407,7 @@ export const transferScenarios: Scenario[] = [
     method: 'stx_transferStx · Testnet recipient on a Mainnet transfer',
     securityRefs: [140],
     events: [viewed('stx_transferStx', 'transfer', 'blocking'), decided('cancel', '3_to_10s')],
-    note: 'Every Stacks address belongs to one network. When the recipient is an address for a different network than the transfer, here a Testnet address on a Mainnet transfer, Leather stops and says so on the recipient row itself, and the footer repeats the reason. Nothing is converted or sent anyway, and Cancel stays.',
+    note: 'Every Stacks address belongs to one network. When the recipient is an address for a different network than the transfer, here a Testnet address on a Mainnet transfer, Leather stops with a blocking banner under the title, marks the recipient row itself, and the footer says what to do next. Nothing is converted or sent anyway, and Cancel stays.',
     render() {
       return (
         <ApprovalShell
@@ -423,12 +418,15 @@ export const transferScenarios: Scenario[] = [
                 amount: <ExactAmount value="250.003000" symbol="STX" />,
                 fiat: '$203.10',
               }}
-              blockedReason="The recipient is a Testnet address. This transfer is on Mainnet."
+              blockedReason="Ask for a Mainnet address to send this."
             />
           }
         >
           <ApprovalHeader requester={explorer} account={account1Stx} network={mainnet} />
           <ApprovalIntent title="Send STX" kind="STX transfer · built by Leather" />
+          <ApprovalCaution tone="blocking" title="The recipient can’t receive on Mainnet">
+            It’s a Testnet address, and this transfer is on Mainnet. Leather won’t send to it.
+          </ApprovalCaution>
           <ApprovalSection label="What moves">
             <ApprovalAssetRow
               icon={<StxAvatarIcon size="md" />}
@@ -466,7 +464,6 @@ export const transferScenarios: Scenario[] = [
           footer={
             <ApprovalFooter
               primaryLabel="Send"
-              reversibility="once-confirmed"
               total={{
                 amount: (
                   <>

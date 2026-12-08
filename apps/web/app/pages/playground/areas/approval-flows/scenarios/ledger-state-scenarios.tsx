@@ -118,23 +118,23 @@ interface NumberedStepProps {
 function NumberedStep({ number, title, children }: NumberedStepProps) {
   return (
     <Flex gap="space.03" alignItems="flex-start" py="space.02">
-      <Flex width="32px" justifyContent="center" flexShrink={0}>
-        <Flex
-          width="20px"
-          height="20px"
-          borderRadius="round"
-          borderWidth={1}
-          borderColor="ink.border-default"
-          alignItems="center"
-          justifyContent="center"
-          textStyle="caption.02"
-          color="ink.text-primary"
-        >
-          {number}
-        </Flex>
+      <Flex
+        width="32px"
+        height="32px"
+        flexShrink={0}
+        borderRadius="round"
+        borderWidth={1}
+        borderColor="ink.border-default"
+        bg="ink.background-primary"
+        alignItems="center"
+        justifyContent="center"
+        textStyle="label.03"
+        color="ink.text-primary"
+      >
+        {number}
       </Flex>
       <Stack gap="0" minWidth={0}>
-        <styled.span textStyle="label.03">{title}</styled.span>
+        <styled.span textStyle="label.02">{title}</styled.span>
         <styled.span textStyle="caption.01" color="ink.text-subdued">
           {children}
         </styled.span>
@@ -203,7 +203,8 @@ export const ledgerStateScenarios: Scenario[] = [
             />
             <ApprovalAssetRow
               icon={<SbtcAvatarIcon size="md" />}
-              label="Minimum if successful"
+              label="You receive"
+              qualifier="At least"
               amount={<ExactAmount value="0.00735000" symbol="sBTC" />}
               fiat="$806.87"
               direction="in"
@@ -465,7 +466,7 @@ export const ledgerStateScenarios: Scenario[] = [
               caption="$812.40"
             />
             <ApprovalRow
-              label="Minimum if successful"
+              label="You receive, at least"
               value={<ExactAmount value="0.00735000" symbol="sBTC" />}
               caption="$806.87"
             />

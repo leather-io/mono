@@ -691,7 +691,7 @@ export const decisions: Decision[] = [
       { label: 'Always explain whether the action can be undone' },
       { label: 'No, leave it to the notes and cautions' },
     ],
-    why: 'Keep the signing account clear when it differs from the active account. Explain when a signature remains valid or closing a window leaves a proposal pending. Omit routine settings tips and instructions already clear from the controls.',
+    why: 'Keep the signing account clear when it differs from the active account. Explain when a signature remains valid or closing a window leaves a proposal pending. Omit routine settings tips, instructions already clear from the controls, and generic reminders that an action can’t be undone.',
     seeAlso: 'transfer-stx-large',
   },
   {

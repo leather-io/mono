@@ -1,15 +1,12 @@
 import { useState } from 'react';
 
-import { styled } from 'leather-styles/jsx';
-import { link } from 'leather-styles/recipes';
-
 import { AddressDisplayer, SbtcAvatarIcon, StxAvatarIcon } from '@leather.io/ui';
 
 import { cautionShown, decided, viewed } from '../approval-flows.events';
 import { ApprovalFooter } from '../pattern/approval-footer';
 import { displayOrigin } from '../pattern/approval-format';
 import { ApprovalHeader } from '../pattern/approval-header';
-import { ApprovalCaution } from '../pattern/approval-notices';
+import { ApprovalCaution, ApprovalInlineAction } from '../pattern/approval-notices';
 import { ApprovalQueueBar } from '../pattern/approval-queue';
 import {
   ApprovalAssetRow,
@@ -106,7 +103,6 @@ function QueueScreen() {
       footer={
         <ApprovalFooter
           primaryLabel={isSwap ? 'Approve' : 'Sign'}
-          reversibility={isSwap ? 'once-confirmed' : undefined}
           outcome={isSwap ? undefined : 'No fee, and no bitcoin moves.'}
           total={
             isSwap
@@ -149,7 +145,8 @@ function QueueScreen() {
           />
           <ApprovalAssetRow
             icon={<SbtcAvatarIcon size="md" />}
-            label="Minimum if successful"
+            label="You receive"
+            qualifier="At least"
             amount={<ExactAmount value={request.receive} symbol="sBTC" />}
             fiat={request.receiveFiat}
             direction="in"
@@ -167,8 +164,10 @@ function QueueScreen() {
         <ApprovalIntent title="Sign a message" kind="Bitcoin message · BIP-322" />
       )}
       {request.kind === 'message' && (
-        <ApprovalSection label="Message">
-          <ApprovalPanel maxHeight="132px">{request.message}</ApprovalPanel>
+        <ApprovalSection>
+          <ApprovalPanel label="Message" maxHeight="132px">
+            {request.message}
+          </ApprovalPanel>
         </ApprovalSection>
       )}
     </ApprovalShell>
@@ -181,7 +180,6 @@ function RepeatRequestScreen() {
       footer={
         <ApprovalFooter
           primaryLabel="Send"
-          reversibility="once-confirmed"
           total={{
             amount: <ExactAmount value="2,500.003000" symbol="STX" />,
             fiat: '$2,031.00',
@@ -193,15 +191,7 @@ function RepeatRequestScreen() {
       <ApprovalIntent title={'Send 2,500\u00a0STX'} kind="STX transfer" />
       <ApprovalCaution title="3rd request from this site in a minute">
         You cancelled the last 2.
-        <styled.span display="block" mt="space.03">
-          <styled.button
-            type="button"
-            className={link({ size: 'sm', variant: 'underlined' })}
-            cursor="pointer"
-          >
-            Block this site for 1 hour
-          </styled.button>
-        </styled.span>
+        <ApprovalInlineAction label="Block this site for 1 hour" />
       </ApprovalCaution>
       <ApprovalSection label="What moves">
         <ApprovalAssetRow

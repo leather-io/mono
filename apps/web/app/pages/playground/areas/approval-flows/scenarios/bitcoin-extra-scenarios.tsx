@@ -838,11 +838,7 @@ function SighashNonePsbt() {
         title="Leather won’t sign this"
         kind="PSBT · asks for a signature that leaves the outputs open · built by mint.example"
       />
-      <ApprovalCaution
-        tone="blocking"
-        title="This signature works like a blank cheque"
-        source="Leather’s signature-type check"
-      >
+      <ApprovalCaution tone="blocking" title="This signature works like a blank cheque">
         The site asks you to sign your coin with SIGHASH_NONE, which says nothing about where the
         bitcoin goes. Anyone who gets this signature could send the coin anywhere.
       </ApprovalCaution>
@@ -968,11 +964,7 @@ function UnverifiedInputPsbt() {
         title="Leather won’t sign this"
         kind="PSBT · one of your inputs can’t be checked · built by swap.example"
       />
-      <ApprovalCaution
-        tone="blocking"
-        title="Leather won’t sign an input it can’t verify"
-        source="Leather’s input check"
-      >
+      <ApprovalCaution tone="blocking" title="Leather won’t sign an input it can’t verify">
         Leather checks each of your coins against the transaction that created it. For input #1 it
         couldn’t confirm the amount or that your key can spend it, so it can’t show what you’d sign.
       </ApprovalCaution>
@@ -1032,11 +1024,7 @@ function UnreadableOutputPsbt() {
         title="Leather won’t sign this"
         kind="PSBT · one output goes somewhere Leather can’t read · built by swap.example"
       />
-      <ApprovalCaution
-        tone="blocking"
-        title="Leather can’t read where one output goes"
-        source="Leather’s output check"
-      >
+      <ApprovalCaution tone="blocking" title="Leather can’t read where one output goes">
         Output #1 doesn’t pay a standard Bitcoin address, so Leather can’t tell who could spend it.
         It counts as leaving your wallet.
       </ApprovalCaution>
@@ -1111,7 +1099,7 @@ function ScriptPathPsbt() {
         title="Sign a BTC spend"
         kind="PSBT · you sign 2 inputs, 1 inside a script · built by swap.example"
       />
-      <ApprovalCaution title="One input is signed inside a script" source="Leather’s input check">
+      <ApprovalCaution title="One input is signed inside a script">
         Input #1 isn’t held at your address. It’s locked by a script that includes your key, and
         your signature helps spend it. It counts in what you send.
       </ApprovalCaution>
@@ -1205,10 +1193,7 @@ function InscriptionCoinPsbt() {
         title="Sign a BTC spend"
         kind="PSBT · you sign 2 inputs · built by swap.example"
       />
-      <ApprovalCaution
-        title="One coin may hold an inscription or rune"
-        source="Leather’s coin check"
-      >
+      <ApprovalCaution title="One coin may hold an inscription or rune">
         swap.example didn’t mention it. Spending input #1 here can lose what it holds for good.
       </ApprovalCaution>
       <ApprovalSection label="What moves">
@@ -1282,11 +1267,7 @@ function MessageAsPsbt() {
         title="Leather won’t sign this"
         kind="PSBT · really a message to sign · from login.example"
       />
-      <ApprovalCaution
-        tone="blocking"
-        title="This is a message, not a transaction"
-        source="Leather’s request check"
-      >
+      <ApprovalCaution tone="blocking" title="This is a message, not a transaction">
         It moves no bitcoin. Leather signs messages only through message signing, where you can read
         the text first.
       </ApprovalCaution>
@@ -1412,10 +1393,7 @@ export const bitcoinSendExtraScenarios: Scenario[] = [
             statement: 'I’m fine paying a fee of 15% of this send',
           }}
           caution={
-            <ApprovalCaution
-              title="The fee is 15% of what you send"
-              source="Leather, comparing the fee with the amount"
-            >
+            <ApprovalCaution title="The fee is 15% of what you send">
               The fee depends on the transaction’s size, not the amount, so small sends pay more for
               each bitcoin. Sending more at once, or later when fees are lower, costs less.
             </ApprovalCaution>

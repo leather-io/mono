@@ -45,6 +45,7 @@ export const aboutInShort: string[] = [
   'What moves is said as a guarantee. Post conditions become limits, with the mode as the first word: Strict, Your account only or Unrestricted.',
   'You choose an account only when connecting. Every signing request uses the connected account, read-only, on a network that is named on every screen.',
   'Loading keeps its layout, Cancel stays available during review, and immediate feedback says what Leather did or how to recover.',
+  'Leather refuses what it can’t stand behind. When it can’t verify, read or exactly show what it would sign, or the request is built for another network, a red banner says why and nothing can be signed.',
 ];
 
 export const aboutAsks: string[] = [
@@ -159,12 +160,12 @@ export const aboutZones: AboutZone[] = [
   {
     number: 4,
     title: 'What moves',
-    rule: 'Lead with the labeled amounts. A swap pairs what you send with what you receive and shows the limit on each. A transfer links the amount to its recipient. Show fiat below each asset amount.',
+    rule: 'Lead with the labeled amounts. A swap pairs what you send, marked Exactly, with what you receive, marked At least. A transfer links the amount to its recipient. The mode line closes the card it limits. Show fiat below each asset amount.',
   },
   {
     number: 5,
     title: 'Cautions',
-    rule: 'At most one callout, only for what can’t be undone or couldn’t be checked, naming the check that raised it. Everything else is a quiet note.',
+    rule: 'One banner under the title for anything that should change whether you approve: neutral for a heads-up, yellow for a risk, red when Leather refuses. It names its source only when someone other than Leather is making the claim. What explains a single row sits beside that row.',
   },
   {
     number: 6,
@@ -174,12 +175,12 @@ export const aboutZones: AboutZone[] = [
   {
     number: 7,
     title: 'Footer',
-    rule: 'The total for anything that spends. Cancel always. The verb on the primary button, and when it’s disabled, the reason.',
+    rule: 'The total for anything that spends, with when it was priced. One line about what pressing the button does, only when that isn’t obvious. Cancel always, and the verb on the primary button. When Leather refuses, the banner says why and the footer says what to do next.',
   },
 ];
 
 export const aboutAnatomyNote =
-  'The order follows what matters most: who is asking, what leaves the wallet, what else it allows, and what can’t be undone or checked. The markers follow the layout of the selected direction.';
+  'The order follows what matters most: who is asking, what should change your mind, what leaves the wallet and what else it allows. The markers follow the layout of the selected direction.';
 
 interface AboutRuleGroup {
   id: string;
@@ -206,18 +207,25 @@ export const aboutRuleGroups: AboutRuleGroup[] = [
       'Exact amounts, never rounded to thousands or millions.',
       'What you send, an arrow down, then who receives it.',
       'Locking is kept apart from spending, so staking says You lock, not You send.',
+      'The mode line sits inside the card it limits. When nothing is listed, it gets a Limits card of its own.',
     ],
-    screens: ['transfer-stx-large', 'contract-call-staking', 'send-transfer-multi'],
+    screens: [
+      'transfer-stx-large',
+      'contract-call-known',
+      'contract-call-staking',
+      'send-transfer-multi',
+    ],
   },
   {
     id: 'details',
     title: 'Details',
     points: [
       'The fee says where it came from: Leather’s estimate, Set by app, or read from the transaction.',
+      'A fee the app set carries the app’s icon. Leather’s own estimate sits in the fee card’s footer row, one tap away.',
       'Nothing that must be seen before approving hides in details.',
       'Opening Details reveals the fields named in its summary and the remaining transaction data in reading order.',
     ],
-    screens: ['contract-call-allow', 'sign-transaction-app-fee'],
+    screens: ['contract-call-allow', 'sign-transaction-app-fee', 'sign-transaction-app-fee-high'],
   },
   {
     id: 'footer',
@@ -225,23 +233,33 @@ export const aboutRuleGroups: AboutRuleGroup[] = [
     points: [
       'Cancel plus the verb: Send, Approve, Sign, Connect, Deploy, Propose.',
       'The primary ignores clicks for a moment after it appears, and Enter never approves.',
-      'A footer note explains a consequence when it matters to the decision.',
+      'One footer line says what pressing the button does when that isn’t obvious: who sends it, how long a signature stays valid, what closing leaves behind. Generic reminders that an action can’t be undone are left out.',
+      'Nothing is said twice. A fact lives in the banner, beside its row or in the footer, never in two of them.',
       'Extra steps only where the risk is: hold for Unrestricted, a switch that names the fact for cautions, retype for lookalike addresses.',
     ],
-    screens: ['contract-call-allow', 'source-recipient-lookalike', 'deploy-contract'],
+    screens: [
+      'contract-call-allow',
+      'source-recipient-lookalike',
+      'sign-transaction-app-fee',
+      'deploy-contract',
+    ],
   },
   {
     id: 'states',
     title: 'States',
     points: [
       'Loading keeps the frame with skeletons, never a blank window.',
-      'Errors are screens that keep Cancel and say what to do.',
+      'A refusal is a red banner under the title that says why. The footer says what to do next and keeps Cancel.',
+      'Leather refuses instead of approximating: an input it can’t verify, an output it can’t read, a request for another network, or a transaction it can’t show exactly.',
       'Leather warns before the Ledger does, in the device’s order.',
       'The immediate result names what happened: submitted, signed, proposed or failed.',
     ],
     screens: [
       'state-loading',
       'state-cant-decode',
+      'state-cant-show-exactly',
+      'network-transaction-mismatch',
+      'sign-psbt-unverified-input',
       'ledger-preflight',
       'result-signed-not-broadcast',
     ],
@@ -262,7 +280,8 @@ export const aboutGuaranteeModes: AboutGuaranteeMode[] = [
   },
   {
     label: 'Your account only',
-    meaning: 'Limits cover what leaves your account. Nothing limits what arrives.',
+    meaning:
+      'Nothing leaves your account beyond what’s listed. The contract can still move its own assets.',
     screen: 'contract-call-originator',
   },
   {
@@ -305,7 +324,7 @@ export const aboutAccountMoments: AboutAccountMoment[] = [
     moment: 'First connect',
     today: 'Opens on the wallet’s active account. Picking another switches the whole wallet.',
     proposed:
-      'The one place to choose. The button names the account, and choosing doesn’t move the wallet’s own active account.',
+      'The one place to choose, in the wallet’s own Select account sheet. The button names the account, and choosing doesn’t move the wallet’s own active account.',
     screen: 'connect-first',
   },
   {
@@ -337,7 +356,7 @@ export const aboutAccountMoments: AboutAccountMoment[] = [
     moment: 'Network',
     today: 'A request can set the popup’s network quietly; unknown names fall back.',
     proposed:
-      'The connected network, named everywhere. Unknown is an error screen, a mismatch is a note, and switching Leather’s own network is an opt-in on connect.',
+      'The connected network, named everywhere. An unknown network or a request built for another one is refused, a wallet set elsewhere is a note, and switching Leather’s own network is an opt-in on connect and on message signing.',
     screen: 'network-unknown',
   },
 ];
@@ -569,7 +588,7 @@ export const aboutPrinciples: AboutPrinciple[] = [
   {
     id: 'guarantee',
     title: 'Promise only what the chain enforces',
-    why: 'Post conditions are enforced on chain, so they read as limits with the mode first. For swaps, the minimum applies if the swap succeeds. A matching quote adds an estimate with its source. The total excludes that estimate.',
+    why: 'Post conditions are enforced on chain, so they read as limits with the mode first. A swap says what you send exactly and what you receive at least. A matching quote adds an estimate with its source. The total excludes that estimate.',
     sources: [metamaskSimulations, sip045],
     screens: [
       'contract-call-known',
@@ -593,7 +612,7 @@ export const aboutPrinciples: AboutPrinciple[] = [
   {
     id: 'scarce-warnings',
     title: 'Keep warnings rare, so the loud one still means something',
-    why: 'Three levels, a quiet note, one caution, a blocking state, each naming the check that raised it. No positive safety icons: an all-clear badge teaches people to look for the badge instead of reading.',
+    why: 'Three levels, a quiet note, one caution, a blocking state, in one banner under the title. A banner names its source only when someone other than Leather is making the claim. No positive safety icons: an all-clear badge teaches people to look for the badge instead of reading.',
     sources: [anderson, chromeLock],
     screens: [
       'source-contract-confirmed',
@@ -638,7 +657,7 @@ export const aboutPrinciples: AboutPrinciple[] = [
   {
     id: 'exact-numbers',
     title: 'Exact numbers; USD is a conversion at a moment',
-    why: 'What is shown is what is signed: amounts in full, the fee that gets signed, and a USD value with one “Priced 1 min ago” line instead of pretending to be exact.',
+    why: 'What is shown is what is signed: amounts in full, the fee that gets signed, and a USD value with one “Priced 1 min ago” line instead of pretending to be exact. Every value is read from the bytes being signed, and when Leather can’t show them exactly it refuses instead of approximating.',
     sources: [erc7730, securePaymentConfirmation],
     screens: ['transfer-stx-large', 'sign-transaction-app-fee', 'state-price-unavailable'],
   },
@@ -856,6 +875,7 @@ export const aboutDecisionGroups: AboutDecisionGroup[] = [
     label: 'What moves and fees',
     decisionIds: [
       'post-condition-modes',
+      'shown-is-signed',
       'simulation',
       'app-fee',
       'pending-nonce',
@@ -875,6 +895,7 @@ export const aboutDecisionGroups: AboutDecisionGroup[] = [
     label: 'Warnings, friction and flow',
     decisionIds: [
       'risk-tiers',
+      'notice-placement',
       'confirm-friction',
       'click-guard',
       'request-queue',
@@ -928,13 +949,13 @@ export const aboutSteps: AboutStep[] = [
   {
     title: 'Contract call language',
     detail:
-      'Leather-written sentences, post condition modes in plain words, the known contract list, fee source labels and correct token totals.',
-    issues: [2659, 2326, 2700, 2624],
+      'Leather-written sentences, post condition modes in plain words, the known contract list, fee source labels, an editable fee on sign-only requests and correct token totals.',
+    issues: [2659, 2326, 2700, 2624, 2399],
   },
   {
     title: 'States and hardware',
     detail:
-      'Loading keeps the frame, blocked states keep Cancel, immediate feedback covers submission and recovery, and Leather warns before the Ledger does.',
+      'Loading keeps the frame, refusals say why in a banner and keep Cancel, immediate feedback covers submission and recovery, and Leather warns before the Ledger does.',
     issues: [2699, 2752],
   },
 ];

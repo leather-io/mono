@@ -425,7 +425,7 @@ function PrimitivesGallery({ onSelectSection }: PrimitivesGalleryProps) {
               fiat="$62.92"
               direction="in"
               estimateSource={bitflowQuote}
-              qualifier="Minimum if successful: 0.00095000 BTC"
+              qualifier="At least 0.00095000 BTC"
             />
           </Box>
         </PrimitiveExample>

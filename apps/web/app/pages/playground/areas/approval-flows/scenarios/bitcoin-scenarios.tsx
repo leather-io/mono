@@ -13,7 +13,12 @@ import { ApprovalFooter } from '../pattern/approval-footer';
 import { truncateMiddle } from '../pattern/approval-format';
 import { ApprovalHeader } from '../pattern/approval-header';
 import { AccountAvatar } from '../pattern/approval-identity';
-import { ApprovalCaution, ApprovalCheck, ApprovalNote } from '../pattern/approval-notices';
+import {
+  ApprovalCaution,
+  ApprovalCheck,
+  ApprovalInlineAction,
+  ApprovalNote,
+} from '../pattern/approval-notices';
 import {
   ApprovalAssetRow,
   ApprovalCopyAction,
@@ -302,7 +307,6 @@ export const bitcoinScenarios: Scenario[] = [
           footer={
             <ApprovalFooter
               primaryLabel="Send"
-              reversibility="once-confirmed"
               total={{ amount: <ExactAmount value="0.00443120" symbol="BTC" />, fiat: '$486.45' }}
             />
           }
@@ -311,9 +315,7 @@ export const bitcoinScenarios: Scenario[] = [
           <ApprovalIntent title="Send BTC" kind="Bitcoin transfer · built by Leather" />
           <ApprovalCaution title="Some coins come from Taproot">
             Coins held there may carry inscriptions or runes. Spending them destroys those assets.
-            <styled.span display="flex" mt="space.03">
-              <ApprovalRowAction label="Edit sources" />
-            </styled.span>
+            <ApprovalInlineAction label="Edit sources" />
           </ApprovalCaution>
           <ApprovalSection label="What moves">
             <ApprovalAssetRow
@@ -379,7 +381,6 @@ export const bitcoinScenarios: Scenario[] = [
           footer={
             <ApprovalFooter
               primaryLabel="Send"
-              reversibility="once-confirmed"
               total={{ amount: <ExactAmount value="0.00300765" symbol="BTC" />, fiat: '$330.17' }}
             />
           }
@@ -485,17 +486,16 @@ export const bitcoinScenarios: Scenario[] = [
             <ApprovalFooter
               primaryLabel="Send"
               total={{ amount: <ExactAmount value="0.00300765" symbol="BTC" />, fiat: '$330.17' }}
-              blockedReason={
-                <>
-                  You have <ExactAmount value="0.00120000" symbol="BTC" /> to spend. This needs{' '}
-                  <ExactAmount value="0.00300765" symbol="BTC" />.
-                </>
-              }
+              blockedReason="Add BTC to this account to send this."
             />
           }
         >
           <ApprovalHeader requester={sbtcBridge} account={lowBalanceBtcSigner} network={mainnet} />
           <ApprovalIntent title="Send BTC" kind="Bitcoin transfer · requested by sbtc.stacks.co" />
+          <ApprovalCaution tone="blocking" title="Not enough BTC">
+            You have <ExactAmount value="0.00120000" symbol="BTC" /> to spend. This needs{' '}
+            <ExactAmount value="0.00300765" symbol="BTC" />.
+          </ApprovalCaution>
           <ApprovalSection label="What moves">
             <ApprovalAssetRow
               icon={<BtcAvatarIcon size="md" />}

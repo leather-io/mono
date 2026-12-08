@@ -65,9 +65,9 @@ function KeyRow({ policyKey, account }: KeyRowProps) {
     <Flex alignItems="center" gap="space.03" py="space.01" minHeight="36px">
       <Flex width="32px" justifyContent="center" flexShrink={0}>
         {account ? (
-          <AccountAvatar account={account} size="sm" />
+          <AccountAvatar account={account} size="md" />
         ) : (
-          <Avatar size="sm" icon={<KeyIcon />} className={approvalIconTile} />
+          <Avatar size="md" icon={<KeyIcon variant="small" />} className={approvalIconTile} />
         )}
       </Flex>
       <Stack gap="0" flex="1" minWidth={0}>
@@ -188,9 +188,9 @@ function StacksKeyRow({ policyKey, position, account }: StacksKeyRowProps) {
     <Flex alignItems="center" gap="space.03" py="space.01" minHeight="36px">
       <Flex width="32px" justifyContent="center" flexShrink={0}>
         {account ? (
-          <AccountAvatar account={account} size="sm" />
+          <AccountAvatar account={account} size="md" />
         ) : (
-          <Avatar size="sm" icon={<KeyIcon />} className={approvalIconTile} />
+          <Avatar size="md" icon={<KeyIcon variant="small" />} className={approvalIconTile} />
         )}
       </Flex>
       <Stack gap="0" flex="1" minWidth={0}>
@@ -273,11 +273,7 @@ export const accountScenarios: Scenario[] = [
         >
           <ApprovalHeader requester={leatherApp} account={outsiderAccount} network={mainnet} />
           <ApprovalIntent title={`Add ${vaultName} to Leather`} kind={vaultKind} />
-          <ApprovalCaution
-            tone="blocking"
-            title={`${outsiderAccount.name} holds none of the keys`}
-            source="Leather, from the policy keys"
-          >
+          <ApprovalCaution tone="blocking" title={`${outsiderAccount.name} holds none of the keys`}>
             {`${btcSigner.name} holds key 1. Connect app.leather.io with ${btcSigner.name} to add this vault.`}
           </ApprovalCaution>
           <PolicySection keyHolder={btcSigner} />
@@ -364,11 +360,7 @@ export const accountScenarios: Scenario[] = [
             title={`Add ${vaultName} to Leather`}
             kind="Stacks multisig account · works on Mainnet only"
           />
-          <ApprovalCaution
-            tone="blocking"
-            title="Key 2 and key 3 are the same"
-            source="Leather, from the keys"
-          >
+          <ApprovalCaution tone="blocking" title="Key 2 and key 3 are the same">
             Each signer needs its own key, so this vault can’t be added. Ask whoever set it up to
             check the keys and send the request again.
           </ApprovalCaution>

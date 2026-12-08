@@ -327,6 +327,7 @@ interface ApprovalFeeRowProps {
   caption?: ApprovalLines;
   action?: ReactNode;
   updated?: ReactNode;
+  footnote?: ReactNode;
   editTriggerRef?: Ref<HTMLButtonElement>;
   onEdit?(): void;
 }
@@ -393,17 +394,20 @@ export function ApprovalFeeRow({
   label = 'Network fee',
   action,
   updated,
+  footnote,
   editTriggerRef,
   onEdit,
   ...props
 }: ApprovalFeeRowProps) {
   const descriptionId = useId();
-  const override = useApprovalDirection()?.FeeRow;
-  const Row = override ?? BaselineFeeRow;
+  const direction = useApprovalDirection();
+  const Row = direction?.FeeRow ?? BaselineFeeRow;
+  const Footnote = footnote ? direction?.FeeFootnote : undefined;
   const row = (
     <Row
       label={label}
       action={onEdit ? <ApprovalRowAction label="Change" presentation="overlay" /> : action}
+      isGrouped={Boolean(Footnote)}
       {...props}
     />
   );
@@ -424,11 +428,22 @@ export function ApprovalFeeRow({
   ) : (
     row
   );
-  if (!updated) return value;
-  return (
+  const feeRow = updated ? (
     <Stack gap="0">
       {value}
       <ApprovalUpdatedNote note={updated} />
+    </Stack>
+  ) : (
+    value
+  );
+  if (!footnote) return feeRow;
+  if (Footnote) return <Footnote row={feeRow}>{footnote}</Footnote>;
+  return (
+    <Stack gap="space.01">
+      {feeRow}
+      <styled.p textStyle="caption.01" color="ink.text-subdued" data-approval-zone="fee-footnote">
+        {footnote}
+      </styled.p>
     </Stack>
   );
 }

@@ -82,14 +82,15 @@ function SwapReview({ state }: SwapReviewProps) {
             label="Estimated to receive"
             amount={<ExactAmount value="0.00741000" symbol="sBTC" />}
             fiat="≈ $813.46"
-            qualifier="Minimum if successful: 0.00735000 sBTC"
+            qualifier="At least 0.00735000 sBTC"
             direction="in"
             estimateSource={bitflowQuote}
           />
         ) : (
           <ApprovalAssetRow
             icon={<SbtcAvatarIcon size="md" />}
-            label="Minimum if successful"
+            label="You receive"
+            qualifier="At least"
             amount={<ExactAmount value="0.00735000" symbol="sBTC" />}
             fiat="$806.87"
             direction="in"
@@ -161,7 +162,7 @@ function HighSlippageSwap() {
         <ApprovalAssetRow
           icon={<SbtcAvatarIcon size="md" />}
           label="Estimated to receive"
-          qualifier={`Minimum if successful: ${slippage.minimum} sBTC`}
+          qualifier={`At least ${slippage.minimum} sBTC`}
           amount={<ExactAmount value={slippage.expected} symbol="sBTC" />}
           fiat={slippage.expectedFiat}
           direction="in"
