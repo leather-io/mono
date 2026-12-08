@@ -1,10 +1,4 @@
-import {
-  type ComponentProps,
-  JSXElementConstructor,
-  ReactElement,
-  ReactNode,
-  cloneElement,
-} from 'react';
+import { type ComponentProps, type ReactElement, type ReactNode, cloneElement } from 'react';
 
 import { type CssFunction, css, cx } from 'leather-styles/css';
 import { Box } from 'leather-styles/jsx';
@@ -27,7 +21,7 @@ interface RadixDialogProps extends SheetProps {
   children: ReactNode;
   footer?: ReactNode;
   footerProps?: Omit<ComponentProps<typeof SheetFooter>, 'children' | 'isContained'>;
-  header?: ReactElement<any, string | JSXElementConstructor<any>>;
+  header?: ReactElement<Pick<SheetProps, 'onClose'>>;
   onGoBack?(): void;
   wrapChildren?: boolean;
   variant?: SheetVariant;
@@ -65,6 +59,7 @@ export function Sheet({
   maxWidth,
 }: RadixDialogProps) {
   const isContained = variant === 'contained-drawer';
+  const contentMaxHeight = getContentMaxHeight(getHeightOffset(header, footer), contentMaxVh);
   const viewportWidth = maxWidth ? { width: `min(${maxWidth}, 100vw)`, maxWidth } : undefined;
   const variantMap: Record<
     Exclude<SheetVariant, 'contained-drawer'>,
@@ -166,8 +161,9 @@ export function Sheet({
                 ? { minHeight: 0 }
                 : {
                     height: '100%',
-                    maxHeight: getContentMaxHeight(getHeightOffset(header, footer), contentMaxVh),
-                    marginBottom: footer ? token('sizes.footerHeight') : token('spacing.space.04'),
+                    maxHeight: contentMaxHeight,
+                    minHeight: 0,
+                    marginBottom: footer ? 0 : token('spacing.space.04'),
                   }
             }
           >
@@ -177,7 +173,7 @@ export function Sheet({
           children
         )}
         {footer && (
-          <SheetFooter isContained={isContained} {...footerProps}>
+          <SheetFooter isContained={isContained} position="static" flexShrink={0} {...footerProps}>
             {footer}
           </SheetFooter>
         )}

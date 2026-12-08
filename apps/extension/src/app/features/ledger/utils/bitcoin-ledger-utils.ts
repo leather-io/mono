@@ -1,12 +1,14 @@
 import type { DeviceManagementKit } from '@ledgerhq/device-management-kit';
 import { DefaultDescriptorTemplate, DefaultWallet } from '@ledgerhq/device-signer-kit-bitcoin';
-import { Psbt } from 'bitcoinjs-lib';
+import { type Psbt } from 'bitcoinjs-lib';
 
 import {
   makeNativeSegwitAccountDerivationPath,
   makeTaprootAccountDerivationPath,
 } from '@leather.io/bitcoin';
 import type { BitcoinNetworkModes } from '@leather.io/models';
+
+import { isPopupMode } from '@app/common/utils';
 
 import type { RunLedgerDeviceAction } from '../dmk/ledger-device-action';
 import {
@@ -30,10 +32,9 @@ export interface BitcoinLedgerAccountDetails {
   fingerprint: string;
 }
 
-function bitcoinAppNameForNetwork(network: BitcoinNetworkModes): string | null {
+function bitcoinAppNameForNetwork(network: BitcoinNetworkModes): string {
   if (network === 'mainnet') return LEDGER_APPS_MAP.BITCOIN_MAINNET;
-  if (network === 'testnet') return LEDGER_APPS_MAP.BITCOIN_TESTNET;
-  return null;
+  return LEDGER_APPS_MAP.BITCOIN_TESTNET;
 }
 
 export function connectLedgerBitcoinApp(
@@ -45,6 +46,7 @@ export function connectLedgerBitcoinApp(
     options?: ConnectLedgerDeviceOptions
   ): Promise<LedgerBitcoinApp> {
     const sessionId = await connectLedgerDeviceToApp(dmk, bitcoinAppNameForNetwork(network), {
+      canPromptForDevice: !isPopupMode(),
       ...options,
       runAction,
     });

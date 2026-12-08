@@ -368,6 +368,50 @@
   * devDependencies
     * @leather.io/prettier-config bumped to 0.9.0
 
+## [0.56.0](https://github.com/leather-io/mono/compare/@leather.io/utils-v0.55.1...@leather.io/utils-v0.56.0) (2026-12-07)
+
+
+### Features
+
+* add primary testnet, remove sbtc testnet and legacy staking testnet ([#2834](https://github.com/leather-io/mono/issues/2834)) ([00d076f](https://github.com/leather-io/mono/commit/00d076fb00537cc2c9a4727f9feb8fb255c66a14))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * @leather.io/constants bumped to 0.42.0
+    * @leather.io/models bumped to 0.64.0
+
+## [0.55.1](https://github.com/leather-io/mono/compare/@leather.io/utils-v0.55.0...@leather.io/utils-v0.55.1) (2026-11-19)
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * @leather.io/constants bumped to 0.41.1
+
+## [0.55.0](https://github.com/leather-io/mono/compare/@leather.io/utils-v0.54.0...@leather.io/utils-v0.55.0) (2026-10-27)
+
+
+### Features
+
+* pin sBTC and USDCx after BTC and STX in token lists ([#2858](https://github.com/leather-io/mono/issues/2858)) ([12d4c39](https://github.com/leather-io/mono/commit/12d4c398445f690c714d16e4198b8a4ec47f9566))
+
+
+### Bug Fixes
+
+* enforce runtime circular dependency detection ([#2852](https://github.com/leather-io/mono/issues/2852)) ([857e0f7](https://github.com/leather-io/mono/commit/857e0f79d75025cc0da9f31a78c875fa64ed5eba))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * @leather.io/constants bumped to 0.41.0
+    * @leather.io/models bumped to 0.63.1
+
 ## [0.54.0](https://github.com/leather-io/mono/compare/@leather.io/utils-v0.53.1...@leather.io/utils-v0.54.0) (2026-09-29)
 
 

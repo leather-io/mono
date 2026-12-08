@@ -36,6 +36,22 @@
   * devDependencies
     * @leather.io/prettier-config bumped to 0.9.0
 
+## [0.64.0](https://github.com/leather-io/mono/compare/@leather.io/models-v0.63.1...@leather.io/models-v0.64.0) (2026-12-07)
+
+
+### Features
+
+* add primary testnet, remove sbtc testnet and legacy staking testnet ([#2834](https://github.com/leather-io/mono/issues/2834)) ([00d076f](https://github.com/leather-io/mono/commit/00d076fb00537cc2c9a4727f9feb8fb255c66a14))
+* **extension:** show bns names as collectibles ([#2960](https://github.com/leather-io/mono/issues/2960)) ([0c7d271](https://github.com/leather-io/mono/commit/0c7d271923f202da30fc3a5d6ca16c0d860d0933))
+
+## [0.63.1](https://github.com/leather-io/mono/compare/@leather.io/models-v0.63.0...@leather.io/models-v0.63.1) (2026-10-27)
+
+
+### Bug Fixes
+
+* body-parser and undici audit ([#2912](https://github.com/leather-io/mono/issues/2912)) ([2bee4e7](https://github.com/leather-io/mono/commit/2bee4e772dd95fff8406822a62225854fb708fbd))
+* enforce runtime circular dependency detection ([#2852](https://github.com/leather-io/mono/issues/2852)) ([857e0f7](https://github.com/leather-io/mono/commit/857e0f79d75025cc0da9f31a78c875fa64ed5eba))
+
 ## [0.63.0](https://github.com/leather-io/mono/compare/@leather.io/models-v0.62.0...@leather.io/models-v0.63.0) (2026-09-29)
 
 

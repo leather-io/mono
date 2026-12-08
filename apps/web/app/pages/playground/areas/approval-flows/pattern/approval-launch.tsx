@@ -681,12 +681,15 @@ function HandshakeOverlay({ identity, isConnect, onDone }: HandshakeOverlayProps
       ? startHandshake(elements, isConnect, Boolean(account))
       : runFallbackFade(elements);
     let isActive = true;
-    Promise.all(animations.map(animation => animation.finished)).then(
-      () => {
-        if (isActive) finish();
-      },
-      () => undefined
-    );
+    async function finishWhenSettled() {
+      try {
+        await Promise.all(animations.map(animation => animation.finished));
+      } catch {
+        return;
+      }
+      if (isActive) finish();
+    }
+    void finishWhenSettled();
     return () => {
       isActive = false;
       animations.forEach(animation => animation.cancel());

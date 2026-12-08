@@ -10,6 +10,7 @@ import {
 } from '@leather.io/models';
 
 import {
+  type GetMempoolExplorerLinkArgs,
   getBitcoinExplorerLink,
   getStacksExplorerApiUrl,
   getStacksExplorerLink,
@@ -205,6 +206,17 @@ describe('activity-links', () => {
       expect(result).toBe(`${MEMPOOL_BASE_URL}/testnet/tx/txabc`);
     });
 
+    it('returns the hiro regtest mempool link for the primary testnet', () => {
+      const result = getBitcoinExplorerLink({
+        id: 'txabc',
+        type: 'tx',
+        networkPreference: 'regtest',
+        bitcoinUrl: defaultNetworksKeyedById.primaryTestnet.chain.bitcoin.bitcoinUrl,
+      });
+
+      expect(result).toBe('https://mempool.bitcoin.regtest.hiro.so/tx/txabc');
+    });
+
     it('returns the custom mempool instance link for a regtest network', () => {
       const result = getBitcoinExplorerLink({
         id: 'txdef',
@@ -259,11 +271,12 @@ describe('activity-links', () => {
     });
 
     it('returns null for unknown network', () => {
-      const result = getBitcoinExplorerLink({
+      const args: GetMempoolExplorerLinkArgs = {
         id: 'tx123',
         type: 'tx',
-        networkPreference: 'unknown' as any,
-      });
+        networkPreference: 'mainnet',
+      };
+      const result = getBitcoinExplorerLink(Object.assign(args, { networkPreference: 'unknown' }));
 
       expect(result).toBeNull();
     });
@@ -350,24 +363,35 @@ describe('activity-links', () => {
       );
     });
 
-    it('returns localhost link for regtest with txid', () => {
+    it('returns localhost link for regtest with txid on a localhost api', () => {
+      const result = getStacksExplorerLink({
+        mode: 'regtest',
+        type: 'txid',
+        value: 'tx123',
+        apiUrl: 'http://localhost:3999',
+      });
+
+      expect(result).toBe('http://localhost:8000/txid/tx123');
+    });
+
+    it('returns testnet explorer link for regtest with txid on the primary testnet', () => {
       const result = getStacksExplorerLink({
         mode: 'regtest',
         type: 'txid',
         value: 'tx123',
       });
 
-      expect(result).toBe('http://localhost:8000/txid/tx123');
+      expect(result).toBe(`${HIRO_EXPLORER_URL}/txid/tx123?chain=testnet`);
     });
 
-    it('returns regular explorer link for regtest with address', () => {
+    it('returns testnet explorer link for regtest with address', () => {
       const result = getStacksExplorerLink({
         mode: 'regtest',
         type: 'address',
         value: 'ST123ABC',
       });
 
-      expect(result).toBe(`${HIRO_EXPLORER_URL}/address/ST123ABC?chain=regtest`);
+      expect(result).toBe(`${HIRO_EXPLORER_URL}/address/ST123ABC?chain=testnet`);
     });
   });
 

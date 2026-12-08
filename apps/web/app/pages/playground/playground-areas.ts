@@ -38,6 +38,29 @@ export interface PlaygroundArea {
 
 export const playgroundAreas: PlaygroundArea[] = [
   {
+    slug: 'recipes',
+    title: 'Leather recipes',
+    description: 'Reusable Leather compositions with live examples.',
+    status: 'living',
+    section: 'extension',
+  },
+  {
+    slug: 'receive-example',
+    title: 'Receive example',
+    description: 'Complete fixture-only receive flow using the Leather Design Toolkit.',
+    status: 'living',
+    section: 'extension',
+  },
+  {
+    slug: 'staking-acknowledgment',
+    title: 'Staking acknowledgment',
+    description: 'Review the start-staking and switch-pool acknowledgment across payout models.',
+    status: 'exploration',
+    section: 'web-app',
+    issue: 2605,
+    appShell: true,
+  },
+  {
     slug: 'component-gallery',
     title: 'Component gallery',
     description:
@@ -83,5 +106,21 @@ export const playgroundAreas: PlaygroundArea[] = [
     status: 'exploration',
     section: 'extension',
     issue: 2741,
+  },
+  {
+    slug: 'compliance-states',
+    title: 'Compliance states',
+    description:
+      'Every extension screen from the compliance gate spec: the whole-app lockout and its two exits, and the send review and dApp approval when screening comes back clean, flagged or with no answer.',
+    status: 'exploration',
+    section: 'extension',
+  },
+  {
+    slug: 'compliance-ui',
+    title: 'Compliance UI',
+    description:
+      'Static handoff board of the new compliance UI: lockout, why locked, refusals, screening and no answer, every variant for extension and mobile on one page, with the copy deck and build notes.',
+    status: 'exploration',
+    section: 'extension',
   },
 ];

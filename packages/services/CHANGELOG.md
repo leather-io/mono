@@ -413,6 +413,82 @@
   * devDependencies
     * @leather.io/rpc bumped to 2.20.14
 
+## [1.68.0](https://github.com/leather-io/mono/compare/@leather.io/services-v1.67.0...@leather.io/services-v1.68.0) (2026-12-07)
+
+
+### Features
+
+* add primary testnet, remove sbtc testnet and legacy staking testnet ([#2834](https://github.com/leather-io/mono/issues/2834)) ([00d076f](https://github.com/leather-io/mono/commit/00d076fb00537cc2c9a4727f9feb8fb255c66a14))
+* **extension:** pay sbtc send fees in sbtc via sponsorship ([#2790](https://github.com/leather-io/mono/issues/2790)) ([4871849](https://github.com/leather-io/mono/commit/4871849c00c371ebda5be14fca075b88d787f1ed))
+* **extension:** show bns names as collectibles ([#2960](https://github.com/leather-io/mono/issues/2960)) ([0c7d271](https://github.com/leather-io/mono/commit/0c7d271923f202da30fc3a5d6ca16c0d860d0933))
+* **features:** sign Onramper widget URLs with Signature V2 through the Leather API ([#2988](https://github.com/leather-io/mono/issues/2988)) ([d020648](https://github.com/leather-io/mono/commit/d020648ee557c541a770803f3340a7022388b36b))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * @leather.io/bitcoin bumped to 0.42.3
+    * @leather.io/constants bumped to 0.42.0
+    * @leather.io/crypto bumped to 1.13.13
+    * @leather.io/models bumped to 0.64.0
+    * @leather.io/stacks bumped to 1.23.0
+    * @leather.io/utils bumped to 0.56.0
+  * devDependencies
+    * @leather.io/rpc bumped to 2.25.6
+
+## [1.67.0](https://github.com/leather-io/mono/compare/@leather.io/services-v1.66.3...@leather.io/services-v1.67.0) (2026-11-19)
+
+
+### Features
+
+* **mobile:** token presets and a hidden tokens pill under the list ([#2859](https://github.com/leather-io/mono/issues/2859)) ([9e71d62](https://github.com/leather-io/mono/commit/9e71d6218aca02385ab98330c9ff90c8e85bd2fe))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * @leather.io/bitcoin bumped to 0.42.2
+    * @leather.io/constants bumped to 0.41.1
+    * @leather.io/crypto bumped to 1.13.12
+    * @leather.io/stacks bumped to 1.22.10
+    * @leather.io/utils bumped to 0.55.1
+  * devDependencies
+    * @leather.io/rpc bumped to 2.25.5
+
+## [1.66.3](https://github.com/leather-io/mono/compare/@leather.io/services-v1.66.2...@leather.io/services-v1.66.3) (2026-10-27)
+
+
+### Bug Fixes
+
+* body-parser and undici audit ([#2912](https://github.com/leather-io/mono/issues/2912)) ([2bee4e7](https://github.com/leather-io/mono/commit/2bee4e772dd95fff8406822a62225854fb708fbd))
+* enforce runtime circular dependency detection ([#2852](https://github.com/leather-io/mono/issues/2852)) ([857e0f7](https://github.com/leather-io/mono/commit/857e0f79d75025cc0da9f31a78c875fa64ed5eba))
+* sbtc sweep fee weight ([#2914](https://github.com/leather-io/mono/issues/2914)) ([a783250](https://github.com/leather-io/mono/commit/a7832501dd27646562f81e7f28b397b871f272ec))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * @leather.io/bitcoin bumped to 0.42.1
+    * @leather.io/constants bumped to 0.41.0
+    * @leather.io/crypto bumped to 1.13.11
+    * @leather.io/models bumped to 0.63.1
+    * @leather.io/stacks bumped to 1.22.9
+    * @leather.io/utils bumped to 0.55.0
+  * devDependencies
+    * @leather.io/rpc bumped to 2.25.4
+
+## [1.66.2](https://github.com/leather-io/mono/compare/@leather.io/services-v1.66.1...@leather.io/services-v1.66.2) (2026-10-06)
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * @leather.io/bitcoin bumped to 0.42.0
+
 ## [1.66.1](https://github.com/leather-io/mono/compare/@leather.io/services-v1.66.0...@leather.io/services-v1.66.1) (2026-10-01)
 
 

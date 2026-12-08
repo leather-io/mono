@@ -1,3 +1,5 @@
+import { z } from 'zod';
+
 import {
   type JourneyBridgeStatus,
   activeBridgeReceipt,
@@ -289,117 +291,92 @@ export function reduceJourneyRun(run: JourneyRun, event: JourneyEvent): JourneyR
   );
 }
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
+const nonNegativeIntegerSchema = z.number().int().nonnegative();
+const feeSpeedSchema = z.enum(['slow', 'standard', 'fast']);
+const signerSchema = z.enum(['software', 'ledger']);
+const amountsSchema = z.record(z.string(), z.string());
 
-function isNonNegativeInteger(value: unknown): value is number {
-  return typeof value === 'number' && Number.isSafeInteger(value) && value >= 0;
-}
+const journeyKindSchema = z.enum([
+  'connect',
+  'message',
+  'proposal',
+  'sign',
+  'transaction',
+  'broadcast',
+]);
 
-function isFiniteNumber(value: unknown): value is number {
-  return typeof value === 'number' && Number.isFinite(value);
-}
+const journeyStageSchema = z.enum([
+  'ready',
+  'review',
+  'device',
+  'signed',
+  'pending',
+  'confirmed',
+  'failed',
+  'rejected',
+]);
 
-function isOptionalFeeSpeed(value: unknown): boolean {
-  return value === undefined || value === 'slow' || value === 'standard' || value === 'fast';
-}
+const journeyLogEntrySchema = z.object({
+  id: z.string(),
+  type: z.enum([
+    'configure',
+    'select-fee',
+    'select-account',
+    'request',
+    'approve',
+    'device-approved',
+    'reject',
+    'confirm',
+    'fail',
+    'continue',
+    'retry-bridge-notification',
+    'credit-sbtc',
+  ]),
+  label: z.string(),
+  at: z.number(),
+});
 
-function isJourneyKind(value: unknown): value is JourneyKind {
-  return (
-    value === 'connect' ||
-    value === 'message' ||
-    value === 'proposal' ||
-    value === 'sign' ||
-    value === 'transaction' ||
-    value === 'broadcast'
+const journeyTransactionSchema = z.object({
+  requestId: z.string().min(1),
+  stepIndex: nonNegativeIntegerSchema,
+  status: z.enum(['pending', 'confirmed', 'failed']),
+  feePaid: z.boolean(),
+  feeSpeed: feeSpeedSchema.optional(),
+  signer: signerSchema.optional(),
+  bridgeStatus: z.enum(['notification-failed', 'notified', 'credited']).optional(),
+  amounts: amountsSchema,
+});
+
+const journeyRunSchema = z
+  .object({
+    id: z.string().min(1),
+    journeyId: z.string().min(1),
+    stepIndex: nonNegativeIntegerSchema,
+    stage: journeyStageSchema,
+    connected: z.boolean(),
+    signer: signerSchema,
+    revision: nonNegativeIntegerSchema,
+    startedAt: z.number(),
+    events: z.array(journeyLogEntrySchema),
+    transactions: z.array(journeyTransactionSchema),
+    completedSteps: z.array(nonNegativeIntegerSchema),
+    amounts: amountsSchema,
+    feePaid: z.boolean().optional(),
+    feeSpeed: feeSpeedSchema.optional(),
+    requestId: z.string().optional(),
+    requestKind: journeyKindSchema.optional(),
+  })
+  .refine(run =>
+    run.stage === 'ready'
+      ? run.requestId === undefined && run.requestKind === undefined
+      : run.requestId !== undefined && run.requestId.length > 0 && run.requestKind !== undefined
   );
+
+export function parseJourneyRun(value: unknown): JourneyRun | undefined {
+  const result = journeyRunSchema.safeParse(value);
+  return result.success ? result.data : undefined;
 }
 
-function isJourneyStage(value: unknown): value is JourneyStage {
-  return (
-    value === 'ready' ||
-    value === 'review' ||
-    value === 'device' ||
-    value === 'signed' ||
-    value === 'pending' ||
-    value === 'confirmed' ||
-    value === 'failed' ||
-    value === 'rejected'
-  );
-}
-
-function isJourneyLogEntry(value: unknown): value is JourneyLogEntry {
-  if (!isRecord(value)) return false;
-  const validType =
-    value.type === 'configure' ||
-    value.type === 'select-fee' ||
-    value.type === 'select-account' ||
-    value.type === 'request' ||
-    value.type === 'approve' ||
-    value.type === 'device-approved' ||
-    value.type === 'reject' ||
-    value.type === 'confirm' ||
-    value.type === 'fail' ||
-    value.type === 'continue' ||
-    value.type === 'retry-bridge-notification' ||
-    value.type === 'credit-sbtc';
-  return (
-    typeof value.id === 'string' &&
-    validType &&
-    typeof value.label === 'string' &&
-    isFiniteNumber(value.at)
-  );
-}
-
-function isJourneyTransaction(value: unknown): value is JourneyTransaction {
-  if (!isRecord(value)) return false;
-  return (
-    typeof value.requestId === 'string' &&
-    value.requestId.length > 0 &&
-    isNonNegativeInteger(value.stepIndex) &&
-    (value.status === 'pending' || value.status === 'confirmed' || value.status === 'failed') &&
-    typeof value.feePaid === 'boolean' &&
-    isOptionalFeeSpeed(value.feeSpeed) &&
-    (value.signer === undefined || value.signer === 'software' || value.signer === 'ledger') &&
-    (value.bridgeStatus === undefined ||
-      value.bridgeStatus === 'notification-failed' ||
-      value.bridgeStatus === 'notified' ||
-      value.bridgeStatus === 'credited') &&
-    isRecord(value.amounts) &&
-    Object.values(value.amounts).every(amount => typeof amount === 'string')
-  );
-}
-
-export function isJourneyRun(value: unknown): value is JourneyRun {
-  if (!isRecord(value)) return false;
-  const hasRequestId = typeof value.requestId === 'string' && value.requestId.length > 0;
-  const hasRequestKind = isJourneyKind(value.requestKind);
-  const validRequest =
-    value.stage === 'ready'
-      ? value.requestId === undefined && value.requestKind === undefined
-      : hasRequestId && hasRequestKind;
-  return (
-    typeof value.id === 'string' &&
-    value.id.length > 0 &&
-    typeof value.journeyId === 'string' &&
-    value.journeyId.length > 0 &&
-    isNonNegativeInteger(value.stepIndex) &&
-    isJourneyStage(value.stage) &&
-    typeof value.connected === 'boolean' &&
-    (value.signer === 'software' || value.signer === 'ledger') &&
-    isNonNegativeInteger(value.revision) &&
-    isFiniteNumber(value.startedAt) &&
-    Array.isArray(value.events) &&
-    value.events.every(isJourneyLogEntry) &&
-    Array.isArray(value.transactions) &&
-    value.transactions.every(isJourneyTransaction) &&
-    Array.isArray(value.completedSteps) &&
-    value.completedSteps.every(isNonNegativeInteger) &&
-    isRecord(value.amounts) &&
-    Object.values(value.amounts).every(amount => typeof amount === 'string') &&
-    (value.feePaid === undefined || typeof value.feePaid === 'boolean') &&
-    isOptionalFeeSpeed(value.feeSpeed) &&
-    validRequest
-  );
+export function isJourneyRun(value: unknown) {
+  return journeyRunSchema.safeParse(value).success;
 }

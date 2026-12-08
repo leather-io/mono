@@ -1,6 +1,7 @@
 export * from './message-signing';
 export * from './mocks/mocks';
 export * from './multisig/stx-proposal-domain';
+export * from './nonce/account-nonces.utils';
 export * from './signer/signer';
 export * from './stacks.utils';
 export * from './transactions/create-tx-hex';
@@ -10,6 +11,7 @@ export * from './transactions/to-multisig-options';
 export * from './transactions/get-contract-fn-args';
 export * from './transactions/get-error-message';
 export * from './transactions/post-condition.utils';
+export * from './transactions/sbtc-sponsored-transfer';
 export * from './transactions/sip-10-contract-call.utils';
 export * from './transactions/sip-9-contract-call.utils';
 export * from './transactions/transaction.types';

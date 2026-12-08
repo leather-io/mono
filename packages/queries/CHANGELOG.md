@@ -1,5 +1,60 @@
 # Changelog
 
+## [0.19.0](https://github.com/leather-io/mono/compare/@leather.io/queries-v0.18.0...@leather.io/queries-v0.19.0) (2026-12-07)
+
+
+### Features
+
+* **extension:** pay sbtc send fees in sbtc via sponsorship ([#2790](https://github.com/leather-io/mono/issues/2790)) ([4871849](https://github.com/leather-io/mono/commit/4871849c00c371ebda5be14fca075b88d787f1ed))
+* **features:** sign Onramper widget URLs with Signature V2 through the Leather API ([#2988](https://github.com/leather-io/mono/issues/2988)) ([d020648](https://github.com/leather-io/mono/commit/d020648ee557c541a770803f3340a7022388b36b))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * @leather.io/cms bumped to 1.8.0
+    * @leather.io/models bumped to 0.64.0
+    * @leather.io/services bumped to 1.68.0
+    * @leather.io/utils bumped to 0.56.0
+
+## [0.18.0](https://github.com/leather-io/mono/compare/@leather.io/queries-v0.17.3...@leather.io/queries-v0.18.0) (2026-11-19)
+
+
+### Features
+
+* **mobile:** token presets and a hidden tokens pill under the list ([#2859](https://github.com/leather-io/mono/issues/2859)) ([9e71d62](https://github.com/leather-io/mono/commit/9e71d6218aca02385ab98330c9ff90c8e85bd2fe))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * @leather.io/cms bumped to 1.7.0
+    * @leather.io/services bumped to 1.67.0
+    * @leather.io/utils bumped to 0.55.1
+
+## [0.17.3](https://github.com/leather-io/mono/compare/@leather.io/queries-v0.17.2...@leather.io/queries-v0.17.3) (2026-10-27)
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * @leather.io/cms bumped to 1.6.4
+    * @leather.io/models bumped to 0.63.1
+    * @leather.io/services bumped to 1.66.3
+    * @leather.io/utils bumped to 0.55.0
+
+## [0.17.2](https://github.com/leather-io/mono/compare/@leather.io/queries-v0.17.1...@leather.io/queries-v0.17.2) (2026-10-06)
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * @leather.io/services bumped to 1.66.2
+
 ## [0.17.1](https://github.com/leather-io/mono/compare/@leather.io/queries-v0.17.0...@leather.io/queries-v0.17.1) (2026-10-01)
 
 

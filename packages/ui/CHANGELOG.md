@@ -489,6 +489,76 @@
   * devDependencies
     * @leather.io/models bumped to 0.41.0
 
+## [1.121.0](https://github.com/leather-io/mono/compare/@leather.io/ui-v1.120.0...@leather.io/ui-v1.121.0) (2026-12-07)
+
+
+### Features
+
+* add primary testnet, remove sbtc testnet and legacy staking testnet ([#2834](https://github.com/leather-io/mono/issues/2834)) ([00d076f](https://github.com/leather-io/mono/commit/00d076fb00537cc2c9a4727f9feb8fb255c66a14))
+* expo 58 ([#3005](https://github.com/leather-io/mono/issues/3005)) ([cd4deb5](https://github.com/leather-io/mono/commit/cd4deb57218a6564f3bde86e71b69371514154e4))
+* **extension:** show bns names as collectibles ([#2960](https://github.com/leather-io/mono/issues/2960)) ([0c7d271](https://github.com/leather-io/mono/commit/0c7d271923f202da30fc3a5d6ca16c0d860d0933))
+
+
+### Bug Fixes
+
+* **mobile:** keep input sheets above the keyboard ([#3064](https://github.com/leather-io/mono/issues/3064)) ([f10c518](https://github.com/leather-io/mono/commit/f10c518d92dae8169051f9dfbbefb6baa3eceb2f))
+* **ui:** remove the svgo removeViewBox override from the web build ([#2989](https://github.com/leather-io/mono/issues/2989)) ([400c150](https://github.com/leather-io/mono/commit/400c150018cb072401fa9a25ac2fbb17fc6eb196))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * @leather.io/utils bumped to 0.56.0
+  * devDependencies
+    * @leather.io/features bumped to 1.9.0
+    * @leather.io/models bumped to 0.64.0
+
+## [1.120.0](https://github.com/leather-io/mono/compare/@leather.io/ui-v1.119.4...@leather.io/ui-v1.120.0) (2026-11-19)
+
+
+### Features
+
+* **mobile:** token presets and a hidden tokens pill under the list ([#2859](https://github.com/leather-io/mono/issues/2859)) ([9e71d62](https://github.com/leather-io/mono/commit/9e71d6218aca02385ab98330c9ff90c8e85bd2fe))
+* **web:** add the Leather design toolkit pilot ([#2928](https://github.com/leather-io/mono/issues/2928)) ([5e54522](https://github.com/leather-io/mono/commit/5e545227629cf1135b0297d0e75978d83311d6a4))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * @leather.io/utils bumped to 0.55.1
+  * devDependencies
+    * @leather.io/features bumped to 1.8.7
+
+## [1.119.4](https://github.com/leather-io/mono/compare/@leather.io/ui-v1.119.3...@leather.io/ui-v1.119.4) (2026-10-27)
+
+
+### Bug Fixes
+
+* **extension:** keep update notice readable and add toast countdown ring ([#2861](https://github.com/leather-io/mono/issues/2861)) ([aa8c75a](https://github.com/leather-io/mono/commit/aa8c75a6fa6a0b87a720b3fbb0ed596af0aeef56))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * @leather.io/tokens bumped to 0.28.0
+    * @leather.io/utils bumped to 0.55.0
+  * devDependencies
+    * @leather.io/features bumped to 1.8.6
+    * @leather.io/models bumped to 0.63.1
+    * @leather.io/panda-preset bumped to 0.16.6
+
+## [1.119.3](https://github.com/leather-io/mono/compare/@leather.io/ui-v1.119.2...@leather.io/ui-v1.119.3) (2026-10-06)
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * devDependencies
+    * @leather.io/features bumped to 1.8.5
+
 ## [1.119.2](https://github.com/leather-io/mono/compare/@leather.io/ui-v1.119.1...@leather.io/ui-v1.119.2) (2026-10-01)
 
 

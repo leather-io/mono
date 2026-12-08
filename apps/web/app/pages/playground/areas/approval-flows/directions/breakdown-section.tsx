@@ -143,17 +143,18 @@ function isLoose(child: ReactNode) {
 function isOutgoing(props: AssetElementProps) {
   if (props.direction === 'out') return true;
   if (props.direction === 'in') return false;
-  return outgoingLabelPattern.test(props.label ?? '');
+  return props.label !== undefined && outgoingLabelPattern.test(props.label);
 }
 
-function linesText(lines: ApprovalLines | undefined): string {
+function linesText(lines: ApprovalLines | undefined): string | undefined {
   if (typeof lines === 'string') return lines;
   if (Array.isArray(lines)) return lines.filter(line => typeof line === 'string').join(' · ');
-  return '';
+  return undefined;
 }
 
 function feeNode(props: FeeElementProps): LedgerNode {
   const caption = linesText(props.caption);
+  if (caption === undefined) return 'plus';
   if (includedFeePattern.test(caption)) return 'minus';
   if (coveredFeePattern.test(caption)) return 'covered';
   return 'plus';
@@ -161,8 +162,8 @@ function feeNode(props: FeeElementProps): LedgerNode {
 
 function readArrival(fees: FeeElementProps[]) {
   const match = fees
-    .map(props => linesText(props.caption).match(arrivalPattern))
-    .find(result => result !== null);
+    .map(props => linesText(props.caption)?.match(arrivalPattern))
+    .find(result => result !== null && result !== undefined);
   return match ? `In ${match[0]}` : undefined;
 }
 
@@ -223,7 +224,8 @@ function buildLedger(
     outs.length > 0 && recipients.length === 1 ? recipientProps(recipients[0]) : undefined;
   const isSameAmount =
     sendProps !== undefined &&
-    sendLabelPattern.test(sendProps.label ?? '') &&
+    sendProps.label !== undefined &&
+    sendLabelPattern.test(sendProps.label) &&
     ins.length === 0 &&
     !feeNodes.includes('minus');
   const extraOutNode: LedgerNode = isWorkedSum ? 'plus' : 'step';

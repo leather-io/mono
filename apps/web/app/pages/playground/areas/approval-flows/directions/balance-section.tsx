@@ -1,6 +1,5 @@
 import {
   Children,
-  type ReactElement,
   type ReactNode,
   createContext,
   isValidElement,
@@ -47,8 +46,8 @@ interface GuaranteeElementProps {
   kind?: unknown;
 }
 
-function isGuaranteeElement(child: ReactNode): child is ReactElement<GuaranteeElementProps> {
-  return isValidElement<GuaranteeElementProps>(child) && child.type === ApprovalGuarantee;
+function isGuaranteeElement(child: ReactNode) {
+  return isValidElement(child) && child.type === ApprovalGuarantee;
 }
 
 function isWeakKind(kind: unknown) {
@@ -125,7 +124,9 @@ function PlainSection({
 function BalanceChangesSection({ label, trailing, divided, children }: DirectionSectionProps) {
   const [isExplained, setExplained] = useState(false);
   const childList = Children.toArray(children);
-  const guarantees = childList.filter(isGuaranteeElement);
+  const guarantees = childList
+    .filter(isValidElement<GuaranteeElementProps>)
+    .filter(child => child.type === ApprovalGuarantee);
   const rows = childList.filter(child => !isGuaranteeElement(child));
   const isEstimate = guarantees.some(guarantee => isWeakKind(guarantee.props.kind));
   const slot = {

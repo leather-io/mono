@@ -23,6 +23,128 @@
 * axios cve ([b145cd5](https://github.com/leather-io/mono/commit/b145cd5fd055201b18304b5e2b92635d56086915))
 * **mobile:** help header ([764af25](https://github.com/leather-io/mono/commit/764af257655ecb585d6805c5350c3d5fffe7a56a))
 
+## [2.118.0](https://github.com/leather-io/mono/compare/@leather.io/mobile-v2.117.0...@leather.io/mobile-v2.118.0) (2026-12-07)
+
+
+### Features
+
+* add primary testnet, remove sbtc testnet and legacy staking testnet ([#2834](https://github.com/leather-io/mono/issues/2834)) ([00d076f](https://github.com/leather-io/mono/commit/00d076fb00537cc2c9a4727f9feb8fb255c66a14))
+* expo 58 ([#3005](https://github.com/leather-io/mono/issues/3005)) ([cd4deb5](https://github.com/leather-io/mono/commit/cd4deb57218a6564f3bde86e71b69371514154e4))
+* **features:** sign Onramper widget URLs with Signature V2 through the Leather API ([#2988](https://github.com/leather-io/mono/issues/2988)) ([d020648](https://github.com/leather-io/mono/commit/d020648ee557c541a770803f3340a7022388b36b))
+
+
+### Bug Fixes
+
+* **ci:** run the mobile cocoapods check through bundler ([#2993](https://github.com/leather-io/mono/issues/2993)) ([4f6dd55](https://github.com/leather-io/mono/commit/4f6dd55aeaad7783c74a14803e1880d44117a7ed))
+* **mobile:** keep input sheets above the keyboard ([#3064](https://github.com/leather-io/mono/issues/3064)) ([f10c518](https://github.com/leather-io/mono/commit/f10c518d92dae8169051f9dfbbefb6baa3eceb2f))
+* **mobile:** keep the recipient input and show an activity error when activity fails to load ([#3046](https://github.com/leather-io/mono/issues/3046)) ([b577683](https://github.com/leather-io/mono/commit/b5776833316d85f36eea49b55b39cfdb665551dc))
+* **mobile:** return output descriptors from getAddresses ([#3066](https://github.com/leather-io/mono/issues/3066)) ([d3c3c56](https://github.com/leather-io/mono/commit/d3c3c56a825b522a4f7008ed06bb288ff6bf8c7c))
+* **mobile:** use nonce labels on the approver nonce sheet and adopt Leather numpad ([#3061](https://github.com/leather-io/mono/issues/3061)) ([457ef20](https://github.com/leather-io/mono/commit/457ef201781c8477129326342709146b8df72881))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * @leather.io/analytics bumped to 3.27.1
+    * @leather.io/bitcoin bumped to 0.42.3
+    * @leather.io/cms bumped to 1.8.0
+    * @leather.io/constants bumped to 0.42.0
+    * @leather.io/crypto bumped to 1.13.13
+    * @leather.io/features bumped to 1.9.0
+    * @leather.io/models bumped to 0.64.0
+    * @leather.io/provider bumped to 1.7.8
+    * @leather.io/queries bumped to 0.19.0
+    * @leather.io/rpc bumped to 2.25.6
+    * @leather.io/services bumped to 1.68.0
+    * @leather.io/stacks bumped to 1.23.0
+    * @leather.io/ui bumped to 1.121.0
+    * @leather.io/utils bumped to 0.56.0
+
+## [2.117.0](https://github.com/leather-io/mono/compare/@leather.io/mobile-v2.116.0...@leather.io/mobile-v2.117.0) (2026-11-19)
+
+
+### Features
+
+* **mobile:** token presets and a hidden tokens pill under the list ([#2859](https://github.com/leather-io/mono/issues/2859)) ([9e71d62](https://github.com/leather-io/mono/commit/9e71d6218aca02385ab98330c9ff90c8e85bd2fe))
+
+
+### Bug Fixes
+
+* bitcoinjs-lib audit ([#2959](https://github.com/leather-io/mono/issues/2959)) ([47f9582](https://github.com/leather-io/mono/commit/47f95825a09be6f4ae695e0a2c62bf3268febb30))
+* dependency audit ([#2936](https://github.com/leather-io/mono/issues/2936)) ([cb2ca06](https://github.com/leather-io/mono/commit/cb2ca069eed6769542512e87cfd273b562acf890))
+* **mobile:** keep approvers usable when fee requests fail ([#2932](https://github.com/leather-io/mono/issues/2932)) ([1e05e52](https://github.com/leather-io/mono/commit/1e05e52d5cd8a8ccfad9d56b5ae86de9f7baf631))
+* spell Planbetter's name as the pool writes it ([#2981](https://github.com/leather-io/mono/issues/2981)) ([7566651](https://github.com/leather-io/mono/commit/75666511936b3e11c111b0dae6e03066f796a129))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * @leather.io/analytics bumped to 3.27.0
+    * @leather.io/bitcoin bumped to 0.42.2
+    * @leather.io/cms bumped to 1.7.0
+    * @leather.io/constants bumped to 0.41.1
+    * @leather.io/crypto bumped to 1.13.12
+    * @leather.io/features bumped to 1.8.7
+    * @leather.io/provider bumped to 1.7.7
+    * @leather.io/queries bumped to 0.18.0
+    * @leather.io/rpc bumped to 2.25.5
+    * @leather.io/services bumped to 1.67.0
+    * @leather.io/stacks bumped to 1.22.10
+    * @leather.io/ui bumped to 1.120.0
+    * @leather.io/utils bumped to 0.55.1
+
+## [2.116.0](https://github.com/leather-io/mono/compare/@leather.io/mobile-v2.115.2...@leather.io/mobile-v2.116.0) (2026-10-27)
+
+
+### Features
+
+* **mobile:** bring token management on par with the extension ([#2826](https://github.com/leather-io/mono/issues/2826)) ([3d7cffc](https://github.com/leather-io/mono/commit/3d7cffce70e4f3f2489e758ae9192a9d1c9de11c))
+* pin sBTC and USDCx after BTC and STX in token lists ([#2858](https://github.com/leather-io/mono/issues/2858)) ([12d4c39](https://github.com/leather-io/mono/commit/12d4c398445f690c714d16e4198b8a4ec47f9566))
+* **tokens:** add ink.text-secondary and use it for decision-critical copy ([#2853](https://github.com/leather-io/mono/issues/2853)) ([9b5ff8f](https://github.com/leather-io/mono/commit/9b5ff8fafad7c678cca5d7e25ef15115ea186fac))
+
+
+### Bug Fixes
+
+* body-parser and undici audit ([#2912](https://github.com/leather-io/mono/issues/2912)) ([2bee4e7](https://github.com/leather-io/mono/commit/2bee4e772dd95fff8406822a62225854fb708fbd))
+* **mobile:** return sponsored contract calls to the app without error ([#2811](https://github.com/leather-io/mono/issues/2811)) ([0012105](https://github.com/leather-io/mono/commit/00121054e400c7de2302e205fbc30f14965cbce7))
+* **mobile:** show ft post conditions without metadata ([#2847](https://github.com/leather-io/mono/issues/2847)) ([4af9c00](https://github.com/leather-io/mono/commit/4af9c00a217fa89c8ac9f43fdbd6f123c43f598b))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * @leather.io/analytics bumped to 3.26.1
+    * @leather.io/bitcoin bumped to 0.42.1
+    * @leather.io/cms bumped to 1.6.4
+    * @leather.io/constants bumped to 0.41.0
+    * @leather.io/crypto bumped to 1.13.11
+    * @leather.io/features bumped to 1.8.6
+    * @leather.io/models bumped to 0.63.1
+    * @leather.io/provider bumped to 1.7.6
+    * @leather.io/queries bumped to 0.17.3
+    * @leather.io/query bumped to 2.52.2
+    * @leather.io/rpc bumped to 2.25.4
+    * @leather.io/services bumped to 1.66.3
+    * @leather.io/stacks bumped to 1.22.9
+    * @leather.io/ui bumped to 1.119.4
+    * @leather.io/utils bumped to 0.55.0
+
+## [2.115.2](https://github.com/leather-io/mono/compare/@leather.io/mobile-v2.115.1...@leather.io/mobile-v2.115.2) (2026-10-06)
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * @leather.io/bitcoin bumped to 0.42.0
+    * @leather.io/features bumped to 1.8.5
+    * @leather.io/queries bumped to 0.17.2
+    * @leather.io/services bumped to 1.66.2
+    * @leather.io/ui bumped to 1.119.3
+
 ## [2.115.1](https://github.com/leather-io/mono/compare/@leather.io/mobile-v2.115.0...@leather.io/mobile-v2.115.1) (2026-10-01)
 
 

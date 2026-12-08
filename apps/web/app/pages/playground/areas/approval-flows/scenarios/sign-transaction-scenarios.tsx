@@ -207,6 +207,7 @@ function StxFeeSheet({ appFeeMicroStx, initialFee, onApply, onDismiss }: StxFeeS
   }
 
   const microStx = selectedMicroStx();
+  const shownMicroStx = microStx === undefined ? 0 : microStx;
   return (
     <ApprovalTray
       title="Network fee"
@@ -223,10 +224,10 @@ function StxFeeSheet({ appFeeMicroStx, initialFee, onApply, onDismiss }: StxFeeS
             </Stack>
             <Stack gap="0" alignItems="flex-end" textAlign="right">
               <styled.span textStyle="label.02">
-                <ExactAmount value={formatStx(microStx ?? 0)} symbol="STX" />
+                <ExactAmount value={formatStx(shownMicroStx)} symbol="STX" />
               </styled.span>
               <styled.span textStyle="caption.01" color="ink.text-subdued">
-                {formatStxUsd(microStx ?? 0)}
+                {formatStxUsd(shownMicroStx)}
               </styled.span>
             </Stack>
           </Flex>

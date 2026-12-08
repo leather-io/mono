@@ -84,7 +84,7 @@ function isOutgoingAsset(child: ReactNode) {
   if (!isValidElement<AssetElementProps>(child) || child.type !== ApprovalAssetRow) return false;
   if (child.props.direction === 'out') return true;
   if (child.props.direction === 'in') return false;
-  return outgoingLabelPattern.test(child.props.label ?? '');
+  return child.props.label !== undefined && outgoingLabelPattern.test(child.props.label);
 }
 
 function isGuarantee(child: ReactNode) {

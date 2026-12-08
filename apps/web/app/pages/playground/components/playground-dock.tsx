@@ -15,6 +15,8 @@ const hideBehindApprovalPreview = css({
   },
 });
 
+export const dockClearance = 64;
+
 // Row treatment shared by every interactive item in the dock panel, so area
 // links and utility links read as the same control.
 const rowStyles = {

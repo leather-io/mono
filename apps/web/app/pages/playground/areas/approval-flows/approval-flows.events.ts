@@ -146,17 +146,15 @@ export function resulted(result: ApprovalResult, failure?: ApprovalFailure): App
   return { name: 'approval_result', properties };
 }
 
-function isEventValue(value: unknown): value is ApprovalEventValue {
+function isEventValue(value: unknown) {
   return typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean';
-}
-
-function isEventEntry(entry: [string, unknown]): entry is [string, ApprovalEventValue] {
-  return isEventValue(entry[1]);
 }
 
 export function eventProperties(event: ApprovalEvent): [string, ApprovalEventValue][] {
   const entries: [string, unknown][] = Object.entries(event.properties);
-  return entries.filter(isEventEntry);
+  return entries.flatMap(([key, value]): [string, ApprovalEventValue][] =>
+    isEventValue(value) ? [[key, value]] : []
+  );
 }
 
 interface ApprovalEventPropertySpec {

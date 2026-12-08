@@ -3,38 +3,60 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { SharedComponentsSelectors } from '@tests/selectors/shared-component.selectors';
 import BigNumber from 'bignumber.js';
 import { useField } from 'formik';
-import { Box } from 'leather-styles/jsx';
+import { HStack } from 'leather-styles/jsx';
 
 import { STX_DECIMALS } from '@leather.io/constants';
-import { FeeTypes, type StacksFeeEstimate, type StacksTransactionFees } from '@leather.io/models';
+import {
+  type CryptoCurrency,
+  FeeTypes,
+  type FlatTransactionFeeQuote,
+  type Money,
+  type StacksFeeEstimate,
+  type StacksTransactionFeeQuote,
+  type TransactionFees,
+} from '@leather.io/models';
+import { SkeletonLoader } from '@leather.io/ui';
 import { convertAmountToBaseUnit, createMoney, isNumber, isString } from '@leather.io/utils';
 
 import { useConvertCryptoCurrencyToFiatAmount } from '@app/common/hooks/use-convert-to-fiat-amount';
-import { LoadingRectangle } from '@app/components/loading-rectangle';
 
 import { CustomFeeField } from './components/custom-fee-field';
 import { FeeEstimateSelect } from './components/fee-estimate-select';
 import { FeesRowLayout } from './components/fees-row.layout';
 import { TransactionFee } from './components/transaction-fee';
 
-function toEstimate(quote: StacksTransactionFees['options']['low']): StacksFeeEstimate {
+export const stxFeeCurrency = 'STX';
+
+type FeeRowQuote = StacksTransactionFeeQuote | FlatTransactionFeeQuote;
+
+function toEstimate(quote: FeeRowQuote): StacksFeeEstimate {
   return {
     fee: quote.value,
     feeRate: quote.type === 'stacksFeeRate' ? quote.rate : 0,
   };
 }
 
-function transactionFeesToEstimates(txFees: StacksTransactionFees): StacksFeeEstimate[] {
+const feeTypesByName: Record<string, unknown> = FeeTypes;
+const customFeeTypeIndex: number = FeeTypes.Custom;
+
+function toDisplayableFee(value: unknown) {
+  if (isNumber(value) || isString(value)) return value;
+  return undefined;
+}
+
+function transactionFeesToEstimates(txFees: TransactionFees<FeeRowQuote>): StacksFeeEstimate[] {
   const { low, standard, high } = txFees.options;
   return [toEstimate(low), toEstimate(standard), toEstimate(high)];
 }
 
 interface FeeRowProps {
-  fees?: StacksTransactionFees;
+  fees?: TransactionFees<FeeRowQuote>;
   allowCustom?: boolean;
   isSponsored: boolean;
   defaultFeeValue?: number;
   disableFeeSelection?: boolean;
+  feeBadge?: React.ReactNode;
+  feeFiatValue?: Money | null;
 }
 export function FeesRow({
   fees,
@@ -42,27 +64,39 @@ export function FeesRow({
   allowCustom = true,
   defaultFeeValue,
   disableFeeSelection,
+  feeBadge,
+  feeFiatValue,
 }: FeeRowProps) {
-  const [feeField, _, feeHelper] = useField('fee');
-  const [feeCurrencyField] = useField('feeCurrency');
-  const [feeTypeField, __, feeTypeHelper] = useField('feeType');
+  const [feeField, _, feeHelper] = useField<unknown>('fee');
+  const [feeCurrencyField] = useField<CryptoCurrency>('feeCurrency');
+  const [feeTypeField, __, feeTypeHelper] = useField<string>('feeType');
   const [fieldWarning, setFieldWarning] = useState<string | undefined>(undefined);
   const [isSelectVisible, setIsSelectVisible] = useState(false);
 
   const isCustom = feeTypeField.value === FeeTypes[FeeTypes.Custom];
-  const selectedItem = Number(FeeTypes[feeTypeField.value]);
+  const selectedItem = Number(feeTypesByName[feeTypeField.value]);
 
   const estimates = useMemo(() => (fees ? transactionFeesToEstimates(fees) : []), [fees]);
   const hasFeeEstimates = estimates.length > 0;
   const feeCurrencySymbol = feeCurrencyField.value;
 
-  const convertCryptoCurrencyToUsd = useConvertCryptoCurrencyToFiatAmount(feeCurrencySymbol);
+  const hasFeeFiatValue = feeFiatValue !== undefined;
+  const convertCryptoCurrencyToUsd = useConvertCryptoCurrencyToFiatAmount(
+    hasFeeFiatValue ? stxFeeCurrency : feeCurrencySymbol
+  );
 
   const feeInUsd = useMemo(() => {
+    if (hasFeeFiatValue) return feeFiatValue;
     if ((!isNumber(feeField.value) && !isString(feeField.value)) || !feeCurrencySymbol) return null;
     const feeAsMoney = createMoney(new BigNumber(feeField.value), feeCurrencySymbol);
     return convertCryptoCurrencyToUsd(feeAsMoney);
-  }, [convertCryptoCurrencyToUsd, feeCurrencySymbol, feeField.value]);
+  }, [
+    convertCryptoCurrencyToUsd,
+    feeCurrencySymbol,
+    feeField.value,
+    feeFiatValue,
+    hasFeeFiatValue,
+  ]);
 
   useEffect(() => {
     if (defaultFeeValue) {
@@ -98,10 +132,13 @@ export function FeesRow({
   const handleSelectFeeEstimateOrCustomField = useCallback(
     (index: number) => {
       void feeTypeHelper.setValue(FeeTypes[index]);
-      if (index === FeeTypes.Custom)
+      if (index === customFeeTypeIndex)
         void feeHelper.setValue(
           defaultFeeValue
-            ? convertAmountToBaseUnit(new BigNumber(Number(defaultFeeValue)), STX_DECIMALS)
+            ? convertAmountToBaseUnit(
+                new BigNumber(Number(defaultFeeValue)),
+                STX_DECIMALS
+              ).toString()
             : ''
         );
       else if (estimates.length > 0)
@@ -112,7 +149,7 @@ export function FeesRow({
     [feeTypeHelper, feeHelper, estimates, defaultFeeValue]
   );
 
-  if (!hasFeeEstimates || !fees) return <LoadingRectangle height="32px" width="100%" />;
+  if (!hasFeeEstimates || !fees) return <SkeletonLoader isLoading height="32px" width="100%" />;
 
   return (
     <FeesRowLayout
@@ -126,17 +163,21 @@ export function FeesRow({
             setFieldWarning={(value: string) => setFieldWarning(value)}
           />
         ) : (
-          <Box
-            onClick={() => handleSelectFeeEstimateOrCustomField(FeeTypes.Custom)}
-            textAlign="right"
+          <HStack
+            gap="space.02"
+            justifyContent="flex-end"
+            onClick={
+              allowCustom ? () => handleSelectFeeEstimateOrCustomField(FeeTypes.Custom) : undefined
+            }
             width="100%"
           >
+            {feeBadge}
             <TransactionFee
-              fee={feeField.value}
+              fee={toDisplayableFee(feeField.value)}
               feeCurrencySymbol={feeCurrencySymbol}
               usdAmount={feeInUsd}
             />
-          </Box>
+          </HStack>
         )
       }
       fieldWarning={fieldWarning}

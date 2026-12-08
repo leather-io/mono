@@ -215,6 +215,46 @@
   * devDependencies
     * @leather.io/prettier-config bumped to 0.9.0
 
+## [0.42.0](https://github.com/leather-io/mono/compare/@leather.io/constants-v0.41.1...@leather.io/constants-v0.42.0) (2026-12-07)
+
+
+### Features
+
+* add primary testnet, remove sbtc testnet and legacy staking testnet ([#2834](https://github.com/leather-io/mono/issues/2834)) ([00d076f](https://github.com/leather-io/mono/commit/00d076fb00537cc2c9a4727f9feb8fb255c66a14))
+
+
+### Bug Fixes
+
+* point app.leather.io links at leather.io ([#3014](https://github.com/leather-io/mono/issues/3014)) ([db24332](https://github.com/leather-io/mono/commit/db243324b9aea9190ca34c4d31d3ba8efe6f85a2))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * @leather.io/models bumped to 0.64.0
+
+## [0.41.1](https://github.com/leather-io/mono/compare/@leather.io/constants-v0.41.0...@leather.io/constants-v0.41.1) (2026-11-19)
+
+
+### Bug Fixes
+
+* point docs links at docs.leather.io ([#2982](https://github.com/leather-io/mono/issues/2982)) ([ee55d71](https://github.com/leather-io/mono/commit/ee55d7154cef83f9d26164e0cf28f39bc0d4046f))
+
+## [0.41.0](https://github.com/leather-io/mono/compare/@leather.io/constants-v0.40.0...@leather.io/constants-v0.41.0) (2026-10-27)
+
+
+### Features
+
+* pin sBTC and USDCx after BTC and STX in token lists ([#2858](https://github.com/leather-io/mono/issues/2858)) ([12d4c39](https://github.com/leather-io/mono/commit/12d4c398445f690c714d16e4198b8a4ec47f9566))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * @leather.io/models bumped to 0.63.1
+
 ## [0.40.0](https://github.com/leather-io/mono/compare/@leather.io/constants-v0.39.4...@leather.io/constants-v0.40.0) (2026-09-29)
 
 

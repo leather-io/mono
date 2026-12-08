@@ -84,16 +84,12 @@ export function ApprovalIdentifier({ children, principal }: ApprovalIdentifierPr
   );
 }
 
-function isLineList(lines: ApprovalLines): lines is ReactNode[] {
-  return Array.isArray(lines);
-}
-
 interface ApprovalLinesTextProps {
   lines: ApprovalLines;
 }
 
 export function ApprovalLinesText({ lines }: ApprovalLinesTextProps) {
-  if (!isLineList(lines)) return lines;
+  if (!Array.isArray(lines)) return lines;
   return lines.map((line, index) => (
     <styled.span key={index} display="block">
       {line}
@@ -213,7 +209,7 @@ export function ApprovalCopyAction({ value, caption, label = 'Copy' }: ApprovalC
         type="button"
         aria-label={label}
         icon={hasCopied ? <CheckmarkIcon variant="small" /> : <CopyIcon variant="small" />}
-        onClick={onCopy}
+        onClick={() => void onCopy()}
       />
       <styled.span srOnly aria-live="polite">
         {hasCopied ? 'Copied to clipboard' : ''}

@@ -32,13 +32,7 @@ export function createLaunchDarklyProvider() {
 }
 
 interface FeatureFlags {
-  releaseOnramperBuy: boolean;
-  releaseOnramperSell: boolean;
-  assetsRevamp: boolean;
   swapSbtcBridging: boolean;
-  releaseTrendingTokens: boolean;
-  releaseAddAccount: boolean;
-  enableAllowPolicyAccounts: boolean;
 }
 
 export function useFlags() {

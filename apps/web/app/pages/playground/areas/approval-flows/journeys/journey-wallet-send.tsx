@@ -41,12 +41,15 @@ export function sendDraftError(
   const decimals = transfer.symbol === 'STX' ? 6 : 8;
   if ((amount.decimalPlaces() ?? 0) > decimals) return `Use up to ${decimals} decimal places.`;
   const balance = balances.find(item => item.symbol === transfer.symbol);
-  const available = new BigNumber(balance?.amount.replaceAll(',', '') ?? '0');
+  const balanceAmount = balance?.amount.replaceAll(',', '');
+  const available = new BigNumber(balanceAmount === undefined ? 0 : balanceAmount);
   const sameAssetFee = step.fee?.symbol === transfer.symbol ? step.fee.amount : '0';
   if (amount.plus(sameAssetFee).gt(available)) return 'Insufficient balance, including the fee.';
   if (step.fee && step.fee.symbol !== transfer.symbol) {
     const feeBalance = balances.find(item => item.symbol === step.fee?.symbol);
-    if (new BigNumber(feeBalance?.amount.replaceAll(',', '') ?? '0').lt(step.fee.amount)) {
+    const feeBalanceAmount = feeBalance?.amount.replaceAll(',', '');
+    const feeAvailable = new BigNumber(feeBalanceAmount === undefined ? 0 : feeBalanceAmount);
+    if (feeAvailable.lt(step.fee.amount)) {
       return `Not enough ${step.fee.symbol} for the network fee.`;
     }
   }
@@ -61,10 +64,10 @@ export function JourneyWalletSend({
   onReview,
 }: JourneyWalletSendProps) {
   const transfer = step.movements.find(item => item.direction === 'out');
-  const [recipient, setRecipient] = useState(initialDraft?.recipient ?? step.recipient ?? '');
-  const [amount, setAmount] = useState(
-    initialDraft?.amount ?? transfer?.amount.replaceAll(',', '') ?? ''
-  );
+  const initialRecipient = initialDraft?.recipient ?? step.recipient ?? '';
+  const initialAmount = initialDraft?.amount ?? transfer?.amount.replaceAll(',', '') ?? '';
+  const [recipient, setRecipient] = useState(initialRecipient);
+  const [amount, setAmount] = useState(initialAmount);
   const [submitted, setSubmitted] = useState(false);
   const balance = balances.find(item => item.symbol === transfer?.symbol);
   const draft = { amount, recipient: recipient.trim() };

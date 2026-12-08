@@ -4,7 +4,7 @@ import {
   type JourneyEvent,
   type JourneyRun,
   createJourneyRun,
-  isJourneyRun,
+  parseJourneyRun,
   reduceJourneyRun,
 } from './journey-state';
 
@@ -14,16 +14,17 @@ const memory = new Map<string, string>();
 
 function snapshot(id: string) {
   try {
-    return window.localStorage.getItem(`${storagePrefix}${id}`) ?? memory.get(id) ?? '';
+    return window.localStorage.getItem(`${storagePrefix}${id}`) ?? memory.get(id);
   } catch {
-    return memory.get(id) ?? '';
+    return memory.get(id);
   }
 }
 
-function parseRun(value: string): JourneyRun | undefined {
+function parseRun(value: string | undefined): JourneyRun | undefined {
+  if (value === undefined) return undefined;
   try {
     const parsed: unknown = JSON.parse(value);
-    return isJourneyRun(parsed) ? parsed : undefined;
+    return parseJourneyRun(parsed);
   } catch {
     return undefined;
   }
@@ -64,7 +65,7 @@ export function useJourneyRun(id: string) {
   const serialized = useSyncExternalStore(
     subscribe,
     () => snapshot(id),
-    () => ''
+    () => undefined
   );
   const run = useMemo(() => parseRun(serialized), [serialized]);
   return {

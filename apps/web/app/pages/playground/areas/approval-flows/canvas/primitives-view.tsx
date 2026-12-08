@@ -238,7 +238,7 @@ function PrimitivesGallery({ onSelectSection }: PrimitivesGalleryProps) {
               <ApprovalRecipientRow
                 label="Recipient"
                 address={<AddressDisplayer address={ledgerBitcoinAddress} />}
-                metadata="From app"
+                caption="From app"
               />
             </ApprovalSection>
           </ApprovalDirectionProvider>

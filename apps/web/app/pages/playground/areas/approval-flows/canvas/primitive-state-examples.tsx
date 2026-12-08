@@ -217,7 +217,7 @@ export function ApprovalDeviceExample() {
                       label="Ledger state"
                       value={stage}
                       options={deviceStages}
-                      onChange={setStage}
+                      onChange={next => setStage(next)}
                     />
                     {stage !== 'pairing-required' && <ApprovalLedgerDevice stage={stage} />}
                     <styled.p role="status" textStyle="body.02">
@@ -408,7 +408,7 @@ export function ApprovalStatesExample() {
           label="Review state"
           value={state}
           options={reviewStates}
-          onChange={setState}
+          onChange={next => setState(next)}
         />
         {state === 'details' ? (
           <InlineDetailsExample />

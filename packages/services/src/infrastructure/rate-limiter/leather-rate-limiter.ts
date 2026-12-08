@@ -1,6 +1,6 @@
 import PQueue from 'p-queue';
 
-import { RateLimiterQueueOptions } from './rate-limiter.service';
+import type { RateLimiterQueueOptions } from './rate-limiter.service';
 
 const leatherApiLimiterSettings: RateLimiterQueueOptions = {
   interval: 1000,
@@ -52,4 +52,7 @@ export const leatherApiPriorities = {
   protocolContracts: leatherPriorityLevels.LOW,
   proposeMultisigTransaction: leatherPriorityLevels.HIGH,
   compliance: leatherPriorityLevels.HIGH,
+  onramperWidgetSignature: leatherPriorityLevels.HIGH,
+  sbtcSponsorshipQuote: leatherPriorityLevels.HIGH,
+  sbtcSponsorshipSubmit: leatherPriorityLevels.HIGH,
 };

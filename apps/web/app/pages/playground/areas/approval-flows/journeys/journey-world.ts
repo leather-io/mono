@@ -46,7 +46,8 @@ export function isJourneyFeeAffordable(
 
 export function resolveJourney(id: string): JourneyDefinition | undefined {
   const [definitionId, variantId] = id.split(':');
-  const definition = findJourneyDefinition(definitionId ?? '');
+  if (definitionId === undefined) return undefined;
+  const definition = findJourneyDefinition(definitionId);
   if (!definition) return undefined;
   const variant = definition.variants?.find(item => item.id === variantId);
   return variant

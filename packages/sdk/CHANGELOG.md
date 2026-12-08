@@ -247,6 +247,35 @@
     * @leather.io/models bumped to 0.44.1
     * @leather.io/rpc bumped to 2.20.17
 
+## [1.5.60](https://github.com/leather-io/mono/compare/@leather.io/sdk-v1.5.59...@leather.io/sdk-v1.5.60) (2026-12-07)
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * @leather.io/models bumped to 0.64.0
+    * @leather.io/rpc bumped to 2.25.6
+
+## [1.5.59](https://github.com/leather-io/mono/compare/@leather.io/sdk-v1.5.58...@leather.io/sdk-v1.5.59) (2026-11-19)
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * @leather.io/rpc bumped to 2.25.5
+
+## [1.5.58](https://github.com/leather-io/mono/compare/@leather.io/sdk-v1.5.57...@leather.io/sdk-v1.5.58) (2026-10-27)
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * @leather.io/models bumped to 0.63.1
+    * @leather.io/rpc bumped to 2.25.4
+
 ## [1.5.57](https://github.com/leather-io/mono/compare/@leather.io/sdk-v1.5.56...@leather.io/sdk-v1.5.57) (2026-09-29)
 
 

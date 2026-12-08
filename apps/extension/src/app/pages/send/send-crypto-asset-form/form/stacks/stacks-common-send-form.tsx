@@ -1,18 +1,18 @@
 import { Outlet, useNavigate } from 'react-router';
 
 import { SendCryptoAssetSelectors } from '@tests/selectors/send.selectors';
-import { Form, Formik, FormikHelpers } from 'formik';
+import { Form, Formik, type FormikHelpers } from 'formik';
 import { Box, Flex } from 'leather-styles/jsx';
-import { ObjectSchema } from 'yup';
 
 import { HIGH_FEE_WARNING_LEARN_MORE_URL_STX } from '@leather.io/constants';
 import type { Money, StacksTransactionFees } from '@leather.io/models';
 import { Button, Link } from '@leather.io/ui';
 
-import { StacksSendFormValues } from '@shared/models/form.model';
+import { type StacksSendFormValues } from '@shared/models/form.model';
 import { RouteUrls } from '@shared/route-urls';
 
 import { formatCurrency } from '@app/common/currency-formatter';
+import type { FormikValidationSchema } from '@app/common/validation/formik-validation-schema';
 import { FeesRow } from '@app/components/fees-row/fees-row';
 import { AvailableBalance, ButtonRow, Card, Page } from '@app/components/layout';
 import { NonceSetter } from '@app/components/nonce-setter';
@@ -31,11 +31,12 @@ interface StacksCommonSendFormProps {
     formikHelpers: FormikHelpers<StacksSendFormValues>
   ): Promise<void>;
   initialValues: StacksSendFormValues;
-  validationSchema: ObjectSchema<any>;
+  validationSchema: FormikValidationSchema;
   amountField: React.JSX.Element;
   selectedAssetField: React.JSX.Element;
   availableTokenBalance: Money;
   fees?: StacksTransactionFees;
+  feesRow?: React.JSX.Element;
 }
 
 export function StacksCommonSendForm({
@@ -45,6 +46,7 @@ export function StacksCommonSendForm({
   amountField,
   selectedAssetField,
   fees,
+  feesRow,
   availableTokenBalance,
 }: StacksCommonSendFormProps) {
   const navigate = useNavigate();
@@ -95,13 +97,13 @@ export function StacksCommonSendForm({
                     <StacksRecipientField />
                     <MemoField />
                     <Box mt="space.04" width="100%">
-                      <FeesRow fees={fees} isSponsored={false} />
+                      {feesRow ?? <FeesRow fees={fees} isSponsored={false} />}
                     </Box>
                     {!isStacksPolicy && (
                       <Link
                         alignSelf="flex-end"
                         mt="space.04"
-                        onClick={() => navigate(RouteUrls.EditNonce)}
+                        onClick={() => void navigate(RouteUrls.EditNonce)}
                       >
                         Edit nonce
                       </Link>

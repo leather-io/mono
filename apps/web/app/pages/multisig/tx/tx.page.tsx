@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router';
 
 import { Box, Flex } from 'leather-styles/jsx';
+import { z } from 'zod';
 import { useProposalActivityItem } from '~/features/multisig/activity/use-proposal-activity-item';
 import { useMultisigNetworks } from '~/features/multisig/auth/use-multisig-networks';
 import { useSession } from '~/features/multisig/auth/use-session';
@@ -14,9 +15,14 @@ import {
 import { getMultisigAccountAddresses } from '~/features/multisig/vaults/multisig-account-addresses';
 import { useMultisigMe } from '~/features/multisig/vaults/use-multisig-me';
 import { useVaultAccount } from '~/features/multisig/vaults/use-vault-accounts';
-import { useMultisigTransaction } from '~/features/multisig/vaults/use-vault-transactions';
+import {
+  findBlockingProposal,
+  useAccountTransactions,
+  useMultisigTransaction,
+} from '~/features/multisig/vaults/use-vault-transactions';
 import { useVault, useVaults } from '~/features/multisig/vaults/use-vaults';
 import { useToast } from '~/features/toasts/use-toast';
+import { useRouteState } from '~/hooks/use-route-state';
 import { useUserSettings } from '~/hooks/use-user-settings';
 import { useBlockchainActivityByTxIdDetailQuery } from '~/queries/activity/blockchain-activity.query';
 import { useMarketDataQuery } from '~/queries/market-data/market-data.query';
@@ -65,16 +71,16 @@ function isAwaitingSignatureFrom(
   return transaction.status === 'pending' && !signed;
 }
 
-function readAutoSign(state: unknown): boolean {
-  return (
-    typeof state === 'object' && state !== null && 'autoSign' in state && state.autoSign === true
-  );
-}
+const autoSignRouteStateSchema = z
+  .object({ autoSign: z.literal(true) })
+  .nullable()
+  .catch(null);
 
 export function TxDetailPage() {
   const { vaultId, txId } = useParams();
   const navigate = useNavigate();
   const location = useLocation();
+  const autoSign = useRouteState(autoSignRouteStateSchema) !== null;
   // location.key is 'default' only when this is the first entry in the session's
   // history (deep link / refresh), where there is nowhere to go back to.
   const canGoBack = location.key !== 'default';
@@ -93,13 +99,16 @@ export function TxDetailPage() {
 
   const vault = useVault(network, vaultNetworkKnown ? vaultId : undefined);
   const transaction = useMultisigTransaction(network, vaultNetworkKnown ? txId : undefined);
+  const queuedProposal = transaction.data?.status === 'queued' ? transaction.data : undefined;
+  const accountTransactions = useAccountTransactions(network, queuedProposal?.vaultAccountId);
+  const blockingProposal = findBlockingProposal(queuedProposal, accountTransactions.data?.data);
   const account = useVaultAccount(network, transaction.data?.vaultAccountId);
   const me = useMultisigMe(vaultNetworkKnown ? network : undefined);
   const marketData = useMarketDataQuery(network.startsWith('btc') ? btcAsset : stxAsset);
 
   const onchainDetail = useBlockchainActivityByTxIdDetailQuery(
     getMultisigAccountAddresses(account.data),
-    transaction.data?.txId ?? '',
+    transaction.data?.txId ?? undefined,
     settings,
     Boolean(transaction.data?.txId && account.data)
   );
@@ -112,7 +121,7 @@ export function TxDetailPage() {
 
   useEffect(() => {
     if (autoSignStarted) return;
-    if (!readAutoSign(location.state)) return;
+    if (!autoSign) return;
     if (!transaction.data || !account.data) return;
     if (!isAwaitingSignatureFrom(transaction.data, account.data, me.data?.address)) return;
     setAutoSignStarted(true);
@@ -121,7 +130,7 @@ export function TxDetailPage() {
       { transaction: transaction.data, account: account.data },
       {
         onSuccess: () => toast.success('Signature added'),
-        onError: err => {
+        onError(err) {
           const message = formatTransactionActionError(err);
           if (message) toast.error(message);
         },
@@ -129,7 +138,7 @@ export function TxDetailPage() {
     );
   }, [
     autoSignStarted,
-    location.state,
+    autoSign,
     location.pathname,
     transaction.data,
     account.data,
@@ -237,7 +246,7 @@ export function TxDetailPage() {
     <MultisigPage
       title="Transaction details"
       backTo={multisigPaths.account(vault.data.id, tx.vaultAccountId)}
-      onBack={canGoBack ? () => navigate(-1) : undefined}
+      onBack={canGoBack ? () => void navigate(-1) : undefined}
     >
       <Flex
         direction={['column', 'column', 'row']}
@@ -287,6 +296,9 @@ export function TxDetailPage() {
             vault={vault.data}
             account={acct}
             transaction={tx}
+            blockingProposalHref={
+              blockingProposal ? multisigPaths.tx(vault.data.id, blockingProposal.id) : undefined
+            }
             currentUserAddress={me.data?.address}
             currentUserId={me.data?.id}
             isSigning={signTransaction.isPending}

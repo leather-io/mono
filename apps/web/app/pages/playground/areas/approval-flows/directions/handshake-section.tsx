@@ -67,9 +67,11 @@ const sectionSpacing = {
 };
 const sectionBoundary = css({
   '--approval-note-inset': '0px',
-  '[data-approval-section] + &': { '--approval-section-before': '0px' },
-  '[data-approval-section] + &[data-external-heading]': {
-    '--approval-section-before': 'token(spacing.space.03)',
+  '[data-approval-section] + &': {
+    '--approval-section-before': '0px',
+    '&[data-external-heading]': {
+      '--approval-section-before': 'token(spacing.space.03)',
+    },
   },
   '[data-approval-callout] + &': {
     '--approval-section-before': 'var(--approval-screen-inset, token(spacing.space.05))',
@@ -124,7 +126,7 @@ function isOutgoingAsset(child: ReactNode) {
   if (!isValidElement<AssetElementProps>(child) || child.type !== ApprovalAssetRow) return false;
   if (child.props.direction === 'out') return true;
   if (child.props.direction === 'in') return false;
-  return outgoingLabelPattern.test(child.props.label ?? '');
+  return child.props.label !== undefined && outgoingLabelPattern.test(child.props.label);
 }
 
 function isGuarantee(child: ReactNode) {
