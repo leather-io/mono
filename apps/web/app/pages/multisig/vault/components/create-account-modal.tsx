@@ -121,7 +121,7 @@ export function CreateAccountModal({
           ? 'Use this vault account with apps through Leather in this browser.'
           : 'Choose an account name and signing threshold.'
       }
-      header={<SheetHeader variant="task" title={title} showCloseButton={isAddingToWallet} />}
+      header={<SheetHeader variant="task" title={title} showCloseButton={false} />}
       footerFade={false}
       footer={
         <Flex gap="space.03" justifyContent="flex-end" width="100%">
