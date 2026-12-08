@@ -90,6 +90,7 @@ function ActivityFeed({
       items={items}
       scale="compact"
       limit={10}
+      prioritizeProposals
       vaultNamesById={vaultNamesById}
       accountNamesById={accountNamesById}
       accountThresholdsById={accountThresholdsById}
