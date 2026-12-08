@@ -68,6 +68,23 @@ export function selectUniqueUtxoIds<T extends UtxoId>(ids: T[]) {
 
 export const fallbackUtxoHeight = 800_000;
 
+/**
+ * The index of the output an owned input spends. `vin.n` is the position of the
+ * input in the spending transaction, so the index is read from the parent
+ * transaction instead: its one output with the input's address and value.
+ * When the parent is not in the history, or two of its outputs match, the
+ * input position is kept.
+ */
+function readSpentOutputIndex(
+  vin: BitcoinTransaction['vin'][number],
+  parent: BitcoinTransaction | undefined
+) {
+  const matches = (parent?.vout ?? []).filter(
+    vout => vout.address === vin.address && vout.value === vin.value
+  );
+  return matches.length === 1 ? matches[0].n : vin.n;
+}
+
 export function getOutboundUtxos(txs: BitcoinTransaction[], fingerprint: string): OwnedUtxo[] {
   const txMap = new Map(txs.map(tx => [tx.txid, tx]));
   return txs
@@ -80,7 +97,7 @@ export function getOutboundUtxos(txs: BitcoinTransaction[], fingerprint: string)
       if (txid === undefined) return undefined;
       return {
         txid,
-        vout: vin.n,
+        vout: readSpentOutputIndex(vin, txMap.get(txid)),
         address: vin.address ?? '',
         path: vin.path ?? '',
         value: Number(vin.value),

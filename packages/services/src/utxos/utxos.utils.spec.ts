@@ -413,6 +413,67 @@ describe(getOutboundUtxos.name, () => {
 
     expect(outboundUtxos).toEqual([]);
   });
+
+  describe('the spent output index', () => {
+    // `vin.n` is the position of the input in the spending transaction, not the
+    // index of the output it spends. Input 0 here spends output 1 of `parent-a`
+    // and input 1 spends output 0 of `parent-b`.
+    const spending: LeatherApiBitcoinTransaction = {
+      txid: 'spending',
+      vin: [
+        { txid: 'parent-a', n: 0, value: '8578', address: 'bc1qaaa', owned: true },
+        { txid: 'parent-b', n: 1, value: '546', address: 'bc1qbbb', owned: true },
+      ],
+      vout: [],
+    };
+    const parentA: LeatherApiBitcoinTransaction = {
+      txid: 'parent-a',
+      height: ORIGINAL_TX_HEIGHT,
+      vin: [],
+      vout: [
+        { n: 0, value: '1000', address: 'bc1qother' },
+        { n: 1, value: '8578', address: 'bc1qaaa', owned: true },
+        { n: 2, value: '1234', address: 'bc1qaaa', owned: true },
+      ],
+    };
+    const parentB: LeatherApiBitcoinTransaction = {
+      txid: 'parent-b',
+      height: ORIGINAL_TX_HEIGHT,
+      vin: [],
+      vout: [{ n: 0, value: '546', address: 'bc1qbbb', owned: true }],
+    };
+
+    it('reads it from the owned output of the parent transaction', () => {
+      const outboundUtxos = getOutboundUtxos([spending, parentA, parentB], 'fingerprint');
+
+      expect(outboundUtxos.map(utxo => `${utxo.txid}:${utxo.vout}`)).toEqual([
+        'parent-a:1',
+        'parent-b:0',
+      ]);
+    });
+
+    it('keeps the input position when the parent is not in the history', () => {
+      const outboundUtxos = getOutboundUtxos([spending], 'fingerprint');
+
+      expect(outboundUtxos.map(utxo => `${utxo.txid}:${utxo.vout}`)).toEqual([
+        'parent-a:0',
+        'parent-b:1',
+      ]);
+    });
+
+    it('keeps the input position when two outputs of the parent match', () => {
+      const ambiguousParent: LeatherApiBitcoinTransaction = {
+        ...parentA,
+        vout: [
+          { n: 1, value: '8578', address: 'bc1qaaa', owned: true },
+          { n: 2, value: '8578', address: 'bc1qaaa', owned: true },
+        ],
+      };
+      const outboundUtxos = getOutboundUtxos([spending, ambiguousParent], 'fingerprint');
+
+      expect(outboundUtxos[0]?.vout).toEqual(0);
+    });
+  });
 });
 
 describe(createOwnedUtxoFromLeather.name, () => {
