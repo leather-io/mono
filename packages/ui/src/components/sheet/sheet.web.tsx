@@ -21,6 +21,7 @@ interface RadixDialogProps extends SheetProps {
   children: ReactNode;
   footer?: ReactNode;
   footerProps?: Omit<ComponentProps<typeof SheetFooter>, 'children' | 'isContained'>;
+  footerFade?: boolean;
   header?: ReactElement<Pick<SheetProps, 'onClose'>>;
   onGoBack?(): void;
   wrapChildren?: boolean;
@@ -47,6 +48,7 @@ export function Sheet({
   children,
   footer,
   footerProps,
+  footerFade = true,
   header,
   onClose,
   isShowing,
@@ -60,6 +62,8 @@ export function Sheet({
 }: RadixDialogProps) {
   const isContained = variant === 'contained-drawer';
   const contentMaxHeight = getContentMaxHeight(getHeightOffset(header, footer), contentMaxVh);
+  const fadeShadow = footerFade ? 'contentOverflowFade' : 'none';
+  const footerShadow = isContained ? undefined : fadeShadow;
   const viewportWidth = maxWidth ? { width: `min(${maxWidth}, 100vw)`, maxWidth } : undefined;
   const variantMap: Record<
     Exclude<SheetVariant, 'contained-drawer'>,
@@ -119,6 +123,7 @@ export function Sheet({
             flexDirection: 'column',
             overflow: 'hidden',
             bg: 'ink.background-primary',
+            color: 'ink.text-primary',
           }),
           isContained &&
             css({ borderTopRadius: 'lg', borderTopWidth: 1, borderColor: 'ink.border-default' }),
@@ -173,7 +178,13 @@ export function Sheet({
           children
         )}
         {footer && (
-          <SheetFooter isContained={isContained} position="static" flexShrink={0} {...footerProps}>
+          <SheetFooter
+            isContained={isContained}
+            position="static"
+            flexShrink={0}
+            boxShadow={footerShadow}
+            {...footerProps}
+          >
             {footer}
           </SheetFooter>
         )}
