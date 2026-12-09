@@ -1,0 +1,26 @@
+import type { ReactNode } from 'react';
+
+import { FeeSpeedIcon } from '@leather.io/ui';
+
+import type { ApprovalFeeSpeed } from './approval-direction';
+
+const feeSpeedIconSize = 20;
+
+interface ApprovalFeeIconProps {
+  icon?: ReactNode;
+  speed?: ApprovalFeeSpeed;
+  size?: number;
+}
+
+export function ApprovalFeeIcon({ icon, speed = 'custom', size }: ApprovalFeeIconProps) {
+  if (icon) return icon;
+  return (
+    <FeeSpeedIcon
+      speed={speed}
+      color="ink.text-primary"
+      width={size ?? feeSpeedIconSize}
+      height={size ?? feeSpeedIconSize}
+      aria-hidden
+    />
+  );
+}

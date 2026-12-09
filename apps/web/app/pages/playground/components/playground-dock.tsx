@@ -1,12 +1,19 @@
 import { useEffect, useState } from 'react';
 import { NavLink, useLocation } from 'react-router';
 
+import { css } from 'leather-styles/css';
 import { Box, Flex, styled } from 'leather-styles/jsx';
 
 import { ChevronDownIcon } from '@leather.io/ui';
 
 import { type PlaygroundSectionId, playgroundAreas, playgroundSections } from '../playground-areas';
 import { playgroundPaths } from '../playground.constants';
+
+const hideBehindApprovalPreview = css({
+  'body:has([data-approval-example-frame] [role=dialog][data-state=open]) &': {
+    display: 'none',
+  },
+});
 
 export const dockClearance = 64;
 
@@ -161,9 +168,17 @@ export function PlaygroundDock() {
   return (
     <>
       {open ? (
-        <Box position="fixed" inset={0} zIndex={1300} onClick={() => setOpen(false)} />
+        <Box
+          className={hideBehindApprovalPreview}
+          position="fixed"
+          inset={0}
+          zIndex={1300}
+          onClick={() => setOpen(false)}
+        />
       ) : null}
       <Flex
+        data-playground-dock
+        className={hideBehindApprovalPreview}
         position="fixed"
         bottom="space.05"
         left="50%"

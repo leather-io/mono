@@ -1,6 +1,6 @@
-import { type ReactElement, type ReactNode, cloneElement } from 'react';
+import { type ComponentProps, type ReactElement, type ReactNode, cloneElement } from 'react';
 
-import { type CssFunction, css } from 'leather-styles/css';
+import { type CssFunction, css, cx } from 'leather-styles/css';
 import { Box } from 'leather-styles/jsx';
 import { token } from 'leather-styles/tokens';
 import { Dialog as RadixDialog, VisuallyHidden } from 'radix-ui';
@@ -9,7 +9,7 @@ import { pxStringToNumber } from '@leather.io/utils';
 
 import { SheetFooter } from './sheet-footer.web';
 
-type SheetVariant = 'dialog' | 'drawer';
+type SheetVariant = 'dialog' | 'drawer' | 'contained-drawer';
 
 interface SheetProps {
   isShowing: boolean;
@@ -20,12 +20,14 @@ interface RadixDialogProps extends SheetProps {
   description?: string;
   children: ReactNode;
   footer?: ReactNode;
+  footerProps?: Omit<ComponentProps<typeof SheetFooter>, 'children' | 'isContained'>;
   footerFade?: boolean;
   header?: ReactElement<Pick<SheetProps, 'onClose'>>;
   onGoBack?(): void;
   wrapChildren?: boolean;
   variant?: SheetVariant;
   contentMaxVh?: number;
+  containedMaxHeight?: string;
   maxWidth?: string;
 }
 
@@ -45,6 +47,7 @@ function getContentMaxHeight(maxHeightOffset: number, overrideVh?: number) {
 export function Sheet({
   children,
   footer,
+  footerProps,
   footerFade = true,
   header,
   onClose,
@@ -54,11 +57,18 @@ export function Sheet({
   description,
   variant = 'dialog',
   contentMaxVh,
+  containedMaxHeight = '100%',
   maxWidth,
 }: RadixDialogProps) {
-  const maxHeightOffset = getHeightOffset(header, footer);
-  const contentMaxHeight = getContentMaxHeight(maxHeightOffset, contentMaxVh);
-  const variantMap: Record<SheetVariant, Parameters<CssFunction>[0]> = {
+  const isContained = variant === 'contained-drawer';
+  const contentMaxHeight = getContentMaxHeight(getHeightOffset(header, footer), contentMaxVh);
+  const fadeShadow = footerFade ? 'contentOverflowFade' : 'none';
+  const footerShadow = isContained ? undefined : fadeShadow;
+  const viewportWidth = maxWidth ? { width: `min(${maxWidth}, 100vw)`, maxWidth } : undefined;
+  const variantMap: Record<
+    Exclude<SheetVariant, 'contained-drawer'>,
+    Parameters<CssFunction>[0]
+  > = {
     dialog: css.raw({
       top: '50%',
       transform: { base: 'translateY(-50%)', md: 'translate(-50%, -50%)' },
@@ -74,35 +84,51 @@ export function Sheet({
     }),
   };
 
-  return (
-    <RadixDialog.Root open={isShowing}>
-      <RadixDialog.Portal>
-        <VisuallyHidden.Root>
-          <RadixDialog.Title>{title ?? 'Dialog'}</RadixDialog.Title>
-          <RadixDialog.Description>{description ?? 'Dialog description'}</RadixDialog.Description>
-        </VisuallyHidden.Root>
-        <RadixDialog.Overlay
-          className={css({
-            bg: 'overlay',
-            position: 'fixed',
-            inset: 0,
-            animation: 'fadein 150ms cubic-bezier(0.16, 1, 0.3, 1)',
-            zIndex: 999,
-            '&[data-state=closed]': {
-              animation: 'fadeout 150ms cubic-bezier(0.16, 1, 0.3, 1)',
-            },
-          })}
-        >
-          <RadixDialog.Content
-            onPointerDownOutside={onClose}
-            onEscapeKeyDown={onClose}
-            style={maxWidth ? { width: `min(${maxWidth}, 100vw)`, maxWidth } : undefined}
-            className={css({
+  const panel = (
+    <RadixDialog.Overlay
+      className={cx(
+        css({ inset: 0 }),
+        isContained
+          ? css({
+              position: 'absolute',
               display: 'flex',
               flexDirection: 'column',
-              overflow: 'hidden',
-              bg: 'ink.background-primary',
-              color: 'ink.text-primary',
+              justifyContent: 'flex-end',
+              bg: 'ink.background-overlay',
+              zIndex: 10,
+            })
+          : css({
+              bg: 'overlay',
+              position: 'fixed',
+              animation: 'fadein 150ms cubic-bezier(0.16, 1, 0.3, 1)',
+              zIndex: 999,
+              '&[data-state=closed]': {
+                animation: 'fadeout 150ms cubic-bezier(0.16, 1, 0.3, 1)',
+              },
+            })
+      )}
+    >
+      <RadixDialog.Content
+        {...(isContained && !description ? { 'aria-describedby': undefined } : {})}
+        onPointerDownOutside={isContained ? undefined : onClose}
+        onEscapeKeyDown={event => {
+          if (isContained) event.stopPropagation();
+          else onClose?.();
+        }}
+        onCloseAutoFocus={isContained ? event => event.preventDefault() : undefined}
+        style={isContained ? { maxHeight: containedMaxHeight } : viewportWidth}
+        className={cx(
+          css({
+            display: 'flex',
+            flexDirection: 'column',
+            overflow: 'hidden',
+            bg: 'ink.background-primary',
+            color: 'ink.text-primary',
+          }),
+          isContained &&
+            css({ borderTopRadius: 'lg', borderTopWidth: 1, borderColor: 'ink.border-default' }),
+          !isContained &&
+            css({
               // remove borderRadius on small to give impression of full page
               borderRadius: { base: '0', md: 'md' },
               boxShadow:
@@ -120,37 +146,64 @@ export function Sheet({
                 animation: { base: '', md: 'fadeout 150ms cubic-bezier(0.16, 1, 0.3, 1)' },
               },
               ...variantMap[variant],
-            })}
+            })
+        )}
+      >
+        <VisuallyHidden.Root>
+          <RadixDialog.Title asChild>
+            <span>{title ?? 'Dialog'}</span>
+          </RadixDialog.Title>
+          {(description || !isContained) && (
+            <RadixDialog.Description>{description ?? 'Dialog description'}</RadixDialog.Description>
+          )}
+        </VisuallyHidden.Root>
+        {header && cloneElement(header, { onClose })}
+        {wrapChildren ? (
+          <Box
+            overflowY="auto"
+            style={
+              isContained
+                ? { minHeight: 0 }
+                : {
+                    height: '100%',
+                    maxHeight: contentMaxHeight,
+                    minHeight: 0,
+                    marginBottom: footer ? 0 : token('spacing.space.04'),
+                  }
+            }
           >
-            {header && cloneElement(header, { onClose })}
+            {children}
+          </Box>
+        ) : (
+          children
+        )}
+        {footer && (
+          <SheetFooter
+            isContained={isContained}
+            position="static"
+            flexShrink={0}
+            boxShadow={footerShadow}
+            {...footerProps}
+          >
+            {footer}
+          </SheetFooter>
+        )}
+      </RadixDialog.Content>
+    </RadixDialog.Overlay>
+  );
 
-            {wrapChildren ? (
-              <Box
-                style={{
-                  height: '100%',
-                  maxHeight: contentMaxHeight,
-                  minHeight: 0,
-                  marginBottom: footer ? 0 : token('spacing.space.04'),
-                  overflowY: 'auto',
-                }}
-              >
-                {children}
-              </Box>
-            ) : (
-              children
-            )}
-            {footer && (
-              <SheetFooter
-                position="static"
-                flexShrink={0}
-                boxShadow={footerFade ? 'contentOverflowFade' : 'none'}
-              >
-                {footer}
-              </SheetFooter>
-            )}
-          </RadixDialog.Content>
-        </RadixDialog.Overlay>
-      </RadixDialog.Portal>
+  return (
+    <RadixDialog.Root
+      open={isShowing}
+      onOpenChange={
+        isContained
+          ? open => {
+              if (!open) onClose?.();
+            }
+          : undefined
+      }
+    >
+      {isContained ? panel : <RadixDialog.Portal>{panel}</RadixDialog.Portal>}
     </RadixDialog.Root>
   );
 }

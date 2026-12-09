@@ -4,6 +4,7 @@ import pandacss from '@pandacss/dev/postcss';
 import { reactRouter } from '@react-router/dev/vite';
 import { type SentryReactRouterBuildOptions, sentryReactRouter } from '@sentry/react-router';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vite';
 import { nodePolyfills } from 'vite-plugin-node-polyfills';
 import svgr from 'vite-plugin-svgr';
@@ -40,7 +41,7 @@ export default defineConfig(({ command, mode, isSsrBuild }) => ({
         find: /^(vite-plugin-node-polyfills\/shims\/.+)/,
         replacement: '$1',
         customResolver(source) {
-          return import.meta.resolve(source).replace(/^file:\/\//, '');
+          return fileURLToPath(import.meta.resolve(source));
         },
       },
       { find: '~', replacement: path.resolve(__dirname, 'app') },

@@ -24,6 +24,13 @@ export default defineProject({
       ['app/features/multisig/vaults/use-add-account-to-wallet.spec.tsx', 'jsdom'],
       ['app/pages/multisig/account/components/account-wallet-offer.spec.tsx', 'jsdom'],
       ['app/pages/multisig/account/components/propose-transaction-modal.spec.tsx', 'jsdom'],
+      ['app/pages/playground/areas/approval-flows/canvas/canvas-settings.spec.tsx', 'jsdom'],
+      ['app/pages/playground/areas/approval-flows/pattern/approval-confirm.spec.tsx', 'jsdom'],
+      ['app/pages/playground/areas/approval-flows/pattern/approval-ledger-sheet.spec.tsx', 'jsdom'],
+      [
+        'app/pages/playground/areas/approval-flows/pattern/approval-ledger-animation.spec.tsx',
+        'jsdom',
+      ],
       ['app/pages/multisig/vault/components/accounts-section.spec.tsx', 'jsdom'],
       ['app/pages/multisig/vault/components/share-invitations-modal.spec.tsx', 'jsdom'],
       ['app/pages/multisig/vault/vault.page.spec.tsx', 'jsdom'],

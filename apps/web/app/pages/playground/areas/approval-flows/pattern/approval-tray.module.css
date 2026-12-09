@@ -1,0 +1,56 @@
+.interactiveTray {
+  display: contents;
+}
+
+.interactiveTray > [data-state='open'] {
+  padding-bottom: var(--approval-preview-overlay-bottom, 0px);
+}
+
+.interactiveTray > [data-state='open'],
+.trayFrame {
+  overflow: clip;
+}
+
+.interactiveTray > [data-state='open']:has(:focus-visible),
+.interactiveTray > [data-state='open']:has(:focus-visible) > [role='dialog'],
+.trayFrame:has(:focus-visible) > :is(.trayPanel, .trayScrim) {
+  transition: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .interactiveTray > [data-state='open']:not(:has(:focus-visible)),
+  .trayFrame:not(:has(:focus-visible)) > :is(.trayPanel, .trayScrim) {
+    transition: opacity 100ms linear;
+  }
+
+  @starting-style {
+    .interactiveTray > [data-state='open']:not(:has(:focus-visible)),
+    .trayFrame:not(:has(:focus-visible)) > :is(.trayPanel, .trayScrim) {
+      opacity: 0;
+    }
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .interactiveTray > [data-state='open']:not(:has(:focus-visible)),
+  .trayFrame:not(:has(:focus-visible)) > .trayScrim {
+    transition: opacity 180ms cubic-bezier(0.32, 0.72, 0, 1);
+  }
+
+  .interactiveTray > [data-state='open']:not(:has(:focus-visible)) > [role='dialog'],
+  .trayFrame:not(:has(:focus-visible)) > .trayPanel {
+    transition: transform 260ms cubic-bezier(0.32, 0.72, 0, 1);
+  }
+
+  @starting-style {
+    .interactiveTray > [data-state='open']:not(:has(:focus-visible)),
+    .trayFrame:not(:has(:focus-visible)) > .trayScrim {
+      opacity: 0;
+    }
+
+    .interactiveTray > [data-state='open']:not(:has(:focus-visible)) > [role='dialog'],
+    .trayFrame:not(:has(:focus-visible)) > .trayPanel {
+      transform: translateY(100%);
+    }
+  }
+}

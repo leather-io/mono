@@ -1,0 +1,50 @@
+@media (prefers-reduced-motion: reduce) {
+  .playback {
+    display: none;
+  }
+}
+
+.playing {
+  --fee-motion-play-state: running;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .snail svg > :is(path, circle) {
+    animation: snailShell 6s ease-in-out infinite;
+    animation-play-state: var(--fee-motion-play-state, paused);
+    transform-origin: 13px 21px;
+  }
+
+  .snail svg > :is(path:first-child, circle) {
+    animation-name: snailReach;
+    transform-origin: 9px 25px;
+  }
+}
+
+@keyframes snailReach {
+  0%,
+  38%,
+  100% {
+    transform: none;
+  }
+  14% {
+    transform: scale(1.16, 0.94);
+  }
+  25% {
+    transform: scale(0.95, 1.04);
+  }
+}
+
+@keyframes snailShell {
+  0%,
+  38%,
+  100% {
+    transform: none;
+  }
+  14% {
+    transform: rotate(-4deg);
+  }
+  25% {
+    transform: translateX(1.5px) rotate(4deg);
+  }
+}

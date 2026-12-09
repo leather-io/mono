@@ -28,6 +28,7 @@ export { Callout, type CalloutProps } from './components/callout/callout.web';
 export { CircularProgress } from './components/circular-progress/circular-progress.web';
 export { DropdownMenu } from './components/dropdown-menu/dropdown-menu.web';
 export { Flag, type FlagProps } from './components/flag/flag.web';
+export { FeeSpeedIcon } from './components/fee-speed-icon/fee-speed-icon.web';
 export { Highlighter, type HighlighterProps } from './components/highlighting/highlighter.web';
 export { HoverCard } from './components/hover-card/hover-card.web';
 export { Hr, DashedHr, type HrProps } from './components/hr.web';
@@ -61,3 +62,8 @@ export {
   type UseAmountFieldProps,
   type CurrencySign,
 } from './hooks/use-amount-field/use-amount-field.web';
+export { SignLedgerTransaction } from './illustrations/ledger/sign-ledger-transaction.web';
+export { ConnectLedgerSuccess } from './illustrations/ledger/connect-ledger-success.web';
+export { LedgerTxRejected } from './illustrations/ledger/ledger-transaction-rejected.web';
+export { LedgerIlluDisconnected } from './illustrations/ledger/ledger-disconnected.web';
+export { ConnectLedgerErr } from './illustrations/ledger/connect-ledger-error.web';
