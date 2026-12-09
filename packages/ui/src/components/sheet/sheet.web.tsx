@@ -1,4 +1,10 @@
-import { type ReactElement, type ReactNode, cloneElement } from 'react';
+import {
+  type ComponentProps,
+  type ReactElement,
+  type ReactNode,
+  cloneElement,
+  useRef,
+} from 'react';
 
 import { type CssFunction, css } from 'leather-styles/css';
 import { Box } from 'leather-styles/jsx';
@@ -9,7 +15,7 @@ import { pxStringToNumber } from '@leather.io/utils';
 
 import { SheetFooter } from './sheet-footer.web';
 
-type SheetVariant = 'dialog' | 'drawer';
+type SheetVariant = 'dialog' | 'drawer' | 'contained-drawer';
 
 interface SheetProps {
   isShowing: boolean;
@@ -20,12 +26,14 @@ interface RadixDialogProps extends SheetProps {
   description?: string;
   children: ReactNode;
   footer?: ReactNode;
+  footerProps?: Omit<ComponentProps<typeof SheetFooter>, 'children' | 'isContained'>;
   footerFade?: boolean;
   header?: ReactElement<Pick<SheetProps, 'onClose'>>;
   onGoBack?(): void;
   wrapChildren?: boolean;
   variant?: SheetVariant;
   contentMaxVh?: number;
+  containedMaxHeight?: string;
   maxWidth?: string;
 }
 
@@ -45,6 +53,7 @@ function getContentMaxHeight(maxHeightOffset: number, overrideVh?: number) {
 export function Sheet({
   children,
   footer,
+  footerProps,
   footerFade = true,
   header,
   onClose,
@@ -54,11 +63,84 @@ export function Sheet({
   description,
   variant = 'dialog',
   contentMaxVh,
+  containedMaxHeight = '100%',
   maxWidth,
 }: RadixDialogProps) {
+  const containedBackdropRef = useRef<HTMLDivElement>(null);
+
+  if (variant === 'contained-drawer') {
+    return (
+      <RadixDialog.Root
+        open={isShowing}
+        modal={false}
+        onOpenChange={open => {
+          if (!open) onClose?.();
+        }}
+      >
+        {isShowing && (
+          <Box
+            position="absolute"
+            inset={0}
+            zIndex={10}
+            display="flex"
+            flexDirection="column"
+            justifyContent="flex-end"
+          >
+            <Box
+              ref={containedBackdropRef}
+              position="absolute"
+              inset={0}
+              bg="ink.background-overlay"
+            />
+            <RadixDialog.Content
+              {...(description ? {} : { 'aria-describedby': undefined })}
+              onInteractOutside={event => {
+                if (event.target !== containedBackdropRef.current) event.preventDefault();
+              }}
+              onCloseAutoFocus={event => event.preventDefault()}
+              style={{ maxHeight: containedMaxHeight }}
+              className={css({
+                position: 'relative',
+                display: 'flex',
+                flexDirection: 'column',
+                overflow: 'hidden',
+                bg: 'ink.background-primary',
+                color: 'ink.text-primary',
+                borderTopRadius: 'lg',
+                borderTopWidth: 1,
+                borderColor: 'ink.border-default',
+              })}
+            >
+              <VisuallyHidden.Root>
+                <RadixDialog.Title>{title ?? 'Dialog'}</RadixDialog.Title>
+                {description && <RadixDialog.Description>{description}</RadixDialog.Description>}
+              </VisuallyHidden.Root>
+              {header && cloneElement(header, { onClose })}
+              {wrapChildren ? (
+                <Box overflowY="auto" minHeight={0}>
+                  {children}
+                </Box>
+              ) : (
+                children
+              )}
+              {footer && (
+                <SheetFooter isContained {...footerProps}>
+                  {footer}
+                </SheetFooter>
+              )}
+            </RadixDialog.Content>
+          </Box>
+        )}
+      </RadixDialog.Root>
+    );
+  }
+
   const maxHeightOffset = getHeightOffset(header, footer);
   const contentMaxHeight = getContentMaxHeight(maxHeightOffset, contentMaxVh);
-  const variantMap: Record<SheetVariant, Parameters<CssFunction>[0]> = {
+  const variantMap: Record<
+    Exclude<SheetVariant, 'contained-drawer'>,
+    Parameters<CssFunction>[0]
+  > = {
     dialog: css.raw({
       top: '50%',
       transform: { base: 'translateY(-50%)', md: 'translate(-50%, -50%)' },
@@ -144,6 +226,7 @@ export function Sheet({
                 position="static"
                 flexShrink={0}
                 boxShadow={footerFade ? 'contentOverflowFade' : 'none'}
+                {...footerProps}
               >
                 {footer}
               </SheetFooter>

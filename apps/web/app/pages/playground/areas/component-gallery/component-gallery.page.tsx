@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import type { ComponentProps, ReactNode } from 'react';
 
 import { Box, Flex, styled } from 'leather-styles/jsx';
 import { CopyAddress } from '~/components/copy-address';
@@ -10,7 +10,19 @@ import type {
   VaultAccountSigner,
   VaultMember,
 } from '@leather.io/models';
-import { ListContainer, ListItemBox } from '@leather.io/ui';
+import {
+  AddressDisplayer,
+  Button,
+  FeeSpeedIcon,
+  ItemLayout,
+  ListContainer,
+  ListItemBox,
+  LockIcon,
+  Sheet,
+  SheetHeader,
+  Badge as UiBadge,
+  type BadgeProps as UiBadgeProps,
+} from '@leather.io/ui';
 
 import { AccountDetailsCard } from '../../../multisig/account/components/account-details-card';
 import { AvatarCircle } from '../../../multisig/components/avatar-circle';
@@ -124,6 +136,14 @@ function Slot({ label, width, children }: { label: string; width?: string; child
 }
 
 const badgeVariants: BadgeVariant[] = ['default', 'error', 'info', 'pending', 'success', 'warning'];
+const uiBadgeSizes: NonNullable<UiBadgeProps['size']>[] = ['sm', 'md'];
+const feeSpeeds: ComponentProps<typeof FeeSpeedIcon>['speed'][] = [
+  'slow',
+  'standard',
+  'fast',
+  'custom',
+];
+const galleryAddress = 'SP2J6ZY48GV1EZ5V2V5RB9MP66SW86PYKKNRV9EJ7';
 
 export function ComponentGalleryPage() {
   return (
@@ -283,6 +303,108 @@ export function ComponentGalleryPage() {
           {badgeVariants.map(v => (
             <Badge key={v} variant={v} label={v} />
           ))}
+        </Flex>
+      </Section>
+
+      <Section
+        title="Approval building blocks"
+        note="@leather.io/ui Badge, FeeSpeedIcon, AddressDisplayer and ItemLayout."
+      >
+        <Flex direction="column" gap="space.06">
+          <Slot label="Badge — sm / md, without and with icon" width="100%">
+            <Flex gap="space.03" flexWrap="wrap" alignItems="center">
+              {uiBadgeSizes.map(size => (
+                <Flex key={size} gap="space.03" alignItems="center">
+                  <UiBadge size={size} label={size} />
+                  <UiBadge size={size} label={size} icon={<LockIcon variant="small" />} />
+                </Flex>
+              ))}
+            </Flex>
+          </Slot>
+          <Slot label="FeeSpeedIcon — slow / standard / fast / custom" width="100%">
+            <Flex gap="space.04" alignItems="center">
+              {feeSpeeds.map(speed => (
+                <FeeSpeedIcon key={speed} speed={speed} />
+              ))}
+            </Flex>
+          </Slot>
+          <Slot label="AddressDisplayer — default / textStyle=label.03">
+            <Flex direction="column" gap="space.03">
+              <AddressDisplayer address={galleryAddress} />
+              <AddressDisplayer address={galleryAddress} textStyle="label.03" />
+            </Flex>
+          </Slot>
+          <Flex direction="column" gap="space.05">
+            <Slot label="ItemLayout — no wrap" width="240px">
+              <Box
+                overflow="hidden"
+                p="space.03"
+                borderWidth="1px"
+                borderStyle="solid"
+                borderColor="ink.border-default"
+                borderRadius="sm"
+                color="ink.text-primary"
+              >
+                <ItemLayout
+                  columnGap="space.02"
+                  titleLeft="Recipient address"
+                  captionLeft="Stacks mainnet"
+                  titleRight="1,250.000000 STX"
+                  captionRight="≈ $2,318.40 USD"
+                />
+              </Box>
+            </Slot>
+            <Slot label="ItemLayout — wrap" width="240px">
+              <Box
+                overflow="hidden"
+                p="space.03"
+                borderWidth="1px"
+                borderStyle="solid"
+                borderColor="ink.border-default"
+                borderRadius="sm"
+                color="ink.text-primary"
+              >
+                <ItemLayout
+                  wrap
+                  columnGap="space.02"
+                  gap="space.02"
+                  titleLeft="Recipient address"
+                  captionLeft="Stacks mainnet"
+                  titleRight="1,250.000000 STX"
+                  captionRight="≈ $2,318.40 USD"
+                />
+              </Box>
+            </Slot>
+          </Flex>
+          <Slot label="Sheet — variant=contained-drawer" width="360px">
+            <Box
+              position="relative"
+              height="420px"
+              overflow="hidden"
+              p="space.04"
+              borderWidth="1px"
+              borderStyle="solid"
+              borderColor="ink.border-default"
+              borderRadius="sm"
+              color="ink.text-primary"
+            >
+              <styled.p textStyle="body.02">Content behind the sheet</styled.p>
+              <Sheet
+                variant="contained-drawer"
+                isShowing
+                title="Choose fee"
+                containedMaxHeight="80%"
+                header={<SheetHeader title="Choose fee" />}
+                footer={<Button fullWidth>Confirm</Button>}
+              >
+                <Box p="space.04">
+                  <styled.p textStyle="body.02">
+                    Stays inside its container and leaves the rest of the page usable.
+                  </styled.p>
+                </Box>
+              </Sheet>
+            </Box>
+          </Slot>
         </Flex>
       </Section>
 
