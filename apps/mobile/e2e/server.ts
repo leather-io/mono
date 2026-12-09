@@ -69,7 +69,7 @@ function applyScenarios(url: string | null) {
 }
 
 async function reconnectFeatureFlags() {
-  const flags = await import('@/features/feature-flags');
+  const flags = await import('@/shared/feature-flags');
   await flags.setupFeatureFlags();
 }
 
