@@ -1547,6 +1547,15 @@ importers:
       '@leather.io/utils':
         specifier: workspace:*
         version: link:../utils
+      '@stacks/common':
+        specifier: 7.0.2
+        version: 7.0.2
+      '@stacks/network':
+        specifier: 7.0.2
+        version: 7.0.2(encoding@0.1.13)
+      '@stacks/transactions':
+        specifier: 7.5.0
+        version: 7.5.0(encoding@0.1.13)
       dayjs:
         specifier: 1.11.13
         version: 1.11.13

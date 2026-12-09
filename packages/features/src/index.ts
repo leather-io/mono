@@ -82,3 +82,44 @@ export {
   isAddressQuotedStxBalance,
   isSip10Balance,
 } from './balance/balance-types';
+export type {
+  ApprovalBlockReason,
+  ApprovalConnection,
+  ApprovalNetwork,
+  ApprovalRequester,
+  ApprovalRequesterView,
+  ApprovalSigner,
+  ApprovalSigningAccount,
+  ApprovalState,
+  ApprovalWarningReason,
+} from './approval/approval.types';
+export type { ApprovalOriginDisplay } from './approval/approval-format';
+export { displayOrigin, splitTrailingZeros } from './approval/approval-format';
+export type {
+  StacksApprovalAnchorMode,
+  StacksApprovalAsset,
+  StacksApprovalBound,
+  StacksApprovalClarityValue,
+  StacksApprovalFee,
+  StacksApprovalFungibleCondition,
+  StacksApprovalMemo,
+  StacksApprovalNonFungibleCondition,
+  StacksApprovalParty,
+  StacksApprovalPayload,
+  StacksApprovalPostCondition,
+  StacksApprovalPoxCondition,
+  StacksApprovalPrincipal,
+  StacksApprovalTransactionNetwork,
+  StacksApprovalTransfer,
+  StacksExpectedSender,
+  StacksPostConditionLevel,
+  StacksSignable,
+  StacksSignerMembership,
+  StacksTransactionApproval,
+  StacksTransactionApprovalContext,
+  StacksTransactionApprovalFailure,
+  StacksTransactionApprovalResult,
+  StacksVaultPolicy,
+  StacksVaultSignatures,
+} from './approval/stacks-transaction-approval.types';
+export { createStacksTransactionApproval } from './approval/stacks-transaction-approval';

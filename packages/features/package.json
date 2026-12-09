@@ -23,6 +23,9 @@
     "@leather.io/stacks": "workspace:*",
     "@leather.io/tokens": "workspace:*",
     "@leather.io/utils": "workspace:*",
+    "@stacks/common": "7.0.2",
+    "@stacks/network": "7.0.2",
+    "@stacks/transactions": "7.5.0",
     "dayjs": "1.11.13",
     "remeda": "2.21.2"
   },
