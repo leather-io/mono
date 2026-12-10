@@ -23,6 +23,7 @@ import { resolveApprovalState } from './approval-state';
 import type { ApprovalBlockReason, ApprovalWarningReason } from './approval.types';
 import {
   findClarityValueProblem,
+  getClarityPrincipals,
   isClarityContractName,
   isClarityName,
   toStacksApprovalClarityValue,
@@ -273,6 +274,15 @@ function hasUnspecifiedPoxAction(
   return allowsPoxAction && !isDirectPoxCall;
 }
 
+function hasOtherNetworkPrincipalArgument(transaction: StacksTransactionWire, mode: NetworkModes) {
+  const { payload } = transaction;
+  if (payload.payloadType !== PayloadType.ContractCall) return false;
+  return payload.functionArgs.flatMap(getClarityPrincipals).some(principal => {
+    const [address = ''] = principal.split('.');
+    return !networkAddressVersions[mode].includes(createAddress(address).version);
+  });
+}
+
 interface GetWarningReasonsArgs {
   transaction: StacksTransactionWire;
   transactionNetwork: StacksApprovalTransactionNetwork;
@@ -302,6 +312,8 @@ function getWarningReasons({
   if (hasUnboundedSenderOutflow) reasons.push('unbounded-sender-outflow');
   if (hasUnspecifiedPoxAction(payload, postConditions, transactionNetwork.mode))
     reasons.push('unspecified-pox-action');
+  if (hasOtherNetworkPrincipalArgument(transaction, transactionNetwork.mode))
+    reasons.push('argument-network-mismatch');
   if (fee.payer === 'sender' && fee.senderFee > highFeeMicroStx) reasons.push('high-fee');
   if (signerMembership === 'unverified') reasons.push('vault-signer-unverified');
   return reasons;

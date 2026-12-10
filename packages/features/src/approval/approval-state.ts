@@ -30,6 +30,7 @@ export const approvalReasonTargets: Record<ApprovalReason, ApprovalReasonTarget>
   'unprotected-staking': 'post-condition-mode',
   'unbounded-sender-outflow': 'post-conditions',
   'unspecified-pox-action': 'post-conditions',
+  'argument-network-mismatch': 'arguments',
   'high-fee': 'fee',
   'vault-signer-unverified': 'signer',
   'sender-mismatch': 'sender',

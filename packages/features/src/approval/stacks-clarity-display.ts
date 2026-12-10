@@ -1,5 +1,5 @@
 import { ClarityType, type ClarityValue } from '@stacks/transactions';
-import { entries } from 'remeda';
+import { entries, values } from 'remeda';
 
 import { assertUnreachable } from '@leather.io/utils';
 
@@ -60,6 +60,24 @@ export function findClarityValueProblem(
     }
     default:
       return null;
+  }
+}
+
+export function getClarityPrincipals(value: ClarityValue): string[] {
+  switch (value.type) {
+    case ClarityType.PrincipalStandard:
+    case ClarityType.PrincipalContract:
+      return [value.value];
+    case ClarityType.ResponseOk:
+    case ClarityType.ResponseErr:
+    case ClarityType.OptionalSome:
+      return getClarityPrincipals(value.value);
+    case ClarityType.List:
+      return value.value.flatMap(getClarityPrincipals);
+    case ClarityType.Tuple:
+      return values(value.value).flatMap(getClarityPrincipals);
+    default:
+      return [];
   }
 }
 

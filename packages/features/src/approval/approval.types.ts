@@ -38,6 +38,7 @@ export type ApprovalWarningReason =
   | 'unbounded-sender-outflow'
   | 'unspecified-pox-action'
   | 'unprotected-staking'
+  | 'argument-network-mismatch'
   | 'high-fee'
   | 'vault-signer-unverified';
 
@@ -68,6 +69,7 @@ export type ApprovalReasonTarget =
   | 'recipient'
   | 'post-condition-mode'
   | 'post-conditions'
+  | 'arguments'
   | 'fee';
 
 export type ApprovalState<TSignable> =

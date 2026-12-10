@@ -27,6 +27,7 @@ import {
   makeUnsignedSTXTokenTransfer,
   privateKeyToAddress,
   privateKeyToPublic,
+  someCV,
   standardPrincipalCV,
   stringAsciiCV,
   stringUtf8CV,
@@ -858,6 +859,34 @@ describe('names and values', () => {
     expect(failure(await buildContractCall({ functionArgs: [stringAsciiCV('a\u{1}b')] }))).toEqual(
       'invalid-clarity-value'
     );
+  });
+
+  test.each([
+    ['a standard principal', standardPrincipalCV(zestSupplier)],
+    ['a contract principal', contractPrincipalCV(zestSupplier, 'pool')],
+    ['a nested principal', listCV([tupleCV({ to: someCV(standardPrincipalCV(zestSupplier)) })])],
+  ])('warns when an argument holds %s of another network', async (_label, argument) => {
+    const approval = approve(
+      await buildContractCall({ functionArgs: [uintCV(1), argument] }),
+      testnetContext
+    );
+    expect(approval.state).toMatchObject({
+      status: 'warned',
+      reasons: ['argument-network-mismatch'],
+    });
+  });
+
+  test('does not warn when argument principals belong to the transaction network', async () => {
+    const approval = approve(
+      await buildContractCall({
+        functionArgs: [
+          standardPrincipalCV(testnetRecipient),
+          contractPrincipalCV(testnetTokenAddress, 'token'),
+        ],
+      }),
+      testnetContext
+    );
+    expect(approval.state.status).toEqual('ready');
   });
 
   test('shows every element of a long argument without a warning', async () => {
