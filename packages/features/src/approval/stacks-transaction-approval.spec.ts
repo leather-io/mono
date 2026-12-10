@@ -421,16 +421,13 @@ describe('post-condition mode', () => {
     });
   });
 
-  test('warns for an account-only post-condition mode', async () => {
+  test('does not warn for an account-only post-condition mode', async () => {
     const approval = approve(
       await buildContractCall({ functionName: 'claim', postConditionMode: 'originator' }),
       testnetContext
     );
     expect(approval.postConditionMode).toEqual('account-only');
-    expect(approval.state).toMatchObject({
-      status: 'warned',
-      reasons: ['account-only-post-condition-mode'],
-    });
+    expect(approval.state.status).toEqual('ready');
   });
 
   test('does not warn for a strict post-condition mode', async () => {
@@ -501,7 +498,7 @@ describe('staking and PoX', () => {
       await buildPoxCall({ postConditionMode: 'originator' }),
       testnetContext
     );
-    expect(approval.state).toMatchObject({ reasons: ['account-only-post-condition-mode'] });
+    expect(approval.state.status).toEqual('ready');
   });
 
   test('warns that an unrestricted call can change the staking position', async () => {

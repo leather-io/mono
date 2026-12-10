@@ -33,7 +33,6 @@ export interface ApprovalNetwork {
 
 export type ApprovalWarningReason =
   | 'unrestricted-post-condition-mode'
-  | 'account-only-post-condition-mode'
   | 'unbounded-sender-outflow'
   | 'unspecified-pox-action'
   | 'unprotected-staking'

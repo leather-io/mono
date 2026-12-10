@@ -306,8 +306,6 @@ function getWarningReasons({
   const isUnrestricted = transaction.postConditionMode === PostConditionMode.Allow;
   if (payload.kind !== 'token-transfer') {
     if (isUnrestricted) reasons.push('unrestricted-post-condition-mode');
-    if (transaction.postConditionMode === PostConditionMode.Originator)
-      reasons.push('account-only-post-condition-mode');
     if (isUnrestricted && !isStakingProtected(postConditions)) reasons.push('unprotected-staking');
   }
   const hasUnboundedSenderOutflow = postConditions.some(
