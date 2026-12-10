@@ -1,86 +1,40 @@
 import {
   AddressHashMode,
-  AddressVersion,
   PubKeyEncoding,
   StacksTransactionWire,
   type TransactionAuthFieldWire,
-  TransactionSigner,
-  addressFromPublicKeys,
-  addressToString,
-  compressPublicKey,
   createMessageSignature,
   createMultiSigSpendingCondition,
-  createStacksPublicKey,
   createStandardAuth,
   createTransactionAuthField,
-  makeUnsignedSTXTokenTransfer,
   privateKeyToPublic,
   uncompressPublicKey,
 } from '@stacks/transactions';
 import { describe, expect, test } from 'vitest';
 
-import type { StacksExpectedSender, StacksVaultPolicy } from './stacks-transaction-reading.types';
+import {
+  buildSequentialTransfer,
+  buildVaultTransfer,
+  firstKey,
+  firstPrivateKey,
+  memberKeys,
+  outsiderKey,
+  outsiderPrivateKey,
+  savedPolicy,
+  secondKey,
+  secondPrivateKey,
+  sequentialVaultAddress,
+  sign,
+  testnetVaultAddress,
+  thirdKey,
+  thirdPrivateKey,
+  threshold,
+  unsavedVault,
+  vault,
+  vaultAddress,
+} from './stacks-approval-fixtures';
+import type { StacksExpectedSender } from './stacks-transaction-reading.types';
 import { analyseVaultSigner, parsePublicKeyHex } from './stacks-vault';
-
-function publicKeyOf(privateKey: string) {
-  return compressPublicKey(privateKeyToPublic(privateKey));
-}
-
-const firstPrivateKey = `${'1'.repeat(64)}01`;
-const secondPrivateKey = `${'2'.repeat(64)}01`;
-const thirdPrivateKey = `${'3'.repeat(64)}01`;
-const outsiderPrivateKey = `${'4'.repeat(64)}01`;
-const firstKey = publicKeyOf(firstPrivateKey);
-const secondKey = publicKeyOf(secondPrivateKey);
-const thirdKey = publicKeyOf(thirdPrivateKey);
-const outsiderKey = publicKeyOf(outsiderPrivateKey);
-const memberKeys = [firstKey, secondKey, thirdKey];
-const threshold = 2;
-const recipient = 'ST3TB3AJ0XMZ9S6CGY2CQ6R06H1Z6DJQ1SK5QGMWP';
-const savedPolicy: StacksVaultPolicy = { publicKeys: memberKeys, threshold };
-
-function vaultAddress(keys: string[], hashMode = AddressHashMode.P2SHNonSequential) {
-  return addressToString(
-    addressFromPublicKeys(
-      AddressVersion.TestnetMultiSig,
-      hashMode,
-      threshold,
-      keys.map(createStacksPublicKey)
-    )
-  );
-}
-
-const testnetVaultAddress = vaultAddress(memberKeys);
-const sequentialVaultAddress = vaultAddress(memberKeys, AddressHashMode.P2SH);
-
-function buildVaultTransfer(keys = memberKeys, useNonSequentialMultiSig = true) {
-  return makeUnsignedSTXTokenTransfer({
-    recipient,
-    amount: 250n,
-    fee: 300n,
-    nonce: 0n,
-    publicKeys: keys,
-    numSignatures: threshold,
-    useNonSequentialMultiSig,
-    network: 'testnet',
-  });
-}
-
-function buildSequentialTransfer() {
-  return buildVaultTransfer(memberKeys, false);
-}
-
-function vault(
-  signerPublicKey: string,
-  policy: StacksVaultPolicy = savedPolicy,
-  address = testnetVaultAddress
-): StacksExpectedSender {
-  return { kind: 'vault', address, signerPublicKey, savedPolicy: policy };
-}
-
-function unsavedVault(signerPublicKey: string): StacksExpectedSender {
-  return { kind: 'vault', address: testnetVaultAddress, signerPublicKey };
-}
 
 function analyse(
   transaction: StacksTransactionWire,
@@ -101,12 +55,6 @@ function junkSignature(byte: string) {
     PubKeyEncoding.Compressed,
     createMessageSignature(`00${byte.repeat(64)}`)
   );
-}
-
-function sign(transaction: StacksTransactionWire, ...privateKeys: string[]) {
-  const signer = new TransactionSigner(transaction);
-  privateKeys.forEach(privateKey => signer.signOrigin(privateKey));
-  return transaction;
 }
 
 function known(present: number, signerHasSigned = false) {

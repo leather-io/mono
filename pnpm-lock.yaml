@@ -1547,9 +1547,6 @@ importers:
       '@leather.io/utils':
         specifier: workspace:*
         version: link:../utils
-      '@stacks/common':
-        specifier: 7.0.2
-        version: 7.0.2
       '@stacks/transactions':
         specifier: 7.5.0
         version: 7.5.0(encoding@0.1.13)

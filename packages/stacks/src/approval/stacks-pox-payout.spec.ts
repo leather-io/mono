@@ -2,7 +2,6 @@ import { bytesToHex, hexToBytes } from '@stacks/common';
 import {
   type ClarityValue,
   bufferCV,
-  contractPrincipalCV,
   createContractCallPayload,
   intCV,
   listCV,
@@ -19,14 +18,19 @@ import { describe, expect, test } from 'vitest';
 
 import type { NetworkModes } from '@leather.io/models';
 
+import {
+  bootAddress,
+  calldata,
+  otherAddress,
+  p2wpkhHash,
+  p2wpkhTestnet,
+  poxAddress,
+  signerManager,
+  stakeArgs,
+} from './stacks-approval-fixtures';
 import { getStacksApprovalPayout, getStacksApprovalPoxAddresses } from './stacks-pox-payout';
 
-const bootAddress = 'ST000000000000000000002AMW42H';
-const otherAddress = 'ST2VCQJGH7PHP2DJK7Z0V48AGBHQAW3R3W2CK11A';
-const signerManager = contractPrincipalCV(otherAddress, 'signer-manager');
-const p2wpkhHash = '751e76e8199196d454941c45d1b3a323f1433bd6';
 const p2wpkhMainnet = 'bc1qw508d6qejxtdg4y5r3zarvary0c5xw7kv8f3t4';
-const p2wpkhTestnet = 'tb1qw508d6qejxtdg4y5r3zarvary0c5xw7kxpjzsx';
 
 const addressVectors: [string, string, NetworkModes, string][] = [
   [
@@ -105,17 +109,6 @@ const addressVectors: [string, string, NetworkModes, string][] = [
   ],
 ];
 
-function poxAddress(version: string, hashbytes: string) {
-  return tupleCV({
-    version: bufferCV(hexToBytes(version)),
-    hashbytes: bufferCV(hexToBytes(hashbytes)),
-  });
-}
-
-function calldata(value: ClarityValue) {
-  return someCV(bufferCV(hexToBytes(serializeCV(value))));
-}
-
 function rawCalldata(hex: string) {
   return someCV(bufferCV(hexToBytes(hex)));
 }
@@ -124,10 +117,6 @@ const defaultSettings = tupleCV({
   'pox-addr': poxAddress('04', p2wpkhHash),
   'max-fee': uintCV(1000),
 });
-
-function stakeArgs(last: ClarityValue) {
-  return [signerManager, uintCV(1000), uintCV(1), uintCV(100), last];
-}
 
 interface ReadArgs {
   functionName?: string;

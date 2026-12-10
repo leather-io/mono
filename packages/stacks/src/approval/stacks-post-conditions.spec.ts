@@ -20,6 +20,7 @@ import {
 const sender = 'SP2J6ZY48GV1EZ5V2V5RB9MP66SW86PYKKNRV9EJ7';
 const otherAccount = 'SP3TB3AJ0XMZ9S6CGY2CQ6R06H1Z6DJQ1SH15ZP2H';
 const tokenContract = 'SP2VCQJGH7PHP2DJK7Z0V48AGBHQAW3R3ZW1QF4N.token';
+const versionAboveStacksRange = 31 + 1;
 
 function convert(wire: PostConditionWire) {
   const result = toStacksApprovalPostCondition(wire, sender);
@@ -272,6 +273,35 @@ describe(toStacksApprovalPostCondition.name, () => {
       amount: 1n,
     });
     expect(convert(wire)).toEqual('invalid-name');
+  });
+
+  test('returns invalid-address for a principal address version above 31', () => {
+    const wire = postConditionToWire({
+      type: 'stx-postcondition',
+      address: otherAccount,
+      condition: 'eq',
+      amount: 1n,
+    });
+    if (wire.principal.prefix !== PostConditionPrincipalId.Standard)
+      throw new Error('Expected a standard principal');
+    const address = { ...wire.principal.address, version: versionAboveStacksRange };
+    expect(convert({ ...wire, principal: { ...wire.principal, address } })).toEqual(
+      'invalid-address'
+    );
+  });
+
+  test('returns invalid-address for an asset address version above 31', () => {
+    const wire = postConditionToWire({
+      type: 'ft-postcondition',
+      address: sender,
+      condition: 'eq',
+      asset: `${tokenContract}::token`,
+      amount: 1n,
+    });
+    if (wire.conditionType !== PostConditionType.Fungible)
+      throw new Error('Expected a fungible post condition');
+    const address = { ...wire.asset.address, version: versionAboveStacksRange };
+    expect(convert({ ...wire, asset: { ...wire.asset, address } })).toEqual('invalid-address');
   });
 
   test('returns invalid-clarity-value for an asset id the node rejects', () => {
