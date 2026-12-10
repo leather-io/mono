@@ -18,7 +18,11 @@ import {
 import { HIGH_FEE_AMOUNT_STX, STX_DECIMALS } from '@leather.io/constants';
 import type { NetworkModes } from '@leather.io/models';
 
-import { getRequesterBlockReasons, toApprovalRequesterView } from './approval-requester';
+import {
+  getRequesterBlockReasons,
+  getRequesterWarningReasons,
+  toApprovalRequesterView,
+} from './approval-requester';
 import { resolveApprovalState } from './approval-state';
 import type { ApprovalBlockReason, ApprovalWarningReason } from './approval.types';
 import {
@@ -34,6 +38,7 @@ import {
   toStacksApprovalPostCondition,
   toStacksPostConditionLevel,
 } from './stacks-post-conditions';
+import { getStacksApprovalPayout, getStacksApprovalPoxAddresses } from './stacks-pox-payout';
 import type {
   StacksApprovalAnchorMode,
   StacksApprovalFee,
@@ -122,7 +127,10 @@ function getSenderAddress(transaction: StacksTransactionWire, mode: NetworkModes
   return addressToString(addressFromVersionHash(addressHashModeToVersion(hashMode, mode), signer));
 }
 
-function toApprovalPayload(transaction: StacksTransactionWire): Checked<StacksApprovalPayload> {
+function toApprovalPayload(
+  transaction: StacksTransactionWire,
+  mode: NetworkModes
+): Checked<StacksApprovalPayload> {
   const { payload } = transaction;
   switch (payload.payloadType) {
     case PayloadType.TokenTransfer:
@@ -142,6 +150,14 @@ function toApprovalPayload(transaction: StacksTransactionWire): Checked<StacksAp
         contractName: payload.contractName.content,
         functionName: payload.functionName.content,
         functionArgs: payload.functionArgs.map(toStacksApprovalClarityValue),
+        payout: getStacksApprovalPayout({
+          payload,
+          contractAddress,
+          poxContractAddress: bootAddresses[mode],
+          poxContractName,
+          mode,
+        }),
+        poxAddresses: getStacksApprovalPoxAddresses(payload.functionArgs, mode),
       });
     }
     case PayloadType.SmartContract:
@@ -290,6 +306,7 @@ interface GetWarningReasonsArgs {
   postConditions: StacksApprovalPostCondition[];
   fee: StacksApprovalFee;
   signerMembership: StacksSignerMembership;
+  hasRepeatedVaultKey: boolean;
 }
 
 function getWarningReasons({
@@ -299,6 +316,7 @@ function getWarningReasons({
   postConditions,
   fee,
   signerMembership,
+  hasRepeatedVaultKey,
 }: GetWarningReasonsArgs) {
   const reasons: ApprovalWarningReason[] = [];
   const isUnrestricted = transaction.postConditionMode === PostConditionMode.Allow;
@@ -314,7 +332,15 @@ function getWarningReasons({
     reasons.push('unspecified-pox-action');
   if (hasOtherNetworkPrincipalArgument(transaction, transactionNetwork.mode))
     reasons.push('argument-network-mismatch');
+  if (payload.kind === 'contract-call' && payload.payout?.kind === 'unreadable')
+    reasons.push('unreadable-payout-settings');
+  if (
+    payload.kind === 'contract-call' &&
+    payload.poxAddresses.some(entry => entry.kind === 'unreadable')
+  )
+    reasons.push('unreadable-pox-address');
   if (fee.payer === 'sender' && fee.senderFee > highFeeMicroStx) reasons.push('high-fee');
+  if (hasRepeatedVaultKey) reasons.push('vault-repeated-key');
   if (signerMembership === 'unverified') reasons.push('vault-signer-unverified');
   return reasons;
 }
@@ -327,13 +353,13 @@ function deriveApproval(
   if (!decoded.ok) return decoded;
   const { transaction, bytes, hex } = decoded.value;
 
-  const payload = toApprovalPayload(transaction);
-  if (!payload.ok) return payload;
-
   const transactionNetwork: StacksApprovalTransactionNetwork = {
     mode: transactionVersionModes[transaction.transactionVersion],
     chainId: transaction.chainId,
   };
+
+  const payload = toApprovalPayload(transaction, transactionNetwork.mode);
+  if (!payload.ok) return payload;
   const sender = getSenderAddress(transaction, transactionNetwork.mode);
 
   const postConditions = getPostConditions(transaction, sender);
@@ -386,14 +412,18 @@ function deriveApproval(
       anchorMode: anchorModes[transaction.anchorMode],
       state: resolveApprovalState({
         blockReasons,
-        warningReasons: getWarningReasons({
-          transaction,
-          transactionNetwork,
-          payload: payload.value,
-          postConditions: postConditions.value,
-          fee,
-          signerMembership: vault.membership,
-        }),
+        warningReasons: [
+          ...getRequesterWarningReasons(requester),
+          ...getWarningReasons({
+            transaction,
+            transactionNetwork,
+            payload: payload.value,
+            postConditions: postConditions.value,
+            fee,
+            signerMembership: vault.membership,
+            hasRepeatedVaultKey: vault.hasRepeatedKey,
+          }),
+        ],
         noteReasons: [],
         signable: { serializedTransaction: hex, txid: transaction.txid() },
       }),

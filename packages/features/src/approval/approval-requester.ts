@@ -3,6 +3,7 @@ import type {
   ApprovalBlockReason,
   ApprovalRequester,
   ApprovalRequesterView,
+  ApprovalWarningReason,
 } from './approval.types';
 
 export function toApprovalRequesterView(requester: ApprovalRequester): ApprovalRequesterView {
@@ -24,5 +25,14 @@ export function getRequesterBlockReasons(requester: ApprovalRequesterView) {
   const hasInvalidOrigin = !requester.origin.ok || requester.frameOrigin?.ok === false;
   if (hasInvalidOrigin) reasons.push('invalid-requester-origin');
   if (requester.connection !== 'connected') reasons.push('requester-not-connected');
+  return reasons;
+}
+
+export function getRequesterWarningReasons(requester: ApprovalRequesterView) {
+  const reasons: ApprovalWarningReason[] = [];
+  if (requester.source === 'internal') return reasons;
+  const { origin, frameOrigin } = requester;
+  if (origin.ok && frameOrigin?.ok && frameOrigin.origin !== origin.origin)
+    reasons.push('embedded-requester');
   return reasons;
 }

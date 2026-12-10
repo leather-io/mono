@@ -139,7 +139,12 @@ describe('membership', () => {
     const transaction = await buildVaultTransfer();
     expect(
       analyseVaultSigner({ transaction, expectedSender: { kind: 'single-sig' }, sender: '' })
-    ).toEqual({ membership: 'not-applicable', signatures: null, blockReasons: [] });
+    ).toEqual({
+      membership: 'not-applicable',
+      signatures: null,
+      blockReasons: [],
+      hasRepeatedKey: false,
+    });
   });
 
   test('verifies a co-signer when the transaction carries no keys', async () => {
@@ -147,6 +152,7 @@ describe('membership', () => {
       membership: 'verified',
       signatures: known(0),
       blockReasons: [],
+      hasRepeatedKey: false,
     });
   });
 
@@ -178,6 +184,7 @@ describe('membership', () => {
       membership: 'vault-keys-mismatch',
       signatures: unknownCount,
       blockReasons: ['vault-keys-mismatch'],
+      hasRepeatedKey: false,
     });
   });
 
@@ -239,6 +246,7 @@ describe('membership', () => {
     expect(analyse(await buildVaultTransfer(), vault(`02${'ff'.repeat(32)}`))).toMatchObject({
       membership: 'invalid-key',
       blockReasons: ['invalid-vault-key'],
+      hasRepeatedKey: false,
     });
   });
 
@@ -247,6 +255,7 @@ describe('membership', () => {
     expect(analyse(await buildVaultTransfer(), vault(firstKey, invalidPolicy))).toMatchObject({
       membership: 'invalid-key',
       blockReasons: ['invalid-vault-key'],
+      hasRepeatedKey: false,
     });
   });
 
@@ -265,6 +274,7 @@ describe('membership', () => {
       membership: 'unverified',
       signatures: unknownCount,
       blockReasons: [],
+      hasRepeatedKey: false,
     });
   });
 
@@ -275,6 +285,7 @@ describe('membership', () => {
       membership: 'unverified',
       signatures: unknownCount,
       blockReasons: [],
+      hasRepeatedKey: false,
     });
   });
 
@@ -285,6 +296,7 @@ describe('membership', () => {
       membership: 'unverified',
       signatures: unknownCount,
       blockReasons: [],
+      hasRepeatedKey: false,
     });
     expect(analyse(transaction, vault(secondKey)).blockReasons).toEqual([]);
   });
@@ -295,6 +307,7 @@ describe('membership', () => {
       membership: 'unverified',
       signatures: unknownCount,
       blockReasons: ['signer-already-signed'],
+      hasRepeatedKey: false,
     });
     expect(analyse(transaction, unsavedVault(secondKey)).blockReasons).toEqual([]);
   });
@@ -308,6 +321,48 @@ describe('membership', () => {
   });
 });
 
+describe('repeated keys', () => {
+  const repeatedKeys = [firstKey, firstKey, secondKey];
+  const repeatedAddress = vaultAddress(repeatedKeys);
+
+  test('flags a saved policy that repeats a key', async () => {
+    const analysis = analyse(
+      await buildVaultTransfer(repeatedKeys),
+      vault(secondKey, { publicKeys: repeatedKeys, threshold }, repeatedAddress),
+      repeatedAddress
+    );
+    expect(analysis).toMatchObject({ membership: 'verified', hasRepeatedKey: true });
+  });
+
+  test('flags a repeated key given in another encoding', async () => {
+    const uncompressed = privateKeyToPublic(firstPrivateKey.slice(0, 64));
+    if (typeof uncompressed !== 'string') throw new Error('Expected a hex public key');
+    const keys = [firstKey, uncompressed, secondKey];
+    const address = vaultAddress(keys);
+    const analysis = analyse(
+      await buildVaultTransfer(keys),
+      vault(secondKey, { publicKeys: keys, threshold }, address),
+      address
+    );
+    expect(analysis.hasRepeatedKey).toBe(true);
+  });
+
+  test('flags repeated keys carried by the transaction when no policy is saved', async () => {
+    const transaction = await buildVaultTransfer(repeatedKeys);
+    repeatedKeys.forEach(key => transaction.appendPubkey(key));
+    const analysis = analyseVaultSigner({
+      transaction,
+      expectedSender: { kind: 'vault', address: repeatedAddress, signerPublicKey: secondKey },
+      sender: repeatedAddress,
+    });
+    expect(analysis.hasRepeatedKey).toBe(true);
+  });
+
+  test('does not flag distinct keys', async () => {
+    expect(analyse(await buildVaultTransfer(), vault(firstKey)).hasRepeatedKey).toBe(false);
+  });
+});
+
 describe('signatures', () => {
   test('counts a member signature', async () => {
     const transaction = sign(await buildVaultTransfer(), firstPrivateKey);
@@ -315,6 +370,7 @@ describe('signatures', () => {
       membership: 'verified',
       signatures: known(1),
       blockReasons: [],
+      hasRepeatedKey: false,
     });
   });
 
@@ -324,6 +380,7 @@ describe('signatures', () => {
       membership: 'verified',
       signatures: known(1),
       blockReasons: [],
+      hasRepeatedKey: false,
     });
   });
 
@@ -339,6 +396,7 @@ describe('signatures', () => {
     expect(analyse(transaction, vault(firstKey))).toMatchObject({
       signatures: known(1, true),
       blockReasons: ['signer-already-signed'],
+      hasRepeatedKey: false,
     });
   });
 
@@ -356,6 +414,7 @@ describe('signatures', () => {
     expect(analyse(transaction, vault(thirdKey))).toMatchObject({
       signatures: known(2),
       blockReasons: ['enough-signatures'],
+      hasRepeatedKey: false,
     });
   });
 
@@ -368,6 +427,7 @@ describe('signatures', () => {
       membership: 'verified',
       signatures: known(1),
       blockReasons: [],
+      hasRepeatedKey: true,
     });
   });
 
@@ -376,6 +436,7 @@ describe('signatures', () => {
     expect(analyse(transaction, vault(secondKey))).toMatchObject({
       signatures: known(0),
       blockReasons: ['signature-outside-vault'],
+      hasRepeatedKey: false,
     });
   });
 
@@ -388,6 +449,7 @@ describe('signatures', () => {
     expect(analyse(transaction, vault(thirdKey))).toMatchObject({
       signatures: known(0),
       blockReasons: [],
+      hasRepeatedKey: false,
     });
   });
 
@@ -401,6 +463,7 @@ describe('signatures', () => {
     expect(analyse(transaction, vault(firstKey))).toMatchObject({
       signatures: known(0),
       blockReasons: ['signature-outside-vault'],
+      hasRepeatedKey: false,
     });
   });
 
@@ -417,6 +480,7 @@ describe('signatures', () => {
         membership: 'unverified',
         signatures: unknownCount,
         blockReasons: [],
+        hasRepeatedKey: false,
       });
     });
   });
@@ -427,6 +491,7 @@ describe('signatures', () => {
     expect(analyse(transaction, unsavedVault(thirdKey))).toMatchObject({
       signatures: known(2),
       blockReasons: ['enough-signatures'],
+      hasRepeatedKey: false,
     });
   });
 });
@@ -449,6 +514,7 @@ describe('sequential signing order', () => {
     expect(analyseSequential(transaction, secondKey)).toMatchObject({
       signatures: known(1),
       blockReasons: [],
+      hasRepeatedKey: false,
     });
   });
 
@@ -473,6 +539,7 @@ describe('sequential signing order', () => {
     expect(analyseSequential(transaction, firstKey)).toMatchObject({
       signatures: known(1),
       blockReasons: ['signer-out-of-order'],
+      hasRepeatedKey: false,
     });
     expect(analyseSequential(transaction, thirdKey).blockReasons).toEqual([]);
   });

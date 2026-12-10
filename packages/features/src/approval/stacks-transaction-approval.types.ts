@@ -98,6 +98,25 @@ export interface StacksApprovalTransfer {
   memo: StacksApprovalMemo;
 }
 
+export interface StacksApprovalPoxAddress {
+  version: number;
+  hashbytes: string;
+  bitcoinAddress: string;
+}
+
+export type StacksApprovalArgumentPoxAddress =
+  | (StacksApprovalPoxAddress & { argumentIndex: number; kind: 'address' })
+  | { argumentIndex: number; kind: 'unreadable' };
+
+export type StacksApprovalPayout =
+  | { kind: 'none' }
+  | (StacksApprovalPoxAddress & {
+      kind: 'address';
+      maxFee: bigint | null;
+      minClaim: bigint | null;
+    })
+  | { kind: 'unreadable' };
+
 export type StacksApprovalPayload =
   | { kind: 'token-transfer' }
   | {
@@ -106,6 +125,8 @@ export type StacksApprovalPayload =
       contractName: string;
       functionName: string;
       functionArgs: StacksApprovalClarityValue[];
+      payout: StacksApprovalPayout | null;
+      poxAddresses: StacksApprovalArgumentPoxAddress[];
     }
   | {
       kind: 'contract-deploy';

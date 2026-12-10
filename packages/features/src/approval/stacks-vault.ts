@@ -31,6 +31,7 @@ interface VaultAnalysis {
   membership: StacksSignerMembership;
   signatures: StacksVaultSignatures | null;
   blockReasons: ApprovalBlockReason[];
+  hasRepeatedKey: boolean;
 }
 
 type RecoveredField =
@@ -135,6 +136,16 @@ function getFieldVaultKeys(
   return { status: 'unknown' };
 }
 
+function hasRepeatedKey(vaultKeys: VaultKeys) {
+  if (vaultKeys.status !== 'known') return false;
+  try {
+    const distinctKeys = new Set(vaultKeys.keys.map(key => compressPublicKey(key)));
+    return distinctKeys.size !== vaultKeys.keys.length;
+  } catch {
+    return false;
+  }
+}
+
 function matchSlots(fields: RecoveredField[], keys: string[], isNonSequential: boolean) {
   const used = keys.map(() => false);
   const cursor = { next: 0 };
@@ -221,10 +232,20 @@ export function analyseVaultSigner({
   sender,
 }: AnalyseVaultSignerArgs): VaultAnalysis {
   if (expectedSender.kind !== 'vault')
-    return { membership: 'not-applicable', signatures: null, blockReasons: [] };
+    return {
+      membership: 'not-applicable',
+      signatures: null,
+      blockReasons: [],
+      hasRepeatedKey: false,
+    };
   const condition = transaction.auth.spendingCondition;
   if (!('fields' in condition))
-    return { membership: 'unverified', signatures: null, blockReasons: [] };
+    return {
+      membership: 'unverified',
+      signatures: null,
+      blockReasons: [],
+      hasRepeatedKey: false,
+    };
   const unknownSignatures: StacksVaultSignatures = {
     status: 'unknown',
     required: condition.signaturesRequired,
@@ -235,12 +256,14 @@ export function analyseVaultSigner({
       membership: 'invalid-key',
       signatures: unknownSignatures,
       blockReasons: ['invalid-vault-key'],
+      hasRepeatedKey: false,
     };
 
   const fields = recoverFields(transaction, condition);
   const vaultKeys = expectedSender.savedPolicy
     ? getSavedVaultKeys(condition, expectedSender.savedPolicy)
     : getFieldVaultKeys(condition, fields);
+  const repeated = hasRepeatedKey(vaultKeys);
   const counted =
     vaultKeys.status === 'known'
       ? countSignatures({ condition, fields, keys: vaultKeys.keys, signerKey })
@@ -262,9 +285,10 @@ export function analyseVaultSigner({
       field => field.kind === 'signature' && field.key === signerKey
     );
     if (hasSignerSignature) blockReasons.push('signer-already-signed');
-    return { membership, signatures: unknownSignatures, blockReasons };
+    return { membership, signatures: unknownSignatures, blockReasons, hasRepeatedKey: repeated };
   }
-  if (counted.hasForeignKey) return { membership, signatures: unknownSignatures, blockReasons };
+  if (counted.hasForeignKey)
+    return { membership, signatures: unknownSignatures, blockReasons, hasRepeatedKey: repeated };
 
   const { signatures, isSignerOutOfOrder, hasForeignSignature } = counted;
   if (hasForeignSignature) blockReasons.push('signature-outside-vault');
@@ -273,5 +297,5 @@ export function analyseVaultSigner({
   if (hasEnoughSignatures) blockReasons.push('enough-signatures');
   if (isSignerOutOfOrder && !signatures.signerHasSigned && !hasEnoughSignatures)
     blockReasons.push('signer-out-of-order');
-  return { membership, signatures, blockReasons };
+  return { membership, signatures, blockReasons, hasRepeatedKey: repeated };
 }

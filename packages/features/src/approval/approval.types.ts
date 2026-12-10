@@ -34,12 +34,16 @@ export interface ApprovalNetwork {
 export type ApprovalNoteReason = never;
 
 export type ApprovalWarningReason =
+  | 'embedded-requester'
   | 'unrestricted-post-condition-mode'
   | 'unbounded-sender-outflow'
   | 'unspecified-pox-action'
   | 'unprotected-staking'
   | 'argument-network-mismatch'
+  | 'unreadable-payout-settings'
+  | 'unreadable-pox-address'
   | 'high-fee'
+  | 'vault-repeated-key'
   | 'vault-signer-unverified';
 
 export type ApprovalBlockReason =

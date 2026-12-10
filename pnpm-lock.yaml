@@ -1529,6 +1529,9 @@ importers:
 
   packages/features:
     dependencies:
+      '@leather.io/bitcoin':
+        specifier: workspace:*
+        version: link:../bitcoin
       '@leather.io/constants':
         specifier: workspace:*
         version: link:../constants
@@ -1547,6 +1550,9 @@ importers:
       '@leather.io/utils':
         specifier: workspace:*
         version: link:../utils
+      '@scure/base':
+        specifier: 1.2.4
+        version: 1.2.4
       '@stacks/common':
         specifier: 7.0.2
         version: 7.0.2

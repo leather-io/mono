@@ -14,6 +14,7 @@ import {
   TransactionSigner,
   addressFromPublicKeys,
   addressToString,
+  bufferCV,
   compressPublicKey,
   contractPrincipalCV,
   createAddress,
@@ -25,8 +26,10 @@ import {
   makeUnsignedContractCall,
   makeUnsignedContractDeploy,
   makeUnsignedSTXTokenTransfer,
+  noneCV,
   privateKeyToAddress,
   privateKeyToPublic,
+  serializeCV,
   someCV,
   standardPrincipalCV,
   stringAsciiCV,
@@ -234,6 +237,25 @@ function buildContractCall({
   });
 }
 
+const signerManager = contractPrincipalCV(testnetTokenAddress, 'signer-manager');
+const payoutHash = '751e76e8199196d454941c45d1b3a323f1433bd6';
+const payoutAddress = 'tb1qw508d6qejxtdg4y5r3zarvary0c5xw7kxpjzsx';
+
+function stakeArgs(calldata: ClarityValue) {
+  return [signerManager, uintCV(1000), uintCV(1), uintCV(100), calldata];
+}
+
+function payoutCalldata(version: string, hashbytes: string) {
+  const settings = tupleCV({
+    'pox-addr': tupleCV({
+      version: bufferCV(hexToBytes(version)),
+      hashbytes: bufferCV(hexToBytes(hashbytes)),
+    }),
+    'max-fee': uintCV(1000),
+  });
+  return someCV(bufferCV(hexToBytes(serializeCV(settings))));
+}
+
 function buildSip10Transfer() {
   return buildContractCall({
     functionArgs: [
@@ -315,6 +337,8 @@ describe('reading the transaction', () => {
       contractName: 'borrow-helper-v2-1',
       functionName: 'supply',
       functionArgs: [{ type: 'uint', display: 'u1500000000' }],
+      payout: null,
+      poxAddresses: [],
     });
     expect(approval.transfers).toEqual([]);
     expect(approval.postConditions).toEqual([
@@ -487,6 +511,7 @@ describe('staking and PoX', () => {
       contractAddress: testnetBootAddress,
       contractName: 'pox-5',
       functionName: 'stake',
+      functionArgs: stakeArgs(noneCV()),
       ...args,
     });
   }
@@ -708,6 +733,271 @@ describe('transfers', () => {
     const transaction = await buildTestnetTransfer();
     transaction.postConditionMode = 1;
     expect(approve(transaction, testnetContext).state.status).toEqual('ready');
+  });
+});
+
+describe('PoX addresses in arguments', () => {
+  function poxAddressCV(version: string, hashbytes: string) {
+    return tupleCV({
+      version: bufferCV(hexToBytes(version)),
+      hashbytes: bufferCV(hexToBytes(hashbytes)),
+    });
+  }
+
+  function setPayoutConfigArgs(version: string, hashbytes: string) {
+    return [poxAddressCV(version, hashbytes), uintCV(1000), uintCV(5000)];
+  }
+
+  test('lists the address of a testnet set-payout-config call without a warning', async () => {
+    const approval = approve(
+      await buildContractCall({
+        contractName: 'signer-manager',
+        functionName: 'set-payout-config',
+        functionArgs: setPayoutConfigArgs('04', payoutHash),
+      }),
+      testnetContext
+    );
+    expect(approval.payload).toMatchObject({
+      poxAddresses: [
+        {
+          argumentIndex: 0,
+          kind: 'address',
+          version: 4,
+          hashbytes: payoutHash,
+          bitcoinAddress: payoutAddress,
+        },
+      ],
+    });
+    expect(approval.state.status).toEqual('ready');
+  });
+
+  test('lists the address of a mainnet set-payout-config call', async () => {
+    const transaction = await makeUnsignedContractCall({
+      contractAddress: zestSupplier,
+      contractName: 'signer-manager',
+      functionName: 'set-payout-config',
+      functionArgs: setPayoutConfigArgs('00', '62e907b15cbf27d5425399ebf6f0fb50ebb88f18'),
+      fee: 300n,
+      nonce: 2n,
+      publicKey: testPublicKey,
+      network: 'mainnet',
+    });
+    const approval = approve(transaction, mainnetContext(mainnetSender));
+    expect(approval.payload).toMatchObject({
+      poxAddresses: [
+        { argumentIndex: 0, kind: 'address', bitcoinAddress: '1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa' },
+      ],
+    });
+    expect(approval.state.status).toEqual('ready');
+  });
+
+  test('lists nothing for a call without addresses', async () => {
+    const approval = approve(await buildSip10Transfer(), testnetContext);
+    expect(approval.payload).toMatchObject({ poxAddresses: [] });
+  });
+
+  test('warns about an unreadable address and keeps the raw argument', async () => {
+    const approval = approve(
+      await buildContractCall({ functionArgs: [poxAddressCV('07', payoutHash)] }),
+      testnetContext
+    );
+    expect(approval.payload).toMatchObject({
+      poxAddresses: [{ argumentIndex: 0, kind: 'unreadable' }],
+      functionArgs: [
+        { type: 'tuple', display: `(tuple (hashbytes 0x${payoutHash}) (version 0x07))` },
+      ],
+    });
+    expect(approval.state).toMatchObject({
+      status: 'warned',
+      reasons: ['unreadable-pox-address'],
+    });
+  });
+
+  test.each<[string, ClarityValue]>([
+    [
+      'a decoy address in an extra field',
+      tupleCV({
+        version: bufferCV(hexToBytes('04')),
+        hashbytes: bufferCV(hexToBytes(payoutHash)),
+        extra: poxAddressCV('04', '22'.repeat(20)),
+      }),
+    ],
+    [
+      'a scalar extra field',
+      tupleCV({
+        version: bufferCV(hexToBytes('04')),
+        hashbytes: bufferCV(hexToBytes(payoutHash)),
+        extra: uintCV(1),
+      }),
+    ],
+    ['an empty version', poxAddressCV('', payoutHash)],
+    ['a two-byte version', poxAddressCV('0004', payoutHash)],
+    ['version 7', poxAddressCV('07', '11'.repeat(32))],
+    ['a wrong hash length', poxAddressCV('04', '11'.repeat(32))],
+  ])('lists one unreadable entry and warns for %s', async (_label, argument) => {
+    const approval = approve(
+      await buildContractCall({
+        contractName: 'signer-manager',
+        functionName: 'set-payout-config',
+        functionArgs: [argument, uintCV(1000), uintCV(5000)],
+      }),
+      testnetContext
+    );
+    expect(approval.payload).toMatchObject({
+      poxAddresses: [{ argumentIndex: 0, kind: 'unreadable' }],
+    });
+    expect(approval.state).toMatchObject({
+      status: 'warned',
+      reasons: ['unreadable-pox-address'],
+    });
+  });
+
+  test('searches inside a tuple holding only one of the address keys', async () => {
+    const approval = approve(
+      await buildContractCall({
+        functionArgs: [
+          tupleCV({ version: bufferCV(hexToBytes('04')), inner: poxAddressCV('04', payoutHash) }),
+        ],
+      }),
+      testnetContext
+    );
+    expect(approval.payload).toMatchObject({
+      poxAddresses: [{ argumentIndex: 0, kind: 'address', bitcoinAddress: payoutAddress }],
+    });
+    expect(approval.state.status).toEqual('ready');
+  });
+
+  test('does not add the pox-5 settings address to the list', async () => {
+    const approval = approve(
+      await buildContractCall({
+        contractAddress: testnetBootAddress,
+        contractName: 'pox-5',
+        functionName: 'stake',
+        functionArgs: stakeArgs(payoutCalldata('04', payoutHash)),
+      }),
+      testnetContext
+    );
+    expect(approval.payload).toMatchObject({ payout: { kind: 'address' }, poxAddresses: [] });
+  });
+
+  test('leaves token transfers and deploys without a list', async () => {
+    const transfer = approve(await buildTestnetTransfer(), testnetContext);
+    const deploy = approve(
+      await makeUnsignedContractDeploy({
+        contractName: 'app',
+        codeBody: '(define-read-only (ping) u1)',
+        fee: 300n,
+        nonce: 2n,
+        publicKey: testPublicKey,
+        network: 'testnet',
+      }),
+      testnetContext
+    );
+    expect(transfer.payload).not.toHaveProperty('poxAddresses');
+    expect(deploy.payload).not.toHaveProperty('poxAddresses');
+  });
+
+  test('never throws on hostile address-like values', async () => {
+    const hostile = [
+      tupleCV({
+        version: bufferCV(new Uint8Array(1).fill(255)),
+        hashbytes: bufferCV(new Uint8Array(0)),
+      }),
+      tupleCV({
+        version: bufferCV(hexToBytes('06')),
+        hashbytes: bufferCV(new Uint8Array(32).fill(255)),
+      }),
+      listCV(Array.from({ length: 30 }, () => poxAddressCV('05', '00'.repeat(32)))),
+      Array.from({ length: 31 }).reduce<ClarityValue>(
+        value => someCV(value),
+        poxAddressCV('04', payoutHash)
+      ),
+    ];
+    const result = createStacksTransactionApproval(
+      serialized(await buildContractCall({ functionArgs: hostile })),
+      testnetContext
+    );
+    expect(result.ok).toBe(true);
+  });
+});
+
+describe('pox-5 payout settings', () => {
+  function buildStake(calldata: ClarityValue, contractAddress = testnetBootAddress) {
+    return buildContractCall({
+      contractAddress,
+      contractName: 'pox-5',
+      functionName: 'stake',
+      functionArgs: stakeArgs(calldata),
+    });
+  }
+
+  test('reads the payout address without a warning', async () => {
+    const approval = approve(await buildStake(payoutCalldata('04', payoutHash)), testnetContext);
+    expect(approval.payload).toMatchObject({
+      payout: {
+        kind: 'address',
+        version: 4,
+        hashbytes: payoutHash,
+        bitcoinAddress: payoutAddress,
+        maxFee: 1000n,
+        minClaim: null,
+      },
+    });
+    expect(approval.state.status).toEqual('ready');
+  });
+
+  test('warns when the payout settings cannot be read', async () => {
+    const approval = approve(await buildStake(payoutCalldata('07', payoutHash)), testnetContext);
+    expect(approval.payload).toMatchObject({ payout: { kind: 'unreadable' } });
+    expect(approval.state).toMatchObject({
+      status: 'warned',
+      reasons: ['unreadable-payout-settings'],
+    });
+  });
+
+  test('is ready when the call clears the payout address', async () => {
+    const approval = approve(await buildStake(noneCV()), testnetContext);
+    expect(approval.payload).toMatchObject({ payout: { kind: 'none' } });
+    expect(approval.state.status).toEqual('ready');
+  });
+
+  test('keeps the raw settings argument in full', async () => {
+    const approval = approve(await buildStake(payoutCalldata('04', payoutHash)), testnetContext);
+    const settingsHex = serializeCV(
+      tupleCV({
+        'pox-addr': tupleCV({
+          version: bufferCV(hexToBytes('04')),
+          hashbytes: bufferCV(hexToBytes(payoutHash)),
+        }),
+        'max-fee': uintCV(1000),
+      })
+    );
+    expect(approval.payload).toMatchObject({
+      functionArgs: [{}, {}, {}, {}, { type: 'some', display: `(some 0x${settingsHex})` }],
+    });
+  });
+
+  test('ignores a contract named pox-5 at another address', async () => {
+    const approval = approve(
+      await buildStake(payoutCalldata('07', payoutHash), testnetTokenAddress),
+      testnetContext
+    );
+    expect(approval.payload).toMatchObject({ payout: null });
+    expect(approval.state.status).toEqual('ready');
+  });
+
+  test('ignores another pox-5 function', async () => {
+    const approval = approve(
+      await buildContractCall({
+        contractAddress: testnetBootAddress,
+        contractName: 'pox-5',
+        functionName: 'unstake',
+        functionArgs: [signerManager],
+      }),
+      testnetContext
+    );
+    expect(approval.payload).toMatchObject({ payout: null });
+    expect(approval.state.status).toEqual('ready');
   });
 });
 
@@ -969,7 +1259,7 @@ describe('network', () => {
     expect(approval.transactionNetwork.mode).toEqual('mainnet');
     expect(approval.state).toMatchObject({
       status: 'blocked',
-      reasons: ['sender-kind-mismatch', 'network-mismatch', 'chain-id-mismatch'],
+      reasons: ['network-mismatch', 'chain-id-mismatch', 'sender-kind-mismatch'],
     });
   });
 
@@ -1003,6 +1293,7 @@ describe('requester', () => {
       frameOrigin: { ok: true, origin: 'http://embed.example.com:8080' },
       connection: 'connected',
     });
+    expect(approval.state).toMatchObject({ status: 'warned', reasons: ['embedded-requester'] });
   });
 
   test.each<[string, ApprovalRequester]>([
@@ -1021,7 +1312,7 @@ describe('requester', () => {
     expect(approval.state).toEqual({ status: 'blocked', reasons: ['requester-not-connected'] });
   });
 
-  test('keeps every block reason with the most serious first', () => {
+  test('keeps every block reason with causes before their consequences', () => {
     const approval = approve(zestSupplyHex, {
       ...testnetContext,
       requester: { ...connectedRequester, connection: 'not-connected' },
@@ -1029,10 +1320,10 @@ describe('requester', () => {
     expect(approval.state).toEqual({
       status: 'blocked',
       reasons: [
-        'sender-mismatch',
+        'requester-not-connected',
         'network-mismatch',
         'chain-id-mismatch',
-        'requester-not-connected',
+        'sender-mismatch',
       ],
     });
   });

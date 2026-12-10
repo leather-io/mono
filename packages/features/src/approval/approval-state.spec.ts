@@ -31,7 +31,7 @@ describe(resolveApprovalState.name, () => {
     });
   });
 
-  test('is blocked with every block reason, most serious first, and no signable', () => {
+  test('is blocked with every block reason, causes before their consequences, and no signable', () => {
     expect(
       resolveApprovalState({
         blockReasons: ['requester-not-connected', 'network-mismatch', 'sender-mismatch'],
@@ -41,7 +41,7 @@ describe(resolveApprovalState.name, () => {
       })
     ).toEqual({
       status: 'blocked',
-      reasons: ['sender-mismatch', 'network-mismatch', 'requester-not-connected'],
+      reasons: ['requester-not-connected', 'network-mismatch', 'sender-mismatch'],
     });
   });
 
