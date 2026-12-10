@@ -11,14 +11,11 @@ const badgeRecipe = cva({
     borderRadius: 'round',
     maxWidth: 'fit-content',
     textStyle: 'label.03',
-    px: 'space.02',
-    '&[data-badge-icon]': { paddingInlineStart: 'var(--badge-block-inset)' },
-    py: 'var(--badge-block-inset)',
   },
   variants: {
     size: {
-      sm: { '--badge-block-inset': '2px' },
-      md: { '--badge-block-inset': '{spacing.space.01}' },
+      sm: { px: 'space.02', py: '2px' },
+      md: { px: 'space.02', py: 'space.01' },
     },
     variant: {
       default: {
@@ -68,11 +65,7 @@ export type BadgeProps = BadgeOwnProps & BadgeVariants & HTMLStyledProps<'div'>;
 
 export function Badge({ icon, label, outlined, size, textColor, variant, ...props }: BadgeProps) {
   return (
-    <styled.div
-      className={badgeRecipe({ outlined, size, textColor, variant })}
-      data-badge-icon={icon ? '' : undefined}
-      {...props}
-    >
+    <styled.div className={badgeRecipe({ outlined, size, textColor, variant })} {...props}>
       {icon}
       {label}
     </styled.div>
