@@ -31,6 +31,8 @@ export interface ApprovalNetwork {
   mode: NetworkModes;
 }
 
+export type ApprovalNoteReason = never;
+
 export type ApprovalWarningReason =
   | 'unrestricted-post-condition-mode'
   | 'unbounded-sender-outflow'
@@ -56,7 +58,24 @@ export type ApprovalBlockReason =
   | 'invalid-requester-origin'
   | 'requester-not-connected';
 
+export type ApprovalReason = ApprovalWarningReason | ApprovalBlockReason;
+
+export type ApprovalReasonTarget =
+  | 'requester'
+  | 'network'
+  | 'sender'
+  | 'signer'
+  | 'recipient'
+  | 'post-condition-mode'
+  | 'post-conditions'
+  | 'fee';
+
 export type ApprovalState<TSignable> =
-  | { status: 'ready'; signable: TSignable }
-  | { status: 'warned'; reasons: ApprovalWarningReason[]; signable: TSignable }
+  | { status: 'ready'; notes: ApprovalNoteReason[]; signable: TSignable }
+  | {
+      status: 'warned';
+      reasons: ApprovalWarningReason[];
+      notes: ApprovalNoteReason[];
+      signable: TSignable;
+    }
   | { status: 'blocked'; reasons: ApprovalBlockReason[] };

@@ -335,6 +335,7 @@ describe('reading the transaction', () => {
     const approval = approve(`0x${transaction.serialize().toUpperCase()}`, testnetContext);
     expect(approval.state).toEqual({
       status: 'ready',
+      notes: [],
       signable: { serializedTransaction: transaction.serialize(), txid: transaction.txid() },
     });
   });

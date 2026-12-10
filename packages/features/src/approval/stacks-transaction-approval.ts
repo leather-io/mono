@@ -382,6 +382,7 @@ function deriveApproval(
           fee,
           signerMembership: vault.membership,
         }),
+        noteReasons: [],
         signable: { serializedTransaction: hex, txid: transaction.txid() },
       }),
     },

@@ -1,13 +1,16 @@
 import { describe, expect, test } from 'vitest';
 
-import { resolveApprovalState } from './approval-state';
+import { approvalReasonTargets, resolveApprovalState } from './approval-state';
 
 const signable = { serializedTransaction: '00', txid: 'ab' };
 
 describe(resolveApprovalState.name, () => {
   test('is ready with the signable when nothing blocks or warns', () => {
-    expect(resolveApprovalState({ blockReasons: [], warningReasons: [], signable })).toEqual({
+    expect(
+      resolveApprovalState({ blockReasons: [], warningReasons: [], noteReasons: [], signable })
+    ).toEqual({
       status: 'ready',
+      notes: [],
       signable,
     });
   });
@@ -17,11 +20,13 @@ describe(resolveApprovalState.name, () => {
       resolveApprovalState({
         blockReasons: [],
         warningReasons: ['unrestricted-post-condition-mode', 'unbounded-sender-outflow'],
+        noteReasons: [],
         signable,
       })
     ).toEqual({
       status: 'warned',
       reasons: ['unrestricted-post-condition-mode', 'unbounded-sender-outflow'],
+      notes: [],
       signable,
     });
   });
@@ -31,6 +36,7 @@ describe(resolveApprovalState.name, () => {
       resolveApprovalState({
         blockReasons: ['requester-not-connected', 'network-mismatch', 'sender-mismatch'],
         warningReasons: ['unrestricted-post-condition-mode'],
+        noteReasons: [],
         signable,
       })
     ).toEqual({
@@ -44,8 +50,21 @@ describe(resolveApprovalState.name, () => {
       resolveApprovalState({
         blockReasons: ['enough-signatures', 'signature-outside-vault', 'enough-signatures'],
         warningReasons: [],
+        noteReasons: [],
         signable,
       })
     ).toEqual({ status: 'blocked', reasons: ['signature-outside-vault', 'enough-signatures'] });
+  });
+});
+
+describe('approvalReasonTargets', () => {
+  test('points both unrestricted staking warnings at the same place', () => {
+    expect(approvalReasonTargets['unrestricted-post-condition-mode']).toEqual(
+      approvalReasonTargets['unprotected-staking']
+    );
+  });
+
+  test('points the fee warning at the fee', () => {
+    expect(approvalReasonTargets['high-fee']).toEqual('fee');
   });
 });

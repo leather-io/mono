@@ -86,6 +86,9 @@ export type {
   ApprovalBlockReason,
   ApprovalConnection,
   ApprovalNetwork,
+  ApprovalNoteReason,
+  ApprovalReason,
+  ApprovalReasonTarget,
   ApprovalRequester,
   ApprovalRequesterView,
   ApprovalSigner,
@@ -93,6 +96,7 @@ export type {
   ApprovalState,
   ApprovalWarningReason,
 } from './approval/approval.types';
+export { approvalReasonTargets } from './approval/approval-state';
 export type { ApprovalOriginDisplay } from './approval/approval-format';
 export { displayOrigin, splitTrailingZeros } from './approval/approval-format';
 export type {
