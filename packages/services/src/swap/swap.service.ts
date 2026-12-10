@@ -276,8 +276,8 @@ export class SwapService {
     return executionData;
   }
 
-  public async getSbtcSignersPublicKey(signal?: AbortSignal): Promise<string> {
-    return this.sbtcBridgeProvider.getSignersPublicKey({ signal });
+  public async getSbtcSignersPublicKey(): Promise<string> {
+    return this.sbtcBridgeProvider.getSignersPublicKey();
   }
 
   public async notifySbtcDeposit(

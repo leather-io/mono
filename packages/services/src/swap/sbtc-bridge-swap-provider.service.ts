@@ -29,6 +29,7 @@ import {
   getSbtcBridgeExecutionConstraints,
   getSbtcWithdrawalContractCallData,
   getSbtcWithdrawalNetworkMode,
+  sbtcSignersPublicKeyMap,
   sbtcStacksAddressMap,
   toXOnlyPublicKeyHex,
 } from './sbtc-bridge-swap-provider.utils';
@@ -60,11 +61,14 @@ export class SbtcBridgeSwapProviderService implements SwapProviderService {
     @inject(Types.SettingsService) private readonly settingsService: SettingsService
   ) {}
 
-  private getSbtcContractAddress() {
-    const network = bitcoinNetworkModeToCoreNetworkMode(
+  private getSbtcNetworkMode() {
+    return bitcoinNetworkModeToCoreNetworkMode(
       selectBitcoinNetworkMode(this.settingsService.getSettings())
     );
-    return sbtcStacksAddressMap[network];
+  }
+
+  private getSbtcContractAddress() {
+    return sbtcStacksAddressMap[this.getSbtcNetworkMode()];
   }
 
   private async getSbtcTotalSupply({ signal }: ApiRequestOptions): Promise<BigNumber | null> {
@@ -87,20 +91,8 @@ export class SbtcBridgeSwapProviderService implements SwapProviderService {
     }
   }
 
-  async getSignersPublicKey({ signal }: ApiRequestOptions = {}): Promise<string> {
-    const result = await this.stacksApiClient.callReadOnlyFunction(
-      {
-        contractAddress: this.getSbtcContractAddress(),
-        contractName: 'sbtc-registry',
-        functionName: 'get-current-aggregate-pubkey',
-        functionArgs: [],
-      },
-      { signal }
-    );
-    if (result.type !== ClarityType.Buffer) {
-      throw new Error('Unexpected response from sbtc-registry get-current-aggregate-pubkey');
-    }
-    return toXOnlyPublicKeyHex(result.value);
+  async getSignersPublicKey(): Promise<string> {
+    return Promise.resolve(toXOnlyPublicKeyHex(sbtcSignersPublicKeyMap[this.getSbtcNetworkMode()]));
   }
 
   async notifyDeposit(request: EmilyDepositRequest): Promise<SbtcDepositNotificationResult> {
