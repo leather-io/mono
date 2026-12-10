@@ -1,15 +1,19 @@
+import { Fragment, type ReactNode, useState } from 'react';
+
 import { Stack, styled } from 'leather-styles/jsx';
+
+import { ChevronDownIcon, ChevronRightIcon, Pressable } from '@leather.io/ui';
 
 import {
   type ExplorationConfig,
   type ResolvedFlow,
-  conceptIds,
   recreatedToday,
   variantFlow,
+  variantNavigation,
   variantTitle,
 } from './exploration-config';
 import { frameIds, frameSizeIds, themeIds } from './frame';
-import { Choice, Kbd, Rail, RailHeading, RailItem, Toggle } from './rail';
+import { Choice, Kbd, Rail, RailHeading, RailItem, Toggle, plainPressable } from './rail';
 import { type NumberedStep, todaySteps } from './today-flow';
 import type { ExplorationParams } from './use-exploration-params';
 
@@ -81,6 +85,32 @@ export function NavigatorRail<V extends string, S extends string>({
 }: NavigatorRailProps<V, S>) {
   const today = isToday(config, params);
   const { overview } = params;
+  const { featured, others } = variantNavigation(config);
+  const todayItem = hasToday(config) ? (
+    <RailItem
+      data-item="today"
+      selected={today}
+      onSelect={onSelectToday}
+      title={recreatedToday(config) ? 'Recreated flow' : 'Screenshots'}
+      hint={
+        recreatedToday(config)
+          ? 'The shipped flow, recreated and checked against the captures'
+          : 'The shipped extension, captured'
+      }
+    />
+  ) : null;
+  function variantItem(id: V) {
+    return (
+      <RailItem
+        key={id}
+        data-item={id}
+        selected={!overview && !today && params.variant === id}
+        onSelect={() => onSelectVariant(id)}
+        title={variantTitle(config, id)}
+        hint={config.variants[id].module.meta.summary}
+      />
+    );
+  }
   return (
     <Rail
       label="Navigation"
@@ -148,39 +178,41 @@ export function NavigatorRail<V extends string, S extends string>({
       }
     >
       <Stack gap="space.05" pb="space.05">
-        {hasToday(config) ? (
-          <Stack gap="0">
-            <RailHeading>Today</RailHeading>
-            <Stack gap="1px" px="space.02">
-              <RailItem
-                data-item="today"
-                selected={today}
-                onSelect={onSelectToday}
-                title={recreatedToday(config) ? 'Recreated flow' : 'Screenshots'}
-                hint={
-                  recreatedToday(config)
-                    ? 'The shipped flow, recreated and checked against the captures'
-                    : 'The shipped extension, captured'
-                }
-              />
+        {featured ? (
+          <>
+            <Stack gap="0">
+              <RailHeading>Chosen direction</RailHeading>
+              <Stack gap="1px" px="space.02">
+                {variantItem(featured)}
+              </Stack>
             </Stack>
-          </Stack>
-        ) : null}
-        <Stack gap="0">
-          <RailHeading>Variants</RailHeading>
-          <Stack gap="1px" px="space.02">
-            {conceptIds(config).map(id => (
-              <RailItem
-                key={id}
-                data-item={id}
-                selected={!overview && !today && params.variant === id}
-                onSelect={() => onSelectVariant(id)}
-                title={variantTitle(config, id)}
-                hint={config.variants[id].module.meta.summary}
-              />
-            ))}
-          </Stack>
-        </Stack>
+            <OtherVariants
+              label={config.otherVariantsLabel ?? 'Other explorations'}
+              count={others.length + (todayItem ? 1 : 0)}
+              startsOpen={!overview && (today || params.variant !== featured)}
+            >
+              {todayItem}
+              {others.map(variantItem)}
+            </OtherVariants>
+          </>
+        ) : (
+          <>
+            {todayItem ? (
+              <Stack gap="0">
+                <RailHeading>Today</RailHeading>
+                <Stack gap="1px" px="space.02">
+                  {todayItem}
+                </Stack>
+              </Stack>
+            ) : null}
+            <Stack gap="0">
+              <RailHeading>Variants</RailHeading>
+              <Stack gap="1px" px="space.02">
+                {others.map(variantItem)}
+              </Stack>
+            </Stack>
+          </>
+        )}
         {overview ? null : (
           <Screens
             config={config}
@@ -191,6 +223,52 @@ export function NavigatorRail<V extends string, S extends string>({
         )}
       </Stack>
     </Rail>
+  );
+}
+
+interface OtherVariantsProps {
+  label: string;
+  count: number;
+  startsOpen: boolean;
+  children: ReactNode;
+}
+
+function OtherVariants({ label, count, startsOpen, children }: OtherVariantsProps) {
+  const [open, setOpen] = useState(startsOpen);
+  const Chevron = open ? ChevronDownIcon : ChevronRightIcon;
+  return (
+    <Stack gap="0" data-other-variants={open ? 'open' : 'closed'}>
+      <Pressable
+        {...plainPressable}
+        type="button"
+        aria-expanded={open}
+        onClick={() => setOpen(!open)}
+        display="flex"
+        alignItems="center"
+        justifyContent="space-between"
+        gap="space.02"
+        width="100%"
+        textAlign="left"
+        px="space.04"
+        py="space.02"
+        bg="transparent"
+        color="ink.text-secondary"
+        cursor="pointer"
+        _hover={{ bg: 'ink.component-background-hover' }}
+        _focusVisible={{ outline: 'focus', outlineOffset: '-2px' }}
+      >
+        <styled.span textStyle="label.03" color="ink.text-secondary">
+          {label}
+          <styled.span color="ink.text-subdued"> · {count}</styled.span>
+        </styled.span>
+        <Chevron variant="small" color="ink.text-subdued" />
+      </Pressable>
+      {open ? (
+        <Stack gap="1px" px="space.02" pt="space.01">
+          {children}
+        </Stack>
+      ) : null}
+    </Stack>
   );
 }
 
@@ -233,17 +311,32 @@ function ScreenList<V extends string, S extends string>({
       <styled.ol display="flex" flexDir="column" gap="1px" px="space.02">
         {flow.order.map((screen, index) => {
           const way = howYouGetHere(flow, screen, labelOf);
+          const section = flow.sections.find(item => item.before === screen);
           return (
-            <li key={screen}>
-              <RailItem
-                data-item={screen}
-                selected={!params.sheet && params.screen === screen}
-                onSelect={() => onSelect(screen)}
-                leading={index + 1}
-                title={labelOf(screen)}
-                caption={way ?? (hasFlow ? 'No way in shown yet' : undefined)}
-              />
-            </li>
+            <Fragment key={screen}>
+              {section ? (
+                <styled.li
+                  textStyle="caption.02"
+                  color="ink.text-subdued"
+                  px="space.03"
+                  pt={index === 0 ? '0' : 'space.03'}
+                  pb="space.01"
+                  data-screen-section={section.label}
+                >
+                  {section.label}
+                </styled.li>
+              ) : null}
+              <li>
+                <RailItem
+                  data-item={screen}
+                  selected={!params.sheet && params.screen === screen}
+                  onSelect={() => onSelect(screen)}
+                  leading={index + 1}
+                  title={labelOf(screen)}
+                  caption={way ?? (hasFlow ? 'No way in shown yet' : undefined)}
+                />
+              </li>
+            </Fragment>
           );
         })}
       </styled.ol>

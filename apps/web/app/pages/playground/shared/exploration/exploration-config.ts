@@ -6,6 +6,7 @@ export interface ScreenProps {
   frame: FrameId;
   theme: ThemeId;
   onNavigate?: ((screen: string) => void) | undefined;
+  start?: string | undefined;
 }
 
 type ScreenComponent = ComponentType<ScreenProps>;
@@ -20,10 +21,16 @@ interface VariantModule<S extends string> {
   screens: Record<S, ScreenComponent>;
 }
 
+export interface PrototypeStart {
+  id: string;
+  label: string;
+}
+
 interface ExplorationScreen {
   label: string;
   job: string;
   notInToday?: string;
+  prototype?: { starts?: PrototypeStart[]; note?: string };
 }
 
 export interface TodayCut {
@@ -48,8 +55,14 @@ export interface FlowTransition<S extends string> {
   target?: HotspotTarget;
 }
 
+interface FlowSection<S extends string> {
+  before: S;
+  label: string;
+}
+
 interface ExplorationFlow<S extends string> {
   order?: S[];
+  sections?: FlowSection<S>[];
   entries?: Partial<Record<S, string>>;
   transitions?: FlowTransition<S>[];
 }
@@ -57,6 +70,7 @@ interface ExplorationFlow<S extends string> {
 interface ExplorationVariant<S extends string> {
   label: string;
   title?: string;
+  defaultScreen?: S;
   module: VariantModule<S>;
   jobs?: Partial<Record<S, string>>;
   compareFlow?: string;
@@ -132,6 +146,8 @@ export interface ExplorationConfig<V extends string, S extends string> {
   screenIds: readonly S[];
   defaultVariant: V;
   defaultScreen: S;
+  featuredVariant?: V;
+  otherVariantsLabel?: string;
   baselineVariant?: V;
   todayEntry?: 'recreated' | 'screenshots';
   variants: Record<V, ExplorationVariant<S>>;
@@ -191,8 +207,29 @@ export function variantTitle<V extends string, S extends string>(
   return entry.title ?? entry.module.meta.title;
 }
 
+interface VariantNavigation<V extends string> {
+  featured: V | undefined;
+  others: V[];
+}
+
+export function variantNavigation<V extends string, S extends string>(
+  config: ExplorationConfig<V, S>
+): VariantNavigation<V> {
+  const concepts = conceptIds(config);
+  const featured = concepts.find(id => id === config.featuredVariant);
+  return { featured, others: featured ? concepts.filter(id => id !== featured) : concepts };
+}
+
+export function variantDefaultScreen<V extends string, S extends string>(
+  config: ExplorationConfig<V, S>,
+  variant: V
+) {
+  return config.variants[variant].defaultScreen ?? config.defaultScreen;
+}
+
 export interface ResolvedFlow<S extends string> {
   order: S[];
+  sections: FlowSection<S>[];
   entries: Partial<Record<S, string>>;
   transitions: FlowTransition<S>[];
 }
@@ -206,6 +243,9 @@ export function variantFlow<V extends string, S extends string>(
   const order = own.order ?? area.order ?? [...config.screenIds];
   return {
     order: order.filter(screen => config.screenIds.includes(screen)),
+    sections: (own.order ? (own.sections ?? []) : (own.sections ?? area.sections ?? [])).filter(
+      section => order.includes(section.before)
+    ),
     entries: { ...area.entries, ...own.entries },
     transitions: (own.transitions ?? area.transitions ?? []).filter(
       item => config.screenIds.includes(item.from) && config.screenIds.includes(item.to)

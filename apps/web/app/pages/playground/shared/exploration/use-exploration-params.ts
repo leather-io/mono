@@ -25,6 +25,8 @@ interface UseExplorationParamsArgs<V extends string, S extends string> {
   screenIds: readonly S[];
   defaultVariant: V;
   defaultScreen: S;
+  variants?: Record<V, { defaultScreen?: S }>;
+  featuredVariant?: V;
 }
 
 export function useExplorationParams<V extends string, S extends string>({
@@ -32,16 +34,28 @@ export function useExplorationParams<V extends string, S extends string>({
   screenIds,
   defaultVariant,
   defaultScreen,
+  variants,
+  featuredVariant,
 }: UseExplorationParamsArgs<V, S>) {
   const [searchParams, setSearchParams] = useSearchParams();
 
   function read(query: URLSearchParams): ExplorationParams<V, S> {
     const v = query.get('v');
     const remembered = v === null || v === todayActualId;
+    const opensFeatured = featuredVariant !== undefined && v === null && !query.has('from');
+    const variant = pick(
+      remembered ? query.get('from') : v,
+      variantIds,
+      opensFeatured ? featuredVariant : defaultVariant
+    );
     return {
-      overview: v === null,
-      variant: pick(remembered ? query.get('from') : v, variantIds, defaultVariant),
-      screen: pick(query.get('screen'), screenIds, defaultScreen),
+      overview: v === null && !opensFeatured,
+      variant,
+      screen: pick(
+        query.get('screen'),
+        screenIds,
+        variants?.[variant].defaultScreen ?? defaultScreen
+      ),
       actual: v === todayActualId,
       step: query.get('step'),
       theme: pick(query.get('theme'), themeIds, 'light'),

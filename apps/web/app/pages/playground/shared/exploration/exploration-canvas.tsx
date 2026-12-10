@@ -9,6 +9,7 @@ import { ClickThrough } from './click-through';
 import {
   type ExplorationConfig,
   type FlowTransition,
+  type PrototypeStart,
   type ScreenProps,
   compareFlowId,
   conceptIds,
@@ -16,7 +17,9 @@ import {
   screenJob,
   todayCuts,
   todayKept,
+  variantDefaultScreen,
   variantFlow,
+  variantNavigation,
   variantTitle,
 } from './exploration-config';
 import { DeviceFrame, frameIds, frameLayout, frameSizeIds, frameSizes, themeIds } from './frame';
@@ -64,17 +67,75 @@ function FramedScreen<V extends string, S extends string>({
   params,
   screen,
   onNavigate,
-}: CanvasProps<V, S> & { screen: S; onNavigate?(screen: string): void }) {
+  run,
+}: CanvasProps<V, S> & { screen: S; onNavigate?(screen: string): void; run?: PrototypeRun }) {
   const Screen: ComponentType<ScreenProps> = config.variants[params.variant].module.screens[screen];
   return (
     <DeviceFrame frame={params.frame} theme={params.theme} variant={params.variant} screen={screen}>
       <ScreenBoundary
-        key={`${params.variant}-${screen}`}
+        key={`${params.variant}-${screen}-${run?.count ?? 0}`}
         label={viewLabel(config, params.variant, screen)}
       >
-        <Screen frame={frameLayout(params.frame)} theme={params.theme} onNavigate={onNavigate} />
+        <Screen
+          frame={frameLayout(params.frame)}
+          theme={params.theme}
+          onNavigate={onNavigate}
+          start={run?.start}
+        />
       </ScreenBoundary>
     </DeviceFrame>
+  );
+}
+
+interface PrototypeRun {
+  start: string | undefined;
+  count: number;
+}
+
+interface PrototypeControlsProps {
+  starts: PrototypeStart[];
+  onStart(start: string | undefined): void;
+}
+
+function PrototypeControls({ starts, onStart }: PrototypeControlsProps) {
+  const controls = [{ id: undefined, label: 'Restart' }, ...starts];
+  return (
+    <Flex
+      gap="space.02"
+      flexWrap="wrap"
+      alignItems="center"
+      flex="1"
+      minWidth={0}
+      data-prototype-controls
+    >
+      <styled.span textStyle="caption.02" color="ink.text-subdued">
+        Prototype
+      </styled.span>
+      {controls.map(control => (
+        <Pressable
+          {...plainPressable}
+          key={control.label}
+          type="button"
+          width="auto"
+          onClick={() => onStart(control.id)}
+          data-prototype-start={control.id ?? 'restart'}
+          px="space.03"
+          py="space.01"
+          borderWidth={1}
+          borderStyle="solid"
+          borderColor="ink.border-default"
+          borderRadius="round"
+          bg="ink.background-primary"
+          cursor="pointer"
+          _hover={{ bg: 'ink.component-background-hover' }}
+          _focusVisible={{ outline: 'focus', outlineOffset: '2px' }}
+        >
+          <styled.span textStyle="label.03" color="ink.text-primary">
+            {control.label}
+          </styled.span>
+        </Pressable>
+      ))}
+    </Flex>
   );
 }
 
@@ -138,9 +199,22 @@ function NavButton({ onClick, disabled, label, shortcut, children }: NavButtonPr
   );
 }
 
-function StepNav({ onPrevious, onNext }: { onPrevious?(): void; onNext?(): void }) {
+interface StepNavProps {
+  onPrevious?(): void;
+  onNext?(): void;
+  leading?: ReactNode;
+}
+
+function StepNav({ onPrevious, onNext, leading }: StepNavProps) {
   return (
-    <Flex justifyContent="flex-end" gap="space.02" width="100%" flexShrink={0}>
+    <Flex
+      justifyContent="flex-end"
+      alignItems="flex-start"
+      gap="space.02"
+      width="100%"
+      flexShrink={0}
+    >
+      {leading}
       <NavButton onClick={onPrevious} disabled={!onPrevious} label="Previous screen" shortcut="←">
         <ChevronLeftIcon variant="small" />
       </NavButton>
@@ -263,6 +337,8 @@ function SingleScreen<V extends string, S extends string>({
   }, []);
   const previous = index > 0 ? flow.order[index - 1] : undefined;
   const next = index >= 0 && index < flow.order.length - 1 ? flow.order[index + 1] : undefined;
+  const prototype = config.screens[params.screen].prototype;
+  const [run, setRun] = useState<PrototypeRun>({ start: undefined, count: 0 });
 
   return (
     <SingleLayout
@@ -270,6 +346,14 @@ function SingleScreen<V extends string, S extends string>({
         <StepNav
           onPrevious={previous ? () => onGo(previous) : undefined}
           onNext={next ? () => onGo(next) : undefined}
+          leading={
+            prototype ? (
+              <PrototypeControls
+                starts={prototype.starts ?? []}
+                onStart={start => setRun(current => ({ start, count: current.count + 1 }))}
+              />
+            ) : undefined
+          }
         />
       }
       stage={
@@ -288,6 +372,7 @@ function SingleScreen<V extends string, S extends string>({
                 config={config}
                 params={params}
                 screen={params.screen}
+                run={run}
                 onNavigate={to => {
                   const target = config.screenIds.find(id => id === to);
                   if (target) onGo(target);
@@ -307,7 +392,25 @@ function SingleScreen<V extends string, S extends string>({
           ) : null}
         </Flex>
       }
-      footer={<FromHere transitions={outgoing} found={found} labelOf={labelOf} onNavigate={onGo} />}
+      footer={
+        <>
+          {prototype ? (
+            <styled.span
+              textStyle="caption.02"
+              color="ink.text-subdued"
+              textAlign="center"
+              maxWidth="72ch"
+              flexShrink={0}
+              data-prototype-note
+            >
+              {prototype.note ?? 'Prototype: click through inside the frame.'}
+            </styled.span>
+          ) : null}
+          {prototype && outgoing.length === 0 ? null : (
+            <FromHere transitions={outgoing} found={found} labelOf={labelOf} onNavigate={onGo} />
+          )}
+        </>
+      }
     />
   );
 }
@@ -554,6 +657,8 @@ function Overview<V extends string, S extends string>({
   onOpenSheet,
 }: SheetViewProps<V, S> & { onOpenSheet(variant: V): void }) {
   const recreated = recreatedToday(config);
+  const { featured, others } = variantNavigation(config);
+  const concepts = featured ? [featured, ...others] : others;
   return (
     <Stack gap="space.07" p="space.05">
       {hasToday(config) ? (
@@ -570,7 +675,7 @@ function Overview<V extends string, S extends string>({
           )}
         </Stack>
       ) : null}
-      {conceptIds(config).map((variant, index) => (
+      {concepts.map((variant, index) => (
         <Stack
           as="section"
           key={variant}
@@ -718,13 +823,25 @@ export function ExplorationCanvas<V extends string, S extends string>({
     update({ overview: false, actual: true, step, sheet: false });
   }
 
+  function screenIn(variant: V) {
+    if (variantFlow(config, variant).order.includes(params.screen)) return params.screen;
+    return variantDefaultScreen(config, variant);
+  }
+
   function selectToday(view?: Partial<ExplorationParams<V, S>>) {
-    if (recreated) update({ overview: false, actual: false, variant: recreated, ...view });
+    if (recreated)
+      update({
+        overview: false,
+        actual: false,
+        variant: recreated,
+        screen: screenIn(recreated),
+        ...view,
+      });
     else update({ overview: false, actual: true, ...view });
   }
 
   function selectVariant(variant: V, view?: Partial<ExplorationParams<V, S>>) {
-    update({ overview: false, actual: false, variant, ...view });
+    update({ overview: false, actual: false, variant, screen: screenIn(variant), ...view });
   }
 
   function selectView(view: ViewId) {
