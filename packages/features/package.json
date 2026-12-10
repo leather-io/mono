@@ -17,6 +17,7 @@
     ".": "./dist/index.js"
   },
   "dependencies": {
+    "@leather.io/bitcoin": "workspace:*",
     "@leather.io/constants": "workspace:*",
     "@leather.io/models": "workspace:*",
     "@leather.io/services": "workspace:*",
@@ -32,6 +33,7 @@
     "@leather.io/prettier-config": "workspace:*",
     "@leather.io/test-config": "workspace:*",
     "@leather.io/tsconfig-config": "workspace:*",
+    "@scure/btc-signer": "1.6.0",
     "prettier": "3.5.1",
     "tsdown": "0.16.5",
     "typescript": "5.9.3",

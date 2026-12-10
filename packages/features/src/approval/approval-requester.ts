@@ -7,7 +7,7 @@ import type {
 } from './approval.types';
 
 export function toApprovalRequesterView(requester: ApprovalRequester): ApprovalRequesterView {
-  if (requester.source === 'internal') return requester;
+  if (requester.source === 'internal') return { source: 'internal' };
   const { origin, frameOrigin, connection } = requester;
   if (frameOrigin === undefined)
     return { source: 'external', origin: displayOrigin(origin), connection };

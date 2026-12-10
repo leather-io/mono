@@ -5,6 +5,7 @@ import BigNumber from 'bignumber.js';
 import { z } from 'zod';
 
 import { getSizeInfo, isTaprootPayer } from '@leather.io/bitcoin';
+import { MAX_FEE_RATE_MULTIPLIER } from '@leather.io/constants';
 import { keyOriginToDerivationPath } from '@leather.io/crypto';
 import type { BitcoinTx } from '@leather.io/models';
 import { emptyUtxos } from '@leather.io/services';
@@ -16,7 +17,6 @@ import { RouteUrls } from '@shared/route-urls';
 import { analytics } from '@shared/utils/analytics';
 
 import { createFormikValidationSchema } from '@app/common/validation/formik-validation-schema';
-import { MAX_FEE_RATE_MULTIPLIER } from '@app/components/bitcoin-custom-fee/hooks/use-bitcoin-custom-fee';
 import { toastDurations, useToast } from '@app/features/toasts/use-toast';
 import { invalidateActivityQueries } from '@app/query/activity/blockchain-activity.query';
 import { useCurrentBtcBalanceWithFallback } from '@app/query/bitcoin/balance/btc-balance.hooks';

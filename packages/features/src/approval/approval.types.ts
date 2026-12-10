@@ -44,14 +44,35 @@ export type ApprovalWarningReason =
   | 'unreadable-pox-address'
   | 'high-fee'
   | 'vault-repeated-key'
-  | 'vault-signer-unverified';
+  | 'vault-signer-unverified'
+  | 'truncated-value'
+  | 'sighash-single'
+  | 'sighash-anyone-can-pay'
+  | 'unverified-amount'
+  | 'taproot-script-path'
+  | 'shared-input-signature'
+  | 'taproot-script-tree'
+  | 'non-address-output'
+  | 'runestone-output';
 
 export type ApprovalBlockReason =
   | 'sender-mismatch'
   | 'sender-kind-mismatch'
   | 'network-mismatch'
+  | 'account-mismatch'
   | 'chain-id-mismatch'
   | 'recipient-network-mismatch'
+  | 'message-signing-transaction'
+  | 'descriptor-signing-unsupported'
+  | 'duplicate-input'
+  | 'wallet-utxo-mismatch'
+  | 'invalid-previous-transaction'
+  | 'inconsistent-input-scripts'
+  | 'inconsistent-taproot-data'
+  | 'sighash-none'
+  | 'invalid-sighash'
+  | 'disallowed-sighash'
+  | 'outputs-exceed-inputs'
   | 'self-transfer'
   | 'invalid-vault-key'
   | 'vault-keys-mismatch'
@@ -60,6 +81,13 @@ export type ApprovalBlockReason =
   | 'signer-already-signed'
   | 'signer-out-of-order'
   | 'enough-signatures'
+  | 'sign-index-out-of-range'
+  | 'sign-index-not-owned'
+  | 'sign-index-finalized'
+  | 'nothing-to-sign'
+  | 'input-data-missing'
+  | 'ledger-unsupported-spend'
+  | 'broadcast-incomplete'
   | 'invalid-requester-origin'
   | 'requester-not-connected';
 
@@ -74,7 +102,10 @@ export type ApprovalReasonTarget =
   | 'post-condition-mode'
   | 'post-conditions'
   | 'arguments'
-  | 'fee';
+  | 'fee'
+  | 'inputs'
+  | 'outputs'
+  | 'signing';
 
 export type ApprovalState<TSignable> =
   | { status: 'ready'; notes: ApprovalNoteReason[]; signable: TSignable }
