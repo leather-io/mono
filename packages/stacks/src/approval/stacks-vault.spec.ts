@@ -142,7 +142,7 @@ describe('membership', () => {
     ).toEqual({
       membership: 'not-applicable',
       signatures: null,
-      blockReasons: [],
+      findings: [],
       hasRepeatedKey: false,
     });
   });
@@ -151,7 +151,7 @@ describe('membership', () => {
     expect(analyse(await buildVaultTransfer(), vault(firstKey))).toEqual({
       membership: 'verified',
       signatures: known(0),
-      blockReasons: [],
+      findings: [],
       hasRepeatedKey: false,
     });
   });
@@ -173,7 +173,7 @@ describe('membership', () => {
   });
 
   test('blocks a co-signer who is not among the saved keys', async () => {
-    expect(analyse(await buildVaultTransfer(), vault(outsiderKey)).blockReasons).toEqual([
+    expect(analyse(await buildVaultTransfer(), vault(outsiderKey)).findings).toEqual([
       'signer-not-in-vault',
     ]);
   });
@@ -183,7 +183,7 @@ describe('membership', () => {
     expect(analyse(await buildVaultTransfer(), vault(firstKey, otherPolicy))).toEqual({
       membership: 'vault-keys-mismatch',
       signatures: unknownCount,
-      blockReasons: ['vault-keys-mismatch'],
+      findings: ['vault-keys-mismatch'],
       hasRepeatedKey: false,
     });
   });
@@ -209,7 +209,7 @@ describe('membership', () => {
       payload: transfer.payload,
       network: 'testnet',
     });
-    expect(analyse(transaction, vault(firstKey)).blockReasons).toEqual(['vault-keys-mismatch']);
+    expect(analyse(transaction, vault(firstKey)).findings).toEqual(['vault-keys-mismatch']);
   });
 
   test('blocks when a carried key uses another encoding than the saved key', async () => {
@@ -217,13 +217,13 @@ describe('membership', () => {
     transaction.appendPubkey(uncompressPublicKey(firstKey));
     transaction.appendPubkey(secondKey);
     transaction.appendPubkey(thirdKey);
-    expect(analyse(transaction, vault(thirdKey)).blockReasons).toEqual(['vault-keys-mismatch']);
+    expect(analyse(transaction, vault(thirdKey)).findings).toEqual(['vault-keys-mismatch']);
   });
 
   test('blocks when a carried key is not in the vault', async () => {
     const transaction = await buildVaultTransfer();
     transaction.appendPubkey(outsiderKey);
-    expect(analyse(transaction, vault(thirdKey)).blockReasons).toEqual(['vault-keys-mismatch']);
+    expect(analyse(transaction, vault(thirdKey)).findings).toEqual(['vault-keys-mismatch']);
   });
 
   test('accepts 0x-prefixed and uppercase keys', async () => {
@@ -238,14 +238,14 @@ describe('membership', () => {
 
   test('compares an uncompressed co-signer key byte for byte', async () => {
     expect(
-      analyse(await buildVaultTransfer(), vault(uncompressPublicKey(secondKey))).blockReasons
+      analyse(await buildVaultTransfer(), vault(uncompressPublicKey(secondKey))).findings
     ).toEqual(['signer-not-in-vault']);
   });
 
   test('reports an invalid co-signer key without calling it an outsider', async () => {
     expect(analyse(await buildVaultTransfer(), vault(`02${'ff'.repeat(32)}`))).toMatchObject({
       membership: 'invalid-key',
-      blockReasons: ['invalid-vault-key'],
+      findings: ['invalid-vault-key'],
       hasRepeatedKey: false,
     });
   });
@@ -254,7 +254,7 @@ describe('membership', () => {
     const invalidPolicy = { publicKeys: [firstKey, 'not a key', thirdKey], threshold };
     expect(analyse(await buildVaultTransfer(), vault(firstKey, invalidPolicy))).toMatchObject({
       membership: 'invalid-key',
-      blockReasons: ['invalid-vault-key'],
+      findings: ['invalid-vault-key'],
       hasRepeatedKey: false,
     });
   });
@@ -273,7 +273,7 @@ describe('membership', () => {
     expect(analyse(await buildVaultTransfer(), unsavedVault(firstKey))).toEqual({
       membership: 'unverified',
       signatures: unknownCount,
-      blockReasons: [],
+      findings: [],
       hasRepeatedKey: false,
     });
   });
@@ -284,7 +284,7 @@ describe('membership', () => {
     expect(analyse(transaction, unsavedVault(firstKey))).toEqual({
       membership: 'unverified',
       signatures: unknownCount,
-      blockReasons: [],
+      findings: [],
       hasRepeatedKey: false,
     });
   });
@@ -295,10 +295,10 @@ describe('membership', () => {
     expect(analyse(transaction, unsavedVault(secondKey))).toEqual({
       membership: 'unverified',
       signatures: unknownCount,
-      blockReasons: [],
+      findings: [],
       hasRepeatedKey: false,
     });
-    expect(analyse(transaction, vault(secondKey)).blockReasons).toEqual([]);
+    expect(analyse(transaction, vault(secondKey)).findings).toEqual([]);
   });
 
   test('detects without saved keys that the co-signer has already signed', async () => {
@@ -306,16 +306,16 @@ describe('membership', () => {
     expect(analyse(transaction, unsavedVault(firstKey))).toEqual({
       membership: 'unverified',
       signatures: unknownCount,
-      blockReasons: ['signer-already-signed'],
+      findings: ['signer-already-signed'],
       hasRepeatedKey: false,
     });
-    expect(analyse(transaction, unsavedVault(secondKey)).blockReasons).toEqual([]);
+    expect(analyse(transaction, unsavedVault(secondKey)).findings).toEqual([]);
   });
 
   test('blocks without saved keys when carried keys leave out the co-signer', async () => {
     const transaction = await buildVaultTransfer();
     memberKeys.forEach(key => transaction.appendPubkey(key));
-    expect(analyse(transaction, unsavedVault(outsiderKey)).blockReasons).toEqual([
+    expect(analyse(transaction, unsavedVault(outsiderKey)).findings).toEqual([
       'signer-not-in-vault',
     ]);
   });
@@ -369,7 +369,7 @@ describe('signatures', () => {
     expect(analyse(transaction, vault(thirdKey))).toEqual({
       membership: 'verified',
       signatures: known(1),
-      blockReasons: [],
+      findings: [],
       hasRepeatedKey: false,
     });
   });
@@ -379,7 +379,7 @@ describe('signatures', () => {
     expect(analyse(transaction, vault(secondKey))).toEqual({
       membership: 'verified',
       signatures: known(1),
-      blockReasons: [],
+      findings: [],
       hasRepeatedKey: false,
     });
   });
@@ -388,21 +388,21 @@ describe('signatures', () => {
     const transaction = await buildVaultTransfer();
     transaction.appendPubkey(secondKey);
     transaction.appendPubkey(firstKey);
-    expect(analyse(transaction, vault(thirdKey)).blockReasons).toEqual([]);
+    expect(analyse(transaction, vault(thirdKey)).findings).toEqual([]);
   });
 
   test('blocks a co-signer who has already signed', async () => {
     const transaction = sign(await buildVaultTransfer(), firstPrivateKey);
     expect(analyse(transaction, vault(firstKey))).toMatchObject({
       signatures: known(1, true),
-      blockReasons: ['signer-already-signed'],
+      findings: ['signer-already-signed'],
       hasRepeatedKey: false,
     });
   });
 
   test('blocks a co-signer who has already signed after a later member', async () => {
     const transaction = sign(await buildVaultTransfer(), thirdPrivateKey, firstPrivateKey);
-    expect(analyse(transaction, vault(thirdKey)).blockReasons).toEqual([
+    expect(analyse(transaction, vault(thirdKey)).findings).toEqual([
       'signer-already-signed',
       'enough-signatures',
     ]);
@@ -413,7 +413,7 @@ describe('signatures', () => {
     transaction.appendPubkey(thirdKey);
     expect(analyse(transaction, vault(thirdKey))).toMatchObject({
       signatures: known(2),
-      blockReasons: ['enough-signatures'],
+      findings: ['enough-signatures'],
       hasRepeatedKey: false,
     });
   });
@@ -426,7 +426,7 @@ describe('signatures', () => {
     expect(analyse(transaction, vault(firstKey, policy, address), address)).toEqual({
       membership: 'verified',
       signatures: known(1),
-      blockReasons: [],
+      findings: [],
       hasRepeatedKey: true,
     });
   });
@@ -435,7 +435,7 @@ describe('signatures', () => {
     const transaction = sign(await buildVaultTransfer(), outsiderPrivateKey, outsiderPrivateKey);
     expect(analyse(transaction, vault(secondKey))).toMatchObject({
       signatures: known(0),
-      blockReasons: ['signature-outside-vault'],
+      findings: ['signature-outside-vault'],
       hasRepeatedKey: false,
     });
   });
@@ -448,7 +448,7 @@ describe('signatures', () => {
     );
     expect(analyse(transaction, vault(thirdKey))).toMatchObject({
       signatures: known(0),
-      blockReasons: [],
+      findings: [],
       hasRepeatedKey: false,
     });
   });
@@ -462,7 +462,7 @@ describe('signatures', () => {
     if (staleField) appendField(transaction, staleField);
     expect(analyse(transaction, vault(firstKey))).toMatchObject({
       signatures: known(0),
-      blockReasons: ['signature-outside-vault'],
+      findings: ['signature-outside-vault'],
       hasRepeatedKey: false,
     });
   });
@@ -479,7 +479,7 @@ describe('signatures', () => {
       expect(analyse(transaction, unsavedVault(secondKey))).toEqual({
         membership: 'unverified',
         signatures: unknownCount,
-        blockReasons: [],
+        findings: [],
         hasRepeatedKey: false,
       });
     });
@@ -490,7 +490,7 @@ describe('signatures', () => {
     transaction.appendPubkey(thirdKey);
     expect(analyse(transaction, unsavedVault(thirdKey))).toMatchObject({
       signatures: known(2),
-      blockReasons: ['enough-signatures'],
+      findings: ['enough-signatures'],
       hasRepeatedKey: false,
     });
   });
@@ -506,48 +506,46 @@ describe('sequential signing order', () => {
   }
 
   test('lets the first member sign an empty transaction', async () => {
-    expect(analyseSequential(await buildSequentialTransfer(), firstKey).blockReasons).toEqual([]);
+    expect(analyseSequential(await buildSequentialTransfer(), firstKey).findings).toEqual([]);
   });
 
   test('lets the next member sign after the first', async () => {
     const transaction = sign(await buildSequentialTransfer(), firstPrivateKey);
     expect(analyseSequential(transaction, secondKey)).toMatchObject({
       signatures: known(1),
-      blockReasons: [],
+      findings: [],
       hasRepeatedKey: false,
     });
   });
 
   test('lets a member sign before earlier slots are filled', async () => {
-    expect(analyseSequential(await buildSequentialTransfer(), secondKey).blockReasons).toEqual([]);
+    expect(analyseSequential(await buildSequentialTransfer(), secondKey).findings).toEqual([]);
   });
 
   test('lets a member sign after carried keys for later slots', async () => {
     const transaction = await buildSequentialTransfer();
     transaction.appendPubkey(secondKey);
     transaction.appendPubkey(thirdKey);
-    expect(analyseSequential(transaction, firstKey).blockReasons).toEqual([]);
+    expect(analyseSequential(transaction, firstKey).findings).toEqual([]);
   });
 
   test('lets the third member sign after the first', async () => {
     const transaction = sign(await buildSequentialTransfer(), firstPrivateKey);
-    expect(analyseSequential(transaction, thirdKey).blockReasons).toEqual([]);
+    expect(analyseSequential(transaction, thirdKey).findings).toEqual([]);
   });
 
   test('blocks a member whose slot comes before a signed slot', async () => {
     const transaction = sign(await buildSequentialTransfer(), secondPrivateKey);
     expect(analyseSequential(transaction, firstKey)).toMatchObject({
       signatures: known(1),
-      blockReasons: ['signer-out-of-order'],
+      findings: ['signer-out-of-order'],
       hasRepeatedKey: false,
     });
-    expect(analyseSequential(transaction, thirdKey).blockReasons).toEqual([]);
+    expect(analyseSequential(transaction, thirdKey).findings).toEqual([]);
   });
 
   test('blocks a member who has already signed', async () => {
     const transaction = sign(await buildSequentialTransfer(), firstPrivateKey);
-    expect(analyseSequential(transaction, firstKey).blockReasons).toEqual([
-      'signer-already-signed',
-    ]);
+    expect(analyseSequential(transaction, firstKey).findings).toEqual(['signer-already-signed']);
   });
 });

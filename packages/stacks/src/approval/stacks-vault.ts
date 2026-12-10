@@ -15,10 +15,10 @@ import {
 
 import { assertUnreachable } from '@leather.io/utils';
 
-import type { ApprovalBlockReason } from './approval.types';
 import type {
   StacksExpectedSender,
   StacksSignerMembership,
+  StacksVaultFinding,
   StacksVaultPolicy,
   StacksVaultSignatures,
 } from './stacks-transaction-approval.types';
@@ -30,7 +30,7 @@ const noSlot = -1;
 interface VaultAnalysis {
   membership: StacksSignerMembership;
   signatures: StacksVaultSignatures | null;
-  blockReasons: ApprovalBlockReason[];
+  findings: StacksVaultFinding[];
   hasRepeatedKey: boolean;
 }
 
@@ -194,7 +194,7 @@ function countSignatures({ condition, fields, keys, signerKey }: CountSignatures
   return { hasForeignKey, hasForeignSignature, signatures, isSignerOutOfOrder };
 }
 
-const membershipBlockReasons: Partial<Record<StacksSignerMembership, ApprovalBlockReason>> = {
+const membershipFindings: Partial<Record<StacksSignerMembership, StacksVaultFinding>> = {
   'invalid-key': 'invalid-vault-key',
   'vault-keys-mismatch': 'vault-keys-mismatch',
   'not-in-vault': 'signer-not-in-vault',
@@ -235,7 +235,7 @@ export function analyseVaultSigner({
     return {
       membership: 'not-applicable',
       signatures: null,
-      blockReasons: [],
+      findings: [],
       hasRepeatedKey: false,
     };
   const condition = transaction.auth.spendingCondition;
@@ -243,7 +243,7 @@ export function analyseVaultSigner({
     return {
       membership: 'unverified',
       signatures: null,
-      blockReasons: [],
+      findings: [],
       hasRepeatedKey: false,
     };
   const unknownSignatures: StacksVaultSignatures = {
@@ -255,7 +255,7 @@ export function analyseVaultSigner({
     return {
       membership: 'invalid-key',
       signatures: unknownSignatures,
-      blockReasons: ['invalid-vault-key'],
+      findings: ['invalid-vault-key'],
       hasRepeatedKey: false,
     };
 
@@ -277,25 +277,25 @@ export function analyseVaultSigner({
       ? 'unverified'
       : membershipFromKeys;
 
-  const blockReasons: ApprovalBlockReason[] = [];
-  const membershipBlockReason = membershipBlockReasons[membership];
-  if (membershipBlockReason) blockReasons.push(membershipBlockReason);
+  const findings: StacksVaultFinding[] = [];
+  const membershipFinding = membershipFindings[membership];
+  if (membershipFinding) findings.push(membershipFinding);
   if (!counted) {
     const hasSignerSignature = fields.some(
       field => field.kind === 'signature' && field.key === signerKey
     );
-    if (hasSignerSignature) blockReasons.push('signer-already-signed');
-    return { membership, signatures: unknownSignatures, blockReasons, hasRepeatedKey: repeated };
+    if (hasSignerSignature) findings.push('signer-already-signed');
+    return { membership, signatures: unknownSignatures, findings, hasRepeatedKey: repeated };
   }
   if (counted.hasForeignKey)
-    return { membership, signatures: unknownSignatures, blockReasons, hasRepeatedKey: repeated };
+    return { membership, signatures: unknownSignatures, findings, hasRepeatedKey: repeated };
 
   const { signatures, isSignerOutOfOrder, hasForeignSignature } = counted;
-  if (hasForeignSignature) blockReasons.push('signature-outside-vault');
+  if (hasForeignSignature) findings.push('signature-outside-vault');
   const hasEnoughSignatures = signatures.present >= signatures.required;
-  if (signatures.signerHasSigned) blockReasons.push('signer-already-signed');
-  if (hasEnoughSignatures) blockReasons.push('enough-signatures');
+  if (signatures.signerHasSigned) findings.push('signer-already-signed');
+  if (hasEnoughSignatures) findings.push('enough-signatures');
   if (isSignerOutOfOrder && !signatures.signerHasSigned && !hasEnoughSignatures)
-    blockReasons.push('signer-out-of-order');
-  return { membership, signatures, blockReasons, hasRepeatedKey: repeated };
+    findings.push('signer-out-of-order');
+  return { membership, signatures, findings, hasRepeatedKey: repeated };
 }

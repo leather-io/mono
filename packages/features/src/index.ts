@@ -100,33 +100,8 @@ export { approvalReasonTargets } from './approval/approval-state';
 export type { ApprovalOriginDisplay } from './approval/approval-format';
 export { displayOrigin, splitTrailingZeros } from './approval/approval-format';
 export type {
-  StacksApprovalAnchorMode,
-  StacksApprovalAsset,
-  StacksApprovalBound,
-  StacksApprovalClarityValue,
-  StacksApprovalFee,
-  StacksApprovalFungibleCondition,
-  StacksApprovalMemo,
-  StacksApprovalNonFungibleCondition,
-  StacksApprovalParty,
-  StacksApprovalPayload,
-  StacksApprovalArgumentPoxAddress,
-  StacksApprovalPayout,
-  StacksApprovalPoxAddress,
-  StacksApprovalPostCondition,
-  StacksApprovalPoxCondition,
-  StacksApprovalPrincipal,
-  StacksApprovalTransactionNetwork,
-  StacksApprovalTransfer,
-  StacksExpectedSender,
-  StacksPostConditionLevel,
-  StacksSignable,
-  StacksSignerMembership,
   StacksTransactionApproval,
   StacksTransactionApprovalContext,
-  StacksTransactionApprovalFailure,
   StacksTransactionApprovalResult,
-  StacksVaultPolicy,
-  StacksVaultSignatures,
 } from './approval/stacks-transaction-approval.types';
 export { createStacksTransactionApproval } from './approval/stacks-transaction-approval';

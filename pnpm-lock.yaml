@@ -1529,9 +1529,6 @@ importers:
 
   packages/features:
     dependencies:
-      '@leather.io/bitcoin':
-        specifier: workspace:*
-        version: link:../bitcoin
       '@leather.io/constants':
         specifier: workspace:*
         version: link:../constants
@@ -1550,15 +1547,9 @@ importers:
       '@leather.io/utils':
         specifier: workspace:*
         version: link:../utils
-      '@scure/base':
-        specifier: 1.2.4
-        version: 1.2.4
       '@stacks/common':
         specifier: 7.0.2
         version: 7.0.2
-      '@stacks/network':
-        specifier: 7.0.2
-        version: 7.0.2(encoding@0.1.13)
       '@stacks/transactions':
         specifier: 7.5.0
         version: 7.5.0(encoding@0.1.13)
@@ -1918,6 +1909,9 @@ importers:
       '@stacks/network':
         specifier: 7.0.2
         version: 7.0.2(encoding@0.1.13)
+      '@stacks/stacking':
+        specifier: 7.0.5
+        version: 7.0.5(encoding@0.1.13)
       '@stacks/transactions':
         specifier: 7.5.0
         version: 7.5.0(encoding@0.1.13)
@@ -1927,6 +1921,9 @@ importers:
       c32check:
         specifier: 2.0.0
         version: 2.0.0
+      remeda:
+        specifier: 2.21.2
+        version: 2.21.2
       zod:
         specifier: 4.6.7
         version: 4.6.7

@@ -1,5 +1,4 @@
-import { bech32m } from '@scure/base';
-import { hexToBytes } from '@stacks/common';
+import { poxAddressToBtcAddress } from '@stacks/stacking';
 import {
   BytesReader,
   ClarityType,
@@ -11,7 +10,6 @@ import {
 } from '@stacks/transactions';
 import { isDeepEqual, keys, values } from 'remeda';
 
-import { getAddressFromOutScript, getBtcSignerLibNetworkConfigByMode } from '@leather.io/bitcoin';
 import type { NetworkModes } from '@leather.io/models';
 
 import { findClarityValueProblem } from './stacks-clarity-display';
@@ -30,8 +28,6 @@ const signerCalldataArgumentCounts = new Map([
 
 const maxCalldataBytes = 500;
 const maxAddressVersion = 6;
-const taprootAddressVersion = 6;
-const taprootWitnessVersion = 1;
 const maxTwentyByteAddressVersion = 4;
 const twentyByteHashLength = 20;
 const thirtyTwoByteHashLength = 32;
@@ -72,22 +68,9 @@ function getOptionalUint(value: ClarityValue | undefined): { ok: boolean; value:
   return { ok: true, value: BigInt(value.value) };
 }
 
-function toScriptHex(version: number, hashbytes: string) {
-  if (version === 0) return `76a914${hashbytes}88ac`;
-  if (version <= 3) return `a914${hashbytes}87`;
-  if (version === 4) return `0014${hashbytes}`;
-  return `0020${hashbytes}`;
-}
-
 function toBitcoinAddress(version: number, hashbytes: string, mode: NetworkModes) {
-  const network = getBtcSignerLibNetworkConfigByMode(mode);
   try {
-    if (version === taprootAddressVersion)
-      return bech32m.encode(network.bech32, [
-        taprootWitnessVersion,
-        ...bech32m.toWords(hexToBytes(hashbytes)),
-      ]);
-    return getAddressFromOutScript(hexToBytes(toScriptHex(version, hashbytes)), network);
+    return poxAddressToBtcAddress(version, hashbytes, mode);
   } catch {
     return null;
   }

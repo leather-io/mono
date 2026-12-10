@@ -40,16 +40,16 @@ import {
 import { describe, expect, test } from 'vitest';
 
 import { ChainId } from '@leather.io/models';
-import { deriveStxMultisigAddress } from '@leather.io/stacks';
+import {
+  type StacksExpectedSender,
+  type StacksVaultPolicy,
+  deriveStxMultisigAddress,
+} from '@leather.io/stacks';
 import { isString } from '@leather.io/utils';
 
 import type { ApprovalNetwork, ApprovalRequester, ApprovalSigningAccount } from './approval.types';
 import { createStacksTransactionApproval } from './stacks-transaction-approval';
-import type {
-  StacksExpectedSender,
-  StacksTransactionApprovalContext,
-  StacksVaultPolicy,
-} from './stacks-transaction-approval.types';
+import type { StacksTransactionApprovalContext } from './stacks-transaction-approval.types';
 
 const vaultTransferHex =
   '00000000010405da26d718da973debfa6990066aac69a6db6b106000000000000000000000000000000320000000000002030200000000000516f4b1aa40ed3e9c9990f099736006887e66cae1cc00000000002dc6c000000000000000000000000000000000000000000000000000000000000000000000';
