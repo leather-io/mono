@@ -17,7 +17,6 @@ export type StacksApprovalBound = 'exact' | 'at-most' | 'unbounded';
 export interface StacksApprovalClarityValue {
   type: `${ClarityType}`;
   display: string;
-  truncated: boolean;
 }
 
 export type StacksApprovalParty = 'sender' | 'other';

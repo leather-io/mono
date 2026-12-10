@@ -5,9 +5,7 @@ import { assertUnreachable } from '@leather.io/utils';
 
 import type { StacksApprovalClarityValue } from './stacks-transaction-approval.types';
 
-const maxDepth = 8;
-const maxDisplayLength = 512;
-const truncationMarker = '...';
+const maxDepth = 32;
 const firstPrintableCodePoint = 0x20;
 const lastPrintableCodePoint = 0x7e;
 const clarityContractName = /^[a-zA-Z][a-zA-Z0-9_-]*$/;
@@ -27,14 +25,18 @@ export function isClarityName(name: string) {
   return name.length <= maxNameLength && clarityName.test(name);
 }
 
-function findFirstProblem(values: ClarityValue[]) {
+function findFirstProblem(values: ClarityValue[], depth: number) {
   return values.reduce<ClarityValueProblem | null>(
-    (problem, value) => problem ?? findClarityValueProblem(value),
+    (problem, value) => problem ?? findClarityValueProblem(value, depth),
     null
   );
 }
 
-export function findClarityValueProblem(value: ClarityValue): ClarityValueProblem | null {
+export function findClarityValueProblem(
+  value: ClarityValue,
+  depth = 0
+): ClarityValueProblem | null {
+  if (depth > maxDepth) return 'invalid-clarity-value';
   switch (value.type) {
     case ClarityType.PrincipalContract: {
       const contractName = value.value.slice(value.value.indexOf(contractNameSeparator) + 1);
@@ -45,13 +47,16 @@ export function findClarityValueProblem(value: ClarityValue): ClarityValueProble
     case ClarityType.ResponseOk:
     case ClarityType.ResponseErr:
     case ClarityType.OptionalSome:
-      return findClarityValueProblem(value.value);
+      return findClarityValueProblem(value.value, depth + 1);
     case ClarityType.List:
-      return findFirstProblem(value.value);
+      return findFirstProblem(value.value, depth + 1);
     case ClarityType.Tuple: {
       const fields = entries(value.value);
       if (fields.some(([key]) => !isClarityName(key))) return 'invalid-name';
-      return findFirstProblem(fields.map(([, fieldValue]) => fieldValue));
+      return findFirstProblem(
+        fields.map(([, fieldValue]) => fieldValue),
+        depth + 1
+      );
     }
     default:
       return null;
@@ -68,82 +73,53 @@ export function escapeToPrintableAscii(text: string) {
   }).join('');
 }
 
-interface FormattedValue {
-  text: string;
-  truncated: boolean;
+function wrap(name: string, values: ClarityValue[]) {
+  return `(${[name, ...values.map(formatValue)].join(' ')})`;
 }
 
-function plain(text: string): FormattedValue {
-  return { text, truncated: false };
+function formatTuple(value: Record<string, ClarityValue>) {
+  const fields = entries(value).map(
+    ([key, fieldValue]) => `(${escapeToPrintableAscii(key)} ${formatValue(fieldValue)})`
+  );
+  return `(${['tuple', ...fields].join(' ')})`;
 }
 
-function wrap(name: string, values: ClarityValue[], depth: number): FormattedValue {
-  const children = values.map(value => formatValue(value, depth + 1));
-  const inner = children.map(child => child.text);
-  return {
-    text: `(${[name, ...inner].join(' ')})`,
-    truncated: children.some(child => child.truncated),
-  };
-}
-
-function formatTuple(value: Record<string, ClarityValue>, depth: number): FormattedValue {
-  const fields = entries(value).map(([key, fieldValue]) => {
-    const formatted = formatValue(fieldValue, depth + 1);
-    return {
-      text: `(${escapeToPrintableAscii(key)} ${formatted.text})`,
-      truncated: formatted.truncated,
-    };
-  });
-  return {
-    text: `(${['tuple', ...fields.map(field => field.text)].join(' ')})`,
-    truncated: fields.some(field => field.truncated),
-  };
-}
-
-function formatValue(value: ClarityValue, depth: number): FormattedValue {
-  if (depth > maxDepth) return { text: truncationMarker, truncated: true };
+function formatValue(value: ClarityValue): string {
   switch (value.type) {
     case ClarityType.Int:
-      return plain(String(value.value));
+      return String(value.value);
     case ClarityType.UInt:
-      return plain(`u${String(value.value)}`);
+      return `u${String(value.value)}`;
     case ClarityType.Buffer:
-      return plain(`0x${escapeToPrintableAscii(value.value)}`);
+      return `0x${escapeToPrintableAscii(value.value)}`;
     case ClarityType.BoolTrue:
-      return plain('true');
+      return 'true';
     case ClarityType.BoolFalse:
-      return plain('false');
+      return 'false';
     case ClarityType.PrincipalStandard:
     case ClarityType.PrincipalContract:
-      return plain(`'${escapeToPrintableAscii(value.value)}`);
+      return `'${escapeToPrintableAscii(value.value)}`;
     case ClarityType.ResponseOk:
-      return wrap('ok', [value.value], depth);
+      return wrap('ok', [value.value]);
     case ClarityType.ResponseErr:
-      return wrap('err', [value.value], depth);
+      return wrap('err', [value.value]);
     case ClarityType.OptionalNone:
-      return plain('none');
+      return 'none';
     case ClarityType.OptionalSome:
-      return wrap('some', [value.value], depth);
+      return wrap('some', [value.value]);
     case ClarityType.List:
-      return wrap('list', value.value, depth);
+      return wrap('list', value.value);
     case ClarityType.Tuple:
-      return formatTuple(value.value, depth);
+      return formatTuple(value.value);
     case ClarityType.StringASCII:
-      return plain(`"${escapeToPrintableAscii(value.value)}"`);
+      return `"${escapeToPrintableAscii(value.value)}"`;
     case ClarityType.StringUTF8:
-      return plain(`u"${escapeToPrintableAscii(value.value)}"`);
+      return `u"${escapeToPrintableAscii(value.value)}"`;
     default:
       return assertUnreachable(value);
   }
 }
 
 export function toStacksApprovalClarityValue(value: ClarityValue): StacksApprovalClarityValue {
-  const formatted = formatValue(value, 0);
-  if (formatted.text.length <= maxDisplayLength)
-    return { type: value.type, display: formatted.text, truncated: formatted.truncated };
-  return {
-    type: value.type,
-    display: `${formatted.text.slice(0, maxDisplayLength)}${truncationMarker}`,
-    truncated: true,
-  };
+  return { type: value.type, display: formatValue(value) };
 }

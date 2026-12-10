@@ -123,7 +123,7 @@ describe(toStacksApprovalPostCondition.name, () => {
         contractName: 'token',
         assetName: 'nft',
       },
-      assetId: { type: 'uint', display: 'u7', truncated: false },
+      assetId: { type: 'uint', display: 'u7' },
     });
   });
 
@@ -199,7 +199,7 @@ describe(toStacksApprovalPostCondition.name, () => {
       assetId: stringUtf8CV('a\u{202e}b'),
     });
     expect(convert(wire)).toMatchObject({
-      assetId: { type: 'utf8', display: 'u"a\\u{202e}b"', truncated: false },
+      assetId: { type: 'utf8', display: 'u"a\\u{202e}b"' },
     });
   });
 

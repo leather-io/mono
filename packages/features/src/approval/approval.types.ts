@@ -36,7 +36,6 @@ export type ApprovalWarningReason =
   | 'unbounded-sender-outflow'
   | 'unspecified-pox-action'
   | 'unprotected-staking'
-  | 'truncated-value'
   | 'high-fee'
   | 'vault-signer-unverified';
 

@@ -70,7 +70,6 @@ describe(toStacksApprovalClarityValue.name, () => {
     expect(toStacksApprovalClarityValue(value)).toEqual({
       type: value.type,
       display,
-      truncated: false,
     });
   });
 
@@ -84,16 +83,22 @@ describe(toStacksApprovalClarityValue.name, () => {
     expect(toStacksApprovalClarityValue(stringAsciiCV('a\nb')).display).toEqual('"a\\u{a}b"');
   });
 
-  test('truncates deep nesting', () => {
-    const result = toStacksApprovalClarityValue(nest(600));
-    expect(result.truncated).toBe(true);
-    expect(result.display.length).toBeLessThan(200);
+  test('displays a long value in full', () => {
+    const text = 'x'.repeat(2000);
+    expect(toStacksApprovalClarityValue(stringAsciiCV(text)).display).toEqual(`"${text}"`);
   });
 
-  test('truncates a long value', () => {
-    const result = toStacksApprovalClarityValue(stringAsciiCV('x'.repeat(2000)));
-    expect(result.truncated).toBe(true);
-    expect(result.display.length).toBeLessThanOrEqual(515);
+  test('displays every element of a long list', () => {
+    const elements = Array.from({ length: 500 }, (_, index) => uintCV(index));
+    expect(toStacksApprovalClarityValue(listCV(elements)).display).toEqual(
+      `(list ${elements.map((_, index) => `u${index}`).join(' ')})`
+    );
+  });
+
+  test('displays nesting the chain accepts in full', () => {
+    expect(toStacksApprovalClarityValue(nest(31)).display).toEqual(
+      `${'(list '.repeat(31)}u1${')'.repeat(31)}`
+    );
   });
 });
 
@@ -121,6 +126,14 @@ describe(isClarityName.name, () => {
 });
 
 describe(findClarityValueProblem.name, () => {
+  test('accepts nesting the chain accepts', () => {
+    expect(findClarityValueProblem(nest(31))).toBeNull();
+  });
+
+  test.each([33, 600])('returns invalid-clarity-value for %i levels of nesting', depth => {
+    expect(findClarityValueProblem(nest(depth))).toEqual('invalid-clarity-value');
+  });
+
   test.each<[string, ClarityValue]>([
     ['a plain value', listCV([uintCV(1), contractPrincipalCV(address, 'pool')])],
     ['ASCII whitespace the node allows', stringAsciiCV('a\tb\nc\rd\fe')],

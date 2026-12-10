@@ -313,7 +313,7 @@ describe('reading the transaction', () => {
       contractAddress: 'SP2VCQJGH7PHP2DJK7Z0V48AGBHQAW3R3ZW1QF4N',
       contractName: 'borrow-helper-v2-1',
       functionName: 'supply',
-      functionArgs: [{ type: 'uint', display: 'u1500000000', truncated: false }],
+      functionArgs: [{ type: 'uint', display: 'u1500000000' }],
     });
     expect(approval.transfers).toEqual([]);
     expect(approval.postConditions).toEqual([
@@ -716,19 +716,18 @@ describe('names and values', () => {
       testnetContext
     );
     expect(approval.payload).toMatchObject({
-      functionArgs: [
-        { type: 'utf8', display: 'u"pay \\u{202e}evil\\u{202c} ok"', truncated: false },
-      ],
+      functionArgs: [{ type: 'utf8', display: 'u"pay \\u{202e}evil\\u{202c} ok"' }],
     });
   });
 
-  test('truncates a deeply nested argument', async () => {
+  test('returns an invalid-clarity-value result for an argument nested deeper than the chain accepts', async () => {
     const deep = Array.from({ length: 600 }).reduce<ClarityValue>(
       value => listCV([value]),
       uintCV(1)
     );
-    const approval = approve(await buildContractCall({ functionArgs: [deep] }), testnetContext);
-    expect(approval.payload).toMatchObject({ functionArgs: [{ type: 'list', truncated: true }] });
+    expect(failure(await buildContractCall({ functionArgs: [deep] }))).toEqual(
+      'invalid-clarity-value'
+    );
   });
 
   test.each([
@@ -860,7 +859,7 @@ describe('names and values', () => {
     );
   });
 
-  test('warns when an argument display is cut short', async () => {
+  test('shows every element of a long argument without a warning', async () => {
     const principals = Array.from({ length: 40 }, () => standardPrincipalCV(testnetSender));
     const approval = approve(
       await buildContractCall({
@@ -868,8 +867,14 @@ describe('names and values', () => {
       }),
       testnetContext
     );
-    expect(approval.payload).toMatchObject({ functionArgs: [{ truncated: true }] });
-    expect(approval.state).toMatchObject({ status: 'warned', reasons: ['truncated-value'] });
+    expect(approval.payload).toMatchObject({
+      functionArgs: [
+        {
+          display: `(list ${[...principals.map(() => testnetSender), testnetRecipient].map(address => `'${address}`).join(' ')})`,
+        },
+      ],
+    });
+    expect(approval.state.status).toEqual('ready');
   });
 });
 

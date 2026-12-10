@@ -255,18 +255,6 @@ function isStakingProtected(postConditions: StacksApprovalPostCondition[]) {
   return hasBoundedStaking && hasNoPoxAction;
 }
 
-function hasTruncatedValue(
-  payload: StacksApprovalPayload,
-  postConditions: StacksApprovalPostCondition[]
-) {
-  const hasTruncatedArgument =
-    payload.kind === 'contract-call' && payload.functionArgs.some(value => value.truncated);
-  const hasTruncatedAssetId = postConditions.some(
-    postCondition => postCondition.kind === 'non-fungible' && postCondition.assetId.truncated
-  );
-  return hasTruncatedArgument || hasTruncatedAssetId;
-}
-
 function hasUnspecifiedPoxAction(
   payload: StacksApprovalPayload,
   postConditions: StacksApprovalPostCondition[],
@@ -314,7 +302,6 @@ function getWarningReasons({
   if (hasUnboundedSenderOutflow) reasons.push('unbounded-sender-outflow');
   if (hasUnspecifiedPoxAction(payload, postConditions, transactionNetwork.mode))
     reasons.push('unspecified-pox-action');
-  if (hasTruncatedValue(payload, postConditions)) reasons.push('truncated-value');
   if (fee.payer === 'sender' && fee.senderFee > highFeeMicroStx) reasons.push('high-fee');
   if (signerMembership === 'unverified') reasons.push('vault-signer-unverified');
   return reasons;
