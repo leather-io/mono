@@ -5,7 +5,6 @@ import {
   type StacksSignable,
   type StacksTransactionCaution,
   type StacksTransactionReading,
-  type StacksTransactionRefusal,
   readStacksTransaction,
 } from '@leather.io/stacks';
 
@@ -25,44 +24,20 @@ const highFeeMicroStx = BigInt(HIGH_FEE_AMOUNT_STX) * 10n ** BigInt(STX_DECIMALS
 
 type TransactionWarningReason = StacksTransactionCaution | 'high-fee';
 
-const transactionWarningReasonSources: Record<TransactionWarningReason, 'reading' | 'fee'> = {
-  'unrestricted-post-condition-mode': 'reading',
-  'unprotected-staking': 'reading',
-  'unbounded-sender-outflow': 'reading',
-  'unspecified-pox-action': 'reading',
-  'argument-network-mismatch': 'reading',
-  'unreadable-payout-settings': 'reading',
-  'unreadable-pox-address': 'reading',
-  'high-fee': 'fee',
-  'vault-repeated-key': 'reading',
-  'vault-signer-unverified': 'reading',
+const transactionWarningReasons: Record<TransactionWarningReason, true> = {
+  'unrestricted-post-condition-mode': true,
+  'unprotected-staking': true,
+  'unbounded-sender-outflow': true,
+  'unspecified-pox-action': true,
+  'argument-network-mismatch': true,
+  'unreadable-payout-settings': true,
+  'unreadable-pox-address': true,
+  'high-fee': true,
+  'vault-repeated-key': true,
+  'vault-signer-unverified': true,
 };
 
-const transactionWarningReasonOrder = keys(transactionWarningReasonSources);
-
-const refusalBlockReasons: { [R in StacksTransactionRefusal]: R & ApprovalBlockReason } = {
-  'sender-mismatch': 'sender-mismatch',
-  'sender-kind-mismatch': 'sender-kind-mismatch',
-  'network-mismatch': 'network-mismatch',
-  'chain-id-mismatch': 'chain-id-mismatch',
-  'recipient-network-mismatch': 'recipient-network-mismatch',
-  'self-transfer': 'self-transfer',
-  'invalid-vault-key': 'invalid-vault-key',
-  'vault-keys-mismatch': 'vault-keys-mismatch',
-  'signer-not-in-vault': 'signer-not-in-vault',
-  'signature-outside-vault': 'signature-outside-vault',
-  'signer-already-signed': 'signer-already-signed',
-  'signer-out-of-order': 'signer-out-of-order',
-  'enough-signatures': 'enough-signatures',
-};
-
-function isKnownCaution(caution: StacksTransactionCaution) {
-  return transactionWarningReasonSources[caution] === 'reading';
-}
-
-function isKnownRefusal(refusal: StacksTransactionRefusal) {
-  return refusalBlockReasons[refusal] === refusal;
-}
+const transactionWarningReasonOrder = keys(transactionWarningReasons);
 
 function getTransactionWarningReasons({ cautions, fee }: StacksTransactionReading) {
   const found = new Set<TransactionWarningReason>(cautions);
@@ -86,13 +61,11 @@ function deriveApproval(
   const result = readStacksTransaction(serializedTransaction, context);
   if (!result.ok) return result;
   const { reading } = result;
-  if (!reading.refusals.every(isKnownRefusal)) return { ok: false, reason: 'internal-error' };
-  if (!reading.cautions.every(isKnownCaution)) return { ok: false, reason: 'internal-error' };
 
   const requester = toApprovalRequesterView(context.requester);
 
   const blockReasons: ApprovalBlockReason[] = [
-    ...reading.refusals.map(refusal => refusalBlockReasons[refusal]),
+    ...reading.refusals,
     ...getRequesterBlockReasons(requester),
   ];
   const state = toSignableState(

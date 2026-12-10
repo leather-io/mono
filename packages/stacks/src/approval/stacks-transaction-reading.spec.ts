@@ -10,8 +10,8 @@ import {
 } from '@stacks/transactions';
 import { describe, expect, test } from 'vitest';
 
-import type { StacksTransactionReadingContext } from './stacks-transaction-approval.types';
 import { readStacksTransaction } from './stacks-transaction-reading';
+import type { StacksTransactionReadingContext } from './stacks-transaction-reading.types';
 
 const privateKey = `${'0123456789abcdef'.repeat(4)}01`;
 const publicKey = compressPublicKey(privateKeyToPublic(privateKey));

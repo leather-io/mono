@@ -21,7 +21,7 @@ import type {
   StacksVaultFinding,
   StacksVaultPolicy,
   StacksVaultSignatures,
-} from './stacks-transaction-approval.types';
+} from './stacks-transaction-reading.types';
 
 const publicKeyHex = /^(0[23][0-9a-f]{64}|04[0-9a-f]{128})$/;
 const hexPrefix = /^0x/i;

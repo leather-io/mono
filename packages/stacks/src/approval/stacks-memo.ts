@@ -1,6 +1,6 @@
 import { bytesToHex } from '@stacks/common';
 
-import type { StacksApprovalMemo } from './stacks-transaction-approval.types';
+import type { StacksApprovalMemo } from './stacks-transaction-reading.types';
 
 const printableAsciiWords = /^[\x21-\x7e]+( [\x21-\x7e]+)*$/;
 

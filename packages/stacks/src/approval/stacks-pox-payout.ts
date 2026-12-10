@@ -17,7 +17,7 @@ import type {
   StacksApprovalArgumentPoxAddress,
   StacksApprovalPayout,
   StacksApprovalPoxAddress,
-} from './stacks-transaction-approval.types';
+} from './stacks-transaction-reading.types';
 
 const signerCalldataArgumentCounts = new Map([
   ['stake', 5],
@@ -27,7 +27,7 @@ const signerCalldataArgumentCounts = new Map([
 ]);
 
 const maxCalldataBytes = 500;
-const maxAddressVersion = 6;
+const maxPoxAddressVersion = 6;
 const maxTwentyByteAddressVersion = 4;
 const twentyByteHashLength = 20;
 const thirtyTwoByteHashLength = 32;
@@ -83,7 +83,7 @@ function readPoxAddress(value: ClarityValue, mode: NetworkModes): StacksApproval
     return null;
   if (toHexByteLength(versionValue.value) !== 1) return null;
   const version = parseInt(versionValue.value, 16);
-  if (version > maxAddressVersion) return null;
+  if (version > maxPoxAddressVersion) return null;
   const expectedHashLength =
     version <= maxTwentyByteAddressVersion ? twentyByteHashLength : thirtyTwoByteHashLength;
   if (toHexByteLength(hashbytesValue.value) !== expectedHashLength) return null;

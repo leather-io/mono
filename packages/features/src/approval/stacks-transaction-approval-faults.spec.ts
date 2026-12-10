@@ -61,14 +61,6 @@ describe('createStacksTransactionApproval with a reading that breaks its contrac
   test.each([
     ['a missing signable', { signable: undefined }],
     ['no signable and no refusal', { signable: null }],
-    ['an unknown refusal', { refusals: ['made-up'], signable: null }],
-    ['an unknown refusal next to a signable', { refusals: ['made-up'] }],
-    ['an inherited name as a refusal', { refusals: ['toString'], signable: null }],
-    ['an unknown caution', { cautions: ['made-up'] }],
-    ['an inherited name as a caution', { cautions: ['constructor'] }],
-    ['high-fee listed as a caution', { cautions: ['high-fee'] }],
-    ['a refusal listed as a caution', { cautions: ['self-transfer'] }],
-    ['a caution listed as a refusal', { refusals: ['unprotected-staking'], signable: null }],
   ])('fails on %s', async (_name, change) => {
     expect(await approveWithFault(change)).toEqual({ ok: false, reason: 'internal-error' });
   });

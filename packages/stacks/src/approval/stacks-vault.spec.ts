@@ -19,7 +19,7 @@ import {
 } from '@stacks/transactions';
 import { describe, expect, test } from 'vitest';
 
-import type { StacksExpectedSender, StacksVaultPolicy } from './stacks-transaction-approval.types';
+import type { StacksExpectedSender, StacksVaultPolicy } from './stacks-transaction-reading.types';
 import { analyseVaultSigner, parsePublicKeyHex } from './stacks-vault';
 
 function publicKeyOf(privateKey: string) {

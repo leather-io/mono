@@ -44,7 +44,7 @@ import type {
   StacksTransactionReadingContext,
   StacksTransactionReadingResult,
   StacksTransactionRefusal,
-} from './stacks-transaction-approval.types';
+} from './stacks-transaction-reading.types';
 import { analyseVaultSigner } from './stacks-vault';
 
 const maxTransactionBytes = 2 * 1024 * 1024;

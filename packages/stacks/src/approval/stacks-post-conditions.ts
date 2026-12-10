@@ -30,7 +30,7 @@ import type {
   StacksApprovalPoxCondition,
   StacksApprovalPrincipal,
   StacksPostConditionLevel,
-} from './stacks-transaction-approval.types';
+} from './stacks-transaction-reading.types';
 
 const postConditionLevels: Record<PostConditionMode, StacksPostConditionLevel> = {
   [PostConditionMode.Deny]: 'strict',
@@ -83,11 +83,11 @@ export function toStacksPostConditionLevel(mode: PostConditionMode) {
   return postConditionLevels[mode];
 }
 
-const maxAddressVersion = 31;
+const maxStacksAddressVersion = 31;
 
 export function toAddressString(address: AddressWire) {
   const version: number = address.version;
-  if (version > maxAddressVersion) return null;
+  if (version > maxStacksAddressVersion) return null;
   try {
     return addressToString(address);
   } catch {

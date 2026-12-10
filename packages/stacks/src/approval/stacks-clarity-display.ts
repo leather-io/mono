@@ -3,7 +3,7 @@ import { entries, values } from 'remeda';
 
 import { assertUnreachable } from '@leather.io/utils';
 
-import type { StacksApprovalClarityValue } from './stacks-transaction-approval.types';
+import type { StacksApprovalClarityValue } from './stacks-transaction-reading.types';
 
 const maxDepth = 32;
 const firstPrintableCodePoint = 0x20;
