@@ -84,27 +84,27 @@ msgstr "{themePreference, select, light {Light} dark {Dark} system {System} othe
 msgid "<0>{assetName}</0> has no available receiving options right now."
 msgstr "<0>{assetName}</0> has no available receiving options right now."
 
-#: src/features/approver/utils.tsx:49
+#: src/features/approver/utils.tsx:44
 msgid "~1 hour+"
 msgstr "~1 hour+"
 
-#: src/features/approver/utils.tsx:51
+#: src/features/approver/utils.tsx:46
 msgid "~10 – 20min"
 msgstr "~10 – 20min"
 
-#: src/features/approver/utils.tsx:50
+#: src/features/approver/utils.tsx:45
 msgid "~30 min"
 msgstr "~30 min"
 
-#: src/features/approver/utils.tsx:61
+#: src/features/approver/utils.tsx:56
 msgid "1–2 minutes"
 msgstr "1–2 minutes"
 
-#: src/features/approver/utils.tsx:63
+#: src/features/approver/utils.tsx:58
 msgid "10 seconds"
 msgstr "10 seconds"
 
-#: src/features/approver/utils.tsx:62
+#: src/features/approver/utils.tsx:57
 msgid "20–30 seconds"
 msgstr "20–30 seconds"
 
@@ -657,9 +657,9 @@ msgstr "Creator"
 msgid "Current app version format is invalid"
 msgstr "Current app version format is invalid"
 
-#: src/features/approver/utils.tsx:40
-#: src/features/approver/utils.tsx:52
-#: src/features/approver/utils.tsx:64
+#: src/features/approver/utils.tsx:35
+#: src/features/approver/utils.tsx:47
+#: src/features/approver/utils.tsx:59
 msgid "Custom"
 msgstr "Custom"
 
@@ -845,7 +845,7 @@ msgstr "Failed to load tokens"
 msgid "Failed to start a swap"
 msgstr "Failed to start a swap"
 
-#: src/features/approver/utils.tsx:39
+#: src/features/approver/utils.tsx:34
 msgid "Fast"
 msgstr "Fast"
 
@@ -1644,7 +1644,7 @@ msgstr "Slippage"
 msgid "Slippage tolerance"
 msgstr "Slippage tolerance"
 
-#: src/features/approver/utils.tsx:37
+#: src/features/approver/utils.tsx:32
 msgid "Slow"
 msgstr "Slow"
 
@@ -1682,7 +1682,7 @@ msgstr "Stacks"
 msgid "Stacks address"
 msgstr "Stacks address"
 
-#: src/features/approver/utils.tsx:38
+#: src/features/approver/utils.tsx:33
 msgid "Standard"
 msgstr "Standard"
 
@@ -1961,9 +1961,9 @@ msgstr "Unable to Open Store"
 msgid "Uneconomical balance:"
 msgstr "Uneconomical balance:"
 
-#: src/features/approver/utils.tsx:41
-#: src/features/approver/utils.tsx:53
-#: src/features/approver/utils.tsx:65
+#: src/features/approver/utils.tsx:36
+#: src/features/approver/utils.tsx:48
+#: src/features/approver/utils.tsx:60
 msgid "Unknown"
 msgstr "Unknown"
 
