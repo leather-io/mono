@@ -7,6 +7,7 @@ import { Tooltip } from '@leather.io/ui';
 import { AccountsSection } from './accounts-section';
 import { FirstVaultAccountPrompt } from './vault-account-setup';
 
+vi.mock('@leather.io/bitcoin', () => ({}));
 vi.mock('~/features/multisig/vaults/use-add-account-to-wallet', () => ({}));
 vi.mock('~/features/multisig/vaults/use-vault-account-balance', () => ({
   useVaultAccountBalance: () => ({}),

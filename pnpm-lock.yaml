@@ -1529,6 +1529,9 @@ importers:
 
   packages/features:
     dependencies:
+      '@leather.io/bitcoin':
+        specifier: workspace:*
+        version: link:../bitcoin
       '@leather.io/constants':
         specifier: workspace:*
         version: link:../constants
@@ -1547,6 +1550,9 @@ importers:
       '@leather.io/utils':
         specifier: workspace:*
         version: link:../utils
+      '@stacks/common':
+        specifier: 7.0.2
+        version: 7.0.2
       '@stacks/transactions':
         specifier: 7.5.0
         version: 7.5.0(encoding@0.1.13)
@@ -1569,6 +1575,9 @@ importers:
       '@leather.io/tsconfig-config':
         specifier: workspace:*
         version: link:../tsconfig-config
+      '@scure/btc-signer':
+        specifier: 1.6.0
+        version: 1.6.0
       prettier:
         specifier: 3.5.1
         version: 3.5.1

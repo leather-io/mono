@@ -30,6 +30,7 @@ export * from './psbt/psbt-inputs';
 export * from './psbt/psbt-outputs';
 export * from './psbt/psbt-totals';
 export * from './psbt/psbt-details';
+export * from './psbt/psbt-approval-reading';
 export * from './psbt/utils';
 
 export * from './signer/bitcoin-payer';
