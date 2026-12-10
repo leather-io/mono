@@ -1,6 +1,7 @@
 import { Link, type MetaDescriptor, data } from 'react-router';
 
 import { SITE_ORIGIN } from '~/constants/constants';
+import { canonicalLinkTag } from '~/constants/meta-tags';
 import { NotFound } from '~/pages/error/not-found';
 
 import { ArrowLeftIcon, Button } from '@leather.io/ui';
@@ -36,6 +37,7 @@ export function meta({ loaderData }: Route.MetaArgs) {
     { name: 'twitter:title', content: `${title} – Leather Changelog` },
     { name: 'twitter:description', content: `${description}` },
     { name: 'twitter:card', content: 'summary_large_image' },
+    canonicalLinkTag(`/changelog/${encodeURIComponent(entry.slug)}`),
   ];
 
   if (imageUrl) {
