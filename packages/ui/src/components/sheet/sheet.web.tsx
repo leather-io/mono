@@ -1,10 +1,4 @@
-import {
-  type ComponentProps,
-  type ReactElement,
-  type ReactNode,
-  cloneElement,
-  useRef,
-} from 'react';
+import { type ComponentProps, type ReactElement, type ReactNode, cloneElement } from 'react';
 
 import { type CssFunction, css } from 'leather-styles/css';
 import { Box } from 'leather-styles/jsx';
@@ -66,71 +60,59 @@ export function Sheet({
   containedMaxHeight = '100%',
   maxWidth,
 }: RadixDialogProps) {
-  const containedBackdropRef = useRef<HTMLDivElement>(null);
-
   if (variant === 'contained-drawer') {
     return (
       <RadixDialog.Root
         open={isShowing}
-        modal={false}
         onOpenChange={open => {
           if (!open) onClose?.();
         }}
       >
-        {isShowing && (
-          <Box
-            position="absolute"
-            inset={0}
-            zIndex={10}
-            display="flex"
-            flexDirection="column"
-            justifyContent="flex-end"
+        <RadixDialog.Overlay
+          className={css({
+            position: 'absolute',
+            inset: 0,
+            zIndex: 10,
+            display: 'flex',
+            flexDirection: 'column',
+            justifyContent: 'flex-end',
+            bg: 'ink.background-overlay',
+          })}
+        >
+          <RadixDialog.Content
+            {...(description ? {} : { 'aria-describedby': undefined })}
+            onCloseAutoFocus={event => event.preventDefault()}
+            style={{ maxHeight: containedMaxHeight }}
+            className={css({
+              display: 'flex',
+              flexDirection: 'column',
+              overflow: 'hidden',
+              bg: 'ink.background-primary',
+              color: 'ink.text-primary',
+              borderTopRadius: 'lg',
+              borderTopWidth: 1,
+              borderColor: 'ink.border-default',
+            })}
           >
-            <Box
-              ref={containedBackdropRef}
-              position="absolute"
-              inset={0}
-              bg="ink.background-overlay"
-            />
-            <RadixDialog.Content
-              {...(description ? {} : { 'aria-describedby': undefined })}
-              onInteractOutside={event => {
-                if (event.target !== containedBackdropRef.current) event.preventDefault();
-              }}
-              onCloseAutoFocus={event => event.preventDefault()}
-              style={{ maxHeight: containedMaxHeight }}
-              className={css({
-                position: 'relative',
-                display: 'flex',
-                flexDirection: 'column',
-                overflow: 'hidden',
-                bg: 'ink.background-primary',
-                color: 'ink.text-primary',
-                borderTopRadius: 'lg',
-                borderTopWidth: 1,
-                borderColor: 'ink.border-default',
-              })}
-            >
-              <VisuallyHidden.Root>
-                <RadixDialog.Title>{title ?? 'Dialog'}</RadixDialog.Title>
-                {description && <RadixDialog.Description>{description}</RadixDialog.Description>}
-              </VisuallyHidden.Root>
-              {header && cloneElement(header, { onClose })}
-              {wrapChildren ? (
-                <Box overflowY="auto" minHeight={0}>
-                  {children}
-                </Box>
-              ) : (
-                children
-              )}
-              {footer && (
-                <SheetFooter isContained {...footerProps}>
-                  {footer}
-                </SheetFooter>
-              )}
-            </RadixDialog.Content>
-          </Box>
-        )}
+            <VisuallyHidden.Root>
+              <RadixDialog.Title>{title ?? 'Dialog'}</RadixDialog.Title>
+              {description && <RadixDialog.Description>{description}</RadixDialog.Description>}
+            </VisuallyHidden.Root>
+            {header && cloneElement(header, { onClose })}
+            {wrapChildren ? (
+              <Box overflowY="auto" minHeight={0}>
+                {children}
+              </Box>
+            ) : (
+              children
+            )}
+            {footer && (
+              <SheetFooter isContained {...footerProps}>
+                {footer}
+              </SheetFooter>
+            )}
+          </RadixDialog.Content>
+        </RadixDialog.Overlay>
       </RadixDialog.Root>
     );
   }

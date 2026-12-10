@@ -1,4 +1,4 @@
-import type { ComponentProps, ReactNode } from 'react';
+import { type ComponentProps, type ReactNode, useState } from 'react';
 
 import { Box, Flex, styled } from 'leather-styles/jsx';
 import { CopyAddress } from '~/components/copy-address';
@@ -146,6 +146,8 @@ const feeSpeeds: ComponentProps<typeof FeeSpeedIcon>['speed'][] = [
 const galleryAddress = 'SP2J6ZY48GV1EZ5V2V5RB9MP66SW86PYKKNRV9EJ7';
 
 export function ComponentGalleryPage() {
+  const [isContainedSheetShowing, setIsContainedSheetShowing] = useState(false);
+
   return (
     <Box p="space.07" maxWidth="1100px">
       <styled.h1 textStyle="heading.04" mb="space.02">
@@ -388,18 +390,23 @@ export function ComponentGalleryPage() {
               borderRadius="sm"
               color="ink.text-primary"
             >
-              <styled.p textStyle="body.02">Content behind the sheet</styled.p>
+              <Button onClick={() => setIsContainedSheetShowing(true)}>Open sheet</Button>
               <Sheet
                 variant="contained-drawer"
-                isShowing
+                isShowing={isContainedSheetShowing}
+                onClose={() => setIsContainedSheetShowing(false)}
                 title="Choose fee"
                 containedMaxHeight="80%"
                 header={<SheetHeader title="Choose fee" />}
-                footer={<Button fullWidth>Confirm</Button>}
+                footer={
+                  <Button fullWidth onClick={() => setIsContainedSheetShowing(false)}>
+                    Confirm
+                  </Button>
+                }
               >
                 <Box p="space.04">
                   <styled.p textStyle="body.02">
-                    Stays inside its container and leaves the rest of the page usable.
+                    Stays inside its container and keeps focus until it closes.
                   </styled.p>
                 </Box>
               </Sheet>
