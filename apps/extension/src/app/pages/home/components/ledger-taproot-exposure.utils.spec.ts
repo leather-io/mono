@@ -32,9 +32,13 @@ function makeReceive(txid: string): BitcoinTransaction {
   };
 }
 
-function makeSends(count: number) {
-  return Array.from({ length: count }, (_, index) => makeSend(`send-${index}`));
+function makeSends(count: number, inputAddresses?: string[], txidPrefix = 'send') {
+  return Array.from({ length: count }, (_, index) =>
+    makeSend(`${txidPrefix}-${index}`, inputAddresses)
+  );
 }
+
+const oneBelowThreshold = ledgerTaprootExposureSendThreshold - 1;
 
 function makeUtxo(address: string, overrides: Partial<OwnedUtxo> = {}): OwnedUtxo {
   return {
@@ -121,7 +125,10 @@ describe(findLedgerTaprootExposure.name, () => {
     expect(
       findLedgerTaprootExposure({
         ...ledgerArgs,
-        taprootTransactions: [makeSend('send-0', [taprootAddress, taprootAddress, taprootAddress])],
+        taprootTransactions: [
+          ...makeSends(oneBelowThreshold - 1),
+          makeSend('multi-input', [taprootAddress, taprootAddress, taprootAddress]),
+        ],
       })
     ).toBeNull();
   });
@@ -130,7 +137,7 @@ describe(findLedgerTaprootExposure.name, () => {
     expect(
       findLedgerTaprootExposure({
         ...ledgerArgs,
-        taprootTransactions: [makeSend('send-0'), makeSend('send-0')],
+        taprootTransactions: [...makeSends(oneBelowThreshold), makeSend('send-0')],
       })
     ).toBeNull();
   });
@@ -139,7 +146,10 @@ describe(findLedgerTaprootExposure.name, () => {
     expect(
       findLedgerTaprootExposure({
         ...ledgerArgs,
-        taprootTransactions: [makeSend('send-0'), makeSend('send-1', [otherTaprootAddress])],
+        taprootTransactions: [
+          ...makeSends(oneBelowThreshold),
+          ...makeSends(oneBelowThreshold, [otherTaprootAddress], 'other'),
+        ],
       })
     ).toBeNull();
   });
@@ -148,10 +158,7 @@ describe(findLedgerTaprootExposure.name, () => {
     expect(
       findLedgerTaprootExposure({
         ...ledgerArgs,
-        taprootTransactions: [
-          makeSend('send-0', [nativeSegwitAddress]),
-          makeSend('send-1', [nativeSegwitAddress]),
-        ],
+        taprootTransactions: makeSends(ledgerTaprootExposureSendThreshold, [nativeSegwitAddress]),
       })
     ).toBeNull();
   });
@@ -161,11 +168,11 @@ describe(findLedgerTaprootExposure.name, () => {
       findLedgerTaprootExposure({
         ...ledgerArgs,
         taprootTransactions: [
-          makeSend('send-0'),
-          makeSend('send-1', [nativeSegwitAddress, taprootAddress]),
+          ...makeSends(oneBelowThreshold),
+          makeSend('mixed', [nativeSegwitAddress, taprootAddress]),
         ],
       })
-    ).toEqual({ address: taprootAddress, sendCount: 2 });
+    ).toEqual(exposure);
   });
 });
 
@@ -237,15 +244,12 @@ describe(`${findLedgerTaprootExposure.name} funds condition`, () => {
       findLedgerTaprootExposure({
         ...ledgerArgs,
         taprootTransactions: [
-          makeSend('send-0'),
-          makeSend('send-1'),
-          makeSend('send-2'),
-          makeSend('send-3', [otherTaprootAddress]),
-          makeSend('send-4', [otherTaprootAddress]),
+          ...makeSends(ledgerTaprootExposureSendThreshold + 1),
+          ...makeSends(ledgerTaprootExposureSendThreshold, [otherTaprootAddress], 'other'),
         ],
         utxos: makeUtxos({ confirmed: [makeUtxo(otherTaprootAddress)] }),
       })
-    ).toEqual({ address: otherTaprootAddress, sendCount: 2 });
+    ).toEqual({ address: otherTaprootAddress, sendCount: ledgerTaprootExposureSendThreshold });
   });
 });
 

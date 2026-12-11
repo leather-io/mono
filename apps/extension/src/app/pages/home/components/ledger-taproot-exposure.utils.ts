@@ -5,7 +5,7 @@ import { isDefined } from '@leather.io/utils';
 
 import type { WalletType } from '@app/store/common/wallet-type.selectors';
 
-export const ledgerTaprootExposureSendThreshold = 2;
+export const ledgerTaprootExposureSendThreshold = 30;
 
 const ledgerTaprootExposureMessageIdPrefix = 'ledger-taproot-exposure';
 

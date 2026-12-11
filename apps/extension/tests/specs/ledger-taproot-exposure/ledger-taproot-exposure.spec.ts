@@ -2,7 +2,6 @@ import { expect } from '@playwright/test';
 import { TEST_ACCOUNT_1_TAPROOT_ADDRESS } from '@tests/mocks/constants';
 import {
   mockLeatherBitcoinTransactions,
-  mockLeatherMixedInputSendTx,
   mockLeatherTaprootOnlyReceiveTx,
   mockLeatherTaprootOnlySendTx,
 } from '@tests/mocks/mock-leather-btc-txs';
@@ -14,21 +13,32 @@ import { expectToSettleAt } from '@tests/utils';
 
 import { minusSign } from '@leather.io/utils';
 
-import { makeLedgerTaprootExposureMessageId } from '@app/pages/home/components/ledger-taproot-exposure.utils';
+import {
+  ledgerTaprootExposureSendThreshold,
+  makeLedgerTaprootExposureMessageId,
+} from '@app/pages/home/components/ledger-taproot-exposure.utils';
 
 import { test } from '../../fixtures/fixtures';
 
-const twoTaprootSends = [
-  mockLeatherTaprootOnlySendTx,
-  mockLeatherMixedInputSendTx,
+const txidHexLength = 64;
+
+function makeTaprootSends(count: number) {
+  return Array.from({ length: count }, (_, index) => ({
+    ...mockLeatherTaprootOnlySendTx,
+    txid: index.toString(16).padStart(txidHexLength, '0'),
+  }));
+}
+
+const grownSendCount = ledgerTaprootExposureSendThreshold + 1;
+const thresholdTaprootSends = [
+  ...makeTaprootSends(ledgerTaprootExposureSendThreshold),
   mockLeatherTaprootOnlyReceiveTx,
 ];
-const thirdTaprootSend = {
-  ...mockLeatherTaprootOnlySendTx,
-  txid: 'f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0c1d2e3f4a5b6c7d8e9f0a1b2c3d4e5f6a7',
-};
-const threeTaprootSends = [...twoTaprootSends, thirdTaprootSend];
-const oneTaprootSend = [mockLeatherTaprootOnlySendTx, mockLeatherTaprootOnlyReceiveTx];
+const grownTaprootSends = makeTaprootSends(grownSendCount);
+const belowThresholdTaprootSends = [
+  ...makeTaprootSends(ledgerTaprootExposureSendThreshold - 1),
+  mockLeatherTaprootOnlyReceiveTx,
+];
 const fundedTaprootAddressUtxos = [
   {
     txid: 'b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0c1d2e3f4a5b6a7c8d9e0f1a2b3',
@@ -88,13 +98,13 @@ test.describe('Ledger taproot exposure callout', () => {
     await globalPage.setupAndUseApiCalls(extensionId);
   });
 
-  test('warns a Ledger account whose taproot address has sent twice', async ({
+  test('warns a Ledger account whose taproot address has reached the send threshold', async ({
     context,
     extensionId,
     onboardingPage,
     page,
   }) => {
-    await mockLeatherBitcoinTransactions(context, twoTaprootSends);
+    await mockLeatherBitcoinTransactions(context, thresholdTaprootSends);
     await mockMixedUtxoRequests(context, fundedTaprootAddressUtxos);
     await onboardingPage.signInWithLedgerAccount(
       extensionId,
@@ -104,7 +114,9 @@ test.describe('Ledger taproot exposure callout', () => {
     const callout = page.getByTestId(HomePageSelectors.LedgerTaprootExposureCallout);
     await expect(callout).toBeVisible();
     await expect(callout).toContainText('Update your Ledger Bitcoin app');
-    await expect(callout).toContainText("This account's Taproot address has sent 2 transactions.");
+    await expect(callout).toContainText(
+      `This account's Taproot address has sent ${ledgerTaprootExposureSendThreshold} transactions.`
+    );
   });
 
   test('sits in the Tokens tab directly above the ordinals callout', async ({
@@ -113,7 +125,7 @@ test.describe('Ledger taproot exposure callout', () => {
     onboardingPage,
     page,
   }) => {
-    await mockLeatherBitcoinTransactions(context, twoTaprootSends);
+    await mockLeatherBitcoinTransactions(context, thresholdTaprootSends);
     await mockMixedUtxoRequests(context, fundedTaprootAddressUtxos);
     await onboardingPage.signInWithLedgerAccount(
       extensionId,
@@ -142,7 +154,7 @@ test.describe('Ledger taproot exposure callout', () => {
     onboardingPage,
     page,
   }) => {
-    await mockLeatherBitcoinTransactions(context, twoTaprootSends);
+    await mockLeatherBitcoinTransactions(context, thresholdTaprootSends);
     await mockMixedUtxoRequests(context, fundedTaprootAddressUtxos);
     const state = makeLedgerTestAccountWalletState(['bitcoin', 'stacks']);
     await onboardingPage.signInWithLedgerAccount(extensionId, {
@@ -161,7 +173,7 @@ test.describe('Ledger taproot exposure callout', () => {
     onboardingPage,
     page,
   }) => {
-    await mockLeatherBitcoinTransactions(context, twoTaprootSends);
+    await mockLeatherBitcoinTransactions(context, thresholdTaprootSends);
     await mockMixedUtxoRequests(context, fundedTaprootAddressUtxos);
     await onboardingPage.signInWithLedgerAccount(
       extensionId,
@@ -173,14 +185,14 @@ test.describe('Ledger taproot exposure callout', () => {
     await expect(page.getByTestId(HomePageSelectors.LedgerTaprootExposureCallout)).toHaveCount(0);
   });
 
-  test('is hidden for a Ledger account with a single taproot send', async ({
+  test('is hidden for a Ledger account one taproot send below the threshold', async ({
     context,
     extensionId,
     homePage,
     onboardingPage,
     page,
   }) => {
-    await mockLeatherBitcoinTransactions(context, oneTaprootSend);
+    await mockLeatherBitcoinTransactions(context, belowThresholdTaprootSends);
     await mockMixedUtxoRequests(context, fundedTaprootAddressUtxos);
     await onboardingPage.signInWithLedgerAccount(
       extensionId,
@@ -191,6 +203,7 @@ test.describe('Ledger taproot exposure callout', () => {
       page
         .getByTestId(ActivitySelectors.ActivityList)
         .getByText(`${minusSign} 0.00198`, { exact: true })
+        .first()
     ).toBeVisible();
     await homePage.clickTokensTab();
     await expect(page.getByText(ordinalsCalloutTitle, { exact: true })).toBeVisible();
@@ -208,7 +221,7 @@ test.describe('Ledger taproot exposure callout', () => {
     onboardingPage,
     page,
   }) => {
-    await mockLeatherBitcoinTransactions(context, twoTaprootSends);
+    await mockLeatherBitcoinTransactions(context, thresholdTaprootSends);
     await mockMixedUtxoRequests(context, []);
     await onboardingPage.signInWithLedgerAccount(
       extensionId,
@@ -219,6 +232,7 @@ test.describe('Ledger taproot exposure callout', () => {
       page
         .getByTestId(ActivitySelectors.ActivityList)
         .getByText(`${minusSign} 0.00198`, { exact: true })
+        .first()
     ).toBeVisible();
     await homePage.clickTokensTab();
 
@@ -234,7 +248,7 @@ test.describe('Ledger taproot exposure callout', () => {
     onboardingPage,
     page,
   }) => {
-    await mockLeatherBitcoinTransactions(context, twoTaprootSends);
+    await mockLeatherBitcoinTransactions(context, thresholdTaprootSends);
     await mockMixedUtxoRequests(context, fundedTaprootAddressUtxos);
     await onboardingPage.signInWithTestAccount(extensionId);
     await expect(page.getByText(ordinalsCalloutTitle, { exact: true })).toBeVisible();
@@ -251,7 +265,7 @@ test.describe('Ledger taproot exposure callout', () => {
     onboardingPage,
     page,
   }) => {
-    await mockLeatherBitcoinTransactions(context, twoTaprootSends);
+    await mockLeatherBitcoinTransactions(context, thresholdTaprootSends);
     await mockMixedUtxoRequests(context, fundedTaprootAddressUtxos);
     await onboardingPage.signInWithLedgerAccount(
       extensionId,
@@ -275,7 +289,7 @@ test.describe('Ledger taproot exposure callout', () => {
           },
           makeLedgerTaprootExposureMessageId({
             address: TEST_ACCOUNT_1_TAPROOT_ADDRESS,
-            sendCount: 2,
+            sendCount: ledgerTaprootExposureSendThreshold,
           })
         )
       )
@@ -285,24 +299,26 @@ test.describe('Ledger taproot exposure callout', () => {
     await expect(page.getByTestId(HomePageSelectors.TokensTabBtn)).toBeVisible();
     await expectToSettleAt(() => callout.count(), 0);
 
-    await mockLeatherBitcoinTransactions(context, threeTaprootSends);
+    await mockLeatherBitcoinTransactions(context, grownTaprootSends);
     await page.goto(`chrome-extension://${extensionId}/index.html`);
 
     await expect(callout).toBeVisible();
-    await expect(callout).toContainText("This account's Taproot address has sent 3 transactions.");
+    await expect(callout).toContainText(
+      `This account's Taproot address has sent ${grownSendCount} transactions.`
+    );
   });
 
-  test('is hidden on testnet for a Ledger account with two taproot sends', async ({
+  test('is hidden on testnet for a Ledger account at the send threshold', async ({
     context,
     extensionId,
     homePage,
     onboardingPage,
     page,
   }) => {
-    await mockLeatherBitcoinTransactions(context, [
-      toTestnetTaprootTx(mockLeatherTaprootOnlySendTx),
-      toTestnetTaprootTx(mockLeatherMixedInputSendTx),
-    ]);
+    await mockLeatherBitcoinTransactions(
+      context,
+      makeTaprootSends(ledgerTaprootExposureSendThreshold).map(toTestnetTaprootTx)
+    );
     await mockMixedUtxoRequests(context, [
       {
         ...fundedTaprootAddressUtxos[0],
@@ -316,6 +332,7 @@ test.describe('Ledger taproot exposure callout', () => {
       page
         .getByTestId(ActivitySelectors.ActivityList)
         .getByText(`${minusSign} 0.00198`, { exact: true })
+        .first()
     ).toBeVisible();
     await homePage.clickTokensTab();
 
