@@ -16,6 +16,7 @@ export {
   AddressDisplayer,
   type AddressDisplayerProps,
 } from './components/address-displayer/address-displayer.web';
+export { ApprovalArgumentRow } from './components/approval/approval-argument-row.web';
 export {
   ApprovalAccountAvatar,
   ApprovalOriginName,
@@ -31,6 +32,14 @@ export {
   ApprovalNote,
   ApprovalPermission,
 } from './components/approval/approval-notices.web';
+export {
+  ApprovalContractRow,
+  ApprovalCopyAction,
+  ApprovalExactAmount,
+  ApprovalIdentifier,
+  ApprovalRow,
+  ApprovalRowAction,
+} from './components/approval/approval-rows.web';
 export { ApprovalSourceCheck } from './components/approval/approval-source.web';
 export { ApprovalStatusLabel } from './components/approval/approval-status-label.web';
 export { Avatar, AvatarIndicatorBadge, type AvatarProps } from './components/avatar/avatar.web';

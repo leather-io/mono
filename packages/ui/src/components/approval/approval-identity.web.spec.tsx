@@ -28,7 +28,7 @@ const unknownOriginsWithLeatherHost = [
   'https://leather.io ',
   'https://leather.io:0443',
   'https://leather.io.',
-  'https://le​ather.io',
+  'https://le\u200Bather.io',
 ];
 
 const unknownOrigins = [
@@ -39,8 +39,8 @@ const unknownOrigins = [
   'leather.io ✓ verified',
   'https://leather.io (verified)',
   'https://leather.io%20evil.com',
-  '‮oi.rehtael',
-  'https://leather.io‮moc.live',
+  '\u202Eoi.rehtael',
+  'https://leather.io\u202Emoc.live',
   'https://leather..io',
   'https://',
   'ftp://leather.io',

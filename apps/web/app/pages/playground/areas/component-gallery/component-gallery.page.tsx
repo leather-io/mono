@@ -13,16 +13,23 @@ import type {
 import {
   AddressDisplayer,
   ApprovalAccountAvatar,
+  ApprovalArgumentRow,
   ApprovalCallout,
   ApprovalCaution,
   ApprovalCheck,
+  ApprovalContractRow,
+  ApprovalCopyAction,
+  ApprovalExactAmount,
   ApprovalGuarantee,
+  ApprovalIdentifier,
   ApprovalInlineAction,
   ApprovalNote,
   ApprovalOriginName,
   ApprovalPermission,
   ApprovalRecipientAvatar,
   ApprovalRequesterIcon,
+  ApprovalRow,
+  ApprovalRowAction,
   ApprovalSourceCheck,
   ApprovalStatusLabel,
   Button,
@@ -229,11 +236,55 @@ const galleryOrigins = [
 ];
 const originSlotWidths = ['280px', '200px', '120px'];
 const statusTones: StatusTone[] = ['neutral', 'info', 'success', 'warning', 'error'];
+const rowSlotWidths = ['360px', '280px', '200px', '120px'];
+const galleryContractId = `${galleryAddress}.bitflow-swap-router-v-1-2`;
+const galleryTxId = '0x7c9e6a3f1d2b4c5e8f0a1b2c3d4e5f60718293a4b5c6d7e8f9011223344556677';
+const galleryArguments: ComponentProps<typeof ApprovalArgumentRow>['argument'][] = [
+  {
+    name: 'amount',
+    type: 'uint',
+    value: 'u1000000000',
+    decoded: <ApprovalExactAmount value="1,000.000000" symbol="STX" />,
+  },
+  { name: 'recipient', type: 'principal', value: galleryContractId },
+  { name: 'memo', type: 'optional', value: 'none' },
+  {
+    name: 'route',
+    type: 'tuple',
+    fields: [
+      { key: 'a', value: `${galleryAddress}.token-wstx` },
+      { key: 'b', value: `${galleryAddress}.token-abtc` },
+    ],
+  },
+];
+const longUnbroken = 'x'.repeat(180);
+const hostileContractId = `${galleryAddress}\u202E.${'evil-contract-name-'.repeat(8)}`;
+const hostileArguments: ComponentProps<typeof ApprovalArgumentRow>['argument'][] = [
+  {
+    name: `long_argument_name_${longUnbroken}`,
+    type: `(tuple (${'very-long-type-'.repeat(8)} uint))`,
+    value: longUnbroken,
+    decoded: longUnbroken,
+  },
+  { name: 'override', type: 'string-ascii', value: 'safe\u202Etxet desrever' },
+  { name: 'zero\u200Bwidth', type: 'buff', value: '0x00\u200B\u200Bff\nsecond line' },
+  { name: '', type: '', value: '' },
+  { name: 'spaces', type: 'string-ascii', value: 'a          b' },
+  { name: 'spaces', type: 'string-ascii', value: '       ' },
+  { name: 'markup', type: 'string-ascii', value: '<img src=x onerror=alert(1)>' },
+  { name: 'trailing dot', type: 'principal', value: 'Pay bob.' },
+  {
+    name: 'fields',
+    type: 'tuple',
+    fields: [{ key: `key_${longUnbroken}`, value: `${galleryAddress}.${longUnbroken}` }],
+  },
+];
 const cautionDetails =
   'Without post-conditions, nothing limits what this contract can take from your account.';
 
 export function ComponentGalleryPage() {
   const [isContainedSheetShowing, setIsContainedSheetShowing] = useState(false);
+  const [rowActionCount, setRowActionCount] = useState(0);
 
   return (
     <Box p="space.07" maxWidth="1100px">
@@ -753,6 +804,95 @@ export function ComponentGalleryPage() {
               ))}
             </Flex>
           </Slot>
+        </Flex>
+      </Section>
+
+      <Section
+        title="Approval rows"
+        note="Plain rows, contract and argument rows, row actions, copy and exact amounts from @leather.io/ui, at four widths."
+      >
+        <Flex gap="space.06" flexWrap="wrap" alignItems="flex-start" color="ink.text-primary">
+          {rowSlotWidths.map(width => (
+            <Slot key={width} label={`Rows at ${width}`}>
+              <Flex direction="column" style={{ width }} data-gallery-rows={width}>
+                <ApprovalRow
+                  label="Network"
+                  value="Stacks mainnet"
+                  caption={['Chain ID 1', 'Set by the app']}
+                />
+                <ApprovalRow
+                  label="Amount"
+                  value={<ApprovalExactAmount value="0.00100000" symbol="BTC" />}
+                />
+                <ApprovalRow
+                  label="Paying from"
+                  value="Native SegWit"
+                  caption={`3 coins · pressed ${rowActionCount} times`}
+                  action={<ApprovalRowAction label="Edit sources" />}
+                  onAction={() => setRowActionCount(count => count + 1)}
+                />
+                <ApprovalRow
+                  label="No handler"
+                  value="Plain row"
+                  action={<ApprovalRowAction label="Edit" />}
+                />
+                <ApprovalRow
+                  label="Transaction ID"
+                  value={<ApprovalIdentifier>{galleryTxId}</ApprovalIdentifier>}
+                  action={<ApprovalCopyAction value={galleryTxId} label="Copy transaction ID" />}
+                />
+                <ApprovalCopyAction
+                  value={galleryTxId}
+                  caption="base64 · 1,234 bytes"
+                  label="Copy raw transaction"
+                />
+                <ApprovalContractRow
+                  label="Contract"
+                  contractId={galleryContractId}
+                  caption="recognised by Leather"
+                />
+                <ApprovalRow
+                  label="Contract"
+                  value={<ApprovalIdentifier principal>{galleryContractId}</ApprovalIdentifier>}
+                />
+                {galleryArguments.map((argument, index) => (
+                  <ApprovalArgumentRow key={index} argument={argument} />
+                ))}
+              </Flex>
+            </Slot>
+          ))}
+          {rowSlotWidths.map(width => (
+            <Slot key={width} label={`Hostile text at ${width}`}>
+              <Flex direction="column" style={{ width }} data-gallery-rows={`hostile-${width}`}>
+                <ApprovalRow
+                  label={longUnbroken}
+                  value={longUnbroken}
+                  caption={[longUnbroken, 'second line']}
+                  action={<ApprovalRowAction label="Edit" />}
+                  onAction={() => setRowActionCount(count => count + 1)}
+                />
+                <ApprovalRow
+                  label="Amount"
+                  value={<ApprovalExactAmount value={`1${'0'.repeat(60)}.5000`} symbol="TOKEN" />}
+                />
+                <ApprovalRow
+                  label="Identifier"
+                  value={<ApprovalIdentifier>{longUnbroken}</ApprovalIdentifier>}
+                  action={<ApprovalCopyAction value={longUnbroken} />}
+                />
+                <ApprovalRow label="Empty" value="" />
+                <ApprovalContractRow
+                  label="Contract"
+                  contractId={hostileContractId}
+                  caption="recognised by Leather"
+                />
+                <ApprovalContractRow label="No name" contractId={galleryAddress} />
+                {hostileArguments.map((argument, index) => (
+                  <ApprovalArgumentRow key={index} argument={argument} />
+                ))}
+              </Flex>
+            </Slot>
+          ))}
         </Flex>
       </Section>
     </Box>

@@ -38,3 +38,8 @@ export function approvalSpacingValue(role: ApprovalSpacingRole) {
   const { variable, defaultToken } = approvalSpacingFields[role];
   return `var(${variable}, ${token.var(`spacing.${defaultToken}`)})`;
 }
+
+export const approvalFieldPaddingStyle = {
+  paddingBlockStart: `var(--approval-field-padding-start, ${token.var('spacing.space.02')})`,
+  paddingBlockEnd: `var(--approval-field-padding-end, ${token.var('spacing.space.02')})`,
+};

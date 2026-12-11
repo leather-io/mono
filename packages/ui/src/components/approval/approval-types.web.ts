@@ -1,4 +1,8 @@
+import type { ReactNode } from 'react';
+
 import type { ApprovalAccountIconName } from './approval-account-icon.web';
+
+export type ApprovalLines = ReactNode | ReactNode[];
 
 export type ApprovalGuaranteeKind =
   | 'strict'
