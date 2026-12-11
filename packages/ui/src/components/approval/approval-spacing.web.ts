@@ -1,3 +1,5 @@
+import type { CSSProperties } from 'react';
+
 import { token } from 'leather-styles/tokens';
 
 type ApprovalSpacingToken =
@@ -38,6 +40,15 @@ export function approvalSpacingValue(role: ApprovalSpacingRole) {
   const { variable, defaultToken } = approvalSpacingFields[role];
   return `var(${variable}, ${token.var(`spacing.${defaultToken}`)})`;
 }
+
+interface ApprovalSpacingStyle extends CSSProperties {
+  [variable: `--approval-${string}`]: string;
+}
+
+export const approvalSectionGapStyle = { rowGap: approvalSpacingValue('section') };
+export const approvalCompactRowsStyle: ApprovalSpacingStyle = {
+  '--approval-label-value-gap': approvalSpacingValue('compact'),
+};
 
 export const approvalFieldPaddingStyle = {
   paddingBlockStart: `var(--approval-field-padding-start, ${token.var('spacing.space.02')})`,

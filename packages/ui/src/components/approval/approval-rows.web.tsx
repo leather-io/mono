@@ -102,7 +102,7 @@ interface ApprovalLinesTextProps {
   lines: ApprovalLines;
 }
 
-function ApprovalLinesText({ lines }: ApprovalLinesTextProps) {
+export function ApprovalLinesText({ lines }: ApprovalLinesTextProps) {
   if (!Array.isArray(lines)) return lines;
   return lines.map((line, index) => (
     <styled.span key={index} display="block">

@@ -23,7 +23,7 @@ const approvalInteractiveSurface = css({
   },
 });
 
-const approvalFilledRow = cx(approvalInteractiveSurface, tactilePress);
+export const approvalFilledRow = cx(approvalInteractiveSurface, tactilePress);
 
 const approvalPressableBase = css({
   display: 'block',
@@ -117,16 +117,17 @@ export function ApprovalLabelRow({
 }
 
 interface ApprovalValueRowProps {
+  centerIcon?: boolean;
   icon?: ReactNode;
   children: ReactNode;
 }
 
-export function ApprovalValueRow({ icon, children }: ApprovalValueRowProps) {
+export function ApprovalValueRow({ icon, children, centerIcon }: ApprovalValueRowProps) {
   if (!icon) return <Box minWidth={0}>{children}</Box>;
 
   return (
     <Flag
-      align="top"
+      align={centerIcon ? 'middle' : 'top'}
       width="100%"
       minWidth={0}
       img={

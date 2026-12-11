@@ -13,16 +13,22 @@ import type {
 import {
   AddressDisplayer,
   ApprovalAccountAvatar,
+  ApprovalAccountPicker,
   ApprovalArgumentRow,
   ApprovalAssetRow,
   ApprovalCallout,
   ApprovalCaution,
   ApprovalCheck,
+  ApprovalChoice,
+  ApprovalChoiceList,
   ApprovalContractRow,
   ApprovalCopyAction,
+  ApprovalDetailGroup,
+  ApprovalDetailGroups,
   ApprovalExactAmount,
   ApprovalFeeIcon,
   ApprovalFeeRow,
+  ApprovalFingerprint,
   ApprovalGuarantee,
   ApprovalIdentifier,
   ApprovalInlineAction,
@@ -34,8 +40,10 @@ import {
   ApprovalRequesterIcon,
   ApprovalRow,
   ApprovalRowAction,
+  ApprovalSigners,
   ApprovalSourceCheck,
   ApprovalStatusLabel,
+  ApprovalSwitchRow,
   Button,
   FeeSpeedIcon,
   ItemLayout,
@@ -277,6 +285,22 @@ const hostileRecipientNames: NonNullable<ComponentProps<typeof ApprovalRecipient
   { value: `alice.btc${'\n'.repeat(6)}SP000000000000000000002Q6VF78`, kind: 'bns' },
   { value: 'bob\u2069\u2069\u202E', kind: 'yours' },
 ];
+const galleryBitcoinAddress = 'bc1qar0srrr7xfkvy5l643lydnw9re59gtzzwf5mdq';
+const galleryFingerprint = '9c41e7b2d05af36e8b17c4290df5a6e3417bc82e5d9f0a6c3b84e1d27f56a09c';
+const longFingerprintLength = 100000;
+const gallerySigners: ComponentProps<typeof ApprovalSigners>['signers'] = [
+  { name: 'Member 2', device: 'ledger', status: 'signed', detail: 'proposed it' },
+  { name: 'Account 1 (you)', device: 'extension', status: 'signing', account: softwareAccount },
+  { name: 'Member 3', device: 'mobile', status: 'waiting' },
+  { name: 'Member 4', device: 'ledger', status: 'declined' },
+  { name: 'Member 5', device: 'mobile', status: 'not-needed' },
+];
+const hostileSigners: ComponentProps<typeof ApprovalSigners>['signers'] = [
+  { name: longUnbroken, device: 'ledger', status: 'signed', detail: longUnbroken },
+  { name: 'Member\u202E dengiS', device: 'mobile', status: 'declined' },
+  { name: 'Signed', device: 'extension', status: 'waiting', detail: 'Signed\u202E dengiS' },
+  { name: '', device: 'ledger', status: 'declined' },
+];
 const hostileSymbols = ['\u202EXTS 000,1', '000 USDC', longUnbroken];
 const hostileContractId = `${galleryAddress}\u202E.${'evil-contract-name-'.repeat(8)}`;
 const hostileArguments: ComponentProps<typeof ApprovalArgumentRow>['argument'][] = [
@@ -305,6 +329,15 @@ const cautionDetails =
 export function ComponentGalleryPage() {
   const [isContainedSheetShowing, setIsContainedSheetShowing] = useState(false);
   const [rowActionCount, setRowActionCount] = useState(0);
+  const [choiceValue, setChoiceValue] = useState('standard');
+  const [hostileChoiceValue, setHostileChoiceValue] = useState('long');
+  const [isPickerOpen, setIsPickerOpen] = useState(false);
+  const [isProtectedOn, setIsProtectedOn] = useState(false);
+  const [isAppSwitchOn, setIsAppSwitchOn] = useState(true);
+  const [isTestnetOn, setIsTestnetOn] = useState(false);
+  const [isHostileSwitchOn, setIsHostileSwitchOn] = useState(false);
+  const [isAfterLongOn, setIsAfterLongOn] = useState(false);
+  const [hasLongFingerprint, setHasLongFingerprint] = useState(false);
 
   return (
     <Box p="space.07" maxWidth="1100px">
@@ -1116,6 +1149,218 @@ export function ComponentGalleryPage() {
               </Flex>
             </Slot>
           ))}
+        </Flex>
+      </Section>
+
+      <Section
+        title="Approval controls and details"
+        note="Choice list, switch row, account picker (pressable and plain card), detail groups, fingerprint and signer panel from @leather.io/ui, at four widths."
+      >
+        <Flex gap="space.06" flexWrap="wrap" alignItems="flex-start" color="ink.text-primary">
+          {rowSlotWidths.map(width => (
+            <Slot key={width} label={`Controls at ${width}`}>
+              <Flex
+                direction="column"
+                gap="space.03"
+                style={{ width }}
+                data-gallery-rows={`controls-${width}`}
+              >
+                <ApprovalChoiceList
+                  label="Fee speed"
+                  value={choiceValue}
+                  onValueChange={setChoiceValue}
+                >
+                  <ApprovalChoice
+                    value="app"
+                    label="App’s fee"
+                    avatar={<ApprovalRequesterIcon origin="https://app.leather.io" />}
+                    caption="Set by app"
+                    amount={{ value: '0.004500', symbol: 'STX' }}
+                    amountCaption="< $0.01"
+                  />
+                  <ApprovalChoice
+                    value="standard"
+                    label="Standard"
+                    icon={<ApprovalFeeIcon speed="standard" />}
+                    caption="Estimated by Leather"
+                    amount={{ value: '0.003000', symbol: 'STX' }}
+                    amountCaption="< $0.01"
+                  />
+                  <ApprovalChoice
+                    value="custom"
+                    label="Custom"
+                    icon={<ApprovalFeeIcon speed="custom" />}
+                    caption="Set your own fee"
+                  >
+                    <styled.p textStyle="caption.01" color="ink.text-subdued">
+                      Shown only while this choice is selected.
+                    </styled.p>
+                  </ApprovalChoice>
+                  <ApprovalChoice
+                    value="other"
+                    label="This transfer"
+                    caption={['Proposed by Member 2', 'Yours makes 2 of 2.']}
+                  />
+                </ApprovalChoiceList>
+                <ApprovalSwitchRow
+                  title="Let this send use protected coins"
+                  caption="Only if they hold nothing you want to keep"
+                  isChecked={isProtectedOn}
+                  onCheckedChange={setIsProtectedOn}
+                />
+                <ApprovalSwitchRow
+                  icon={<ApprovalRequesterIcon origin="https://app.leather.io" />}
+                  title="app.leather.io"
+                  caption="On Account 1 · on at first"
+                  isChecked={isAppSwitchOn}
+                  onCheckedChange={setIsAppSwitchOn}
+                />
+                <ApprovalSwitchRow
+                  title="Use Testnet"
+                  isChecked={isTestnetOn}
+                  onCheckedChange={setIsTestnetOn}
+                />
+                <ApprovalAccountPicker
+                  account={softwareAccount}
+                  name="Account 1"
+                  address={galleryAddress}
+                  bitcoinAddress={galleryBitcoinAddress}
+                  isConnected
+                  isOpen={isPickerOpen}
+                  onChange={() => setIsPickerOpen(isOpen => !isOpen)}
+                />
+                <ApprovalAccountPicker
+                  account={softwareAccount}
+                  name="Account 2"
+                  address={galleryAddress}
+                />
+                <ApprovalDetailGroups>
+                  <ApprovalDetailGroup label="Call">
+                    <ApprovalRow
+                      label="Contract"
+                      value={<ApprovalIdentifier principal>{galleryContractId}</ApprovalIdentifier>}
+                    />
+                    <ApprovalRow
+                      label="Function"
+                      value={<ApprovalIdentifier>stake</ApprovalIdentifier>}
+                    />
+                  </ApprovalDetailGroup>
+                  <ApprovalDetailGroup label="Transaction">
+                    <ApprovalRow label="Nonce" value="42" />
+                    <ApprovalRow label="Network" value="Mainnet" />
+                  </ApprovalDetailGroup>
+                </ApprovalDetailGroups>
+                <ApprovalFingerprint
+                  label="Transaction hash"
+                  value={galleryFingerprint}
+                  caption="Worked out by Leather from the transaction, the same for every signer."
+                />
+                <ApprovalSigners
+                  required={3}
+                  signers={gallerySigners}
+                  caption="Any 3 of 5 signatures make it ready to broadcast."
+                />
+              </Flex>
+            </Slot>
+          ))}
+          {rowSlotWidths.map(width => (
+            <Slot key={width} label={`Hostile controls at ${width}`}>
+              <Flex
+                direction="column"
+                gap="space.03"
+                style={{ width }}
+                data-gallery-rows={`controls-hostile-${width}`}
+              >
+                <ApprovalChoiceList
+                  label={longUnbroken}
+                  value={hostileChoiceValue}
+                  onValueChange={setHostileChoiceValue}
+                >
+                  <ApprovalChoice
+                    value="long"
+                    label={longUnbroken}
+                    icon={<ApprovalFeeIcon speed="fast" />}
+                    caption={[longUnbroken, longUnbroken]}
+                    amount={{ value: `1${'0'.repeat(60)}.5000`, symbol: longUnbroken }}
+                    amountCaption={longUnbroken}
+                  >
+                    <styled.p
+                      textStyle="caption.01"
+                      color="ink.text-subdued"
+                      overflowWrap="anywhere"
+                    >
+                      {longUnbroken}
+                    </styled.p>
+                  </ApprovalChoice>
+                  <ApprovalChoice
+                    value="reversed"
+                    label={`Standard\u202E eerf`}
+                    amount={{ value: '1.500000', symbol: `\u202EXTS 000,1` }}
+                    amountCaption="$1.00"
+                  />
+                </ApprovalChoiceList>
+                <ApprovalSwitchRow
+                  title={longUnbroken}
+                  caption={longUnbroken}
+                  isChecked={isHostileSwitchOn}
+                  onCheckedChange={setIsHostileSwitchOn}
+                />
+                <ApprovalAccountPicker
+                  account={softwareAccount}
+                  name={longUnbroken}
+                  address={longUnbroken}
+                  bitcoinAddress={longUnbroken}
+                  isConnected
+                  isOpen={false}
+                  onChange={() => setRowActionCount(count => count + 1)}
+                />
+                <ApprovalAccountPicker
+                  account={softwareAccount}
+                  name={`Savings\u202E detcennoC`}
+                  address={`SP2J\u202E6ZY4`}
+                  bitcoinAddress="bc1q    ar0s"
+                />
+                <ApprovalAccountPicker account={softwareAccount} name="" address="" />
+                <ApprovalDetailGroups>
+                  <ApprovalDetailGroup label={longUnbroken}>
+                    <ApprovalRow label={longUnbroken} value={longUnbroken} />
+                    <ApprovalRow label="Second" value={longUnbroken} />
+                  </ApprovalDetailGroup>
+                  <ApprovalDetailGroup label="Second group">
+                    <ApprovalRow label="Only row" value="1" />
+                  </ApprovalDetailGroup>
+                </ApprovalDetailGroups>
+                <ApprovalFingerprint
+                  label={longUnbroken}
+                  value={`${galleryFingerprint}${galleryFingerprint.toUpperCase()}9c4`}
+                  caption={longUnbroken}
+                />
+                <ApprovalFingerprint label="Not hex" value={`9c41 e7b2\u202Ed05a`} />
+                <ApprovalFingerprint label="Message hash" value="" />
+                <ApprovalSigners required={2} signers={hostileSigners} caption={longUnbroken} />
+                <ApprovalSigners required={9} signers={gallerySigners} />
+                <ApprovalSigners required={Number.NaN} signers={gallerySigners} />
+              </Flex>
+            </Slot>
+          ))}
+          <Slot label="Fingerprint with 100,000 characters">
+            <Flex direction="column" gap="space.03" width="360px" data-gallery-long-fingerprint>
+              <Button variant="outline" onClick={() => setHasLongFingerprint(isShown => !isShown)}>
+                {hasLongFingerprint ? 'Hide long value' : 'Show long value'}
+              </Button>
+              {hasLongFingerprint && (
+                <ApprovalFingerprint
+                  label="Transaction hash"
+                  value={'9c41e7b2d0'.repeat(longFingerprintLength / 10)}
+                />
+              )}
+              <ApprovalSwitchRow
+                title="Control after the long value"
+                isChecked={isAfterLongOn}
+                onCheckedChange={setIsAfterLongOn}
+              />
+            </Flex>
+          </Slot>
         </Flex>
       </Section>
     </Box>

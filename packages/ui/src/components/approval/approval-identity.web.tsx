@@ -1,4 +1,9 @@
-import { Box, Flex, styled } from 'leather-styles/jsx';
+import { type Ref, useId } from 'react';
+
+import { css } from 'leather-styles/css';
+import { Box, Flex, Stack, styled } from 'leather-styles/jsx';
+
+import { isDefined } from '@leather.io/utils';
 
 import { GlobeIcon } from '../../icons/globe-icon.web';
 import { LeatherLettermarkIcon } from '../../icons/leather-lettermark-icon.web';
@@ -6,9 +11,21 @@ import { LedgerIcon } from '../../icons/ledger-icon.web';
 import { UserIcon } from '../../icons/user-icon.web';
 import { VaultIcon } from '../../icons/vault-icon.web';
 import { Avatar } from '../avatar/avatar.web';
+import { Badge } from '../badge/badge.web';
 import { Favicon } from '../favicon/favicon.web';
+import { Pressable } from '../pressable/pressable.web';
 import { ApprovalAccountIcon } from './approval-account-icon.web';
-import { type RequesterOrigin, parseRequesterOrigin } from './approval-format.web';
+import {
+  type RequesterOrigin,
+  hasVisibleCharacter,
+  parseRequesterOrigin,
+} from './approval-format.web';
+import {
+  ApprovalActionCue,
+  ApprovalLabelRow,
+  ApprovalLabeledRow,
+  approvalPressableRow,
+} from './approval-primitives.web';
 import type { ApprovalAccount } from './approval-types.web';
 
 type AccountAvatarSize = 'md' | 'lg';
@@ -216,5 +233,120 @@ export function ApprovalRequesterIcon({ origin }: ApprovalRequesterIconProps) {
     >
       <RequesterGlyph site={site} />
     </Flex>
+  );
+}
+
+interface ApprovalAccountPickerBaseProps {
+  account: ApprovalAccount;
+  name: string;
+  address: string;
+  bitcoinAddress?: string;
+  isConnected?: boolean;
+}
+
+interface ApprovalAccountPickerStaticProps extends ApprovalAccountPickerBaseProps {
+  isOpen?: undefined;
+  triggerRef?: undefined;
+  onChange?: undefined;
+}
+
+interface ApprovalAccountPickerPressableProps extends ApprovalAccountPickerBaseProps {
+  isOpen: boolean;
+  triggerRef?: Ref<HTMLButtonElement>;
+  onChange(): void;
+}
+
+type ApprovalAccountPickerProps =
+  | ApprovalAccountPickerStaticProps
+  | ApprovalAccountPickerPressableProps;
+
+const unnamedAccountLabel = 'Unnamed account';
+const noAddressLabel = 'No address';
+const pickerBodyMinWidth = '96px';
+const printableAscii = /^[\x21-\x7E]+$/;
+
+const approvalPickerCard = css({
+  bg: 'ink.background-secondary',
+  borderWidth: 1,
+  borderColor: 'ink.border-default',
+  borderRadius: 'md',
+});
+
+function toPickerAddress(address: string) {
+  if (!printableAscii.test(address)) return noAddressLabel;
+  return address;
+}
+
+export function ApprovalAccountPicker({
+  account,
+  name,
+  address,
+  bitcoinAddress,
+  isConnected,
+  isOpen,
+  triggerRef,
+  onChange,
+}: ApprovalAccountPickerProps) {
+  const detailId = useId();
+  const hasName = hasVisibleCharacter(name);
+  const addresses = [address, bitcoinAddress].filter(isDefined).map(toPickerAddress);
+  const row = (
+    <ApprovalLabeledRow px="space.04" py="space.03">
+      <ApprovalLabelRow
+        label="Account"
+        trailing={onChange && <ApprovalActionCue label="Change" />}
+      />
+      <Flex alignItems="center" gap="space.03" flexWrap="wrap" minWidth={0}>
+        <Box flexShrink={0} lineHeight={0}>
+          <ApprovalAccountAvatar account={account} size="lg" hasTile />
+        </Box>
+        <Stack
+          id={detailId}
+          gap="0"
+          flex="1"
+          minWidth={0}
+          style={{ flexBasis: pickerBodyMinWidth }}
+        >
+          <Flex alignItems="center" gap="space.02" flexWrap="wrap">
+            <styled.span
+              textStyle="label.02"
+              minWidth={0}
+              overflowWrap="anywhere"
+              unicodeBidi="isolate"
+            >
+              {hasName ? name : unnamedAccountLabel}
+            </styled.span>
+            {isConnected && <Badge label="Connected" variant="success" flexShrink={0} />}
+          </Flex>
+          {addresses.map((value, index) => (
+            <styled.span
+              key={index}
+              display="block"
+              textStyle="caption.01"
+              color="ink.text-subdued"
+              overflowWrap="anywhere"
+              unicodeBidi="isolate"
+            >
+              {value}
+            </styled.span>
+          ))}
+        </Stack>
+      </Flex>
+    </ApprovalLabeledRow>
+  );
+  if (!onChange) return <Box className={approvalPickerCard}>{row}</Box>;
+  return (
+    <Pressable
+      type="button"
+      ref={triggerRef}
+      className={approvalPressableRow}
+      aria-label={`Change account, currently ${hasName ? name : unnamedAccountLabel}`}
+      aria-describedby={detailId}
+      aria-haspopup="dialog"
+      aria-expanded={isOpen}
+      onClick={onChange}
+    >
+      {row}
+    </Pressable>
   );
 }
