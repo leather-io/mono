@@ -495,6 +495,7 @@ module.exports = {
           'test-utils/',
           '[.]test-utils[.]',
           '^apps/mobile/src/tests/',
+          '^apps/mobile/e2e/',
         ],
       },
       to: {

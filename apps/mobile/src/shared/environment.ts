@@ -8,6 +8,10 @@ export function isDevelopment() {
   return process.env.NODE_ENV === 'development';
 }
 
+export function isE2eMocksEnabled() {
+  return process.env.EXPO_PUBLIC_E2E_MOCKS === 'true';
+}
+
 export function getAppEnvironment() {
   return process.env.EXPO_PUBLIC_NODE_ENV ?? 'development';
 }

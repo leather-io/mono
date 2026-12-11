@@ -25,7 +25,7 @@ import { usePageViewTracking } from '@/hooks/use-page-view-tracking';
 import { useUpdateAnalyticsPlugin } from '@/hooks/use-update-analytics-plugin';
 import { queryClient } from '@/queries/query';
 import { initAppServices } from '@/services/init-app-services';
-import { getSentryDsn } from '@/shared/environment';
+import { getSentryDsn, isE2eMocksEnabled } from '@/shared/environment';
 import { featureFlagClient, setupFeatureFlags } from '@/shared/feature-flags';
 import { useSettings } from '@/store/settings/settings';
 import { persistor, store } from '@/store/store';
@@ -41,6 +41,8 @@ import { PersistGate } from 'redux-persist/integration/react';
 
 import { Box, SheetModalProvider, useOnMount } from '@leather.io/ui/native';
 
+import { e2eOverlay } from '../../e2e/register';
+
 dayjs.extend(relativeTime);
 
 Sentry.init({
@@ -55,6 +57,8 @@ export { ErrorBoundary } from 'expo-router';
 
 // Ensure that reloading on `/modal` keeps a back button present
 export const unstable_settings = { anchor: '(tabs)' };
+
+if (__DEV__ && isE2eMocksEnabled()) require('../../e2e/wallet-seeder');
 
 initAppServices();
 void SplashScreen.preventAutoHideAsync();
@@ -90,6 +94,7 @@ function App() {
         <AddWalletSheet />
         <AppUpdateRequiredSheet />
         <DescriptionSheet />
+        {e2eOverlay.Component && <e2eOverlay.Component />}
       </ErrorBoundary>
     </Box>
   );
