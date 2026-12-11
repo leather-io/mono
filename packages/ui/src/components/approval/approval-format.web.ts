@@ -127,6 +127,13 @@ export function splitTrailingZeros(amount: string) {
   return { significant, trailing };
 }
 
+const visibleCharacter =
+  /[^\p{White_Space}\p{Default_Ignorable_Code_Point}\p{Cc}\p{Co}\p{Cn}\u2800\uFFFC]/u;
+
+export function hasVisibleCharacter(text: string) {
+  return visibleCharacter.test(text);
+}
+
 export function splitContractId(contractId: string) {
   const dotIndex = contractId.indexOf('.');
   if (dotIndex === -1) return { address: contractId, name: undefined };

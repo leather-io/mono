@@ -1,0 +1,486 @@
+import { type ComponentProps, createRef } from 'react';
+
+import { fireEvent, render, screen } from '@testing-library/react';
+import { describe, expect, test, vi } from 'vitest';
+
+import { ApprovalRequesterIcon } from './approval-identity.web';
+import {
+  ApprovalAssetRow,
+  ApprovalExactAmount,
+  ApprovalFeeRow,
+  ApprovalRecipientRow,
+} from './approval-rows.web';
+
+const address = 'SP2J6ZY48GV1EZ5V2V5RB9MP66SW86PYKKNRV9EJ7';
+const contractPrincipal = `${address}.pool-v2`;
+const longUnbroken = 'x'.repeat(180);
+const pressableSurface = 'bg_ink.background-secondary';
+const tile = 'bdr_round';
+const isolate = 'unicode-bidi_isolate';
+const exactWhitespace = 'white-space_break-spaces';
+const wraps = 'ov-wrap_anywhere';
+const nameFont = 'textStyle_label.02';
+const addressFont = 'textStyle_address';
+const codeFont = 'textStyle_code';
+const shorteningStyles = ['nowrap', 'trunc_', 'lc_', 'tov_', 'ov_hidden', 'title=', '…'];
+const reversedName = 'alice.btc\u202ESP000000000000000000002Q6VF78';
+const reversedSymbol = '\u202ESTX 000,1';
+const estimateSource = { name: 'Simulation', explanation: 'Run against the chain state.' };
+
+type AssetDirection = ComponentProps<typeof ApprovalAssetRow>['direction'];
+const directionCases: [AssetDirection, string | undefined, string][] = [
+  ['out', 'activity/sent', 'ink.text-primary'],
+  ['in', 'activity/received', 'green.action-primary-default'],
+  ['neutral', undefined, 'ink.text-primary'],
+];
+type ContextStatus = NonNullable<ComponentProps<typeof ApprovalRecipientRow>['context']>['status'];
+const contextCases: [ContextStatus, string, string][] = [
+  ['clear', 'green.text-primary', 'checkmark-circle'],
+  ['neutral', 'ink.text-subdued', 'info-circle'],
+  ['caution', 'yellow.text-primary', 'error-triangle'],
+];
+
+const blankValues = [
+  '',
+  '   ',
+  '\n\t',
+  '\u200B\u200D',
+  '\u2060 \uFEFF',
+  '\u2800\u3164',
+  '\uFFFC',
+  '\uE000\u{F0000}',
+  '\u0378\u{E0080}',
+];
+
+function addressBox(container: HTMLElement) {
+  return container.querySelector(`[class*="${addressFont}"]`)?.parentElement;
+}
+
+function expectNothingShortened(container: HTMLElement) {
+  for (const style of shorteningStyles) expect(container.innerHTML).not.toContain(style);
+}
+
+function shownAddress(container: HTMLElement) {
+  return Array.from(container.querySelectorAll(`[class*="${addressFont}"]`))
+    .map(group => group.textContent)
+    .join('');
+}
+
+function nameElement(container: HTMLElement, value: string) {
+  return Array.from(container.querySelectorAll('span')).find(
+    span => span.textContent === value && span.className.includes(nameFont)
+  );
+}
+
+describe(ApprovalAssetRow.name, () => {
+  test('shows the label, the whole amount and the fiat value', () => {
+    const { container } = render(
+      <ApprovalAssetRow
+        icon={<span>icon</span>}
+        label="You send"
+        direction="out"
+        amount={<ApprovalExactAmount value="500.000000" symbol="STX" />}
+        fiat="$406.20"
+      />
+    );
+
+    expect(screen.getByText('You send')).toBeTruthy();
+    expect(container.textContent).toBe('You sendicon500.000000 STX$406.20');
+    expect(screen.getByText('$406.20').className).toContain(wraps);
+    expect(screen.queryByRole('button')).toBeNull();
+    expectNothingShortened(container);
+  });
+
+  test.each([
+    ['Exactly', 'Exactly', undefined],
+    ['At least, set by the app', 'At least', 'Set by the app'],
+    ['Exactly this item, no other', 'Exactly this item', 'No other'],
+    ['only once you confirm', undefined, 'only once you confirm'],
+    ['Exactlyish', undefined, 'Exactlyish'],
+  ])('splits the qualifier "%s"', (qualifier, meta, caption) => {
+    const { container } = render(
+      <ApprovalAssetRow
+        icon={null}
+        label="Stake"
+        direction="neutral"
+        amount="1"
+        qualifier={qualifier}
+      />
+    );
+
+    expect(container.textContent).toBe(`Stake${meta ?? ''}1${caption ?? ''}`);
+  });
+
+  test.each(directionCases)(
+    'takes the mark and colour from direction %s, whatever the label says',
+    (direction, asset, colour) => {
+      const { container } = render(
+        <ApprovalAssetRow icon={null} label="You receive" amount="1 STX" direction={direction} />
+      );
+      const amount = screen.getByText('1 STX');
+
+      expect(container.innerHTML.includes('activity/')).toBe(asset !== undefined);
+      if (asset) expect(container.innerHTML).toContain(asset);
+      expect(amount.parentElement?.className).toContain(colour);
+      expect(amount.className).toContain(isolate);
+    }
+  );
+
+  test.each(directionCases)(
+    'ignores a label that says "You send" when the direction is %s',
+    (direction, asset) => {
+      const { container } = render(
+        <ApprovalAssetRow icon={null} label="You send" amount="1 STX" direction={direction} />
+      );
+
+      expect(container.innerHTML.includes('activity/sent')).toBe(asset === 'activity/sent');
+    }
+  );
+
+  test('hides the direction mark from assistive technology', () => {
+    const { container } = render(
+      <ApprovalAssetRow icon={null} label="You send" amount="1 STX" direction="out" />
+    );
+
+    expect(container.querySelector('[aria-hidden]')?.innerHTML).toContain('activity/sent');
+  });
+
+  test.each([
+    ['$964.66', '$964.66 · from Simulation'],
+    [undefined, 'From Simulation'],
+  ])('marks an estimate with fiat %s and keeps the amount and its qualifier', (fiat, fiatLine) => {
+    const { container } = render(
+      <ApprovalAssetRow
+        icon={null}
+        label="You receive"
+        direction="in"
+        qualifier="At least, set by the app"
+        amount={<ApprovalExactAmount value="1,187.420000" symbol="STX" />}
+        fiat={fiat}
+        estimateSource={estimateSource}
+      />
+    );
+
+    expect(container.textContent).toBe(
+      `You receiveEstimate≈1,187.420000 STX${fiatLine}At least, set by the app`
+    );
+    expect(container.querySelectorAll('[class*="color-mix"]')).toHaveLength(1);
+    expect(container.innerHTML).not.toContain('leather-op_');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Estimate' }));
+
+    expect(screen.getByText('Run against the chain state.')).toBeTruthy();
+  });
+
+  test('adds an updated note under the row', () => {
+    const { container } = render(
+      <ApprovalAssetRow
+        icon={null}
+        label="Stake"
+        direction="neutral"
+        amount="2 STX"
+        updated="Was 1 STX"
+      />
+    );
+
+    expect(container.textContent).toBe('Stake2 STXUpdatedWas 1 STX');
+  });
+
+  test('keeps a reversing symbol inside the amount', () => {
+    const { container } = render(
+      <ApprovalAssetRow
+        icon={null}
+        label="You send"
+        direction="out"
+        amount={<ApprovalExactAmount value="1.50" symbol={reversedSymbol} />}
+        fiat="$1.00"
+      />
+    );
+    const symbol = screen.getByText(reversedSymbol);
+
+    expect(symbol.className).toContain(isolate);
+    expect(symbol.parentElement?.parentElement?.className).toContain(isolate);
+    expect(container.textContent).toBe(`You send1.50 ${reversedSymbol}$1.00`);
+  });
+
+  test('wraps long text in every part', () => {
+    const { container } = render(
+      <ApprovalAssetRow
+        icon={null}
+        label={longUnbroken}
+        direction="neutral"
+        qualifier={`a${longUnbroken}`}
+        amount={`b${longUnbroken}`}
+        fiat={`c${longUnbroken}`}
+        updated={`d${longUnbroken}`}
+      />
+    );
+
+    for (const part of ['a', 'c', 'd'])
+      expect(screen.getByText(`${part}${longUnbroken}`).className).toContain(wraps);
+    expect(screen.getByText(`b${longUnbroken}`).parentElement?.className).toContain(wraps);
+    expectNothingShortened(container);
+  });
+});
+
+describe(ApprovalFeeRow.name, () => {
+  test('shows the default label, the amount, the fiat value and each caption line once', () => {
+    const { container } = render(
+      <ApprovalFeeRow
+        amount={<ApprovalExactAmount value="0.003000" symbol="STX" />}
+        fiat="< $0.01"
+        speed="standard"
+        caption={['Standard', 'Set by the app', 'Third line']}
+      />
+    );
+
+    expect(container.textContent).toBe(
+      'Network fee0.003000 STX< $0.01 · StandardSet by the appThird line'
+    );
+    expect(screen.getByText('< $0.01 · Standard').className).toContain(wraps);
+    expect(screen.getByText('Set by the app').className).toContain('d_block');
+    expect(container.innerHTML).toContain('animal-rabbit');
+    expect(container.innerHTML).toContain('width="24"');
+    expect(screen.queryByRole('button')).toBeNull();
+    expect(container.innerHTML).not.toContain(pressableSurface);
+    expect(container.innerHTML).not.toContain('px_space.04');
+    expectNothingShortened(container);
+  });
+
+  test.each(['Standard · about 10 min', '6 sat/vB · about 8 min ago', 'Fast · about 5 minutes'])(
+    'shows the caption "%s" as given',
+    caption => {
+      render(<ApprovalFeeRow label="Fee" amount="1 STX" caption={caption} />);
+
+      expect(screen.getByText(caption)).toBeTruthy();
+    }
+  );
+
+  test('is one button that opens a dialog when it has an edit handler', () => {
+    const onEdit = vi.fn();
+    const trigger = createRef<HTMLButtonElement>();
+    render(
+      <ApprovalFeeRow
+        amount="0.003 STX"
+        caption="Standard"
+        editTriggerRef={trigger}
+        onEdit={onEdit}
+      />
+    );
+    const row = screen.getByRole('button', { name: 'Change fee' });
+    const descriptionId = row.getAttribute('aria-describedby');
+    const description = descriptionId ? document.getElementById(descriptionId) : null;
+
+    fireEvent.click(row);
+
+    expect(screen.getAllByRole('button')).toHaveLength(1);
+    expect(onEdit).toHaveBeenCalledTimes(1);
+    expect(trigger.current).toBe(row);
+    expect(row.getAttribute('type')).toBe('button');
+    expect(row.getAttribute('aria-haspopup')).toBe('dialog');
+    expect(row.className).toContain(pressableSurface);
+    expect(row.className).toContain('focusVisible:leather-ring_2px');
+    expect(row.innerHTML).toContain('px_space.04');
+    expect(description?.textContent).toBe('Network feeChange0.003 STXStandard');
+  });
+
+  test('draws no cue and no fill without an edit handler', () => {
+    const { container } = render(<ApprovalFeeRow amount="0.003 STX" caption="Locked" />);
+
+    expect(container.textContent).toBe('Network fee0.003 STXLocked');
+    expect(screen.queryByRole('button')).toBeNull();
+    expect(container.innerHTML).not.toContain(pressableSurface);
+    expect(container.innerHTML).not.toContain('cursor_pointer');
+  });
+
+  test('groups the row with its footnote, and the button inside has no fill of its own', () => {
+    const { container } = render(
+      <ApprovalFeeRow
+        amount="0.003 STX"
+        footnote={`Paid in STX ${longUnbroken}`}
+        updated="Was 0.002 STX"
+        onEdit={vi.fn()}
+      />
+    );
+    const row = screen.getByRole('button', { name: 'Change fee' });
+
+    expect(container.firstElementChild?.className).toContain(pressableSurface);
+    expect(screen.getByText(`Paid in STX ${longUnbroken}`).className).toContain(wraps);
+    expect(screen.getByText('Updated')).toBeTruthy();
+    expect(row.className).not.toContain(pressableSurface);
+    expect(row.className).toContain('cursor_pointer');
+    expect(row.className).toContain('focusVisible:leather-ring_2px');
+    expect(row.contains(screen.getByText('Was 0.002 STX'))).toBe(false);
+  });
+
+  test.each([
+    ['a plain row', {}, '44px'],
+    ['an editable row', { onEdit: vi.fn() }, '60px'],
+    ['a row with a footnote', { footnote: 'Paid in STX' }, '60px'],
+  ])('lines the updated note up with the amount on %s', (_name, props, inset) => {
+    render(<ApprovalFeeRow amount="1 STX" updated="Was 2 STX" {...props} />);
+
+    expect(screen.getByText('Updated').parentElement?.className).toContain(inset);
+  });
+
+  test('draws a requester icon as given and any other icon inside the fee tile', () => {
+    const requester = render(
+      <ApprovalFeeRow amount="1" icon={<ApprovalRequesterIcon origin="https://leather.io" />} />
+    );
+
+    expect(requester.container.innerHTML).not.toContain('animal-');
+    expect(requester.container.innerHTML).not.toContain(tile);
+    requester.unmount();
+
+    const custom = render(<ApprovalFeeRow amount="1" icon={<span>mark</span>} />);
+
+    expect(custom.container.innerHTML).not.toContain('animal-');
+    expect(screen.getByText('mark').parentElement?.className).toContain(tile);
+  });
+});
+
+describe(ApprovalRecipientRow.name, () => {
+  test('shows the default label and the whole address in the address font', () => {
+    const { container } = render(<ApprovalRecipientRow address={address} />);
+
+    expect(container.textContent).toBe(`Recipient${address}`);
+    expect(shownAddress(container)).toBe(address);
+    expect(addressBox(container)?.className).toContain(exactWhitespace);
+    expect(addressBox(container)?.className).toContain(isolate);
+    expect(container.innerHTML).toContain('user-16-16');
+    expect(container.querySelector(`[class*="${tile}"]`)?.getAttribute('aria-hidden')).toBe('true');
+    expect(screen.queryByRole('button')).toBeNull();
+    expectNothingShortened(container);
+  });
+
+  test('shows a contract principal whole, as code, with nothing regrouped', () => {
+    const { container } = render(<ApprovalRecipientRow address={contractPrincipal} />);
+    const code = container.querySelector('code');
+
+    expect(code?.textContent).toBe(contractPrincipal);
+    expect(code?.className).toContain(codeFont);
+    expect(code?.className).toContain(exactWhitespace);
+    expect(shownAddress(container)).toBe('');
+  });
+
+  test('shows the label as given and each caption line', () => {
+    render(<ApprovalRecipientRow label="To" address={address} caption={['Line 1', 'Line 2']} />);
+
+    expect(screen.getByText('To')).toBeTruthy();
+    expect(screen.queryByText('Recipient')).toBeNull();
+    expect(screen.getByText('Line 1').className).toContain('d_block');
+    expect(screen.getByText('Line 2').className).toContain('d_block');
+  });
+
+  test('shows a BNS name with its mark, source and caution, and still the full address', () => {
+    const { container } = render(
+      <ApprovalRecipientRow
+        address={address}
+        name={{ value: 'alice.btc', kind: 'bns', source: 'Looked up in BNS', caution: 'Changed' }}
+      />
+    );
+
+    expect(container.textContent).toBe(
+      `Recipientalice.btcBNS nameLooked up in BNSChanged${address}`
+    );
+    expect(screen.getByText('Looked up in BNS').className).toContain(wraps);
+    expect(screen.getByText('Changed').className).toContain(wraps);
+  });
+
+  test('marks one of your own names in an item of its own, also beside a context label', () => {
+    const { container } = render(
+      <ApprovalRecipientRow
+        address={address}
+        name={{ value: 'Savings', kind: 'yours' }}
+        context={{ status: 'clear', label: 'Your account' }}
+      />
+    );
+    const mark = screen.getByText('· yours');
+
+    expect(container.textContent).toBe(`RecipientYour accountSavings· yours${address}`);
+    expect(mark.previousElementSibling).toBe(nameElement(container, 'Savings'));
+    expect(mark.className).toContain('flex-sh_0');
+    expect(screen.queryByText('BNS name')).toBeNull();
+  });
+
+  test.each(contextCases)(
+    'shows a %s context label with its tone and icon',
+    (status, tone, asset) => {
+      const { container } = render(
+        <ApprovalRecipientRow address={address} context={{ status, label: 'Context' }} />
+      );
+
+      expect(screen.getByText('Context').className).toContain(tone);
+      expect(container.innerHTML).toContain(asset);
+      expectNothingShortened(container);
+    }
+  );
+
+  test.each([
+    address,
+    reversedName,
+    `${longUnbroken}.btc`,
+    'alice.btc\nSP000000000000000000002Q6VF78',
+    'a\t\tb          c',
+    '  alice.btc  ',
+    '<img src=x onerror=alert(1)>',
+  ])('keeps the hostile name %j apart from the address and unlike it', value => {
+    const { container } = render(
+      <ApprovalRecipientRow
+        address={address}
+        name={{ value, kind: 'bns' }}
+        context={{ status: 'neutral', label: 'BNS resolved' }}
+      />
+    );
+    const name = nameElement(container, value);
+
+    expect(name?.className).toContain(isolate);
+    expect(name?.className).toContain(wraps);
+    expect(name?.className).not.toContain('white-space');
+    expect(name?.className).not.toContain('leather-ff_');
+    expect(name?.className).not.toContain(addressFont);
+    expect(name?.className).not.toContain(codeFont);
+    expect(screen.getByText('BNS name')).toBeTruthy();
+    expect(shownAddress(container)).toBe(address);
+    expect(container.querySelector(`[class*="${addressFont}"]`)?.className).not.toContain(nameFont);
+    expect(container.querySelector('img')).toBeNull();
+    expectNothingShortened(container);
+  });
+
+  test.each(blankValues)(
+    'draws no name block for the name %j, which has no visible character',
+    value => {
+      const { container } = render(
+        <ApprovalRecipientRow address={address} name={{ value, kind: 'bns', source: 'Source' }} />
+      );
+
+      expect(container.textContent).toBe(`Recipient${address}`);
+    }
+  );
+
+  test.each(blankValues)(
+    'draws only "No address" when the address %j has nothing to show',
+    value => {
+      const { container } = render(
+        <ApprovalRecipientRow
+          address={value}
+          name={{ value: 'alice.btc', kind: 'bns' }}
+          caption="SP2J…9EJ7 · checked by Leather"
+          context={{ status: 'clear', label: 'Your account' }}
+          avatar={<span>avatar</span>}
+        />
+      );
+
+      expect(container.textContent).toBe('RecipientNo address');
+    }
+  );
+
+  test('draws a given avatar in place of the default one', () => {
+    const { container } = render(
+      <ApprovalRecipientRow address={address} avatar={<span>avatar</span>} />
+    );
+
+    expect(screen.getByText('avatar')).toBeTruthy();
+    expect(container.innerHTML).not.toContain('user-16-16');
+  });
+});

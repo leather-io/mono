@@ -17,6 +17,7 @@ export {
   type AddressDisplayerProps,
 } from './components/address-displayer/address-displayer.web';
 export { ApprovalArgumentRow } from './components/approval/approval-argument-row.web';
+export { ApprovalFeeIcon } from './components/approval/approval-fee-speed.web';
 export {
   ApprovalAccountAvatar,
   ApprovalOriginName,
@@ -33,10 +34,13 @@ export {
   ApprovalPermission,
 } from './components/approval/approval-notices.web';
 export {
+  ApprovalAssetRow,
   ApprovalContractRow,
   ApprovalCopyAction,
   ApprovalExactAmount,
+  ApprovalFeeRow,
   ApprovalIdentifier,
+  ApprovalRecipientRow,
   ApprovalRow,
   ApprovalRowAction,
 } from './components/approval/approval-rows.web';

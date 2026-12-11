@@ -1,19 +1,40 @@
-import { type ReactNode, isValidElement, useId } from 'react';
+import { type ReactNode, type Ref, isValidElement, useId } from 'react';
 
 import { Box, Flex, Stack, styled } from 'leather-styles/jsx';
 
 import { CheckmarkIcon } from '../../icons/checkmark-icon.web';
 import { CopyIcon } from '../../icons/copy-icon.web';
+import { InfoCircleIcon } from '../../icons/info-circle-icon.web';
+import { UserIcon } from '../../icons/user-icon.web';
 import { useClipboard } from '../../utils/use-clipboard.web';
+import { BlockchainActivityIndicatorIcon } from '../activity/blockchain-activity-indicator-icon.web';
+import { AddressDisplayer } from '../address-displayer/address-displayer.web';
+import { Badge } from '../badge/badge.web';
+import type { FeeSpeed } from '../fee-speed-icon/fee-speed-icon.types.shared';
 import { IconButton } from '../icon-button/icon-button.web';
 import { Pressable } from '../pressable/pressable.web';
-import { splitContractId, splitTrailingZeros } from './approval-format.web';
+import { ApprovalEstimateLabel, ApproxAmount, type EstimateSource } from './approval-estimate.web';
+import { ApprovalFeeIcon } from './approval-fee-speed.web';
+import { hasVisibleCharacter, splitContractId, splitTrailingZeros } from './approval-format.web';
+import {
+  type ApprovalIdentityContext,
+  ApprovalIdentityContextLabel,
+} from './approval-identity-context.web';
+import { ApprovalRequesterIcon } from './approval-identity.web';
 import {
   ApprovalActionCue,
   ApprovalLabelRow,
   ApprovalLabeledRow,
+  ApprovalTile,
+  ApprovalValueRow,
+  StatementLane,
+  approvalPressableGroupedRow,
   approvalPressableRow,
 } from './approval-primitives.web';
+import {
+  type ApprovalRecipientName,
+  ApprovalRecipientNameBlock,
+} from './approval-recipient-name.web';
 import { approvalFieldPaddingStyle } from './approval-spacing.web';
 import { approvalDimmedDigits } from './approval-surface.web';
 import type { ApprovalLines } from './approval-types.web';
@@ -218,5 +239,355 @@ export function ApprovalCopyAction({ value, caption, label = 'Copy' }: ApprovalC
         {copyStatus(hasCopied, hasCopyFailed)}
       </styled.span>
     </Flex>
+  );
+}
+
+interface ApprovalUpdatedNoteProps {
+  note: ReactNode;
+  isPadded?: boolean;
+}
+
+function ApprovalUpdatedNote({ note, isPadded }: ApprovalUpdatedNoteProps) {
+  return (
+    <Flex
+      alignItems="center"
+      gap="space.02"
+      flexWrap="wrap"
+      mt="-space.01"
+      pb="space.02"
+      pl={
+        isPadded
+          ? 'min(var(--approval-updated-inset, 60px), 40%)'
+          : 'var(--approval-updated-inset, 44px)'
+      }
+    >
+      <Badge label="Updated" variant="info" textColor="primary" flexShrink={0} />
+      <styled.span
+        textStyle="caption.01"
+        color="ink.text-subdued"
+        minWidth={0}
+        overflowWrap="anywhere"
+      >
+        {note}
+      </styled.span>
+    </Flex>
+  );
+}
+
+const qualifierHeads = [
+  'Exactly this item',
+  'Exactly',
+  'At least',
+  'Everything',
+  'Only once approved',
+];
+
+function capitalize(text: string) {
+  return `${text.charAt(0).toUpperCase()}${text.slice(1)}`;
+}
+
+interface SplitQualifier {
+  meta?: string;
+  caption?: string;
+}
+
+function splitQualifier(qualifier?: string): SplitQualifier {
+  if (!qualifier) return {};
+  const head = qualifierHeads.find(item => qualifier === item || qualifier.startsWith(`${item}, `));
+  if (!head) return { caption: qualifier };
+  const rest = qualifier.slice(head.length + 2);
+  return { meta: head, caption: rest ? capitalize(rest) : undefined };
+}
+
+type ApprovalAssetDirection = 'out' | 'in' | 'neutral';
+
+const assetDirectionIconSize = 13;
+const assetDirectionIconStyle = {
+  '& svg': { color: 'inherit' },
+  '& [fill="#12100F" i]': { fill: 'currentColor' },
+  '& svg path:not([fill="#12100F" i])': { fill: 'ink.background-primary' },
+};
+
+function assetDirectionIndicator(direction: ApprovalAssetDirection) {
+  if (direction === 'out') return 'sent';
+  if (direction === 'in') return 'received';
+  return undefined;
+}
+
+function estimateLine(fiat: string | undefined, source: string) {
+  return fiat ? `${fiat} · from ${source}` : `From ${source}`;
+}
+
+interface ApprovalAssetRowProps {
+  icon: ReactNode;
+  label: string;
+  qualifier?: string;
+  amount: ReactNode;
+  fiat?: string;
+  direction: ApprovalAssetDirection;
+  estimateSource?: EstimateSource;
+  updated?: ReactNode;
+}
+
+export function ApprovalAssetRow({
+  icon,
+  label,
+  qualifier,
+  amount,
+  fiat,
+  direction,
+  estimateSource,
+  updated,
+}: ApprovalAssetRowProps) {
+  const { meta, caption } = estimateSource ? { caption: qualifier } : splitQualifier(qualifier);
+  const fiatLine = estimateSource ? estimateLine(fiat, estimateSource.name) : fiat;
+  const indicator = assetDirectionIndicator(direction);
+  const isolatedAmount = <styled.span unicodeBidi="isolate">{amount}</styled.span>;
+  const row = (
+    <ApprovalLabeledRow>
+      <ApprovalLabelRow
+        label={label}
+        icon={
+          indicator && (
+            <styled.span display="inline-flex" css={assetDirectionIconStyle}>
+              <BlockchainActivityIndicatorIcon
+                indicator={indicator}
+                size={assetDirectionIconSize}
+              />
+            </styled.span>
+          )
+        }
+        trailing={estimateSource ? <ApprovalEstimateLabel source={estimateSource} /> : meta}
+      />
+      <ApprovalValueRow icon={icon}>
+        <Stack gap="0" flex="1" minWidth={0}>
+          <styled.span
+            textStyle="label.02"
+            color={direction === 'in' ? 'green.action-primary-default' : 'ink.text-primary'}
+            overflowWrap="anywhere"
+            minWidth={0}
+          >
+            {estimateSource ? <ApproxAmount>{isolatedAmount}</ApproxAmount> : isolatedAmount}
+          </styled.span>
+          {fiatLine && (
+            <styled.span textStyle="caption.02" color="ink.text-subdued" overflowWrap="anywhere">
+              {fiatLine}
+            </styled.span>
+          )}
+          {caption && (
+            <styled.span
+              textStyle="caption.01"
+              color="ink.text-subdued"
+              textWrapStyle="pretty"
+              overflowWrap="anywhere"
+            >
+              {caption}
+            </styled.span>
+          )}
+        </Stack>
+      </ApprovalValueRow>
+    </ApprovalLabeledRow>
+  );
+  if (!updated) return row;
+  return (
+    <Stack gap="0">
+      {row}
+      <ApprovalUpdatedNote note={updated} />
+    </Stack>
+  );
+}
+
+interface ApprovalRecipientRowProps {
+  context?: ApprovalIdentityContext;
+  address: string;
+  label?: string;
+  name?: ApprovalRecipientName;
+  caption?: ApprovalLines;
+  avatar?: ReactNode;
+}
+
+export function ApprovalRecipientRow({
+  address,
+  label = 'Recipient',
+  name,
+  caption,
+  avatar,
+  context,
+}: ApprovalRecipientRowProps) {
+  const hasAddress = hasVisibleCharacter(address);
+  const shownName = name && hasAddress && hasVisibleCharacter(name.value) ? name : undefined;
+  if (!hasAddress) {
+    return (
+      <ApprovalLabeledRow>
+        <ApprovalLabelRow label={label} />
+        <ApprovalValueRow
+          icon={
+            <ApprovalTile>
+              <UserIcon variant="small" />
+            </ApprovalTile>
+          }
+        >
+          <styled.span textStyle="label.02">No address</styled.span>
+        </ApprovalValueRow>
+      </ApprovalLabeledRow>
+    );
+  }
+  return (
+    <ApprovalLabeledRow>
+      <ApprovalLabelRow
+        label={label}
+        trailing={context && <ApprovalIdentityContextLabel context={context} />}
+      />
+      <ApprovalValueRow
+        icon={
+          avatar ?? (
+            <ApprovalTile>
+              <UserIcon variant="small" />
+            </ApprovalTile>
+          )
+        }
+      >
+        <Stack gap={shownName ? 'space.02' : 'space.01'} flex="1" minWidth={0}>
+          {shownName && <ApprovalRecipientNameBlock name={shownName} />}
+          <Box minWidth={0} overflowWrap="anywhere">
+            {address.includes('.') ? (
+              <ApprovalIdentifier principal>{address}</ApprovalIdentifier>
+            ) : (
+              <AddressDisplayer address={address} whiteSpace="break-spaces" unicodeBidi="isolate" />
+            )}
+          </Box>
+          {caption && (
+            <styled.span textStyle="caption.01" color="ink.text-subdued" overflowWrap="anywhere">
+              <ApprovalLinesText lines={caption} />
+            </styled.span>
+          )}
+        </Stack>
+      </ApprovalValueRow>
+    </ApprovalLabeledRow>
+  );
+}
+
+function isRequesterIcon(icon: ReactNode) {
+  return isValidElement(icon) && icon.type === ApprovalRequesterIcon;
+}
+
+interface ApprovalFeeRowProps {
+  amount: ReactNode;
+  icon?: ReactNode;
+  speed?: FeeSpeed;
+  label?: string;
+  fiat?: string;
+  caption?: ApprovalLines;
+  updated?: ReactNode;
+  footnote?: ReactNode;
+  editTriggerRef?: Ref<HTMLButtonElement>;
+  onEdit?(): void;
+}
+
+export function ApprovalFeeRow({
+  amount,
+  icon,
+  speed,
+  label = 'Network fee',
+  fiat,
+  caption,
+  updated,
+  footnote,
+  editTriggerRef,
+  onEdit,
+}: ApprovalFeeRowProps) {
+  const descriptionId = useId();
+  const isGrouped = Boolean(footnote);
+  const isPadded = Boolean(onEdit) || isGrouped;
+  const [summary, ...notes] = Array.isArray(caption) ? caption : [caption];
+  const row = (
+    <ApprovalLabeledRow py={isPadded ? 'space.03' : 'space.02'} px={isPadded ? 'space.04' : '0'}>
+      <ApprovalLabelRow label={label} trailing={onEdit && <ApprovalActionCue label="Change" />} />
+      <ApprovalValueRow
+        icon={
+          isRequesterIcon(icon) ? (
+            icon
+          ) : (
+            <ApprovalTile>
+              <ApprovalFeeIcon icon={icon} speed={speed} size={24} />
+            </ApprovalTile>
+          )
+        }
+      >
+        <Stack gap="0" flex="1" minWidth={0}>
+          <styled.span textStyle="label.02" overflowWrap="anywhere">
+            {amount}
+          </styled.span>
+          {(fiat || summary) && (
+            <styled.span textStyle="caption.02" color="ink.text-subdued" overflowWrap="anywhere">
+              {fiat}
+              {fiat && summary ? ' · ' : null}
+              {summary}
+            </styled.span>
+          )}
+          {notes.length > 0 && (
+            <styled.span textStyle="caption.02" color="ink.text-subdued" overflowWrap="anywhere">
+              <ApprovalLinesText lines={notes} />
+            </styled.span>
+          )}
+        </Stack>
+      </ApprovalValueRow>
+    </ApprovalLabeledRow>
+  );
+  const value = onEdit ? (
+    <Pressable
+      type="button"
+      ref={editTriggerRef}
+      className={isGrouped ? approvalPressableGroupedRow : approvalPressableRow}
+      aria-label="Change fee"
+      aria-describedby={descriptionId}
+      aria-haspopup="dialog"
+      onClick={onEdit}
+    >
+      <Box id={descriptionId}>{row}</Box>
+    </Pressable>
+  ) : (
+    row
+  );
+  const feeRow = updated ? (
+    <Stack gap={onEdit ? 'space.03' : '0'}>
+      {value}
+      <ApprovalUpdatedNote note={updated} isPadded={isPadded} />
+    </Stack>
+  ) : (
+    value
+  );
+  if (!footnote) return feeRow;
+  return (
+    <Stack
+      gap="0"
+      bg="ink.background-secondary"
+      borderWidth={1}
+      borderColor="ink.border-default"
+      borderRadius="md"
+    >
+      {feeRow}
+      <Flex
+        gap="space.02"
+        alignItems="flex-start"
+        mx="space.04"
+        py="space.03"
+        borderTopWidth={1}
+        borderColor="ink.border-default"
+      >
+        <StatementLane>
+          <InfoCircleIcon variant="small" color="ink.text-subdued" />
+        </StatementLane>
+        <styled.p
+          textStyle="caption.01"
+          color="ink.text-subdued"
+          textWrapStyle="pretty"
+          minWidth={0}
+          overflowWrap="anywhere"
+        >
+          {footnote}
+        </styled.p>
+      </Flex>
+    </Stack>
   );
 }
