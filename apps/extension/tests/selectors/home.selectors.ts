@@ -2,6 +2,7 @@ export const HomePageSelectors = {
   AssetList: 'asset-list',
   AvailableBalance: 'available-balance',
   HomePageContainer: 'home-page-container',
+  LedgerTaprootExposureCallout: 'ledger-taproot-exposure-callout',
   ReceiveCryptoAssetBtn: 'receive-crypto-asset-btn',
   ReceiveBtcNativeSegwitQrCodeBtn: 'receive-native-segwit-qr-code-btn',
   ReceiveBtcTaprootQrCodeBtn: 'receive-taproot-qr-code-btn',

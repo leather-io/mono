@@ -47,6 +47,7 @@ export const querySettingsDepsRegistry = {
   // transactions
   'stacks-transactions-service--get-transaction-by-id': ['network'],
   'bitcoin-transactions-service--get-transaction-by-tx-id': ['network'],
+  'bitcoin-transactions-service--get-descriptor-transactions': ['network'],
   // activity
   'blockchain-activity-service--get-activity': ['currency', 'network'],
   'blockchain-activity-service--get-activity-infinite': ['currency', 'network'],
