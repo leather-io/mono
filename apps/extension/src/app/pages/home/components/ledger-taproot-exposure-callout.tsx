@@ -51,7 +51,7 @@ export function LedgerTaprootExposureCallout() {
       title="Update your Ledger Bitcoin app"
       data-testid={HomePageSelectors.LedgerTaprootExposureCallout}
     >
-      This account's Taproot address has sent {exposure.sendCount} transactions. Ledger Bitcoin app
+      This account's Taproot address has signed {exposure.signatureCount} times. Ledger Bitcoin app
       versions before 2.6.0 may sign Taproot transactions with weaker randomness. Update the app to
       2.6.0 or later, then move funds off this Taproot address, to your native SegWit address or an
       unused Taproot address.

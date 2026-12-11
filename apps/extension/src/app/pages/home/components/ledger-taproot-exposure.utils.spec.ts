@@ -5,7 +5,7 @@ import { type UtxoTotals, emptyUtxos } from '@leather.io/services';
 
 import {
   findLedgerTaprootExposure,
-  ledgerTaprootExposureSendThreshold,
+  ledgerTaprootExposureSignatureThreshold,
   makeLedgerTaprootExposureMessageId,
 } from './ledger-taproot-exposure.utils';
 
@@ -38,7 +38,11 @@ function makeSends(count: number, inputAddresses?: string[], txidPrefix = 'send'
   );
 }
 
-const oneBelowThreshold = ledgerTaprootExposureSendThreshold - 1;
+const oneBelowThreshold = ledgerTaprootExposureSignatureThreshold - 1;
+const manyTaprootInputs = Array.from(
+  { length: ledgerTaprootExposureSignatureThreshold },
+  () => taprootAddress
+);
 
 function makeUtxo(address: string, overrides: Partial<OwnedUtxo> = {}): OwnedUtxo {
   return {
@@ -61,11 +65,14 @@ const ledgerArgs = {
   walletType: 'ledger',
   bitcoinNetworkMode: 'mainnet',
   taprootDescriptor,
-  taprootTransactions: makeSends(ledgerTaprootExposureSendThreshold),
+  taprootTransactions: makeSends(ledgerTaprootExposureSignatureThreshold),
   utxos: makeUtxos({ confirmed: [makeUtxo(taprootAddress)] }),
 } as const;
 
-const exposure = { address: taprootAddress, sendCount: ledgerTaprootExposureSendThreshold };
+const exposure = {
+  address: taprootAddress,
+  signatureCount: ledgerTaprootExposureSignatureThreshold,
+};
 
 describe(findLedgerTaprootExposure.name, () => {
   it('ignores a software wallet with enough taproot sends', () => {
@@ -100,7 +107,7 @@ describe(findLedgerTaprootExposure.name, () => {
     expect(
       findLedgerTaprootExposure({
         ...ledgerArgs,
-        taprootTransactions: makeSends(ledgerTaprootExposureSendThreshold - 1),
+        taprootTransactions: makeSends(ledgerTaprootExposureSignatureThreshold - 1),
       })
     ).toBeNull();
   });
@@ -108,7 +115,7 @@ describe(findLedgerTaprootExposure.name, () => {
   it('flags a Ledger wallet with exactly the threshold of sends', () => {
     expect(findLedgerTaprootExposure(ledgerArgs)).toEqual({
       address: taprootAddress,
-      sendCount: ledgerTaprootExposureSendThreshold,
+      signatureCount: ledgerTaprootExposureSignatureThreshold,
     });
   });
 
@@ -116,18 +123,71 @@ describe(findLedgerTaprootExposure.name, () => {
     expect(
       findLedgerTaprootExposure({
         ...ledgerArgs,
-        taprootTransactions: makeSends(ledgerTaprootExposureSendThreshold + 3),
+        taprootTransactions: makeSends(ledgerTaprootExposureSignatureThreshold + 3),
       })
-    ).toEqual({ address: taprootAddress, sendCount: ledgerTaprootExposureSendThreshold + 3 });
+    ).toEqual({
+      address: taprootAddress,
+      signatureCount: ledgerTaprootExposureSignatureThreshold + 3,
+    });
   });
 
-  it('counts a transaction once however many taproot inputs it spends', () => {
+  it('counts every owned taproot input of a transaction as a signature', () => {
     expect(
       findLedgerTaprootExposure({
         ...ledgerArgs,
         taprootTransactions: [
           ...makeSends(oneBelowThreshold - 1),
           makeSend('multi-input', [taprootAddress, taprootAddress, taprootAddress]),
+        ],
+      })
+    ).toEqual({ address: taprootAddress, signatureCount: oneBelowThreshold + 2 });
+  });
+
+  it('flags a single transaction whose owned taproot inputs reach the threshold', () => {
+    expect(
+      findLedgerTaprootExposure({
+        ...ledgerArgs,
+        taprootTransactions: [makeSend('consolidation', manyTaprootInputs)],
+      })
+    ).toEqual(exposure);
+  });
+
+  it('ignores a single transaction one owned taproot input below the threshold', () => {
+    expect(
+      findLedgerTaprootExposure({
+        ...ledgerArgs,
+        taprootTransactions: [makeSend('consolidation', manyTaprootInputs.slice(1))],
+      })
+    ).toBeNull();
+  });
+
+  it('does not count taproot inputs the account does not own', () => {
+    const consolidation = makeSend('consolidation', manyTaprootInputs);
+    expect(
+      findLedgerTaprootExposure({
+        ...ledgerArgs,
+        taprootTransactions: [
+          {
+            ...consolidation,
+            vin: consolidation.vin.map(input =>
+              input.n === 0 ? input : { ...input, owned: false }
+            ),
+          },
+        ],
+      })
+    ).toBeNull();
+  });
+
+  it('does not count inputs from other addresses in the same transaction', () => {
+    expect(
+      findLedgerTaprootExposure({
+        ...ledgerArgs,
+        taprootTransactions: [
+          makeSend('consolidation', [
+            ...manyTaprootInputs.slice(1),
+            otherTaprootAddress,
+            nativeSegwitAddress,
+          ]),
         ],
       })
     ).toBeNull();
@@ -142,7 +202,7 @@ describe(findLedgerTaprootExposure.name, () => {
     ).toBeNull();
   });
 
-  it('does not add up sends from different taproot addresses', () => {
+  it('does not add up signatures from different taproot addresses', () => {
     expect(
       findLedgerTaprootExposure({
         ...ledgerArgs,
@@ -158,7 +218,9 @@ describe(findLedgerTaprootExposure.name, () => {
     expect(
       findLedgerTaprootExposure({
         ...ledgerArgs,
-        taprootTransactions: makeSends(ledgerTaprootExposureSendThreshold, [nativeSegwitAddress]),
+        taprootTransactions: makeSends(ledgerTaprootExposureSignatureThreshold, [
+          nativeSegwitAddress,
+        ]),
       })
     ).toBeNull();
   });
@@ -185,7 +247,7 @@ describe(`${findLedgerTaprootExposure.name} funds condition`, () => {
     expect(
       findLedgerTaprootExposure({
         ...ledgerArgs,
-        taprootTransactions: makeSends(ledgerTaprootExposureSendThreshold + 5),
+        taprootTransactions: makeSends(ledgerTaprootExposureSignatureThreshold + 5),
         utxos: emptyUtxos,
       })
     ).toBeNull();
@@ -239,24 +301,27 @@ describe(`${findLedgerTaprootExposure.name} funds condition`, () => {
     ).toBeNull();
   });
 
-  it('flags the funded address when a more-spent address is empty', () => {
+  it('flags the funded address when a more-signed address is empty', () => {
     expect(
       findLedgerTaprootExposure({
         ...ledgerArgs,
         taprootTransactions: [
-          ...makeSends(ledgerTaprootExposureSendThreshold + 1),
-          ...makeSends(ledgerTaprootExposureSendThreshold, [otherTaprootAddress], 'other'),
+          ...makeSends(ledgerTaprootExposureSignatureThreshold + 1),
+          ...makeSends(ledgerTaprootExposureSignatureThreshold, [otherTaprootAddress], 'other'),
         ],
         utxos: makeUtxos({ confirmed: [makeUtxo(otherTaprootAddress)] }),
       })
-    ).toEqual({ address: otherTaprootAddress, sendCount: ledgerTaprootExposureSendThreshold });
+    ).toEqual({
+      address: otherTaprootAddress,
+      signatureCount: ledgerTaprootExposureSignatureThreshold,
+    });
   });
 });
 
 describe(makeLedgerTaprootExposureMessageId.name, () => {
-  it('changes when the send count grows, so a dismissed warning returns', () => {
-    expect(makeLedgerTaprootExposureMessageId({ address: taprootAddress, sendCount: 2 })).not.toBe(
-      makeLedgerTaprootExposureMessageId({ address: taprootAddress, sendCount: 3 })
-    );
+  it('changes when the signature count grows, so a dismissed warning returns', () => {
+    expect(
+      makeLedgerTaprootExposureMessageId({ address: taprootAddress, signatureCount: 2 })
+    ).not.toBe(makeLedgerTaprootExposureMessageId({ address: taprootAddress, signatureCount: 3 }));
   });
 });
