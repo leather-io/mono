@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 
 import { useGenerateUnsignedBitcoinTx } from '@app/common/transactions/bitcoin/use-generate-bitcoin-tx';
-import { useFeeEditorContext } from '@app/features/fee-editor/fee-editor.context';
+import { useFeeEditorContextWithOptionalFees } from '@app/features/fee-editor/fee-editor.context';
 import { useCurrentPolicy } from '@app/store/policy/policy.selectors';
 
 import { useRpcSendTransferContext } from './rpc-send-transfer.context';
@@ -14,7 +14,7 @@ export interface RpcSendTransferTx {
 }
 
 export function useRpcSendTransferTx(): RpcSendTransferTx {
-  const { selectedFee } = useFeeEditorContext();
+  const { selectedFee } = useFeeEditorContextWithOptionalFees();
   const { amount, recipients, utxos } = useRpcSendTransferContext();
   const policy = useCurrentPolicy();
   const generateTx = useGenerateUnsignedBitcoinTx({ throwError: true });

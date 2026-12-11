@@ -34,13 +34,14 @@ export function BitcoinFeeEditorProvider({
       recipients={recipients}
       utxos={utxos}
     >
-      {({ fees, isLoading, getCustomFee }) => {
+      {({ fees, isInsufficientFunds, isLoading, getCustomFee }) => {
         return (
           <FeeEditorProvider
             availableBalance={availableBalance}
             fees={fees}
             feeType="fee-rate"
             getCustomFee={getCustomFee}
+            isInsufficientFunds={isInsufficientFunds}
             isLoadingFees={isLoading}
             isSponsored={false}
             marketData={marketData}

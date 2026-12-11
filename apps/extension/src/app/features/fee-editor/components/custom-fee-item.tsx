@@ -7,7 +7,7 @@ import { Input } from '@leather.io/ui';
 
 import { FeeItemButton } from '@app/features/fee-editor/components/fee-item-button';
 
-import { type Fee, useFeeEditorContext } from '../fee-editor.context';
+import { type Fee, useFeeEditorContextWithOptionalFees } from '../fee-editor.context';
 import { FeeRateItemLayout } from './fee-rate-item.layout';
 import { FeeValueItemLayout } from './fee-value-item.layout';
 
@@ -17,7 +17,7 @@ interface CustomFeeItemProps {
 export function CustomFeeItem({ fee }: CustomFeeItemProps) {
   const inputRef = useRef<HTMLInputElement>(null);
   const { customFee, feeType, marketData, selectedFee, onSetCustomFee, onSetSelectedFee } =
-    useFeeEditorContext();
+    useFeeEditorContextWithOptionalFees();
 
   const isSelected = selectedFee?.priority === fee.priority;
 
