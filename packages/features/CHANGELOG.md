@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.9.1](https://github.com/leather-io/mono/compare/@leather.io/features-v1.9.0...@leather.io/features-v1.9.1) (2026-12-11)
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * @leather.io/services bumped to 1.69.0
+
 ## [1.9.0](https://github.com/leather-io/mono/compare/@leather.io/features-v1.8.7...@leather.io/features-v1.9.0) (2026-12-07)
 
 
