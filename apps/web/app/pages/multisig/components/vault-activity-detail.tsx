@@ -210,11 +210,6 @@ export function VaultActivityDetail({
         {!proposal ? <DetailRow label="Date">{relativeTime}</DetailRow> : null}
         <DetailRow label="Network">{`${view.chain === 'bitcoin' ? 'Bitcoin' : 'Stacks'} ${mode}`}</DetailRow>
         {txid ? (
-          <DetailRow label="Transaction ID">
-            <CopyAddress addr={txid} emphasis />
-          </DetailRow>
-        ) : null}
-        {txid ? (
           <DetailRow label="Inputs and Outputs">
             {link ? (
               <ExternalLink href={link} withIcon>
@@ -228,6 +223,11 @@ export function VaultActivityDetail({
         {proposal ? (
           <DetailRow label="Signature type">
             {view.chain === 'bitcoin' ? 'PSBT (BIP-174)' : 'Standard multisig (SIP-005)'}
+          </DetailRow>
+        ) : null}
+        {txid ? (
+          <DetailRow label="Transaction ID" stacked>
+            <CopyAddress addr={txid} emphasis full />
           </DetailRow>
         ) : null}
       </DetailTable>
