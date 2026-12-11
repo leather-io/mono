@@ -20,7 +20,6 @@ import {
   btcInsufficientBalanceValidator,
   btcMinimumSpendValidator,
 } from '@app/common/validation/forms/amount-validators';
-import { complianceValidator } from '@app/common/validation/forms/compliance-validators';
 import {
   btcAmountPrecisionValidator,
   currencyAmountValidator,
@@ -79,8 +78,7 @@ export function useBtcSendForm() {
         recipient: stringField().check(
           nonEmptyStringValidator(),
           btcAddressValidator(),
-          btcAddressNetworkValidator(currentNetwork.chain.bitcoin.mode),
-          complianceValidator(btcAddressValidator(), 'send_form_btc')
+          btcAddressNetworkValidator(currentNetwork.chain.bitcoin.mode)
         ),
       })
     ),

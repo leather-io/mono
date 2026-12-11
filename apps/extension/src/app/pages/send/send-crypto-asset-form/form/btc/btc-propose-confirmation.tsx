@@ -18,6 +18,11 @@ import {
   InfoCardSeparator,
 } from '@app/components/info-card/info-card';
 import { Card, Content, Page } from '@app/components/layout';
+import {
+  RecipientRefusedCallout,
+  SendReviewAction,
+} from '@app/features/compliance-review/send-review-compliance';
+import { useComplianceVerdict } from '@app/features/compliance-review/use-compliance-verdict';
 import { PageHeader } from '@app/features/container/headers/page.header';
 import { useCryptoCurrencyMarketData } from '@app/query/common/market-data/market-data.hooks';
 import { useCurrentPolicy } from '@app/store/policy/policy.selectors';
@@ -36,6 +41,7 @@ export function BtcProposeConfirmation({ state }: BtcProposeConfirmationProps) {
   const btcMarketData = useCryptoCurrencyMarketData('BTC');
   const { proposeSendTransaction, isProposing } = useProposeBtcSendTransaction();
   const { psbt, recipient, fee, feeRowValue, time, amount } = state;
+  const recipientVerdict = useComplianceVerdict([recipient], 'send_form_btc');
 
   if (policy?.chain !== 'bitcoin')
     return <Navigate to={RouteUrls.SendCryptoAssetForm.replace(':symbol', 'btc')} replace />;
@@ -76,26 +82,32 @@ export function BtcProposeConfirmation({ state }: BtcProposeConfirmationProps) {
             }}
             dataTestId={SendCryptoAssetSelectors.ConfirmationDetails}
             footer={
-              <Button
-                data-testid={SharedComponentsSelectors.InfoCardButton}
-                aria-busy={isProposing}
-                onClick={() => void initiateProposal()}
-                width="100%"
-              >
-                Propose transaction
-              </Button>
+              <SendReviewAction verdict={recipientVerdict}>
+                <Button
+                  data-testid={SharedComponentsSelectors.InfoCardButton}
+                  aria-busy={isProposing}
+                  onClick={() => void initiateProposal()}
+                  width="100%"
+                >
+                  Propose transaction
+                </Button>
+              </SendReviewAction>
             }
           >
-            <InfoCardAssetValue
-              data-testid={SendCryptoAssetSelectors.ConfirmationDetailsAssetValue}
-              fiatSymbol={txFiatValueSymbol}
-              fiatValue={txFiatValue}
-              mb="space.06"
-              mt="space.05"
-              px="space.05"
-              symbol={symbol}
-              value={String(amount)}
-            />
+            {recipientVerdict === 'refused' ? (
+              <RecipientRefusedCallout />
+            ) : (
+              <InfoCardAssetValue
+                data-testid={SendCryptoAssetSelectors.ConfirmationDetailsAssetValue}
+                fiatSymbol={txFiatValueSymbol}
+                fiatValue={txFiatValue}
+                mb="space.06"
+                mt="space.05"
+                px="space.05"
+                symbol={symbol}
+                value={String(amount)}
+              />
+            )}
 
             <Stack pb="space.06" px="space.06" width="100%">
               <InfoCardRow

@@ -35,6 +35,11 @@ import {
 import { Card, Content, Page } from '@app/components/layout';
 import { SpendSourcesBreakdownRows } from '@app/components/spend-sources/spend-sources-breakdown-rows';
 import { SpendSourcesTaprootCallout } from '@app/components/spend-sources/spend-sources-taproot-callout';
+import {
+  RecipientRefusedCallout,
+  SendReviewAction,
+} from '@app/features/compliance-review/send-review-compliance';
+import { useComplianceVerdict } from '@app/features/compliance-review/use-compliance-verdict';
 import { PageHeader } from '@app/features/container/headers/page.header';
 import { invalidateActivityQueries } from '@app/query/activity/blockchain-activity.query';
 import { useBitcoinBroadcastTransaction } from '@app/query/bitcoin/transaction/use-bitcoin-broadcast-transaction';
@@ -68,6 +73,7 @@ function BtcBroadcastConfirmation({ state }: BtcBroadcastConfirmationProps) {
   const [isBroadcasting, setIsBroadcasting] = useState(false);
   const navigate = useNavigate();
   const { tx, recipient, fee, time: arrivesIn, feeRowValue } = state;
+  const recipientVerdict = useComplianceVerdict([recipient], 'send_form_btc');
 
   const transaction = useMemo(() => btc.Transaction.fromRaw(hexToBytes(tx)), [tx]);
 
@@ -158,28 +164,34 @@ function BtcBroadcastConfirmation({ state }: BtcBroadcastConfirmationProps) {
             }}
             dataTestId={SendCryptoAssetSelectors.ConfirmationDetails}
             footer={
-              <Button
-                data-testid={SharedComponentsSelectors.InfoCardButton}
-                aria-busy={isBroadcasting}
-                onClick={() => void initiateTransaction()}
-                width="100%"
-              >
-                Confirm and send transaction
-              </Button>
+              <SendReviewAction verdict={recipientVerdict}>
+                <Button
+                  data-testid={SharedComponentsSelectors.InfoCardButton}
+                  aria-busy={isBroadcasting}
+                  onClick={() => void initiateTransaction()}
+                  width="100%"
+                >
+                  Confirm and send transaction
+                </Button>
+              </SendReviewAction>
             }
           >
             <SpendSourcesTaprootCallout summary={spendSources} mt="space.05" mx="space.05" />
 
-            <InfoCardAssetValue
-              data-testid={SendCryptoAssetSelectors.ConfirmationDetailsAssetValue}
-              fiatSymbol={txFiatValueSymbol}
-              fiatValue={txFiatValue}
-              mb="space.06"
-              mt="space.05"
-              px="space.05"
-              symbol={symbol}
-              value={transferAmount}
-            />
+            {recipientVerdict === 'refused' ? (
+              <RecipientRefusedCallout />
+            ) : (
+              <InfoCardAssetValue
+                data-testid={SendCryptoAssetSelectors.ConfirmationDetailsAssetValue}
+                fiatSymbol={txFiatValueSymbol}
+                fiatValue={txFiatValue}
+                mb="space.06"
+                mt="space.05"
+                px="space.05"
+                symbol={symbol}
+                value={transferAmount}
+              />
+            )}
 
             <Stack pb="space.06" px="space.06" width="100%">
               <InfoCardRow

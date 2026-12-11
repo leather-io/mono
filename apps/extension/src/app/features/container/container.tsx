@@ -3,6 +3,7 @@ import { Outlet, useLocation } from 'react-router';
 
 import { LoadingSpinner } from '@leather.io/ui';
 
+import { RouteUrls } from '@shared/route-urls';
 import { persistDirtyTracker } from '@shared/storage/dirty-slice-tracker';
 import { analytics } from '@shared/utils/analytics';
 
@@ -10,6 +11,8 @@ import { initalizeAnalytics, useHandleQueuedBackgroundAnalytics } from '@app/com
 import { useProbeNextAccountForActivity } from '@app/common/hooks/account/use-probe-next-account-for-activity';
 import type { ReceiveView } from '@app/common/receive/receive';
 import { ContainerLayout } from '@app/components/layout';
+import { ComplianceLockout } from '@app/features/compliance-lockout/compliance-lockout-screens';
+import { useIsLockedOutByCompliance } from '@app/features/compliance-lockout/use-compliance-lockout';
 import { SwitchAccountSheet } from '@app/features/dialogs/switch-account-sheet/switch-account-sheet';
 import { LedgerFlowHost } from '@app/features/ledger/flow/ledger-flow-host';
 import { UpdateAvailableCallout } from '@app/features/update-available/update-available-callout';
@@ -66,12 +69,21 @@ export function Container() {
   useHandleQueuedBackgroundAnalytics();
   const isWalletReady = useAccountGateDestination() === null;
   useUpdateAppliedToast(isWalletReady);
+  const isLockedOutByCompliance = useIsLockedOutByCompliance();
 
   useEffect(() => {
     analytics.page('view', `${pathname}`);
   }, [pathname]);
 
   if (!hasStateRehydrated) return <LoadingSpinner />;
+
+  if (isLockedOutByCompliance && pathname !== RouteUrls.ViewSecretKey) {
+    return (
+      <ContainerLayout>
+        <ComplianceLockout />
+      </ContainerLayout>
+    );
+  }
 
   return (
     <>
