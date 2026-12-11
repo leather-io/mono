@@ -40,6 +40,32 @@
 
 ---
 
+## [6.118.0](https://github.com/leather-io/mono/compare/@leather.io/extension-v6.117.0...@leather.io/extension-v6.118.0) (2026-12-11)
+
+
+### Features
+
+* **extension:** require minimum ledger bitcoin app version ([#3117](https://github.com/leather-io/mono/issues/3117)) ([3587145](https://github.com/leather-io/mono/commit/358714572ed3271fccdc9ba5ef588f4041c4aed1))
+* **extension:** warn ledger users whose taproot address has sent transactions ([#3119](https://github.com/leather-io/mono/issues/3119)) ([f96770e](https://github.com/leather-io/mono/commit/f96770e80545cbcbb8c8365ffaa533677fbc82de))
+* **ui:** add shared approval building blocks ([#3108](https://github.com/leather-io/mono/issues/3108)) ([742f871](https://github.com/leather-io/mono/commit/742f87175e903cc6675c3742a39e2816e5fbeb7f))
+
+
+### Bug Fixes
+
+* descriptor scriptcode forgery ([#2619](https://github.com/leather-io/mono/issues/2619)) ([95e8f00](https://github.com/leather-io/mono/commit/95e8f0061b2db39286502d196115e65d3c496fcb))
+* **extension:** distinguish vault accounts ([#3096](https://github.com/leather-io/mono/issues/3096)) ([255b7b3](https://github.com/leather-io/mono/commit/255b7b3244f8a513b305eb391face1491d37f74a))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * @leather.io/bitcoin bumped to 0.42.4
+    * @leather.io/features bumped to 1.9.1
+    * @leather.io/queries bumped to 0.20.0
+    * @leather.io/services bumped to 1.69.0
+    * @leather.io/ui bumped to 1.122.0
+
 ## [6.117.0](https://github.com/leather-io/mono/compare/@leather.io/extension-v6.116.0...@leather.io/extension-v6.117.0) (2026-12-07)
 
 
