@@ -11,7 +11,7 @@ import { analytics } from '@shared/utils/analytics';
 import { useUserSettings } from '@app/hooks/use-user-settings';
 import { useCurrentAccountNativeSegwitIndexZeroPayerNullable } from '@app/store/accounts/blockchain/bitcoin/native-segwit-account.hooks';
 
-function useCheckAddressComplianceQueries(addresses: string[]) {
+export function useCheckAddressComplianceQueries(addresses: string[]) {
   const settings = useUserSettings();
   const uniqueAddresses = uniqueArray(addresses.filter(address => !isEmptyString(address)));
   const results = useQueries({
