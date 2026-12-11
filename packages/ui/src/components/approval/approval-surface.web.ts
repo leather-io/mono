@@ -7,6 +7,18 @@ export const approvalGroupSurface = css({
   borderRadius: 'md',
 });
 
+export const approvalInteractiveTrigger = css({
+  px: 'space.03',
+  py: 'space.02',
+  minHeight: '40px',
+  borderRadius: 'md',
+  bg: 'ink.component-background-default',
+  '&:hover': {
+    backgroundImage:
+      'linear-gradient(token(colors.ink.component-background-hover), token(colors.ink.component-background-hover))',
+  },
+});
+
 export const approvalFieldDividers = css({
   '& > :not(:last-child)': { '--approval-field-padding-end': 'token(spacing.space.04)' },
   '& > * + *': {

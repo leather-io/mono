@@ -484,3 +484,38 @@ describe(ApprovalRecipientRow.name, () => {
     expect(container.innerHTML).not.toContain('user-16-16');
   });
 });
+
+describe('ApprovalRecipientRow addressHighlight', () => {
+  test('marks only the given characters and reads the address and the marked part aloud', () => {
+    const { container } = render(
+      <ApprovalRecipientRow address={address} addressHighlight={{ start: 16, length: 4 }} />
+    );
+    const visual = container.querySelector('[aria-hidden="true"][class*="flex-wrap_wrap"]');
+    const characters = Array.from(visual?.querySelectorAll('span > span') ?? []);
+    expect(characters.map(character => character.textContent).join('')).toBe(address);
+    const marked = characters.filter(character =>
+      character.className.includes('bg_yellow.background-secondary')
+    );
+    expect(marked.map(character => character.textContent).join('')).toBe('2V5R');
+    expect(characters.indexOf(marked[0] ?? characters[0])).toBe(16);
+    expect(visual?.nextElementSibling?.textContent).toBe(
+      `${address}. Characters 17 to 20 are highlighted: 2 V 5 R`
+    );
+    expect(container.innerHTML).not.toContain(exactWhitespace);
+  });
+
+  test.each([
+    ['outside the address', address, { start: 38, length: 4 }, addressFont],
+    ['negative', address, { start: -1, length: 4 }, addressFont],
+    ['empty', address, { start: 0, length: 0 }, addressFont],
+    ['fractional', address, { start: 1.5, length: 4 }, addressFont],
+    ['on a contract principal', contractPrincipal, { start: 16, length: 4 }, codeFont],
+  ])('draws the plain address when the highlight is %s', (_, value, addressHighlight, font) => {
+    const { container } = render(
+      <ApprovalRecipientRow address={value} addressHighlight={addressHighlight} />
+    );
+    expect(container.innerHTML).not.toContain('bg_yellow.background-secondary');
+    expect(container.textContent).not.toContain('are highlighted');
+    expect(container.innerHTML).toContain(font);
+  });
+});

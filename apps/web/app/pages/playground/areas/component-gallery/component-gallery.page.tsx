@@ -29,6 +29,7 @@ import {
   ApprovalFeeIcon,
   ApprovalFeeRow,
   ApprovalFingerprint,
+  ApprovalFooter,
   ApprovalGuarantee,
   ApprovalIdentifier,
   ApprovalInlineAction,
@@ -323,6 +324,21 @@ const hostileArguments: ComponentProps<typeof ApprovalArgumentRow>['argument'][]
     fields: [{ key: `key_${longUnbroken}`, value: `${galleryAddress}.${longUnbroken}` }],
   },
 ];
+type FooterAcknowledged = Extract<
+  NonNullable<ComponentProps<typeof ApprovalFooter>['confirmation']>,
+  { mode: 'acknowledge' }
+>['acknowledged'];
+type FooterEntry = Extract<
+  NonNullable<ComponentProps<typeof ApprovalFooter>['confirmation']>,
+  { mode: 'retype' }
+>['entry'];
+type FooterStage = 'ready' | 'warned' | 'blocked' | 'busy';
+const footerStages: FooterStage[] = ['ready', 'warned', 'blocked', 'busy'];
+const footerStatement = 'I understand this isn’t Bitflow’s contract';
+const footerHighlight = { start: 16, length: 4 };
+const footerTotal = { amount: { value: '2,400.002100', symbol: 'STX' }, fiat: '$1,949.76' };
+const hostileOrigin = `https://app.bitflow.finance\u202Emoc.live`;
+
 const cautionDetails =
   'Without post-conditions, nothing limits what this contract can take from your account.';
 
@@ -338,6 +354,20 @@ export function ComponentGalleryPage() {
   const [isHostileSwitchOn, setIsHostileSwitchOn] = useState(false);
   const [isAfterLongOn, setIsAfterLongOn] = useState(false);
   const [hasLongFingerprint, setHasLongFingerprint] = useState(false);
+  const [footerStage, setFooterStage] = useState<FooterStage>('ready');
+  const [footerAcknowledged, setFooterAcknowledged] = useState<FooterAcknowledged>();
+  const [staticAcknowledged, setStaticAcknowledged] = useState<FooterAcknowledged>();
+  const [hostileAcknowledged, setHostileAcknowledged] = useState<FooterAcknowledged>();
+  const [footerEntry, setFooterEntry] = useState<FooterEntry>();
+  const [hostileEntry, setHostileEntry] = useState<FooterEntry>();
+  const [footerConfirmCount, setFooterConfirmCount] = useState(0);
+  const [footerCancelCount, setFooterCancelCount] = useState(0);
+  function confirmFooter() {
+    setFooterConfirmCount(count => count + 1);
+  }
+  function cancelFooter() {
+    setFooterCancelCount(count => count + 1);
+  }
 
   return (
     <Box p="space.07" maxWidth="1100px">
@@ -1361,6 +1391,315 @@ export function ComponentGalleryPage() {
               />
             </Flex>
           </Slot>
+        </Flex>
+      </Section>
+      <Section
+        title="Approval footer and highlighted address"
+        note="ApprovalFooter in every state, the look-alike highlight on the recipient row from @leather.io/ui, at four widths. The first footer in each slot follows the state buttons."
+      >
+        <Flex
+          gap="space.03"
+          flexWrap="wrap"
+          alignItems="center"
+          mb="space.05"
+          color="ink.text-primary"
+        >
+          {footerStages.map(stage => (
+            <Button
+              key={stage}
+              size="sm"
+              variant={footerStage === stage ? 'solid' : 'outline'}
+              data-gallery-footer-stage={stage}
+              onClick={() => setFooterStage(stage)}
+            >
+              {stage}
+            </Button>
+          ))}
+          <styled.span textStyle="caption.01" data-gallery-footer-counts>
+            {`Confirmed ${footerConfirmCount} · Cancelled ${footerCancelCount}`}
+          </styled.span>
+        </Flex>
+        <Flex gap="space.06" flexWrap="wrap" alignItems="flex-start" color="ink.text-primary">
+          {rowSlotWidths.map(width => (
+            <Slot key={width} label={`Footer at ${width}`}>
+              <Flex
+                direction="column"
+                gap="space.07"
+                style={{ width }}
+                data-gallery-rows={`footer-${width}`}
+              >
+                <Box data-gallery-footer="sequence">
+                  <ApprovalFooter
+                    requestKey="gallery"
+                    primaryLabel="Approve"
+                    total={footerTotal}
+                    isBusy={footerStage === 'busy'}
+                    blockedReason={
+                      footerStage === 'blocked'
+                        ? 'Switch networks in the app to continue.'
+                        : undefined
+                    }
+                    confirmation={
+                      footerStage === 'ready'
+                        ? undefined
+                        : {
+                            mode: 'acknowledge',
+                            statement: footerStatement,
+                            acknowledged: footerAcknowledged,
+                            onAcknowledgedChange: setFooterAcknowledged,
+                          }
+                    }
+                    onPrimaryClick={confirmFooter}
+                    onSecondaryClick={cancelFooter}
+                  />
+                </Box>
+                <Box data-gallery-footer="warned">
+                  <ApprovalFooter
+                    requestKey="gallery"
+                    primaryLabel="Approve"
+                    total={footerTotal}
+                    confirmation={{
+                      mode: 'acknowledge',
+                      statement: footerStatement,
+                      acknowledged: staticAcknowledged,
+                      onAcknowledgedChange: setStaticAcknowledged,
+                    }}
+                    onPrimaryClick={confirmFooter}
+                    onSecondaryClick={cancelFooter}
+                  />
+                </Box>
+                <Box data-gallery-footer="ready">
+                  <ApprovalFooter
+                    requestKey="gallery"
+                    primaryLabel="Confirm"
+                    total={{ ...footerTotal, priced: 'Priced 1 min ago' }}
+                    reversibility="replaceable"
+                    onPrimaryClick={confirmFooter}
+                    onSecondaryClick={cancelFooter}
+                  />
+                </Box>
+                <Box data-gallery-footer="hold">
+                  <ApprovalFooter
+                    requestKey="gallery"
+                    primaryLabel="Approve"
+                    confirmation={{ mode: 'hold', holdLabel: 'Hold to approve' }}
+                    total={{
+                      label: 'Listed total',
+                      amount: { value: '1,500.003000', symbol: 'STX' },
+                    }}
+                    hint="Unlisted transfers are not counted."
+                    onPrimaryClick={confirmFooter}
+                    onSecondaryClick={cancelFooter}
+                  />
+                </Box>
+                <Box data-gallery-footer="retype">
+                  <Box pb="space.06">
+                    <ApprovalRecipientRow
+                      address={galleryAddress}
+                      addressHighlight={footerHighlight}
+                      context={{ status: 'caution', label: 'Lookalike' }}
+                      caption="You haven’t sent to this address before"
+                    />
+                  </Box>
+                  <ApprovalFooter
+                    requestKey="gallery"
+                    primaryLabel="Send"
+                    confirmation={{
+                      mode: 'retype',
+                      prompt: 'Type the highlighted characters from the address',
+                      value: galleryAddress,
+                      start: footerHighlight.start,
+                      length: footerHighlight.length,
+                      entry: footerEntry,
+                      onEntryChange: setFooterEntry,
+                    }}
+                    total={footerTotal}
+                    onPrimaryClick={confirmFooter}
+                    onSecondaryClick={cancelFooter}
+                  />
+                </Box>
+                <Box data-gallery-footer="blocked">
+                  <ApprovalFooter
+                    requestKey="gallery"
+                    primaryLabel="Sign"
+                    secondaryLabel="Reject"
+                    total={{ label: 'Leaving', amount: { value: '0.00021000', symbol: 'BTC' } }}
+                    blockedReason="Leather won’t sign an input it can’t verify."
+                    reversibility="signed-copy"
+                    onPrimaryClick={confirmFooter}
+                    onSecondaryClick={cancelFooter}
+                  />
+                </Box>
+                <Box data-gallery-footer="busy">
+                  <ApprovalFooter
+                    requestKey="gallery"
+                    primaryLabel="Sign"
+                    isBusy
+                    total={{
+                      amount: [
+                        { value: '0.01003000', symbol: 'sBTC' },
+                        { value: '0.003000', symbol: 'STX' },
+                      ],
+                      fiat: '$1,101.07',
+                    }}
+                    secondaryTotal={{
+                      label: 'Locked, stays in your account',
+                      amount: { value: '5,000.000000', symbol: 'STX' },
+                    }}
+                    onPrimaryClick={confirmFooter}
+                    onSecondaryClick={cancelFooter}
+                  />
+                </Box>
+                <Box data-gallery-footer="disabled">
+                  <ApprovalFooter
+                    requestKey="gallery"
+                    primaryLabel="Sign on Ledger"
+                    isPrimaryDisabled
+                    hint="Unlock your Ledger to continue."
+                    reversibility="proposal"
+                    onPrimaryClick={confirmFooter}
+                    onSecondaryClick={cancelFooter}
+                  />
+                </Box>
+                <Box data-gallery-footer="danger">
+                  <ApprovalFooter
+                    requestKey="gallery"
+                    primaryLabel="Cancel transaction"
+                    secondaryLabel="Close"
+                    primaryIntent="danger"
+                    reversibility="cycle-end"
+                    onPrimaryClick={confirmFooter}
+                    onSecondaryClick={cancelFooter}
+                  />
+                </Box>
+                <Box data-gallery-footer="single">
+                  <ApprovalFooter
+                    requestKey="gallery"
+                    isSingle
+                    primaryLabel="Close"
+                    reversibility="signed-copy"
+                    outcome="Nothing moves until it is broadcast."
+                    onPrimaryClick={confirmFooter}
+                    onSecondaryClick={cancelFooter}
+                  />
+                </Box>
+                <Box data-gallery-footer="single-busy">
+                  <ApprovalFooter
+                    requestKey="gallery"
+                    isSingle
+                    isBusy
+                    primaryLabel="Continue on Ledger"
+                    secondaryLabel="Close"
+                    onPrimaryClick={confirmFooter}
+                    onSecondaryClick={cancelFooter}
+                  />
+                </Box>
+              </Flex>
+            </Slot>
+          ))}
+          {rowSlotWidths.map(width => (
+            <Slot key={width} label={`Hostile footer at ${width}`}>
+              <Flex
+                direction="column"
+                gap="space.07"
+                style={{ width }}
+                data-gallery-rows={`footer-hostile-${width}`}
+              >
+                <ApprovalFooter
+                  requestKey="gallery"
+                  primaryLabel={longUnbroken}
+                  secondaryLabel={longUnbroken}
+                  total={{
+                    label: longUnbroken,
+                    amount: { value: '1,000', symbol: hostileSymbols[0] },
+                    fiat: longUnbroken,
+                    priced: longUnbroken,
+                  }}
+                  secondaryTotal={{
+                    label: longUnbroken,
+                    amount: { value: '9'.repeat(60), symbol: longUnbroken },
+                  }}
+                  hint={longUnbroken}
+                  outcome={`${hostileOrigin} gets the signed transaction and can send it later.`}
+                  confirmation={{
+                    mode: 'acknowledge',
+                    statement: `${hostileOrigin} ${longUnbroken}`,
+                    acknowledged: hostileAcknowledged,
+                    onAcknowledgedChange: setHostileAcknowledged,
+                  }}
+                  onPrimaryClick={confirmFooter}
+                  onSecondaryClick={cancelFooter}
+                />
+                <ApprovalFooter
+                  requestKey="gallery"
+                  primaryLabel="Approve this request for a very long action name"
+                  secondaryLabel="Discard both of them"
+                  blockedReason={`${hostileOrigin} ${longUnbroken}`}
+                  onPrimaryClick={confirmFooter}
+                  onSecondaryClick={cancelFooter}
+                />
+                <ApprovalFooter
+                  requestKey="gallery"
+                  primaryLabel="Sign"
+                  blockedReason=" "
+                  onPrimaryClick={confirmFooter}
+                  onSecondaryClick={cancelFooter}
+                />
+                <ApprovalFooter
+                  requestKey="gallery"
+                  primaryLabel="Send"
+                  confirmation={{
+                    mode: 'retype',
+                    prompt: longUnbroken,
+                    value: galleryAddress,
+                    start: 60,
+                    length: 4,
+                    entry: hostileEntry,
+                    onEntryChange: setHostileEntry,
+                  }}
+                  onPrimaryClick={confirmFooter}
+                  onSecondaryClick={cancelFooter}
+                />
+                <ApprovalFooter
+                  requestKey="gallery"
+                  primaryLabel="Send"
+                  confirmation={{
+                    mode: 'retype',
+                    prompt: longUnbroken,
+                    value: galleryAddress,
+                    start: footerHighlight.start,
+                    length: footerHighlight.length,
+                    entry: hostileEntry,
+                    onEntryChange: setHostileEntry,
+                  }}
+                  onPrimaryClick={confirmFooter}
+                  onSecondaryClick={cancelFooter}
+                />
+                <ApprovalFooter
+                  requestKey="gallery"
+                  primaryLabel="Approve"
+                  confirmation={{ mode: 'hold', holdLabel: longUnbroken }}
+                  onPrimaryClick={confirmFooter}
+                  onSecondaryClick={cancelFooter}
+                />
+                <ApprovalFooter
+                  requestKey="gallery"
+                  isSingle
+                  primaryLabel={longUnbroken}
+                  onPrimaryClick={confirmFooter}
+                  onSecondaryClick={cancelFooter}
+                />
+                <ApprovalRecipientRow
+                  address={galleryAddress}
+                  addressHighlight={{ start: 60, length: 4 }}
+                />
+                <ApprovalRecipientRow
+                  address={`${galleryAddress}.pool-v2`}
+                  addressHighlight={footerHighlight}
+                />
+              </Flex>
+            </Slot>
+          ))}
         </Flex>
       </Section>
     </Box>

@@ -24,6 +24,7 @@ export {
 } from './components/approval/approval-detail-group.web';
 export { ApprovalFeeIcon } from './components/approval/approval-fee-speed.web';
 export { ApprovalFingerprint } from './components/approval/approval-fingerprint.web';
+export { ApprovalFooter } from './components/approval/approval-footer.web';
 export {
   ApprovalAccountAvatar,
   ApprovalAccountPicker,

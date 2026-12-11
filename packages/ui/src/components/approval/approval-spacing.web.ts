@@ -45,6 +45,7 @@ interface ApprovalSpacingStyle extends CSSProperties {
   [variable: `--approval-${string}`]: string;
 }
 
+export const approvalContentInsetStyle = { paddingInline: approvalSpacingValue('inset') };
 export const approvalSectionGapStyle = { rowGap: approvalSpacingValue('section') };
 export const approvalCompactRowsStyle: ApprovalSpacingStyle = {
   '--approval-label-value-gap': approvalSpacingValue('compact'),

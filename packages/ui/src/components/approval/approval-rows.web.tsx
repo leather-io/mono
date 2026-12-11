@@ -15,7 +15,16 @@ import { IconButton } from '../icon-button/icon-button.web';
 import { Pressable } from '../pressable/pressable.web';
 import { ApprovalEstimateLabel, ApproxAmount, type EstimateSource } from './approval-estimate.web';
 import { ApprovalFeeIcon } from './approval-fee-speed.web';
-import { hasVisibleCharacter, splitContractId, splitTrailingZeros } from './approval-format.web';
+import {
+  hasVisibleCharacter,
+  noAddressLabel,
+  splitContractId,
+  splitTrailingZeros,
+} from './approval-format.web';
+import {
+  ApprovalHighlightedAddress,
+  readHighlightedCharacters,
+} from './approval-highlighted-address.web';
 import {
   type ApprovalIdentityContext,
   ApprovalIdentityContextLabel,
@@ -397,9 +406,15 @@ export function ApprovalAssetRow({
   );
 }
 
+interface ApprovalAddressHighlight {
+  start: number;
+  length: number;
+}
+
 interface ApprovalRecipientRowProps {
   context?: ApprovalIdentityContext;
   address: string;
+  addressHighlight?: ApprovalAddressHighlight;
   label?: string;
   name?: ApprovalRecipientName;
   caption?: ApprovalLines;
@@ -408,6 +423,7 @@ interface ApprovalRecipientRowProps {
 
 export function ApprovalRecipientRow({
   address,
+  addressHighlight,
   label = 'Recipient',
   name,
   caption,
@@ -416,6 +432,10 @@ export function ApprovalRecipientRow({
 }: ApprovalRecipientRowProps) {
   const hasAddress = hasVisibleCharacter(address);
   const shownName = name && hasAddress && hasVisibleCharacter(name.value) ? name : undefined;
+  const highlighted =
+    addressHighlight && !address.includes('.')
+      ? readHighlightedCharacters(address, addressHighlight.start, addressHighlight.length)
+      : undefined;
   if (!hasAddress) {
     return (
       <ApprovalLabeledRow>
@@ -427,7 +447,7 @@ export function ApprovalRecipientRow({
             </ApprovalTile>
           }
         >
-          <styled.span textStyle="label.02">No address</styled.span>
+          <styled.span textStyle="label.02">{noAddressLabel}</styled.span>
         </ApprovalValueRow>
       </ApprovalLabeledRow>
     );
@@ -450,9 +470,17 @@ export function ApprovalRecipientRow({
         <Stack gap={shownName ? 'space.02' : 'space.01'} flex="1" minWidth={0}>
           {shownName && <ApprovalRecipientNameBlock name={shownName} />}
           <Box minWidth={0} overflowWrap="anywhere">
-            {address.includes('.') ? (
+            {addressHighlight && highlighted !== undefined && (
+              <ApprovalHighlightedAddress
+                address={address}
+                start={addressHighlight.start}
+                highlighted={highlighted}
+              />
+            )}
+            {highlighted === undefined && address.includes('.') && (
               <ApprovalIdentifier principal>{address}</ApprovalIdentifier>
-            ) : (
+            )}
+            {highlighted === undefined && !address.includes('.') && (
               <AddressDisplayer address={address} whiteSpace="break-spaces" unicodeBidi="isolate" />
             )}
           </Box>

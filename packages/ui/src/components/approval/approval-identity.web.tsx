@@ -18,6 +18,8 @@ import { ApprovalAccountIcon } from './approval-account-icon.web';
 import {
   type RequesterOrigin,
   hasVisibleCharacter,
+  isPrintableAscii,
+  noAddressLabel,
   parseRequesterOrigin,
 } from './approval-format.web';
 import {
@@ -261,9 +263,7 @@ type ApprovalAccountPickerProps =
   | ApprovalAccountPickerPressableProps;
 
 const unnamedAccountLabel = 'Unnamed account';
-const noAddressLabel = 'No address';
 const pickerBodyMinWidth = '96px';
-const printableAscii = /^[\x21-\x7E]+$/;
 
 const approvalPickerCard = css({
   bg: 'ink.background-secondary',
@@ -273,7 +273,7 @@ const approvalPickerCard = css({
 });
 
 function toPickerAddress(address: string) {
-  if (!printableAscii.test(address)) return noAddressLabel;
+  if (!isPrintableAscii(address)) return noAddressLabel;
   return address;
 }
 

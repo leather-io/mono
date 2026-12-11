@@ -134,6 +134,14 @@ export function hasVisibleCharacter(text: string) {
   return visibleCharacter.test(text);
 }
 
+const printableAscii = /^[\x21-\x7E]+$/;
+
+export const noAddressLabel = 'No address';
+
+export function isPrintableAscii(text: string) {
+  return printableAscii.test(text);
+}
+
 export function splitContractId(contractId: string) {
   const dotIndex = contractId.indexOf('.');
   if (dotIndex === -1) return { address: contractId, name: undefined };
