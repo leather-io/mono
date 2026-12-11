@@ -6,4 +6,6 @@ export interface SearchInputProps {
   textUrl: string;
   setTextUrl(textUrl: string): void;
   onSubmit(): void;
+  onFocus(): void;
+  onBlur(): void;
 }

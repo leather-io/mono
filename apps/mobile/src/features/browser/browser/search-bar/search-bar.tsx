@@ -1,6 +1,6 @@
 import { type RefObject, useRef } from 'react';
 import { Keyboard, type TextInputInstance } from 'react-native';
-import Animated from 'react-native-reanimated';
+import Animated, { useSharedValue } from 'react-native-reanimated';
 import type { default as WebView, WebViewNavigation } from 'react-native-webview';
 
 import { GradientBorder } from '@/components/gradient-border';
@@ -43,9 +43,10 @@ export function SearchBar({
 }: SearchBarProps) {
   const theme = useTheme();
   const textInputRef = useRef<TextInputInstance>(null);
+  const isUrlInputFocused = useSharedValue(false);
 
   const router = useRouter();
-  const { keyboardAvoidingStyle, searchBarStyle } = useSearchBarAnimatedStyles();
+  const { keyboardAvoidingStyle, searchBarStyle } = useSearchBarAnimatedStyles(isUrlInputFocused);
 
   function goBack() {
     webViewRef.current?.goBack();
@@ -102,6 +103,12 @@ export function SearchBar({
           textUrl={textUrl}
           setTextUrl={setTextUrl}
           onSubmit={onSubmit}
+          onFocus={() => {
+            isUrlInputFocused.value = true;
+          }}
+          onBlur={() => {
+            isUrlInputFocused.value = false;
+          }}
         />
         <SearchBarToolbar
           onExplore={() => {
