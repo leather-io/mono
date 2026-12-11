@@ -114,7 +114,7 @@ export type ActiveLedgerFlowRequest =
   | ActiveLedgerSigningRequest
   | (LedgerNonSigningFlowRequest & { id: number });
 
-export interface LedgerStacksAppVersionInfo {
+export interface LedgerAppVersionInfo {
   currentVersion: string;
   requiredVersion: string;
 }
@@ -130,7 +130,8 @@ export type LedgerStep =
   | { name: 'payload-invalid' }
   | { name: 'operation-rejected'; description?: string }
   | { name: 'disconnected' }
-  | { name: 'outdated-stacks-app'; versionInfo?: LedgerStacksAppVersionInfo }
+  | { name: 'outdated-stacks-app'; versionInfo?: LedgerAppVersionInfo }
+  | { name: 'outdated-bitcoin-app'; versionInfo?: LedgerAppVersionInfo }
   | { name: 'choose-address-standard'; connectImmediatelyAfter: boolean };
 
 export type LedgerStepName = LedgerStep['name'];
