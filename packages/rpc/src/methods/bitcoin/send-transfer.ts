@@ -6,7 +6,7 @@ export const rpcSendTransferLegacyParamSchema = z.object({
   account: z.number().optional(),
   address: z.string(),
   amount: z.coerce.string(),
-  network: z.string(),
+  network: z.string().optional(),
   broadcast: z.boolean().optional(),
 });
 export type RpcSendTransferLegacyParams = z.infer<typeof rpcSendTransferLegacyParamSchema>;
@@ -19,7 +19,7 @@ const transferRecipientParamSchema = z.object({
 export const rpcSendTransferNewParamsSchema = z.object({
   account: z.number().optional(),
   recipients: z.array(transferRecipientParamSchema),
-  network: z.string(),
+  network: z.string().optional(),
   broadcast: z.boolean().optional(),
 });
 export type RpcSendTransferParams = z.infer<typeof rpcSendTransferNewParamsSchema>;

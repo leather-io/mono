@@ -1,3 +1,5 @@
+import { omit } from 'remeda';
+
 import {
   rpcSendTransferLegacyParamSchema,
   rpcSendTransferNewParamsSchema,
@@ -52,6 +54,32 @@ describe('sendTransfer', () => {
     expect(
       rpcSendTransferNewParamsSchema.safeParse({ ...newParams, broadcast: 'false' }).success
     ).toEqual(false);
+  });
+
+  test('legacy params accept an omitted network', () => {
+    const legacyParamsWithoutNetwork = omit(legacyParams, ['network']);
+    expect(rpcSendTransferLegacyParamSchema.safeParse(legacyParamsWithoutNetwork).success).toEqual(
+      true
+    );
+  });
+
+  test('new params accept an omitted network', () => {
+    const newParamsWithoutNetwork = omit(newParams, ['network']);
+    expect(
+      rpcSendTransferNewParamsSchema.safeParse({ ...newParamsWithoutNetwork, broadcast: false })
+        .success
+    ).toEqual(true);
+  });
+
+  test('request accepts params without a network', () => {
+    expect(
+      sendTransfer.request.safeParse({
+        jsonrpc: '2.0',
+        id: '1',
+        method: 'sendTransfer',
+        params: { recipients: newParams.recipients, broadcast: false },
+      }).success
+    ).toEqual(true);
   });
 
   test('result schema accepts a txid without transaction', () => {
