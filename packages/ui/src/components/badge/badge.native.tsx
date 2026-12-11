@@ -1,3 +1,5 @@
+import type { ReactNode } from 'react';
+
 import { type ResponsiveValue } from '@shopify/restyle';
 
 import { type Theme } from '../../theme-native';
@@ -46,7 +48,13 @@ const badgeSizes: Record<BadgeSize, number> = {
   md: 24,
 };
 
+const badgeIconInsets: Record<BadgeSize, keyof Theme['spacing']> = {
+  sm: '0.5',
+  md: '1',
+};
+
 export interface BadgeProps extends BoxProps {
+  icon?: ReactNode;
   label: string;
   variant?: BadgeVariant;
   size?: BadgeSize;
@@ -55,6 +63,7 @@ export interface BadgeProps extends BoxProps {
 }
 
 export function Badge({
+  icon,
   variant = 'default',
   size = 'sm',
   outlined,
@@ -73,8 +82,12 @@ export function Badge({
       borderWidth={1}
       height={badgeSizes[size]}
       px="2"
+      flexDirection={icon ? 'row' : undefined}
+      gap={icon ? '1' : undefined}
+      pl={icon ? badgeIconInsets[size] : undefined}
       {...props}
     >
+      {icon}
       <Text variant="label03" color={textColor === 'primary' ? 'ink.text-primary' : styles.color}>
         {props.label}
       </Text>
