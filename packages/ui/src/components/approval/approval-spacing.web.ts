@@ -1,0 +1,40 @@
+import { token } from 'leather-styles/tokens';
+
+type ApprovalSpacingToken =
+  | 'space.01'
+  | 'space.02'
+  | 'space.03'
+  | 'space.04'
+  | 'space.05'
+  | 'space.06';
+
+type ApprovalSpacingRole = 'compact' | 'standalone' | 'section' | 'inset';
+
+interface ApprovalSpacingField {
+  variable: `--approval-${string}`;
+  defaultToken: ApprovalSpacingToken;
+}
+
+const approvalSpacingFields: Record<ApprovalSpacingRole, ApprovalSpacingField> = {
+  compact: {
+    variable: '--approval-compact-gap',
+    defaultToken: 'space.02',
+  },
+  standalone: {
+    variable: '--approval-standalone-gap',
+    defaultToken: 'space.03',
+  },
+  section: {
+    variable: '--approval-section-gap',
+    defaultToken: 'space.03',
+  },
+  inset: {
+    variable: '--approval-screen-inset',
+    defaultToken: 'space.05',
+  },
+};
+
+export function approvalSpacingValue(role: ApprovalSpacingRole) {
+  const { variable, defaultToken } = approvalSpacingFields[role];
+  return `var(${variable}, ${token.var(`spacing.${defaultToken}`)})`;
+}
