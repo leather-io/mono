@@ -41,6 +41,7 @@ export { TouchableOpacity } from './components/button/touchable-opacity.native';
 export type { Theme, ThemeVariant } from './theme-native';
 export * from './icons/index.native';
 export { Flag } from './components/flag/flag.native';
+export { FeeSpeedIcon } from './components/fee-speed-icon/fee-speed-icon.native';
 export { ItemLayout } from './components/item-layout/item-layout.native';
 export { Cell, type CellProps } from './components/cell/cell.native';
 export {
