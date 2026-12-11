@@ -28,6 +28,7 @@ export { Callout, type CalloutProps } from './components/callout/callout.web';
 export { CircularProgress } from './components/circular-progress/circular-progress.web';
 export { DropdownMenu } from './components/dropdown-menu/dropdown-menu.web';
 export { Flag, type FlagProps } from './components/flag/flag.web';
+export { FeeSpeedIcon } from './components/fee-speed-icon/fee-speed-icon.web';
 export { Highlighter, type HighlighterProps } from './components/highlighting/highlighter.web';
 export { HoverCard } from './components/hover-card/hover-card.web';
 export { Hr, DashedHr, type HrProps } from './components/hr.web';
