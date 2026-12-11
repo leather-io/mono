@@ -16,6 +16,16 @@ export {
   AddressDisplayer,
   type AddressDisplayerProps,
 } from './components/address-displayer/address-displayer.web';
+export {
+  ApprovalCallout,
+  ApprovalCaution,
+  ApprovalCheck,
+  ApprovalGuarantee,
+  ApprovalInlineAction,
+  ApprovalNote,
+  ApprovalPermission,
+} from './components/approval/approval-notices.web';
+export { ApprovalSourceCheck } from './components/approval/approval-source.web';
 export { Avatar, AvatarIndicatorBadge, type AvatarProps } from './components/avatar/avatar.web';
 export { Badge, type BadgeProps } from './components/badge/badge.web';
 export {
