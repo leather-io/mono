@@ -1,8 +1,7 @@
-import { ClarityType, type ClarityValue } from '@stacks/transactions';
 import { AxiosError, AxiosHeaders, type AxiosResponse } from 'axios';
 import { describe, expect, it, vi } from 'vitest';
 
-import { defaultNetworksKeyedById } from '@leather.io/models';
+import { type NetworkConfiguration, defaultNetworksKeyedById } from '@leather.io/models';
 
 import type { EmilyApiClient } from '../infrastructure/api/emily/emily-api.client';
 import type { EmilyDepositRequest } from '../infrastructure/api/emily/emily-api.types';
@@ -16,9 +15,6 @@ vi.mock('@leather.io/utils', async () => ({
   ...(await vi.importActual('@leather.io/utils')),
   delay: () => Promise.resolve(),
 }));
-
-const xOnlySignersPublicKey = '79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798';
-const compressedSignersPublicKey = `02${xOnlySignersPublicKey}`;
 
 const depositRequest: EmilyDepositRequest = {
   bitcoinTxid: 'a'.repeat(64),
@@ -44,15 +40,15 @@ function createAxiosError(status: number | undefined, data?: unknown, message = 
 
 function makeService({
   notifyDeposit = vi.fn().mockResolvedValue(undefined),
-  callReadOnlyFunction = vi.fn(),
+  network = defaultNetworksKeyedById.mainnet,
 }: {
   notifyDeposit?: ReturnType<typeof vi.fn>;
-  callReadOnlyFunction?: ReturnType<typeof vi.fn>;
+  network?: NetworkConfiguration;
 } = {}) {
   const leatherApiClient = createMock<LeatherApiClient>({});
   const emilyApiClient = createMock<EmilyApiClient>({ notifyDeposit });
-  const stacksApiClient = createMock<HiroStacksApiClient>({ callReadOnlyFunction });
-  const settingsService = createTestSettingsService(defaultNetworksKeyedById.mainnet);
+  const stacksApiClient = createMock<HiroStacksApiClient>({});
+  const settingsService = createTestSettingsService(network);
   return {
     service: new SbtcBridgeSwapProviderService(
       leatherApiClient,
@@ -61,7 +57,6 @@ function makeService({
       settingsService
     ),
     notifyDeposit,
-    callReadOnlyFunction,
   };
 }
 
@@ -140,36 +135,19 @@ describe(SbtcBridgeSwapProviderService.name, () => {
   });
 
   describe('getSignersPublicKey', () => {
-    it('reads the compressed aggregate pubkey from sbtc-registry and returns it x-only', async () => {
-      const bufferCv: ClarityValue = {
-        type: ClarityType.Buffer,
-        value: compressedSignersPublicKey,
-      };
-      const { service, callReadOnlyFunction } = makeService({
-        callReadOnlyFunction: vi.fn().mockResolvedValue(bufferCv),
-      });
+    it('returns the mainnet aggregate key x-only', async () => {
+      const { service } = makeService();
 
-      const result = await service.getSignersPublicKey();
-
-      expect(result).toBe(xOnlySignersPublicKey);
-      expect(result).toHaveLength(64);
-      expect(callReadOnlyFunction).toHaveBeenCalledWith(
-        expect.objectContaining({
-          contractAddress: 'SM3VDXK3WZZSA84XXFKAFAF15NNZX32CTSG82JFQ4',
-          contractName: 'sbtc-registry',
-          functionName: 'get-current-aggregate-pubkey',
-        }),
-        expect.anything()
+      await expect(service.getSignersPublicKey()).resolves.toBe(
+        'd99ad0f0111a7e9aaa2ed22940efec98db0ece9b9475e61e1eec65a6e7f3af69'
       );
     });
 
-    it('rejects when the contract returns a non-buffer value', async () => {
-      const { service } = makeService({
-        callReadOnlyFunction: vi.fn().mockResolvedValue({ type: ClarityType.BoolTrue }),
-      });
+    it('returns the testnet aggregate key x-only', async () => {
+      const { service } = makeService({ network: defaultNetworksKeyedById.testnet });
 
-      await expect(service.getSignersPublicKey()).rejects.toThrowError(
-        'Unexpected response from sbtc-registry get-current-aggregate-pubkey'
+      await expect(service.getSignersPublicKey()).resolves.toBe(
+        'ce58199f1d81fe4e388100fa64720921da2a26cd7eeafe9fc329a0b506aa00c9'
       );
     });
   });
