@@ -19,6 +19,7 @@ import {
   isBitcoinAppOpen,
 } from '@app/features/ledger/utils/bitcoin-ledger-utils';
 import { useSignerActionController } from '@app/features/ledger/utils/bitcoin-signer-kit-utils';
+import { bitcoinVersionGate } from '@app/features/ledger/utils/bitcoin-version-gate';
 import { useCancelLedgerAction } from '@app/features/ledger/utils/generic-ledger-utils';
 import type { LedgerBitcoinApp } from '@app/features/ledger/utils/ledger-app';
 import {
@@ -84,6 +85,7 @@ export function LedgerVerifyBtcAddress({ variant }: LedgerVerifyBtcAddressProps)
       connectApp: connectLedgerBitcoinApp(dmk, network.chain.bitcoin.mode, signerActions.run),
       getAppVersion: getBitcoinAppVersion(dmk),
       isAppOpen: isBitcoinAppOpen({ network: network.chain.bitcoin.mode }),
+      passesAdditionalVersionCheck: bitcoinVersionGate(ledgerNavigate),
       onSuccess() {
         toast.success('Address verified on your Ledger', { duration: toastDurations.standard });
         close();

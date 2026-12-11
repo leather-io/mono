@@ -9,12 +9,25 @@ import { LedgerWrapper } from '@app/features/ledger/components/ledger-wrapper';
 import { useLedgerStep, useLedgerSteps } from '@app/features/ledger/flow/ledger-flow.context';
 import { LEDGER_LIVE_MANAGER_URL } from '@app/features/ledger/utils/generic-ledger-utils';
 
+const outdatedAppDetails = {
+  bitcoin: {
+    appName: 'Bitcoin',
+    stepName: 'outdated-bitcoin-app',
+  },
+  stacks: {
+    appName: 'Stacks',
+    stepName: 'outdated-stacks-app',
+  },
+} as const;
+
 interface OutdatedStacksAppWarningBaseProps {
-  onTryAgain(): void | Promise<void>;
+  chain?: keyof typeof outdatedAppDetails;
+  onTryAgain?(): void | Promise<void>;
   onCancel?(): void;
 }
 
 export function OutdatedStacksAppWarningBase({
+  chain = 'stacks',
   onTryAgain,
   onCancel,
 }: OutdatedStacksAppWarningBaseProps) {
@@ -22,7 +35,13 @@ export function OutdatedStacksAppWarningBase({
   const ledgerSteps = useLedgerSteps();
   const { theme } = useThemeSwitcher();
 
-  const versionInfo = step.name === 'outdated-stacks-app' ? step.versionInfo : undefined;
+  const { appName, stepName } = outdatedAppDetails[chain];
+  const versionInfo = step.name === stepName ? step.versionInfo : undefined;
+
+  function tryAgain(): void | Promise<void> {
+    if (onTryAgain) return onTryAgain();
+    ledgerSteps.toConnectStepAndTryAgain();
+  }
 
   const ledgerIconStyle = whenTheme(theme)({
     light: { filter: 'invert(1)' },
@@ -35,12 +54,12 @@ export function OutdatedStacksAppWarningBase({
         <img src="assets/images/ledger/outdated-stacks-app.svg" width="292px" alt="Ledger" />
       </Box>
       <Flex alignItems="center" gap="space.02" justifyContent="center" mt="space.06">
-        <LedgerTitle>Ledger Stacks app update required</LedgerTitle>
+        <LedgerTitle>Ledger {appName} app update required</LedgerTitle>
       </Flex>
       <styled.p mt="space.04" textStyle="body.01" maxW="320px">
         {versionInfo
-          ? `Your current Stacks app version (${versionInfo.currentVersion}) isn't supported. Update to version ${versionInfo.requiredVersion} or later to continue.`
-          : 'Leather needs a more recent version of the Ledger Stacks app to continue.'}
+          ? `Your current ${appName} app version (${versionInfo.currentVersion}) isn't supported. Update to version ${versionInfo.requiredVersion} or later to continue.`
+          : `Leather needs a more recent version of the Ledger ${appName} app to continue.`}
       </styled.p>
 
       <Stack gap="space.04" mt="space.06" width="100%" maxW="360px" textAlign="left">
@@ -71,14 +90,14 @@ export function OutdatedStacksAppWarningBase({
                   gap="space.01"
                   cursor="pointer"
                 >
-                  update the Stacks app
+                  update the {appName} app
                   <InfoCircleIcon variant="small" />
                 </styled.span>
               </Tooltip.Trigger>
               <Tooltip.Content side="top" sideOffset={5}>
                 <Tooltip.Arrow />
                 You may have to Update your Ledger device's firmware to access the latest version of
-                the Stacks app
+                the {appName} app
               </Tooltip.Content>
             </Tooltip.Root>
           </styled.span>
@@ -134,7 +153,7 @@ export function OutdatedStacksAppWarningBase({
           Open Ledger Wallet <ExternalLinkIcon color="ink.background-primary" />
         </styled.a>
         <HStack gap="space.03" width="100%">
-          <Button flex={1} onClick={() => void onTryAgain()} variant="outline">
+          <Button flex={1} onClick={() => void tryAgain()} variant="outline">
             Try again
           </Button>
           <Button flex="1" onClick={onCancel ?? ledgerSteps.cancelLedgerAction} variant="outline">
