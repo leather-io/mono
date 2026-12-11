@@ -17,6 +17,12 @@ export {
   type AddressDisplayerProps,
 } from './components/address-displayer/address-displayer.web';
 export {
+  ApprovalAccountAvatar,
+  ApprovalOriginName,
+  ApprovalRecipientAvatar,
+  ApprovalRequesterIcon,
+} from './components/approval/approval-identity.web';
+export {
   ApprovalCallout,
   ApprovalCaution,
   ApprovalCheck,
@@ -26,6 +32,7 @@ export {
   ApprovalPermission,
 } from './components/approval/approval-notices.web';
 export { ApprovalSourceCheck } from './components/approval/approval-source.web';
+export { ApprovalStatusLabel } from './components/approval/approval-status-label.web';
 export { Avatar, AvatarIndicatorBadge, type AvatarProps } from './components/avatar/avatar.web';
 export { Badge, type BadgeProps } from './components/badge/badge.web';
 export {

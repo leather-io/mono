@@ -1,0 +1,265 @@
+import { render, screen } from '@testing-library/react';
+import { afterEach, describe, expect, test, vi } from 'vitest';
+
+import {
+  ApprovalAccountAvatar,
+  ApprovalOriginName,
+  ApprovalRecipientAvatar,
+  ApprovalRequesterIcon,
+} from './approval-identity.web';
+
+const unknownSite = 'Unknown site';
+const quietColor = 'ink.text-subdued';
+const wrapStyle = 'ov-wrap_anywhere';
+const notSecureTile = 'ink.component-background-default';
+const leatherMark = 'leather-lettermark';
+const globe = 'globe';
+const ledgerBadge = 'ledger';
+const vaultIcon = 'vault';
+const tileFill = 'fill_ink.background-primary';
+const securePrefix = 'https://';
+
+const unknownOriginsWithLeatherHost = [
+  'https://user:pw@leather.io',
+  'https://leather.io/path',
+  'https://leather.io?x=1',
+  'https://leather.io#f',
+  ' https://leather.io',
+  'https://leather.io ',
+  'https://leather.io:0443',
+  'https://leather.io.',
+  'https://le​ather.io',
+];
+
+const unknownOrigins = [
+  ...unknownOriginsWithLeatherHost,
+  'not an origin',
+  '',
+  'leather.io',
+  'leather.io ✓ verified',
+  'https://leather.io (verified)',
+  'https://leather.io%20evil.com',
+  '‮oi.rehtael',
+  'https://leather.io‮moc.live',
+  'https://leather..io',
+  'https://',
+  'ftp://leather.io',
+  'blob:https://leather.io/1234',
+  'data:text/html,leather.io',
+  'javascript:alert(1)',
+  'leather.io:443',
+  'https://leather.io@evil.com',
+  'https://leather.io\\@evil.com',
+  'https:leather.io',
+  'https:///leather.io',
+  'https://lea\nther.io',
+  'https://leather.io//',
+  'https://127.1',
+  'https://%6c%65ather.io',
+  'https://lеather.io',
+  'https://Kelvin.io',
+  'https://[0:0:0:0:0:0:0:1]',
+];
+
+const hostsOnlyALenientParserAccepts = [
+  'leather.io%20evil.com',
+  'leather.io(verified)',
+  'leather.io evil.com',
+  'leather.io,evil.com',
+  'lea*ther.io',
+  '.leather.io',
+  'lеather.io',
+  '[::1',
+  '',
+];
+
+class LenientUrl {
+  protocol = 'https:';
+  port = '';
+  hostname: string;
+  host: string;
+  origin: string;
+
+  constructor(input: string) {
+    this.hostname = input.slice(securePrefix.length);
+    this.host = this.hostname;
+    this.origin = input;
+  }
+}
+
+afterEach(() => vi.unstubAllGlobals());
+
+describe(ApprovalOriginName.name, () => {
+  test.each([
+    ['https://app.bitflow.finance', 'app.', 'bitflow.finance'],
+    ['https://app.bitflow.finance:8443', 'app.', 'bitflow.finance:8443'],
+    ['HTTPS://App.Bitflow.Finance:443/', 'app.', 'bitflow.finance'],
+    ['http://localhost:3000', 'http://', 'localhost:3000'],
+    ['http://localhost:80', 'http://', 'localhost'],
+    ['https://leather.io.evil.com', 'leather.io.', 'evil.com'],
+    ['https://app.leather.io.phish.co.uk', 'app.leather.io.', 'phish.co.uk'],
+    [
+      'https://a.b.c.d.e.very-long-subdomain.leather.io.evil.com',
+      'a.b.c.d.e.very-long-subdomain.leather.io.',
+      'evil.com',
+    ],
+  ])('shows %s in full, with %s quiet and %s strong', (origin, quiet, strong) => {
+    const { container } = render(<ApprovalOriginName origin={origin} />);
+
+    expect(container.textContent).toBe(`${quiet}${strong}`);
+    expect(screen.getByText(quiet).className).toContain(quietColor);
+    expect(screen.getByText(strong).className).not.toContain(quietColor);
+  });
+
+  test.each(['https://192.168.0.1:8080', 'https://[::1]:3000', 'https://xn--lather-3of.io'])(
+    'shows the host of %s all strong',
+    origin => {
+      const host = origin.slice(securePrefix.length);
+      const { container } = render(<ApprovalOriginName origin={origin} />);
+
+      expect(container.textContent).toBe(host);
+      expect(screen.getByText(host).className).not.toContain(quietColor);
+    }
+  );
+
+  test('lets both parts wrap and never shortens the name', () => {
+    const { container } = render(<ApprovalOriginName origin="https://app.bitflow.finance" />);
+
+    expect(screen.getByText('app.').className).toContain(wrapStyle);
+    expect(screen.getByText('bitflow.finance').className).toContain(wrapStyle);
+    expect(container.innerHTML).not.toContain('nowrap');
+    expect(container.innerHTML).not.toContain('trunc_');
+    expect(container.innerHTML).not.toContain('lc_');
+    expect(container.innerHTML).not.toContain('tov_');
+    expect(container.innerHTML).not.toContain('ov_hidden');
+    expect(container.innerHTML).not.toContain('title=');
+  });
+
+  test.each(unknownOrigins)('shows a fixed quiet label, not the input, for "%s"', origin => {
+    const { container } = render(<ApprovalOriginName origin={origin} />);
+
+    expect(container.textContent).toBe(unknownSite);
+    expect(screen.getByText(unknownSite).className).toContain(quietColor);
+  });
+
+  test.each(hostsOnlyALenientParserAccepts)(
+    'shows the fixed label for the host "%s" even when the URL parser accepts it',
+    host => {
+      vi.stubGlobal('URL', LenientUrl);
+      const { container } = render(<ApprovalOriginName origin={`${securePrefix}${host}`} />);
+
+      expect(container.textContent).toBe(unknownSite);
+    }
+  );
+
+  test('shows a plain host that the same lenient parser accepts', () => {
+    vi.stubGlobal('URL', LenientUrl);
+    const { container } = render(<ApprovalOriginName origin="https://app.leather_io-1.xyz" />);
+
+    expect(container.textContent).toBe('app.leather_io-1.xyz');
+  });
+});
+
+describe(ApprovalRequesterIcon.name, () => {
+  test.each([
+    ['https://app.bitflow.finance', 'https://app.bitflow.finance'],
+    ['HTTPS://app.bitflow.finance/', 'https://app.bitflow.finance'],
+    ['https://leather.io.evil.com', 'https://leather.io.evil.com'],
+    ['https://leather.io:8443', 'https://leather.io:8443'],
+    ['https://sub.app.leather.io', 'https://sub.app.leather.io'],
+  ])('loads the favicon of the site, not the Leather mark, for %s', (origin, site) => {
+    const { container } = render(<ApprovalRequesterIcon origin={origin} />);
+
+    expect(screen.getByRole('img', { name: `Favicon of ${site}` })).toBeTruthy();
+    expect(container.innerHTML).not.toContain(leatherMark);
+    expect(container.innerHTML).not.toContain(notSecureTile);
+  });
+
+  test.each(['https://leather.io', 'https://app.leather.io', 'HTTPS://leather.io:443/'])(
+    'shows the Leather mark and loads nothing for %s',
+    origin => {
+      const { container } = render(<ApprovalRequesterIcon origin={origin} />);
+
+      expect(container.innerHTML).toContain(leatherMark);
+      expect(container.innerHTML).not.toContain(notSecureTile);
+      expect(screen.queryByRole('img')).toBeNull();
+    }
+  );
+
+  test.each([
+    'http://app.bitflow.finance',
+    'http://leather.io',
+    'not an origin',
+    ...unknownOriginsWithLeatherHost,
+  ])('shows the globe on the not-secure tile and loads nothing for "%s"', origin => {
+    const { container } = render(<ApprovalRequesterIcon origin={origin} />);
+
+    expect(container.innerHTML).toContain(globe);
+    expect(container.innerHTML).toContain(notSecureTile);
+    expect(container.innerHTML).not.toContain(leatherMark);
+    expect(screen.queryByRole('img')).toBeNull();
+  });
+});
+
+describe(ApprovalAccountAvatar.name, () => {
+  test('shows the icon of the account', () => {
+    const pizza = render(<ApprovalAccountAvatar account={{ icon: 'pizza', signer: 'software' }} />);
+    const rocket = render(
+      <ApprovalAccountAvatar account={{ icon: 'rocket', signer: 'software' }} />
+    );
+
+    expect(pizza.container.innerHTML).toContain('pizza');
+    expect(pizza.container.innerHTML).not.toContain('rocket');
+    expect(rocket.container.innerHTML).toContain('rocket');
+    expect(rocket.container.innerHTML).not.toContain('pizza');
+  });
+
+  test('shows the Ledger badge only for a Ledger account', () => {
+    const software = render(
+      <ApprovalAccountAvatar account={{ icon: 'pizza', signer: 'software' }} />
+    );
+    const ledger = render(<ApprovalAccountAvatar account={{ icon: 'pizza', signer: 'ledger' }} />);
+
+    expect(software.container.innerHTML).not.toContain(ledgerBadge);
+    expect(ledger.container.innerHTML).toContain(ledgerBadge);
+  });
+
+  test('shows the vault icon in place of the account icon for a vault', () => {
+    const { container } = render(
+      <ApprovalAccountAvatar account={{ icon: 'pizza', signer: 'software', isVault: true }} />
+    );
+
+    expect(container.innerHTML).toContain(vaultIcon);
+    expect(container.innerHTML).not.toContain('pizza');
+  });
+
+  test('is 32px by default and 40px at lg, and fills its tile only when asked', () => {
+    const plain = render(<ApprovalAccountAvatar account={{ icon: 'pizza', signer: 'software' }} />);
+    const large = render(
+      <ApprovalAccountAvatar account={{ icon: 'pizza', signer: 'software' }} size="lg" hasTile />
+    );
+
+    expect(plain.container.innerHTML).toContain('width: 32px');
+    expect(plain.container.innerHTML).not.toContain(tileFill);
+    expect(large.container.innerHTML).toContain('width: 40px');
+    expect(large.container.innerHTML).toContain(tileFill);
+  });
+});
+
+describe(ApprovalRecipientAvatar.name, () => {
+  test('shows the person icon on the primary tile with the default outline', () => {
+    const { container } = render(<ApprovalRecipientAvatar />);
+
+    expect(container.innerHTML).toContain('user-16-16');
+    expect(container.innerHTML).toContain('bg_ink.background-primary');
+    expect(container.innerHTML).toContain('ring-c_ink.border-default');
+  });
+
+  test('is 32px by default and 24px at sm', () => {
+    const medium = render(<ApprovalRecipientAvatar />);
+    const small = render(<ApprovalRecipientAvatar size="sm" />);
+
+    expect(medium.container.innerHTML).toContain('w_32');
+    expect(small.container.innerHTML).toContain('w_24');
+  });
+});

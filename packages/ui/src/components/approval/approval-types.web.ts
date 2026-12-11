@@ -1,3 +1,5 @@
+import type { ApprovalAccountIconName } from './approval-account-icon.web';
+
 export type ApprovalGuaranteeKind =
   | 'strict'
   | 'account-only'
@@ -7,3 +9,11 @@ export type ApprovalGuaranteeKind =
   | 'staking';
 
 export type ApprovalPermissionKind = 'can' | 'cannot';
+
+type ApprovalSigner = 'software' | 'ledger';
+
+export interface ApprovalAccount {
+  icon: ApprovalAccountIconName;
+  signer: ApprovalSigner;
+  isVault?: boolean;
+}
