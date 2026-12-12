@@ -264,6 +264,7 @@ function ApprovalUpdatedNote({ note, isPadded }: ApprovalUpdatedNoteProps) {
       flexWrap="wrap"
       mt="-space.01"
       pb="space.02"
+      data-approval-zone="updated"
       pl={
         isPadded
           ? 'min(var(--approval-updated-inset, 60px), 40%)'
