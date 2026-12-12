@@ -36,6 +36,7 @@ import {
   ApprovalHeader,
   ApprovalIdentifier,
   ApprovalInlineAction,
+  ApprovalLedgerDevice,
   ApprovalNote,
   ApprovalOptionsProvider,
   ApprovalOriginName,
@@ -538,6 +539,103 @@ const trayFirstIds: Record<TrayAccountSet, string> = {
 
 function findTrayOption(wallets: TrayWallets, id: string) {
   return wallets.flatMap(wallet => wallet.accounts).find(option => option.id === id);
+}
+
+type LedgerStage = ComponentProps<typeof ApprovalLedgerDevice>['stage'];
+const ledgerStages: LedgerStage[] = [
+  'connect',
+  'locked',
+  'opening-app',
+  'chooser',
+  'chooser-canceled',
+  'checking',
+  'policy',
+  'device',
+  'connected',
+  'signed',
+  'rejected',
+  'disconnected',
+  'wrong-device',
+  'wrong-app',
+  'busy',
+  'outdated-app',
+  'invalid-payload',
+];
+
+function ApprovalLedgerGallery() {
+  const [width, setWidth] = useState(shellWidths[0]);
+  const [liveStage, setLiveStage] = useState<LedgerStage>('connect');
+
+  return (
+    <Section
+      title="Approval Ledger device"
+      note="The device picture and its fixed text for every stage, with the animation off. The live example runs the connection animation (not under reduced motion) and announces a stage change once."
+    >
+      <Flex
+        gap="space.02"
+        flexWrap="wrap"
+        alignItems="center"
+        mb="space.05"
+        color="ink.text-primary"
+      >
+        {shellWidths.map(option => (
+          <Button
+            key={option}
+            size="sm"
+            variant={width === option ? 'solid' : 'outline'}
+            data-gallery-ledger-width={option}
+            onClick={() => setWidth(option)}
+          >
+            {option}
+          </Button>
+        ))}
+      </Flex>
+      <Flex gap="space.06" flexWrap="wrap" alignItems="flex-start">
+        <Slot label="Live example" width={width}>
+          <Flex direction="column" gap="space.03" color="ink.text-primary">
+            <Box
+              bg="ink.background-primary"
+              px="space.05"
+              style={{ width }}
+              data-gallery-ledger="live"
+            >
+              <ApprovalOptionsProvider>
+                <ApprovalLedgerDevice stage={liveStage} />
+              </ApprovalOptionsProvider>
+            </Box>
+            <Flex gap="space.02" flexWrap="wrap">
+              {ledgerStages.map(stage => (
+                <Button
+                  key={stage}
+                  size="sm"
+                  variant={liveStage === stage ? 'solid' : 'outline'}
+                  data-gallery-ledger-stage={stage}
+                  onClick={() => setLiveStage(stage)}
+                >
+                  {stage}
+                </Button>
+              ))}
+            </Flex>
+          </Flex>
+        </Slot>
+        <ApprovalOptionsProvider isSolo={false}>
+          {ledgerStages.map(stage => (
+            <Slot key={stage} label={stage} width={width}>
+              <Box
+                bg="ink.background-primary"
+                color="ink.text-primary"
+                px="space.05"
+                style={{ width }}
+                data-gallery-ledger-still={stage}
+              >
+                <ApprovalLedgerDevice stage={stage} />
+              </Box>
+            </Slot>
+          ))}
+        </ApprovalOptionsProvider>
+      </Flex>
+    </Section>
+  );
 }
 
 type QueueFeeOptions = ComponentProps<typeof ApprovalFeePicker>['options'];
@@ -2961,6 +3059,7 @@ export function ComponentGalleryPage() {
       <ApprovalTrayGallery />
       <ApprovalSectionGallery />
       <ApprovalQueueGallery />
+      <ApprovalLedgerGallery />
     </Box>
   );
 }

@@ -2119,6 +2119,9 @@ importers:
       framer-motion:
         specifier: 12.23.22
         version: 12.23.22(@emotion/is-prop-valid@1.4.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
+      lottie-react:
+        specifier: 2.4.1
+        version: 2.4.1(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
       prism-react-renderer:
         specifier: 2.4.1
         version: 2.4.1(react@19.3.0)
