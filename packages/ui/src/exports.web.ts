@@ -29,6 +29,7 @@ export { ApprovalFingerprint } from './components/approval/approval-fingerprint.
 export { ApprovalFooter } from './components/approval/approval-footer.web';
 export { ApprovalHeader } from './components/approval/approval-header.web';
 export { ApprovalLedgerDevice } from './components/approval/approval-ledger-device.web';
+export { ApprovalLegRow } from './components/approval/approval-leg-row.web';
 export {
   ApprovalAccountAvatar,
   ApprovalAccountPicker,
