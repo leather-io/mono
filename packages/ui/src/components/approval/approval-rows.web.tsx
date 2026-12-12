@@ -13,7 +13,7 @@ import { Badge } from '../badge/badge.web';
 import type { FeeSpeed } from '../fee-speed-icon/fee-speed-icon.types.shared';
 import { IconButton } from '../icon-button/icon-button.web';
 import { Pressable } from '../pressable/pressable.web';
-import { ApprovalEstimateLabel, ApproxAmount, type EstimateSource } from './approval-estimate.web';
+import { ApprovalExplanation } from './approval-explanation.web';
 import { ApprovalFeeIcon } from './approval-fee-speed.web';
 import {
   hasVisibleCharacter,
@@ -72,37 +72,31 @@ interface ApprovalIdentifierProps {
 }
 
 export function ApprovalIdentifier({ children, principal }: ApprovalIdentifierProps) {
-  if (principal && typeof children === 'string') {
-    const { address, name } = splitContractId(children);
-    return (
-      <styled.code
-        textStyle="code"
-        fontSize="12px"
-        color="ink.text-primary"
-        overflowWrap="anywhere"
-        whiteSpace="break-spaces"
-        unicodeBidi="isolate"
-      >
-        <styled.span unicodeBidi="isolate">{address}</styled.span>
-        {name !== undefined && (
-          <>
-            <wbr />
-            <styled.span unicodeBidi="isolate">.{name}</styled.span>
-          </>
-        )}
-      </styled.code>
-    );
-  }
+  const contract =
+    principal && typeof children === 'string' ? splitContractId(children) : undefined;
   return (
     <styled.code
       textStyle="code"
       fontSize="12px"
       color="ink.text-primary"
-      wordBreak="break-all"
+      overflowWrap={contract ? 'anywhere' : undefined}
+      wordBreak={contract ? undefined : 'break-all'}
       whiteSpace="break-spaces"
       unicodeBidi="isolate"
     >
-      {children}
+      {contract ? (
+        <>
+          <styled.span unicodeBidi="isolate">{contract.address}</styled.span>
+          {contract.name !== undefined && (
+            <>
+              <wbr />
+              <styled.span unicodeBidi="isolate">.{contract.name}</styled.span>
+            </>
+          )}
+        </>
+      ) : (
+        children
+      )}
     </styled.code>
   );
 }
@@ -122,6 +116,10 @@ export function ApprovalLinesText({ lines }: ApprovalLinesTextProps) {
 
 function isCopyAction(action: ReactNode) {
   return isValidElement(action) && action.type === ApprovalCopyAction;
+}
+
+export function isRowPressable(action: ReactNode, onAction?: () => void) {
+  return Boolean(onAction) && Boolean(action) && !isCopyAction(action);
 }
 
 interface ApprovalRowProps {
@@ -153,7 +151,7 @@ export function ApprovalRow({ label, value, caption, action, onAction }: Approva
       )}
     </Stack>
   );
-  if (onAction && action && !isCopyAction(action))
+  if (onAction && isRowPressable(action, onAction))
     return (
       <Pressable
         type="button"
@@ -203,13 +201,7 @@ export function ApprovalContractRow({ label, contractId, caption }: ApprovalCont
   );
 }
 
-interface ApprovalRowActionProps {
-  label: string;
-}
-
-export function ApprovalRowAction({ label }: ApprovalRowActionProps) {
-  return <ApprovalActionCue label={label} />;
-}
+export { ApprovalActionCue as ApprovalRowAction };
 
 function copyStatus(hasCopied: boolean, hasCopyFailed: boolean) {
   if (hasCopied) return 'Copied to clipboard';
@@ -249,6 +241,32 @@ export function ApprovalCopyAction({ value, caption, label = 'Copy' }: ApprovalC
       </styled.span>
     </Flex>
   );
+}
+
+interface EstimateSource {
+  name: string;
+  explanation: string;
+}
+
+interface ApproxAmountProps {
+  children: ReactNode;
+}
+
+function ApproxAmount({ children }: ApproxAmountProps) {
+  return (
+    <>
+      <styled.span pr="2px">≈</styled.span>
+      {children}
+    </>
+  );
+}
+
+interface ApprovalEstimateLabelProps {
+  source: EstimateSource;
+}
+
+function ApprovalEstimateLabel({ source }: ApprovalEstimateLabelProps) {
+  return <ApprovalExplanation label="Estimate">{source.explanation}</ApprovalExplanation>;
 }
 
 interface ApprovalUpdatedNoteProps {

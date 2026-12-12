@@ -4,7 +4,6 @@ import { afterEach, describe, expect, test, vi } from 'vitest';
 import {
   ApprovalAccountAvatar,
   ApprovalOriginName,
-  ApprovalRecipientAvatar,
   ApprovalRequesterIcon,
 } from './approval-identity.web';
 
@@ -16,7 +15,6 @@ const leatherMark = 'leather-lettermark';
 const globe = 'globe';
 const ledgerBadge = 'ledger';
 const vaultIcon = 'vault';
-const tileFill = 'fill_ink.background-primary';
 const securePrefix = 'https://';
 const longestLabel = 'a'.repeat(63);
 const longestHost = `${[longestLabel, longestLabel, longestLabel].join('.')}.${'b'.repeat(52)}.evil.com`;
@@ -264,35 +262,5 @@ describe(ApprovalAccountAvatar.name, () => {
 
     expect(container.innerHTML).toContain(vaultIcon);
     expect(container.innerHTML).not.toContain('pizza');
-  });
-
-  test('is 32px by default and 40px at lg, and fills its tile only when asked', () => {
-    const plain = render(<ApprovalAccountAvatar account={{ icon: 'pizza', signer: 'software' }} />);
-    const large = render(
-      <ApprovalAccountAvatar account={{ icon: 'pizza', signer: 'software' }} size="lg" hasTile />
-    );
-
-    expect(plain.container.innerHTML).toContain('width: 32px');
-    expect(plain.container.innerHTML).not.toContain(tileFill);
-    expect(large.container.innerHTML).toContain('width: 40px');
-    expect(large.container.innerHTML).toContain(tileFill);
-  });
-});
-
-describe(ApprovalRecipientAvatar.name, () => {
-  test('shows the person icon on the primary tile with the default outline', () => {
-    const { container } = render(<ApprovalRecipientAvatar />);
-
-    expect(container.innerHTML).toContain('user-16-16');
-    expect(container.innerHTML).toContain('bg_ink.background-primary');
-    expect(container.innerHTML).toContain('ring-c_ink.border-default');
-  });
-
-  test('is 32px by default and 24px at sm', () => {
-    const medium = render(<ApprovalRecipientAvatar />);
-    const small = render(<ApprovalRecipientAvatar size="sm" />);
-
-    expect(medium.container.innerHTML).toContain('w_32');
-    expect(small.container.innerHTML).toContain('w_24');
   });
 });

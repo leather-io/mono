@@ -16,7 +16,7 @@ import {
   ApprovalRequesterIcon,
   readRequesterOriginText,
 } from './approval-identity.web';
-import { approvalContentInsetStyle, approvalSpacingValue } from './approval-spacing.web';
+import { approvalContentInsetStyle, approvalInset } from './approval-spacing.web';
 import type {
   ApprovalNamedAccount,
   ApprovalNetwork,
@@ -28,7 +28,7 @@ const captionIndentFromWidth = '220px';
 const captionStyle = {
   paddingInlineStart: `clamp(0px, (100% - ${captionIndentFromWidth}) * 999, ${captionIndent})`,
 };
-const headerStyle = { ...approvalContentInsetStyle, paddingBottom: approvalSpacingValue('inset') };
+const headerStyle = { ...approvalContentInsetStyle, paddingBottom: approvalInset };
 const detailsButton = css({
   display: 'inline-flex',
   alignItems: 'center',

@@ -1,14 +1,14 @@
-import { type ComponentProps, act, createRef } from 'react';
+import { type ComponentProps, createRef } from 'react';
 
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 
 import { ApprovalFeePicker } from './approval-fee-picker.web';
+import { advanceTime, describedText, longUnbroken } from './approval.test-utils.web';
 
 type PickerProps = ComponentProps<typeof ApprovalFeePicker>;
 
 const armTimeMs = 860;
-const longUnbroken = 'x'.repeat(180);
 const options: PickerProps['options'] = [
   {
     id: 'slow',
@@ -51,21 +51,8 @@ function picker(props: Partial<PickerProps> = {}) {
   );
 }
 
-function advanceTime(durationMs: number) {
-  act(() => {
-    vi.advanceTimersByTime(durationMs);
-  });
-}
-
 function apply() {
   return screen.getByRole('button', { name: 'Apply fee' });
-}
-
-function describedText(element: HTMLElement) {
-  return String(element.getAttribute('aria-describedby'))
-    .split(' ')
-    .map(id => element.ownerDocument.getElementById(id)?.textContent)
-    .join(' | ');
 }
 
 beforeEach(() => {

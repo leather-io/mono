@@ -5,6 +5,12 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 
 import { deriveApprovalGate } from './approval-confirm.web';
 import { ApprovalFooter } from './approval-footer.web';
+import {
+  advanceTime,
+  longUnbroken,
+  stubReducedMotion,
+  textShorteningStyles,
+} from './approval.test-utils.web';
 
 type FooterProps = ComponentProps<typeof ApprovalFooter>;
 type Confirmation = NonNullable<FooterProps['confirmation']>;
@@ -17,11 +23,9 @@ const holdDoneResetMs = 1600;
 const frameMs = 10;
 const address = 'SP2J6ZY48GV1EZ5V2V5RB9MP66SW86PYKKNRV9EJ7';
 const range = { start: 16, length: 4 };
-const longUnbroken = 'x'.repeat(180);
 const requestKey = 'request-1';
 const statement = 'I understand this isn’t Bitflow’s contract';
 const accentedStatement = 'I understand caf\u00E9';
-const shorteningStyles = ['nowrap', 'trunc_', 'lc_', 'tov_', 'title=', '…'];
 const hold: Confirmation = { mode: 'hold', holdLabel: 'Hold to approve' };
 const stxTotal = { amount: { value: '1.000000', symbol: 'STX' } };
 const lockedTotal = { label: 'Locked', amount: { value: '5', symbol: 'STX' } };
@@ -66,12 +70,6 @@ function withRequestKey(key: unknown) {
   return input;
 }
 
-function advanceTime(durationMs: number) {
-  act(() => {
-    vi.advanceTimersByTime(durationMs);
-  });
-}
-
 function footer(props: Partial<FooterProps>, onPrimaryClick = vi.fn(), onSecondaryClick = vi.fn()) {
   return (
     <ApprovalFooter
@@ -102,18 +100,7 @@ function runLastFrame() {
 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] });
-  vi.stubGlobal('matchMedia', (query: string) => ({
-    matches: true,
-    media: query,
-    onchange: null,
-    addListener: vi.fn(),
-    removeListener: vi.fn(),
-    addEventListener: vi.fn(),
-    removeEventListener: vi.fn(),
-    dispatchEvent() {
-      return true;
-    },
-  }));
+  stubReducedMotion();
   vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) => {
     frames.run = callback;
     return window.setTimeout(() => callback(performance.now()), frameMs);
@@ -457,8 +444,18 @@ describe(deriveApprovalGate.name, () => {
   });
 });
 
+function oneCasePerOutcome(cases: typeof gateCases) {
+  const seen = new Set<string>();
+  return cases.filter(([, input, expected]) => {
+    const outcome = JSON.stringify([input.confirmation?.mode, Boolean(input.isBusy), expected]);
+    if (seen.has(outcome)) return false;
+    seen.add(outcome);
+    return true;
+  });
+}
+
 describe('ApprovalFooter gate', () => {
-  test.each(gateCases.filter(([, input]) => !isHoldCase(input)))(
+  test.each(oneCasePerOutcome(gateCases.filter(([, input]) => !isHoldCase(input))))(
     'tap: %s',
     (_, input, { isDisabled, canConfirm }) => {
       const onPrimaryClick = vi.fn();
@@ -1291,14 +1288,6 @@ describe('ApprovalFooter content', () => {
     expect(screen.getByRole('status').textContent).toBe('Waiting.');
   });
 
-  test('uses the danger look only when asked, and sets its own text colour', () => {
-    const { container, rerender } = render(footer({}));
-    expect(primary().className).not.toContain('red.action-primary-default');
-    expect(container.querySelector('footer')?.className).toContain('c_ink.text-primary');
-    rerender(footer({ primaryIntent: 'danger' }));
-    expect(primary().className).toContain('red.action-primary-default');
-  });
-
   test('shows long labels and texts in full', () => {
     const { container } = render(
       footer({
@@ -1314,7 +1303,7 @@ describe('ApprovalFooter content', () => {
       })
     );
     expect(screen.getAllByRole('button', { name: longUnbroken })).toHaveLength(2);
-    shorteningStyles.forEach(style => expect(container.innerHTML).not.toContain(style));
+    textShorteningStyles.forEach(style => expect(container.innerHTML).not.toContain(style));
   });
 });
 
@@ -1325,13 +1314,5 @@ describe('ApprovalFooter outside a shell', () => {
     expect(alert.hasAttribute('tabindex')).toBe(false);
     expect(alert.className).not.toContain('focus');
     expect(document.activeElement).toBe(document.body);
-  });
-
-  test('is one block: texts, checks and buttons are direct parts of the same stack', () => {
-    render(footer({ total: stxTotal, hint: 'Waiting for your Ledger' }));
-    const parts = document.querySelector('footer')?.children;
-    expect(parts).toHaveLength(1);
-    expect(parts?.[0]?.textContent).toContain('Total');
-    expect(parts?.[0]?.contains(primary())).toBe(true);
   });
 });

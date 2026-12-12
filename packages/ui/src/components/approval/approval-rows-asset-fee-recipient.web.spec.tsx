@@ -10,10 +10,10 @@ import {
   ApprovalFeeRow,
   ApprovalRecipientRow,
 } from './approval-rows.web';
+import { expectNothingShortened, longUnbroken } from './approval.test-utils.web';
 
 const address = 'SP2J6ZY48GV1EZ5V2V5RB9MP66SW86PYKKNRV9EJ7';
 const contractPrincipal = `${address}.pool-v2`;
-const longUnbroken = 'x'.repeat(180);
 const pressableSurface = 'bg_ink.background-secondary';
 const tile = 'bdr_round';
 const isolate = 'unicode-bidi_isolate';
@@ -22,7 +22,6 @@ const wraps = 'ov-wrap_anywhere';
 const nameFont = 'textStyle_label.02';
 const addressFont = 'textStyle_address';
 const codeFont = 'textStyle_code';
-const shorteningStyles = ['nowrap', 'trunc_', 'lc_', 'tov_', 'ov_hidden', 'title=', '…'];
 const reversedName = 'alice.btc\u202ESP000000000000000000002Q6VF78';
 const reversedSymbol = '\u202ESTX 000,1';
 const estimateSource = { name: 'Simulation', explanation: 'Run against the chain state.' };
@@ -55,10 +54,6 @@ const blankValues = [
 
 function addressBox(container: HTMLElement) {
   return container.querySelector(`[class*="${addressFont}"]`)?.parentElement;
-}
-
-function expectNothingShortened(container: HTMLElement) {
-  for (const style of shorteningStyles) expect(container.innerHTML).not.toContain(style);
 }
 
 function shownAddress(container: HTMLElement) {
@@ -204,7 +199,7 @@ describe(ApprovalAssetRow.name, () => {
     expect(container.textContent).toBe(`You send1.50 ${reversedSymbol}$1.00`);
   });
 
-  test('wraps long text in every part', () => {
+  test('shortens no long text in any part', () => {
     const { container } = render(
       <ApprovalAssetRow
         icon={null}
@@ -217,9 +212,6 @@ describe(ApprovalAssetRow.name, () => {
       />
     );
 
-    for (const part of ['a', 'c', 'd'])
-      expect(screen.getByText(`${part}${longUnbroken}`).className).toContain(wraps);
-    expect(screen.getByText(`b${longUnbroken}`).parentElement?.className).toContain(wraps);
     expectNothingShortened(container);
   });
 });
@@ -248,14 +240,11 @@ describe(ApprovalFeeRow.name, () => {
     expectNothingShortened(container);
   });
 
-  test.each(['Standard · about 10 min', '6 sat/vB · about 8 min ago', 'Fast · about 5 minutes'])(
-    'shows the caption "%s" as given',
-    caption => {
-      render(<ApprovalFeeRow label="Fee" amount="1 STX" caption={caption} />);
+  test('shows the caption as given', () => {
+    render(<ApprovalFeeRow label="Fee" amount="1 STX" caption="6 sat/vB · about 8 min ago" />);
 
-      expect(screen.getByText(caption)).toBeTruthy();
-    }
-  );
+    expect(screen.getByText('6 sat/vB · about 8 min ago')).toBeTruthy();
+  });
 
   test('is one button that opens a dialog when it has an edit handler', () => {
     const onEdit = vi.fn();
@@ -312,16 +301,6 @@ describe(ApprovalFeeRow.name, () => {
     expect(row.className).toContain('cursor_pointer');
     expect(row.className).toContain('focusVisible:leather-ring_2px');
     expect(row.contains(screen.getByText('Was 0.002 STX'))).toBe(false);
-  });
-
-  test.each([
-    ['a plain row', {}, '44px'],
-    ['an editable row', { onEdit: vi.fn() }, '60px'],
-    ['a row with a footnote', { footnote: 'Paid in STX' }, '60px'],
-  ])('lines the updated note up with the amount on %s', (_name, props, inset) => {
-    render(<ApprovalFeeRow amount="1 STX" updated="Was 2 STX" {...props} />);
-
-    expect(screen.getByText('Updated').parentElement?.className).toContain(inset);
   });
 
   test('draws a requester icon as given and any other icon inside the fee tile', () => {

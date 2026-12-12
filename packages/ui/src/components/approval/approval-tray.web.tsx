@@ -3,7 +3,6 @@ import {
   type KeyboardEvent,
   type ReactNode,
   type RefObject,
-  type SyntheticEvent,
   useEffect,
   useId,
   useLayoutEffect,
@@ -13,7 +12,7 @@ import {
 import { createPortal } from 'react-dom';
 
 import { css, cx } from 'leather-styles/css';
-import { Box, Flex, Stack, styled } from 'leather-styles/jsx';
+import { Box, Flex, styled } from 'leather-styles/jsx';
 
 import { CloseIcon } from '../../icons/close-icon.web';
 import { IconButton } from '../icon-button/icon-button.web';
@@ -25,15 +24,16 @@ import {
   useFreshKeyPress,
 } from './approval-confirm.web';
 import { hasVisibleCharacter } from './approval-format.web';
+import { ApprovalTrayBoundary } from './approval-shell.web';
 import {
-  ApprovalTrayBoundary,
-  approvalVisibleScrollbar,
-  useApprovalShellParts,
-} from './approval-shell.web';
-import { approvalContentInsetStyle, approvalSpacingValue } from './approval-spacing.web';
-import { approvalGroupSurface } from './approval-surface.web';
+  approvalContentInsetStyle,
+  approvalInset,
+  approvalSectionGap,
+} from './approval-spacing.web';
+import { approvalVisibleScrollbar } from './approval-surface.web';
 import {
   type TrayQuietTimes,
+  holdEvent,
   readTrayEventTime,
   takeTrayPress,
   useApprovalTrayHost,
@@ -80,8 +80,8 @@ const cancelLabel = 'Cancel';
 const noActionLabel = 'Done';
 const trayFooterStyle = {
   ...approvalContentInsetStyle,
-  paddingTop: approvalSpacingValue('section'),
-  paddingBottom: approvalSpacingValue('inset'),
+  paddingTop: approvalSectionGap,
+  paddingBottom: approvalInset,
 };
 const trayTitleStyle = { flexBasis: trayTitleMinWidth };
 
@@ -103,7 +103,7 @@ function readTrayRoom(frame: HTMLElement) {
   return frame.parentElement?.parentElement ?? frame;
 }
 
-function pickTrayFill(fill: TrayFill, { frame, header, body, footer }: TrayParts): TrayFill {
+export function pickTrayFill(fill: TrayFill, { frame, header, body, footer }: TrayParts): TrayFill {
   const room = readTrayRoom(frame);
   const size = `${room.clientWidth}x${room.clientHeight}`;
   if (fill.mode === 'page') return fill.heldAtSize === size ? fill : { mode: 'fit' };
@@ -147,11 +147,6 @@ function readRowToShow(frame: HTMLElement) {
 
 function focusReturnTarget(target: RefObject<RefObject<HTMLElement | null>>) {
   target.current.current?.focus();
-}
-
-function holdEvent(event: SyntheticEvent) {
-  event.preventDefault();
-  event.stopPropagation();
 }
 
 interface ApprovalTrayAction {
@@ -390,95 +385,4 @@ export function ApprovalTray(props: ApprovalTrayProps) {
   );
   if (!host) return tray;
   return host.element ? createPortal(tray, host.element) : null;
-}
-
-const panelScroller = css({
-  minWidth: 0,
-  whiteSpace: 'break-spaces',
-  overflowWrap: 'anywhere',
-  unicodeBidi: 'isolate',
-});
-const defaultPanelMaxHeight = '176px';
-const noPanelTextLabel = 'No visible text';
-const panelScrollHint = 'Scroll to read all';
-const panelScrollerLabel = 'Scrollable text';
-
-interface ApprovalPanelProps {
-  children: string;
-  maxHeight?: string;
-  isMono?: boolean;
-  label?: string;
-}
-
-export function ApprovalPanel({
-  children,
-  maxHeight = defaultPanelMaxHeight,
-  isMono,
-  label,
-}: ApprovalPanelProps) {
-  const labelId = useId();
-  const scrollerRef = useRef<HTMLDivElement>(null);
-  const { hasScroller } = useApprovalShellParts();
-  const [isOverflowing, setIsOverflowing] = useState(false);
-  const hasText = hasVisibleCharacter(children);
-  const isCapped = !hasScroller;
-
-  useLayoutEffect(() => {
-    const scroller = scrollerRef.current;
-    if (!scroller || !isCapped) return undefined;
-    setIsOverflowing(scroller.scrollHeight > scroller.clientHeight);
-    const observer = new ResizeObserver(() =>
-      setIsOverflowing(scroller.scrollHeight > scroller.clientHeight)
-    );
-    observer.observe(scroller);
-    return () => observer.disconnect();
-  }, [children, isCapped]);
-
-  const isScrolling = isCapped && isOverflowing;
-
-  return (
-    <Stack
-      gap="space.02"
-      px="space.04"
-      py="space.03"
-      minWidth={0}
-      className={approvalGroupSurface}
-      role={label ? 'group' : undefined}
-      aria-labelledby={label ? labelId : undefined}
-    >
-      {(label || isScrolling) && (
-        <Flex alignItems="center" justifyContent="space-between" gap="space.03" flexWrap="wrap">
-          {label && (
-            <styled.span
-              id={labelId}
-              textStyle="label.03"
-              color="ink.text-subdued"
-              minWidth={0}
-              overflowWrap="anywhere"
-            >
-              {label}
-            </styled.span>
-          )}
-          {isScrolling && (
-            <styled.span textStyle="caption.01" color="ink.text-subdued" marginLeft="auto">
-              {panelScrollHint}
-            </styled.span>
-          )}
-        </Flex>
-      )}
-      <Box
-        ref={scrollerRef}
-        style={isCapped ? { maxHeight } : undefined}
-        overflowY={isCapped ? 'auto' : undefined}
-        textStyle={isMono ? 'code' : 'body.02'}
-        color={hasText ? 'ink.text-primary' : 'ink.text-subdued'}
-        role={isScrolling ? 'group' : undefined}
-        aria-label={isScrolling ? panelScrollerLabel : undefined}
-        tabIndex={isScrolling ? 0 : undefined}
-        className={cx(panelScroller, approvalVisibleScrollbar, focusRing)}
-      >
-        {hasText ? children : noPanelTextLabel}
-      </Box>
-    </Stack>
-  );
 }

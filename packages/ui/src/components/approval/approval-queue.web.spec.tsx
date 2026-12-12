@@ -1,9 +1,10 @@
-import { type ComponentProps, act } from 'react';
+import { type ComponentProps } from 'react';
 
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 
 import { ApprovalQueueBar } from './approval-queue.web';
+import { advanceTime, stubReducedMotion } from './approval.test-utils.web';
 
 type QueueProps = ComponentProps<typeof ApprovalQueueBar>;
 
@@ -25,12 +26,6 @@ function bar(props: Partial<QueueProps> = {}) {
   );
 }
 
-function advanceTime(durationMs: number) {
-  act(() => {
-    vi.advanceTimersByTime(durationMs);
-  });
-}
-
 function previous() {
   return screen.getByRole('button', { name: 'Previous request' });
 }
@@ -41,18 +36,7 @@ function next() {
 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] });
-  vi.stubGlobal('matchMedia', (query: string) => ({
-    matches: true,
-    media: query,
-    onchange: null,
-    addListener: vi.fn(),
-    removeListener: vi.fn(),
-    addEventListener: vi.fn(),
-    removeEventListener: vi.fn(),
-    dispatchEvent() {
-      return true;
-    },
-  }));
+  stubReducedMotion();
 });
 
 afterEach(() => {

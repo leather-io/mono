@@ -3,13 +3,7 @@ import type { ComponentProps } from 'react';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, test, vi } from 'vitest';
 
-import {
-  ApprovalCaution,
-  ApprovalCheck,
-  ApprovalGuarantee,
-  ApprovalInlineAction,
-  ApprovalPermission,
-} from './approval-notices.web';
+import { ApprovalCaution, ApprovalGuarantee, ApprovalInlineAction } from './approval-notices.web';
 import { ApprovalSourceCheck } from './approval-source.web';
 
 const cautionTitle = 'Unrestricted';
@@ -96,23 +90,6 @@ describe(ApprovalCaution.name, () => {
   });
 });
 
-describe(ApprovalCheck.name, () => {
-  test('shows its title and caption', () => {
-    render(<ApprovalCheck title="Simulation passed" caption="Checked a moment ago" />);
-
-    expect(screen.getByText('Simulation passed')).toBeTruthy();
-    expect(screen.getByText('Checked a moment ago')).toBeTruthy();
-  });
-});
-
-describe(ApprovalPermission.name, () => {
-  test('shows the permission text', () => {
-    render(<ApprovalPermission kind="cannot">Move your funds</ApprovalPermission>);
-
-    expect(screen.getByText('Move your funds')).toBeTruthy();
-  });
-});
-
 describe(ApprovalInlineAction.name, () => {
   test('calls onSelect when pressed', () => {
     const onSelect = vi.fn();
@@ -148,16 +125,18 @@ describe(ApprovalGuarantee.name, () => {
 });
 
 describe(ApprovalSourceCheck.name, () => {
-  test.each<SourceStatus>(['clear', 'neutral', 'caution', 'blocked'])(
-    'shows its title and caption and marks the status when %s',
-    status => {
-      const { container } = render(
-        <ApprovalSourceCheck status={status} title="Source check" caption="From the site" />
-      );
+  test.each<[SourceStatus, string]>([
+    ['clear', 'checkmark-circle'],
+    ['neutral', 'info-circle'],
+    ['caution', 'error-triangle'],
+    ['blocked', 'error-triangle'],
+  ])('shows its title and caption and marks the status when %s', (status, icon) => {
+    const { container } = render(
+      <ApprovalSourceCheck status={status} title="Source check" caption="From the site" />
+    );
 
-      expect(screen.getByText('Source check')).toBeTruthy();
-      expect(screen.getByText('From the site')).toBeTruthy();
-      expect(container.querySelector(`[data-source-status="${status}"]`)).toBeTruthy();
-    }
-  );
+    expect(screen.getByText('Source check')).toBeTruthy();
+    expect(screen.getByText('From the site')).toBeTruthy();
+    expect(container.innerHTML).toContain(icon);
+  });
 });

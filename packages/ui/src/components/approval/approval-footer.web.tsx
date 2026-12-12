@@ -26,7 +26,7 @@ import { hasVisibleCharacter } from './approval-format.web';
 import { useApprovalLaunching } from './approval-launch-state.web';
 import { ApprovalExactAmount } from './approval-rows.web';
 import { useApprovalShellParts } from './approval-shell.web';
-import { approvalContentInsetStyle, approvalSpacingValue } from './approval-spacing.web';
+import { approvalContentInsetStyle, approvalInset } from './approval-spacing.web';
 
 interface ApprovalFooterAmount {
   value: string;
@@ -323,7 +323,7 @@ export function ApprovalFooter({
       tabIndex={-1}
       className={fadeFooterEdge}
       position="relative"
-      style={{ ...approvalContentInsetStyle, paddingBottom: approvalSpacingValue('inset') }}
+      style={{ ...approvalContentInsetStyle, paddingBottom: approvalInset }}
       pt="space.03"
       bg="ink.background-primary"
       color="ink.text-primary"

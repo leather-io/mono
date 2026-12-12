@@ -2,10 +2,9 @@ import { render, screen } from '@testing-library/react';
 import { describe, expect, test } from 'vitest';
 
 import { ApprovalArgumentRow } from './approval-argument-row.web';
+import { longUnbroken, shorteningStyles } from './approval.test-utils.web';
 
 const address = 'SP2J6ZY48GV1EZ5V2V5RB9MP66SW86PYKKNRV9EJ7';
-const longUnbroken = 'x'.repeat(180);
-const shorteningStyles = ['nowrap', 'trunc_', 'lc_', 'tov_', 'ov_hidden', 'title=', '…'];
 
 describe(ApprovalArgumentRow.name, () => {
   test('shows the name, the type, the value and the decoded note', () => {

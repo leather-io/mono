@@ -47,6 +47,7 @@ export {
   ApprovalPermission,
 } from './components/approval/approval-notices.web';
 export { ApprovalOptionsProvider } from './components/approval/approval-options.web';
+export { ApprovalPanel } from './components/approval/approval-panel.web';
 export {
   ApprovalAssetRow,
   ApprovalContractRow,
@@ -65,7 +66,7 @@ export { ApprovalSigners } from './components/approval/approval-signers.web';
 export { ApprovalSourceCheck } from './components/approval/approval-source.web';
 export { ApprovalStatusLabel } from './components/approval/approval-status-label.web';
 export { ApprovalSwitchRow } from './components/approval/approval-switch-row.web';
-export { ApprovalPanel, ApprovalTray } from './components/approval/approval-tray.web';
+export { ApprovalTray } from './components/approval/approval-tray.web';
 export { Avatar, AvatarIndicatorBadge, type AvatarProps } from './components/avatar/avatar.web';
 export { Badge, type BadgeProps } from './components/badge/badge.web';
 export {

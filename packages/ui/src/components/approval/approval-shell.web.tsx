@@ -11,17 +11,13 @@ import {
   useState,
 } from 'react';
 
-import { css } from 'leather-styles/css';
 import { Box, styled } from 'leather-styles/jsx';
 
 import { hasVisibleCharacter } from './approval-format.web';
 import { ApprovalLaunchStateProvider } from './approval-launch-state.web';
 import { useApprovalOptions } from './approval-options.web';
-import {
-  approvalContentInsetStyle,
-  approvalScreenInsetStyle,
-  approvalSpacingValue,
-} from './approval-spacing.web';
+import { approvalContentInsetStyle, approvalInset } from './approval-spacing.web';
+import { approvalVisibleScrollbar } from './approval-surface.web';
 import { ApprovalTrayHostProvider, useApprovalTrayGate } from './approval-tray-host.web';
 
 interface ApprovalShellParts {
@@ -50,10 +46,6 @@ export function ApprovalTrayBoundary({ children }: ApprovalTrayBoundaryProps) {
   );
 }
 
-export const approvalVisibleScrollbar = css({
-  '&::-webkit-scrollbar': { width: '8px' },
-  '&::-webkit-scrollbar-thumb': { bg: 'ink.text-subdued', borderRadius: 'round' },
-});
 const bodyFloorPx = 160;
 const pinnedRows = `auto minmax(${bodyFloorPx}px, 1fr) auto`;
 const pageRows = 'auto max-content auto';
@@ -62,7 +54,7 @@ const pageBodyStyle = { minHeight: `${bodyFloorPx}px` };
 const shellSelector = '[data-approval-shell]';
 const bodyLabel = 'Request details';
 const noTitleLabel = 'Review this request';
-const titleInset = { ...approvalContentInsetStyle, paddingBottom: approvalSpacingValue('inset') };
+const titleInset = { ...approvalContentInsetStyle, paddingBottom: approvalInset };
 
 function isFocusInsideShell() {
   const active = document.activeElement;
@@ -87,7 +79,7 @@ interface ShellBoxes {
   footerBox: HTMLElement;
 }
 
-function pickShellMode(mode: ShellMode, { shell, body, headerBox, footerBox }: ShellBoxes) {
+export function pickShellMode(mode: ShellMode, { shell, body, headerBox, footerBox }: ShellBoxes) {
   const isTooTall =
     headerBox.offsetHeight + bodyFloorPx + footerBox.offsetHeight > shell.clientHeight;
   const size = `${shell.offsetWidth}x${shell.offsetHeight}`;
@@ -139,29 +131,31 @@ export function ApprovalShell({
   const [isPage, setIsPage] = useState(false);
   const parts = useMemo(() => ({ reasonRef, isCovered, hasScroller: true }), [isCovered]);
 
-  useLayoutEffect(() => {
+  function readBoxes() {
     const shell = shellRef.current;
     const body = bodyRef.current;
     const headerBox = headerRef.current;
     const footerBox = footerRef.current;
     if (!shell || !body || !headerBox || !footerBox) return undefined;
+    return { shell, body, headerBox, footerBox };
+  }
+
+  useLayoutEffect(() => {
+    const boxes = readBoxes();
+    if (!boxes) return undefined;
     const observer = new ResizeObserver(() => {
-      mode.current = pickShellMode(mode.current, { shell, body, headerBox, footerBox });
+      mode.current = pickShellMode(mode.current, boxes);
       setIsPage(mode.current.isPage);
     });
-    observer.observe(shell);
-    observer.observe(headerBox);
-    observer.observe(footerBox);
+    observer.observe(boxes.shell);
+    observer.observe(boxes.headerBox);
+    observer.observe(boxes.footerBox);
     return () => observer.disconnect();
   }, []);
 
   useLayoutEffect(() => {
-    const shell = shellRef.current;
-    const body = bodyRef.current;
-    const headerBox = headerRef.current;
-    const footerBox = footerRef.current;
-    if (!shell || !body || !headerBox || !footerBox) return;
-    const boxes = { shell, body, headerBox, footerBox };
+    const boxes = readBoxes();
+    if (!boxes) return;
     const { flip, heldAtSize } = mode.current;
     mode.current = { isPage: mode.current.isPage, heldAtSize };
     if (flip) restoreView(flip, isPage, boxes);
@@ -176,14 +170,7 @@ export function ApprovalShell({
   }, []);
 
   return (
-    <Box
-      ref={setElement}
-      position="relative"
-      height="100%"
-      minHeight="0"
-      style={approvalScreenInsetStyle}
-      {...handlers}
-    >
+    <Box ref={setElement} position="relative" height="100%" minHeight="0" {...handlers}>
       <ApprovalTrayHostProvider value={host}>
         <ApprovalShellContext.Provider value={parts}>
           <ApprovalLaunchStateProvider isLaunching={isLaunching || isCovered}>
@@ -199,10 +186,7 @@ export function ApprovalShell({
               bg="ink.background-primary"
               color="ink.text-primary"
               className={approvalVisibleScrollbar}
-              style={{
-                ...approvalScreenInsetStyle,
-                gridTemplateRows: isPage ? pageRows : pinnedRows,
-              }}
+              style={{ gridTemplateRows: isPage ? pageRows : pinnedRows }}
             >
               <Box ref={headerRef} gridRow="1" minWidth={0}>
                 {header}

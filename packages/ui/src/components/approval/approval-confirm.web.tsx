@@ -8,7 +8,6 @@ import {
   useLayoutEffect,
   useRef,
   useState,
-  useSyncExternalStore,
 } from 'react';
 
 import { css } from 'leather-styles/css';
@@ -19,8 +18,10 @@ import { Button, type ButtonProps } from '../button/button.web';
 import { hasVisibleCharacter } from './approval-format.web';
 import { readHighlightedCharacters } from './approval-highlighted-address.web';
 import { useApprovalLaunching } from './approval-launch-state.web';
+import { readReducedMotion, usePrefersReducedMotion } from './approval-reduced-motion.web';
 import { approvalInteractiveTrigger } from './approval-surface.web';
 import { ApprovalSwitchRow } from './approval-switch-row.web';
+import { isActivationKey, isInsideBox } from './approval-tray-host.web';
 
 interface ApprovalHoldConfirmation {
   mode: 'hold';
@@ -70,7 +71,6 @@ const holdDurationMs = 1200;
 const holdDoneResetMs = 1600;
 const reducedMotionHoldSteps = 4;
 const holdFillOpacity = 0.28;
-const reducedMotionQuery = '(prefers-reduced-motion: reduce)';
 const retypeInputWidth = '112px';
 const footerActionMinWidth = '120px';
 const footerActionMinHeight = '48px';
@@ -186,24 +186,6 @@ export function deriveApprovalGate({
   };
 }
 
-function subscribeReducedMotion(onChange: () => void) {
-  const query = window.matchMedia(reducedMotionQuery);
-  query.addEventListener('change', onChange);
-  return () => query.removeEventListener('change', onChange);
-}
-
-function readReducedMotion() {
-  return window.matchMedia(reducedMotionQuery).matches;
-}
-
-function readServerReducedMotion() {
-  return false;
-}
-
-function usePrefersReducedMotion() {
-  return useSyncExternalStore(subscribeReducedMotion, readReducedMotion, readServerReducedMotion);
-}
-
 export function useApprovalReviewTime(reviewKey: string, canConfirm: boolean) {
   const ref = useRef<HTMLButtonElement>(null);
   const isLaunching = useApprovalLaunching();
@@ -243,15 +225,11 @@ export function useApprovalReviewTime(reviewKey: string, canConfirm: boolean) {
   };
 }
 
-function isActivationKey(event: KeyboardEvent<HTMLButtonElement>) {
-  return event.key === 'Enter' || event.key === ' ';
-}
-
 export function useFreshKeyPress() {
   const hasFreshKeyDown = useRef(false);
   return {
     onKeyDown(event: KeyboardEvent<HTMLButtonElement>) {
-      if (!isActivationKey(event)) return;
+      if (!isActivationKey(event.key)) return;
       if (event.repeat) {
         event.preventDefault();
         return;
@@ -259,7 +237,7 @@ export function useFreshKeyPress() {
       hasFreshKeyDown.current = true;
     },
     onKeyUp(event: KeyboardEvent<HTMLButtonElement>) {
-      if (!isActivationKey(event)) return;
+      if (!isActivationKey(event.key)) return;
       if (!hasFreshKeyDown.current) event.preventDefault();
       hasFreshKeyDown.current = false;
     },
@@ -333,10 +311,9 @@ function holdState(isHolding: boolean, isDone: boolean) {
   return isHolding ? 'holding' : 'idle';
 }
 
-function isInsideBox(event: PointerEvent<HTMLButtonElement>) {
+function isInsideButton(event: PointerEvent<HTMLButtonElement>) {
   const box = event.currentTarget.getBoundingClientRect();
-  const isInsideAcross = event.clientX >= box.left && event.clientX <= box.right;
-  return isInsideAcross && event.clientY >= box.top && event.clientY <= box.bottom;
+  return isInsideBox(box, event.clientX, event.clientY);
 }
 
 function stopFrame(frameRef: RefObject<number | undefined>) {
@@ -362,7 +339,7 @@ function HoldPrimaryButton({
   buttonRef,
   onClick,
 }: HoldPrimaryButtonProps) {
-  const isReducedMotion = usePrefersReducedMotion();
+  const isReducedMotion = usePrefersReducedMotion(false);
   const [progress, setProgress] = useState(0);
   const [isHolding, setIsHolding] = useState(false);
   const [isComplete, setIsComplete] = useState(false);
@@ -444,7 +421,7 @@ function HoldPrimaryButton({
         if (event.button === 0) startHold();
       }}
       onPointerMove={(event: PointerEvent<HTMLButtonElement>) => {
-        if (!isInsideBox(event)) cancelHold();
+        if (!isInsideButton(event)) cancelHold();
       }}
       onPointerUp={cancelHold}
       onPointerLeave={cancelHold}

@@ -4,13 +4,13 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, expectTypeOf, test, vi } from 'vitest';
 
 import { ApprovalHeader } from './approval-header.web';
+import { longUnbroken, textShorteningStyles } from './approval.test-utils.web';
 
 type HeaderProps = ComponentProps<typeof ApprovalHeader>;
 type Requester = HeaderProps['requester'];
 type Account = NonNullable<HeaderProps['account']>;
 
 const address = 'SP2J6ZY48GV1EZ5V2V5RB9MP66SW86PYKKNRV9EJ7';
-const longUnbroken = 'x'.repeat(180);
 const mainnet: HeaderProps['network'] = { id: 'mainnet', name: 'Mainnet' };
 const account: Account = { icon: 'pizza', signer: 'software', name: 'Account 1', address };
 const site = {
@@ -22,7 +22,6 @@ const context: NonNullable<Requester['context']> = {
   label: 'Reported site',
   description: 'This example site is reported for stealing funds.',
 };
-const shorteningStyles = ['nowrap', 'trunc_', 'lc_', 'tov_', 'title=', '…'];
 const leatherMark = 'leather-lettermark';
 const globe = 'globe';
 const longestLabel = 'a'.repeat(63);
@@ -191,7 +190,7 @@ describe('ApprovalHeader account', () => {
     const view = header({ account });
     expect(screen.getByText('Account 1')).not.toBeNull();
     expect(screen.getByText(address)).not.toBeNull();
-    shorteningStyles.forEach(style => expect(view.container.innerHTML).not.toContain(style));
+    textShorteningStyles.forEach(style => expect(view.container.innerHTML).not.toContain(style));
   });
 
   test('a vault shows its name and the signing account', () => {
@@ -417,6 +416,6 @@ describe('ApprovalHeader network', () => {
     const view = header({ network: { id: 'devnet', name } });
     expect(screen.getByText(name).className).toContain('isolate');
     expect(screen.getByText(name).className).toContain('anywhere');
-    shorteningStyles.forEach(style => expect(view.container.innerHTML).not.toContain(style));
+    textShorteningStyles.forEach(style => expect(view.container.innerHTML).not.toContain(style));
   });
 });

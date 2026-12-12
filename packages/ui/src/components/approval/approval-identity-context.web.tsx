@@ -25,14 +25,18 @@ const contextTone = {
   blocked: 'error',
 } satisfies Record<ApprovalIdentityContext['status'], 'success' | 'neutral' | 'warning' | 'error'>;
 
-function IdentityContextIcon({ context }: ApprovalIdentityContextProps) {
-  if (context.status === 'clear') {
+interface IdentityContextIconProps {
+  status: ApprovalIdentityContext['status'];
+}
+
+export function IdentityContextIcon({ status }: IdentityContextIconProps) {
+  if (status === 'clear') {
     return <CheckmarkCircleIcon variant="small" color="green.action-primary-default" />;
   }
-  if (context.status === 'caution') {
+  if (status === 'caution') {
     return <ErrorTriangleIcon variant="small" color="yellow.action-primary-default" />;
   }
-  if (context.status === 'blocked') {
+  if (status === 'blocked') {
     return <ErrorTriangleIcon variant="small" color="red.action-primary-default" />;
   }
   return <InfoCircleIcon variant="small" color="ink.text-subdued" />;
@@ -41,7 +45,7 @@ function IdentityContextIcon({ context }: ApprovalIdentityContextProps) {
 export function ApprovalIdentityContextLabel({ context }: ApprovalIdentityContextProps) {
   return (
     <ApprovalStatusLabel tone={contextTone[context.status]}>
-      <IdentityContextIcon context={context} />
+      <IdentityContextIcon status={context.status} />
       {context.label}
     </ApprovalStatusLabel>
   );
@@ -61,7 +65,7 @@ export function ApprovalIdentityContextMark({ context }: ApprovalIdentityContext
       role="img"
       aria-label={`${context.label}. ${context.description}`}
     >
-      <IdentityContextIcon context={context} />
+      <IdentityContextIcon status={context.status} />
     </styled.span>
   );
 }

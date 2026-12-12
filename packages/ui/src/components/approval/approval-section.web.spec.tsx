@@ -7,6 +7,7 @@ import { ApprovalCaution, ApprovalGuarantee, ApprovalNote } from './approval-not
 import { ApprovalOptionsProvider } from './approval-options.web';
 import { ApprovalAssetRow, ApprovalRecipientRow, ApprovalRow } from './approval-rows.web';
 import { ApprovalSection } from './approval-section.web';
+import { longUnbroken } from './approval.test-utils.web';
 
 type AssetDirection = ComponentProps<typeof ApprovalAssetRow>['direction'];
 type SectionProps = ComponentProps<typeof ApprovalSection>;
@@ -16,7 +17,6 @@ type PlainProps = Omit<Exclude<SectionProps, { isOpen: boolean }>, 'children'>;
 const address = 'SP2J6ZY48GV1EZ5V2V5RB9MP66SW86PYKKNRV9EJ7';
 const connectorIcon = 'arrow-down';
 const recipientLabel = 'Goes to';
-const longUnbroken = 'x'.repeat(180);
 const reversedLabel = 'Details\u202E tnuoccA';
 
 function asset(label: string, direction: AssetDirection) {

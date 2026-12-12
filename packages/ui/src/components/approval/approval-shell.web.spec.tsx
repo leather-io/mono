@@ -6,7 +6,16 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { ApprovalFooter } from './approval-footer.web';
 import { ApprovalHeader } from './approval-header.web';
 import { ApprovalOptionsProvider } from './approval-options.web';
-import { ApprovalShell } from './approval-shell.web';
+import { ApprovalShell, pickShellMode } from './approval-shell.web';
+import {
+  ResizeObserverStub,
+  advanceTime,
+  longUnbroken,
+  resizeCallbacks,
+  stubAnimationFrame,
+  stubReducedMotion,
+  textShorteningStyles,
+} from './approval.test-utils.web';
 
 type FooterProps = ComponentProps<typeof ApprovalFooter>;
 type Confirmation = NonNullable<FooterProps['confirmation']>;
@@ -18,30 +27,11 @@ const blockedReason = 'Leather won’t sign requests from a reported site.';
 const hold: Confirmation = { mode: 'hold', holdLabel: 'Hold to approve' };
 const statement = 'I understand this cannot be undone';
 const retypeAddress = 'SP2J6ZY48GV1EZ5V2V5RB9MP66SW86PYKKNRV9EJ7';
-const longUnbroken = 'x'.repeat(180);
-const shorteningStyles = ['nowrap', 'trunc_', 'lc_', 'tov_', 'title=', '…'];
 const bodyFloor = 160;
 const partHeight = 100;
 const thresholdHeight = partHeight + bodyFloor + partHeight;
 const roomyHeight = 600;
 const layout = { frame: roomyHeight, header: partHeight, footer: partHeight, headerInPage: 0 };
-const resizeCallbacks: (() => void)[] = [];
-
-class ResizeObserverStub {
-  constructor(callback: ResizeObserverCallback) {
-    resizeCallbacks.push(() => callback([], this));
-  }
-  observe() {
-    return undefined;
-  }
-  unobserve() {
-    return undefined;
-  }
-  disconnect() {
-    return undefined;
-  }
-}
-
 function resize(patch: Partial<typeof layout>) {
   Object.assign(layout, patch);
   act(() => resizeCallbacks.forEach(callback => callback()));
@@ -121,12 +111,6 @@ function outsideControl(hasShell: boolean) {
   );
 }
 
-function advanceTime(durationMs: number) {
-  act(() => {
-    vi.advanceTimersByTime(durationMs);
-  });
-}
-
 function primary() {
   return screen.getByRole('button', { name: 'Approve' });
 }
@@ -170,22 +154,8 @@ beforeEach(() => {
     return parent.lastElementChild === this ? layout.footer : 0;
   });
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] });
-  vi.stubGlobal('matchMedia', (query: string) => ({
-    matches: true,
-    media: query,
-    onchange: null,
-    addListener: vi.fn(),
-    removeListener: vi.fn(),
-    addEventListener: vi.fn(),
-    removeEventListener: vi.fn(),
-    dispatchEvent() {
-      return true;
-    },
-  }));
-  vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) =>
-    window.setTimeout(() => callback(performance.now()), frameMs)
-  );
-  vi.stubGlobal('cancelAnimationFrame', (handle: number) => window.clearTimeout(handle));
+  stubReducedMotion();
+  stubAnimationFrame(frameMs);
 });
 
 afterEach(() => {
@@ -229,58 +199,6 @@ describe('ApprovalShell landmarks', () => {
     expect(region.className).toContain('ov-y_auto');
   });
 
-  test.each([
-    [thresholdHeight + 1, 'pinned'],
-    [thresholdHeight, 'pinned'],
-    [thresholdHeight - 1, 'page'],
-  ])('a frame of %ipx is %s from the first paint', (frame, mode) => {
-    layout.frame = frame;
-    render(shell());
-    expect(readMode()).toBe(mode);
-  });
-
-  test('follows the frame back and forth across the threshold', () => {
-    render(shell());
-    const frames = [thresholdHeight - 1, thresholdHeight, thresholdHeight - 1, thresholdHeight];
-    const modes = frames.map(frame => {
-      resize({ frame });
-      return readMode();
-    });
-    expect(modes).toEqual(['page', 'pinned', 'page', 'pinned']);
-  });
-
-  test('follows the header and the footer as they grow and shrink', () => {
-    layout.frame = thresholdHeight;
-    render(shell());
-    resize({ header: partHeight + 1 });
-    expect(readMode()).toBe('page');
-    resize({ header: partHeight });
-    expect(readMode()).toBe('pinned');
-    resize({ footer: partHeight + 1 });
-    expect(readMode()).toBe('page');
-    resize({ footer: partHeight });
-    expect(readMode()).toBe('pinned');
-  });
-
-  test('a header that grows in page mode keeps the page until the frame has room for it', () => {
-    const scrollbarCost = 10;
-    layout.headerInPage = scrollbarCost;
-    render(shell());
-    const frames = [
-      thresholdHeight,
-      thresholdHeight - 1,
-      thresholdHeight,
-      thresholdHeight + scrollbarCost - 1,
-      thresholdHeight + scrollbarCost,
-      thresholdHeight,
-    ];
-    const modes = frames.map(frame => {
-      resize({ frame });
-      return readMode();
-    });
-    expect(modes).toEqual(['pinned', 'page', 'page', 'page', 'pinned', 'pinned']);
-  });
-
   test('flips once and holds when the two modes disagree at one frame size', () => {
     layout.headerInPage = -10;
     render(shell());
@@ -295,33 +213,17 @@ describe('ApprovalShell landmarks', () => {
     expect(readMode()).toBe('pinned');
   });
 
-  test('keeps the same body element across a flip', () => {
-    render(shell());
-    const pinnedBody = body();
-    resize({ frame: thresholdHeight - 1 });
-    expect(readMode()).toBe('page');
-    expect(body()).toBe(pinnedBody);
-  });
-
-  test('carries the scroll position from the body to the shell and back', () => {
+  test('carries the scroll position from the body to the shell and back, in the same body', () => {
     render(shell());
     const region = screen.getByRole('region', { name: 'Send BTC' });
+    const pinnedBody = body();
     body().scrollTop = 420;
     resize({ frame: thresholdHeight - 1 });
+    expect(body()).toBe(pinnedBody);
     expect(region.scrollTop).toBe(420);
     region.scrollTop = 310;
     resize({ frame: thresholdHeight });
     expect(body().scrollTop).toBe(310);
-  });
-
-  test('a measure with no flip leaves the scroll position alone', () => {
-    render(shell());
-    const region = screen.getByRole('region', { name: 'Send BTC' });
-    body().scrollTop = 420;
-    region.scrollTop = 7;
-    resize({ frame: thresholdHeight });
-    expect(body().scrollTop).toBe(420);
-    expect(region.scrollTop).toBe(7);
   });
 
   test('moves focus from the body to the title when the body stops being a tab stop', () => {
@@ -334,15 +236,6 @@ describe('ApprovalShell landmarks', () => {
     expect(focus).toHaveBeenCalledOnce();
     expect(focus).toHaveBeenCalledWith({ preventScroll: true });
     expect(scrollIntoView).not.toHaveBeenCalled();
-  });
-
-  test('takes no focus on a flip when the body did not have it', () => {
-    render(shell({ isSolo: false }));
-    resize({ frame: thresholdHeight - 1 });
-    expect(document.activeElement).toBe(document.body);
-    heading().focus();
-    resize({ frame: thresholdHeight });
-    expect(document.activeElement).toBe(heading());
   });
 
   test.each([
@@ -369,19 +262,96 @@ describe('ApprovalShell landmarks', () => {
     expect(scrollIntoView).not.toHaveBeenCalled();
     expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Outside' }));
   });
+});
 
-  test('a measure that changes nothing keeps the mode', () => {
-    layout.frame = thresholdHeight - 1;
-    render(shell());
-    resize({});
-    resize({});
-    expect(readMode()).toBe('page');
+describe(pickShellMode.name, () => {
+  const otherSize = 'another size';
+
+  function boxes() {
+    const shell = document.createElement('section');
+    const headerBox = document.createElement('div');
+    const body = document.createElement('div');
+    const footerBox = document.createElement('div');
+    shell.setAttribute('data-approval-shell', '');
+    body.tabIndex = 0;
+    shell.append(headerBox, body, footerBox);
+    document.body.append(shell);
+    return { shell, body, headerBox, footerBox };
+  }
+
+  function sizeAt(frame: number) {
+    return `0x${frame}`;
+  }
+
+  function heldSize(isHeldHere: boolean | undefined, size: string) {
+    if (isHeldHere === undefined) return undefined;
+    return isHeldHere ? size : otherSize;
+  }
+
+  afterEach(() => {
+    document.body.replaceChildren();
   });
 
-  test('sets the screen inset for the header and footer', () => {
-    render(shell());
-    const region = screen.getByRole('region', { name: 'Send BTC' });
-    expect(region.style.getPropertyValue('--approval-screen-inset')).not.toBe('');
+  test.each([
+    ['pinned with room to spare', false, undefined, thresholdHeight + 1, {}, false],
+    ['pinned and the parts just fit', false, undefined, thresholdHeight, {}, false],
+    ['pinned and one pixel short', false, undefined, thresholdHeight - 1, {}, true],
+    [
+      'pinned and the header grew',
+      false,
+      undefined,
+      thresholdHeight,
+      { header: partHeight + 1 },
+      true,
+    ],
+    [
+      'pinned and the footer grew',
+      false,
+      undefined,
+      thresholdHeight,
+      { footer: partHeight + 1 },
+      true,
+    ],
+    ['page and still short', true, undefined, thresholdHeight - 1, {}, true],
+    ['page and the parts fit again', true, undefined, thresholdHeight, {}, false],
+    ['page, held at this frame size, though the parts fit', true, true, thresholdHeight, {}, true],
+    ['pinned, held at this frame size, though short', false, true, thresholdHeight - 1, {}, false],
+    [
+      'page, held at another frame size, and the parts fit',
+      true,
+      false,
+      thresholdHeight,
+      {},
+      false,
+    ],
+  ])('%s', (_, isPage, held, frame, patch, expected) => {
+    Object.assign(layout, { frame }, patch);
+    const mode = { isPage, heldAtSize: heldSize(held, sizeAt(frame)) };
+    const picked = pickShellMode(mode, boxes());
+    expect(picked.isPage).toBe(expected);
+    expect(picked.flip !== undefined).toBe(expected !== isPage);
+    if (expected !== isPage) expect(picked.heldAtSize).toBe(sizeAt(frame));
+  });
+
+  test('a flip records the scroll position of the scroller it leaves and whether the body had focus', () => {
+    const parts = boxes();
+    parts.body.scrollTop = 420;
+    parts.shell.scrollTop = 310;
+    layout.frame = thresholdHeight - 1;
+    expect(pickShellMode({ isPage: false }, parts).flip).toEqual({
+      scrollTop: 420,
+      hadBodyFocus: false,
+    });
+    parts.body.focus();
+    expect(pickShellMode({ isPage: false }, parts).flip?.hadBodyFocus).toBe(true);
+    layout.frame = thresholdHeight;
+    expect(pickShellMode({ isPage: true }, parts).flip?.scrollTop).toBe(310);
+  });
+
+  test('a measure that changes nothing records nothing to restore', () => {
+    const parts = boxes();
+    parts.body.scrollTop = 420;
+    expect(pickShellMode({ isPage: false }, parts)).toEqual({ isPage: false, flip: undefined });
   });
 });
 
@@ -409,7 +379,7 @@ describe('ApprovalShell title', () => {
     const view = render(shell({ title }));
     expect(heading().textContent).toBe(title);
     expect(heading().className).toContain('anywhere');
-    shorteningStyles.forEach(style => expect(view.container.innerHTML).not.toContain(style));
+    textShorteningStyles.forEach(style => expect(view.container.innerHTML).not.toContain(style));
   });
 });
 

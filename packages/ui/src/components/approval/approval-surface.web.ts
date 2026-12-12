@@ -31,3 +31,8 @@ export const approvalFieldDividers = css({
 export const approvalDimmedDigits = css({
   color: 'color-mix(in srgb, currentColor 62%, token(colors.ink.background-primary))',
 });
+
+export const approvalVisibleScrollbar = css({
+  '&::-webkit-scrollbar': { width: '8px' },
+  '&::-webkit-scrollbar-thumb': { bg: 'ink.text-subdued', borderRadius: 'round' },
+});

@@ -1,10 +1,10 @@
-import { useEffect, useRef, useSyncExternalStore } from 'react';
+import { useEffect, useRef } from 'react';
 
 import Lottie, { type LottieRefCurrentProps } from 'lottie-react';
 
 import animationData from '../../assets/ledger/plugged-in-cable-bright.lottie.json';
+import { usePrefersReducedMotion } from './approval-reduced-motion.web';
 
-const reducedMotionQuery = '(prefers-reduced-motion: reduce)';
 const connectedFrame = 90;
 const connectionSegment: [number, number] = [0, 93];
 const fullBleedRendererSettings = {
@@ -12,31 +12,13 @@ const fullBleedRendererSettings = {
   viewBoxSize: '-1200 0 3278 480',
 };
 
-function subscribeReducedMotion(onChange: () => void) {
-  const query = window.matchMedia(reducedMotionQuery);
-  query.addEventListener('change', onChange);
-  return () => query.removeEventListener('change', onChange);
-}
-
-function readReducedMotion() {
-  return window.matchMedia(reducedMotionQuery).matches;
-}
-
-function readServerReducedMotion() {
-  return true;
-}
-
 interface ApprovalLedgerAnimationProps {
   isAnimated: boolean;
 }
 
 export function ApprovalLedgerAnimation({ isAnimated }: ApprovalLedgerAnimationProps) {
   const player = useRef<LottieRefCurrentProps | null>(null);
-  const isReducedMotion = useSyncExternalStore(
-    subscribeReducedMotion,
-    readReducedMotion,
-    readServerReducedMotion
-  );
+  const isReducedMotion = usePrefersReducedMotion(true);
   const shouldPlay = isAnimated && !isReducedMotion;
 
   function updatePlayback() {
@@ -47,13 +29,7 @@ export function ApprovalLedgerAnimation({ isAnimated }: ApprovalLedgerAnimationP
     }
   }
 
-  useEffect(() => {
-    if (shouldPlay) {
-      player.current?.playSegments(connectionSegment, true);
-    } else {
-      player.current?.goToAndStop(connectedFrame, true);
-    }
-  }, [shouldPlay]);
+  useEffect(updatePlayback, [shouldPlay]);
 
   return (
     <Lottie

@@ -14,7 +14,7 @@ import { Callout } from '../callout/callout.web';
 import { Pressable } from '../pressable/pressable.web';
 import { ApprovalExplanation } from './approval-explanation.web';
 import { StatementLane } from './approval-primitives.web';
-import { approvalSpacingValue } from './approval-spacing.web';
+import { approvalInset } from './approval-spacing.web';
 import type { ApprovalGuaranteeKind, ApprovalPermissionKind } from './approval-types.web';
 
 const guaranteeLabel: Record<ApprovalGuaranteeKind, string> = {
@@ -48,7 +48,7 @@ export function ApprovalGuarantee({ kind, children }: ApprovalGuaranteeProps) {
   const isWeak = kind === 'unrestricted' || kind === 'open';
   if (isWeak) return <ApprovalCaution title={label}>{children}</ApprovalCaution>;
   return (
-    <Flex gap="space.02" alignItems="flex-start" data-approval-zone="guarantee">
+    <Flex gap="space.02" alignItems="flex-start">
       <StatementLane>
         <ApprovalGuaranteeIcon kind={kind} />
       </StatementLane>
@@ -139,7 +139,7 @@ export function ApprovalNote({ children, icon = 'info' }: ApprovalNoteProps) {
     <Flex
       gap="space.02"
       alignItems="flex-start"
-      style={{ paddingInline: `var(--approval-note-inset, ${approvalSpacingValue('inset')})` }}
+      style={{ paddingInline: `var(--approval-note-inset, ${approvalInset})` }}
       py="space.02"
     >
       <Box pt="2px" flexShrink={0} lineHeight={0}>
@@ -172,7 +172,7 @@ export function ApprovalCallout({ variant = 'default', ...props }: ApprovalCallo
       icon={variantIcon()}
       data-approval-callout=""
       css={{
-        '& > div': { paddingInline: 'var(--approval-screen-inset, token(spacing.space.05))' },
+        '& > div': { paddingInline: 'token(spacing.space.05)' },
       }}
     />
   );
@@ -220,11 +220,7 @@ export function ApprovalCaution({
 }: ApprovalCautionProps) {
   const hasFootnote = tone !== 'blocking' && details;
   return (
-    <ApprovalCallout
-      data-approval-zone="caution"
-      variant={tone === 'blocking' ? 'error' : 'warning'}
-      title={title}
-    >
+    <ApprovalCallout variant={tone === 'blocking' ? 'error' : 'warning'} title={title}>
       {children}
       {source && <styled.span> Reported by {source}.</styled.span>}
       {details &&

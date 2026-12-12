@@ -9,21 +9,16 @@ import {
   ApprovalRow,
   ApprovalRowAction,
 } from './approval-rows.web';
+import { expectNothingShortened, longUnbroken } from './approval.test-utils.web';
 
 const address = 'SP2J6ZY48GV1EZ5V2V5RB9MP66SW86PYKKNRV9EJ7';
 const contractName = 'bitflow-swap-router-v-1-2';
-const longUnbroken = 'x'.repeat(180);
 const pressableSurface = 'bg_ink.background-secondary';
 const isolate = 'unicode-bidi_isolate';
 const exactWhitespace = 'white-space_break-spaces';
-const shorteningStyles = ['nowrap', 'trunc_', 'lc_', 'tov_', 'ov_hidden', 'title=', '…'];
 const reversedSymbol = '\u202EXTS 000';
 const copied = 'Copied to clipboard';
 const copyFailed = 'Copy failed';
-
-function expectNothingShortened(container: HTMLElement) {
-  for (const style of shorteningStyles) expect(container.innerHTML).not.toContain(style);
-}
 
 function nestedSpanTexts(container: HTMLElement) {
   return Array.from(container.querySelectorAll('span span'), span => span.textContent);

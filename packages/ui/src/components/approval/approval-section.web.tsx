@@ -19,26 +19,26 @@ import { hasVisibleCharacter } from './approval-format.web';
 import { ApprovalAccountPicker } from './approval-identity.web';
 import { ApprovalInteractionIndicator } from './approval-interaction-indicator.web';
 import { ApprovalCaution, ApprovalGuarantee, ApprovalNote } from './approval-notices.web';
+import { ApprovalPanel } from './approval-panel.web';
 import { ApprovalLabelRow, approvalPressableRow } from './approval-primitives.web';
 import {
   ApprovalAssetRow,
   ApprovalContractRow,
-  ApprovalCopyAction,
   ApprovalFeeRow,
   ApprovalRecipientRow,
   ApprovalRow,
+  isRowPressable,
 } from './approval-rows.web';
 import { ApprovalSigners } from './approval-signers.web';
 import {
   approvalCompactRowsStyle,
   approvalContentInsetStyle,
+  approvalSectionGap,
   approvalSectionGapStyle,
-  approvalSpacingValue,
 } from './approval-spacing.web';
 import { approvalFieldDividers, approvalGroupSurface } from './approval-surface.web';
 import { ApprovalSwitchRow } from './approval-switch-row.web';
 import { useTactileRise } from './approval-tactile-motion.web';
-import { ApprovalPanel } from './approval-tray.web';
 import type { ApprovalGuaranteeKind } from './approval-types.web';
 
 const weakKinds: ApprovalGuaranteeKind[] = ['unrestricted', 'open'];
@@ -59,8 +59,8 @@ const noDisclosureLabel = 'Details';
 const limitsLabel = 'Limits';
 const sectionSpacing = {
   ...approvalContentInsetStyle,
-  paddingBlockStart: `var(--approval-section-before, ${approvalSpacingValue('section')})`,
-  paddingBlockEnd: approvalSpacingValue('section'),
+  paddingBlockStart: `var(--approval-section-before, ${approvalSectionGap})`,
+  paddingBlockEnd: approvalSectionGap,
 };
 const sectionBoundary = css({
   overflowWrap: 'anywhere',
@@ -72,7 +72,7 @@ const sectionBoundary = css({
     },
   },
   '[data-approval-callout] + &': {
-    '--approval-section-before': 'var(--approval-screen-inset, token(spacing.space.05))',
+    '--approval-section-before': 'token(spacing.space.05)',
   },
 
   '--approval-updated-inset': 'max(0px, min(60px, calc(100% - 60px)))',
@@ -111,11 +111,11 @@ function isOfType(child: ReactNode, types: unknown[]) {
 }
 
 function isAsset(child: ReactNode) {
-  return isValidElement(child) && child.type === ApprovalAssetRow;
+  return isOfType(child, [ApprovalAssetRow]);
 }
 
 function isRecipient(child: ReactNode) {
-  return isValidElement(child) && child.type === ApprovalRecipientRow;
+  return isOfType(child, [ApprovalRecipientRow]);
 }
 
 function hasDirection(child: ReactNode, direction: AssetRowProps['direction']) {
@@ -131,7 +131,7 @@ function isOutgoingAsset(child: ReactNode) {
 }
 
 function isGuarantee(child: ReactNode) {
-  return isValidElement(child) && child.type === ApprovalGuarantee;
+  return isOfType(child, [ApprovalGuarantee]);
 }
 
 function isWeakGuarantee(child: ReactNode) {
@@ -156,14 +156,9 @@ function isAttachedGuarantee(child: ReactNode) {
   );
 }
 
-function isCopyAction(action: ReactNode) {
-  return isValidElement(action) && action.type === ApprovalCopyAction;
-}
-
 function isPressableRow(child: ReactNode) {
   if (!isValidElement<RowProps>(child) || child.type !== ApprovalRow) return false;
-  const { action, onAction } = child.props;
-  return Boolean(onAction) && Boolean(action) && !isCopyAction(action);
+  return isRowPressable(child.props.action, child.props.onAction);
 }
 
 function isEditableFee(child: ReactNode) {
@@ -231,13 +226,9 @@ function LimitsFooter({ children }: LimitsProps) {
   );
 }
 
-interface LimitsCardProps extends LimitsProps {
-  order?: number;
-}
-
-function LimitsCard({ order, children }: LimitsCardProps) {
+function LimitsCard({ children }: LimitsProps) {
   if (children.length === 0) return null;
-  const card = (
+  return (
     <Stack
       gap="space.03"
       className={cx(approvalGroupSurface, groupUpdatedInset, groupInset)}
@@ -248,7 +239,6 @@ function LimitsCard({ order, children }: LimitsCardProps) {
       {children}
     </Stack>
   );
-  return order === undefined ? card : <Rise order={order}>{card}</Rise>;
 }
 
 function RecipientConnector() {
@@ -492,7 +482,7 @@ function Movements({ items, isSwap }: MovementsProps) {
             {outs.map((child, index) => (
               <Box
                 key={`out-${index}`}
-                style={{ paddingTop: index === 0 ? 0 : approvalSpacingValue('section') }}
+                style={{ paddingTop: index === 0 ? 0 : approvalSectionGap }}
               >
                 <AmountCard order={index}>
                   {index === lastOutIndex && attached.length > 0 ? (
@@ -518,9 +508,7 @@ function Movements({ items, isSwap }: MovementsProps) {
                 key={`target-${index}`}
                 style={{
                   paddingTop:
-                    index === 0 && (connectsToRecipient || !outs.length)
-                      ? 0
-                      : approvalSpacingValue('section'),
+                    index === 0 && (connectsToRecipient || !outs.length) ? 0 : approvalSectionGap,
                 }}
               >
                 <AmountCard order={outs.length + 1 + index}>{child}</AmountCard>
@@ -557,7 +545,7 @@ function DisclosureSection({
   const Tag = headingLevel === 3 ? styled.h3 : styled.h2;
   const warnings = items.filter(isWarning);
   const hidden = items.filter(child => !isWarning(child));
-  const blockStyle = { ...approvalSectionGapStyle, paddingTop: approvalSpacingValue('section') };
+  const blockStyle = { ...approvalSectionGapStyle, paddingTop: approvalSectionGap };
   return (
     <styled.section
       data-approval-section=""

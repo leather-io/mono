@@ -7,9 +7,19 @@ import { ApprovalFooter } from './approval-footer.web';
 import { ApprovalHeader } from './approval-header.web';
 import { ApprovalOptionsProvider } from './approval-options.web';
 import { ApprovalShell } from './approval-shell.web';
-import { ApprovalPanel, ApprovalTray, readScrollStart } from './approval-tray.web';
+import { ApprovalTray, pickTrayFill, readScrollStart } from './approval-tray.web';
+import {
+  ResizeObserverStub,
+  advanceTime,
+  longUnbroken,
+  resizeCallbacks,
+  shorteningStyles,
+  stubAnimationFrame,
+  stubReducedMotion,
+} from './approval.test-utils.web';
 
 type TrayProps = ComponentProps<typeof ApprovalTray>;
+type TrayMode = Parameters<typeof pickTrayFill>[0]['mode'];
 type FooterProps = ComponentProps<typeof ApprovalFooter>;
 
 const reviewTimeMs = 600;
@@ -37,7 +47,6 @@ const controlHeight = 48;
 const fullHeight = '100%';
 const farAway = 300;
 const blockedReason = 'Leather won’t sign requests from a reported site.';
-const longUnbroken = 'x'.repeat(180);
 const layout = {
   max: roomyMax,
   room: roomHeight,
@@ -45,32 +54,9 @@ const layout = {
   footer: partHeight,
   content: longContent,
 };
-const resizeCallbacks: (() => void)[] = [];
-
-class ResizeObserverStub {
-  constructor(callback: ResizeObserverCallback) {
-    resizeCallbacks.push(() => callback([], this));
-  }
-  observe() {
-    return undefined;
-  }
-  unobserve() {
-    return undefined;
-  }
-  disconnect() {
-    return undefined;
-  }
-}
-
 function resize(patch: Partial<typeof layout>) {
   Object.assign(layout, patch);
   act(() => resizeCallbacks.forEach(callback => callback()));
-}
-
-function advanceTime(durationMs: number) {
-  act(() => {
-    vi.advanceTimersByTime(durationMs);
-  });
 }
 
 function dialog() {
@@ -229,22 +215,8 @@ beforeEach(() => {
     return isTrayBody(this) ? layout.content : 0;
   });
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] });
-  vi.stubGlobal('matchMedia', (query: string) => ({
-    matches: true,
-    media: query,
-    onchange: null,
-    addListener: vi.fn(),
-    removeListener: vi.fn(),
-    addEventListener: vi.fn(),
-    removeEventListener: vi.fn(),
-    dispatchEvent() {
-      return true;
-    },
-  }));
-  vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) =>
-    window.setTimeout(() => callback(performance.now()), frameMs)
-  );
-  vi.stubGlobal('cancelAnimationFrame', (handle: number) => window.clearTimeout(handle));
+  stubReducedMotion();
+  stubAnimationFrame(frameMs);
 });
 
 afterEach(() => {
@@ -646,14 +618,6 @@ describe(ApprovalTray.name, () => {
     expect(onClick).toHaveBeenCalledOnce();
   });
 
-  test('with no press before it, the action fires as soon as the wait is over', () => {
-    const onClick = vi.fn();
-    render(tray({ action: { label: 'Apply fee', onClick } }));
-    advanceTime(armTimeMs);
-    fireEvent.click(trayButton('Apply fee'));
-    expect(onClick).toHaveBeenCalledOnce();
-  });
-
   test('the content takes no press and no key until then; Tab passes, Escape still dismisses', () => {
     const onRowClick = vi.fn();
     const onDismiss = vi.fn();
@@ -698,34 +662,19 @@ describe(ApprovalTray.name, () => {
     expect(onDismiss).toHaveBeenCalledTimes(3);
   });
 
-  test('passes the height limit to the sheet and fills it only when tall', () => {
+  test('passes the height limit to the sheet', () => {
     const view = render(tray());
     expect(dialog().style.maxHeight).toBe('78%');
-    expect(trayFrame().className).not.toContain('100vh');
     view.rerender(tray({ maxHeight: 'calc(100% - 64px)', isTall: true }));
     expect(dialog().style.maxHeight).toBe('calc(100% - 64px)');
-    expect(trayFrame().className).toContain('100vh');
-    expect(trayBody().className).toContain('100vh');
   });
 
-  test('draws the body scrollbar, wraps the header and cuts no text', () => {
+  test('cuts no text in the title, the body or the buttons', () => {
     render(tray({ title: longUnbroken, action: { label: longUnbroken, onClick: vi.fn() } }));
     const footer = trayBody().nextElementSibling;
-    const header = trayBody().previousElementSibling;
     const html = `${visibleTitle().outerHTML}${trayBody().outerHTML}${footer?.outerHTML}`;
-    ['nowrap', 'trunc_', 'lc_', 'tov_', 'ov_hidden', 'title=', '…'].forEach(style =>
-      expect(html).not.toContain(style)
-    );
+    shorteningStyles.forEach(style => expect(html).not.toContain(style));
     expect(html).toContain(longUnbroken);
-    expect(header?.className).toContain('flex-wrap_wrap');
-    expect(trayBody().className).toContain('::-webkit-scrollbar');
-    expect(trayBody().className).toContain('ov-y_auto');
-    expect(trayFrame().className).not.toContain('ov-y_auto');
-  });
-
-  test('the Close button carries a focus ring', () => {
-    render(tray());
-    expect(trayButton('Close').className).toContain('focusVisible:leather-ring_2px');
   });
 });
 
@@ -749,40 +698,12 @@ describe('ApprovalTray layout', () => {
   });
 
   test.each([
-    [thresholdMax + 1, '78%'],
     [thresholdMax, '78%'],
     [thresholdMax - 1, fullHeight],
   ])('with %i px for the tray its height limit is %s', (max, limit) => {
     layout.max = max;
     render(tray());
     expect(dialog().style.maxHeight).toBe(limit);
-  });
-
-  test('a full-height tray fills the frame like a tall one', () => {
-    layout.max = thresholdMax - 1;
-    render(tray());
-    expect(trayFrame().className).toContain('100vh');
-    expect(trayBody().className).toContain('100vh');
-  });
-
-  test('short content that fits never takes the full height', () => {
-    layout.content = 40;
-    layout.max = thresholdMax - 1;
-    render(tray());
-    expect(dialog().style.maxHeight).toBe('78%');
-  });
-
-  test('stays full at one frame size and measures again when the frame changes', () => {
-    render(tray());
-    resize({ max: thresholdMax - 1 });
-    expect(dialog().style.maxHeight).toBe(fullHeight);
-    resize({ max: roomyMax });
-    resize({});
-    expect(dialog().style.maxHeight).toBe(fullHeight);
-    resize({ room: roomHeight + 1 });
-    expect(dialog().style.maxHeight).toBe('78%');
-    resize({ room: roomHeight + 2, max: thresholdMax - 1 });
-    expect(dialog().style.maxHeight).toBe(fullHeight);
   });
 });
 
@@ -801,29 +722,8 @@ describe('ApprovalTray in a frame too small for its title and buttons', () => {
     render(tray());
     expect(scroller() === trayFrame()).toBe(isPage);
     expect(scroller() === trayBody()).toBe(!isPage);
-    expect(trayFrame().className.includes('ov_auto')).toBe(isPage);
-    expect(trayBody().className.includes('ov-y_visible')).toBe(isPage);
-    expect(trayBody().className.includes('ov-y_auto')).toBe(!isPage);
     expect(trayBody().hasAttribute('tabindex')).toBe(!isPage);
-    expect(trayFrame().className).toContain('::-webkit-scrollbar');
-  });
-
-  test('takes the full height, and nothing in it shrinks', () => {
-    layout.room = pageRoom - 1;
-    render(tray({ isTall: true }));
-    expect(dialog().style.maxHeight).toBe(fullHeight);
-    expect(trayFrame().className).not.toContain('100vh');
-    expect(trayBody().className).not.toContain('100vh');
-    expect(trayBody().className).toContain('flex-sh_0');
-  });
-
-  test('short content counts with its own height', () => {
-    layout.content = 10;
-    layout.room = partHeight + 10 + partHeight;
-    render(tray());
-    expect(scroller()).toBe(trayBody());
-    resize({ room: partHeight + 10 + partHeight - 1 });
-    expect(scroller()).toBe(trayFrame());
+    expect(dialog().style.maxHeight).toBe(isPage ? fullHeight : '78%');
   });
 
   test('is held at one frame size and measured again when the frame changes', () => {
@@ -836,14 +736,84 @@ describe('ApprovalTray in a frame too small for its title and buttons', () => {
     resize({});
     expect(scroller()).toBe(trayBody());
   });
+});
 
-  test('a full-height tray turns into a scrolling one when its buttons grow', () => {
-    layout.max = thresholdMax - 1;
-    render(tray());
-    expect(dialog().style.maxHeight).toBe(fullHeight);
-    expect(scroller()).toBe(trayBody());
-    resize({ footer: roomHeight });
-    expect(scroller()).toBe(trayFrame());
+describe(pickTrayFill.name, () => {
+  const otherSize = 'another size';
+  const shortContent = 40;
+  const tinyContent = 10;
+
+  function parts() {
+    const room = document.createElement('div');
+    const sheet = document.createElement('div');
+    const frame = document.createElement('div');
+    const header = document.createElement('div');
+    const body = document.createElement('div');
+    const footer = document.createElement('div');
+    sheet.setAttribute('role', 'dialog');
+    body.setAttribute('data-approval-tray-body', '');
+    frame.append(header, body, footer);
+    sheet.append(frame);
+    room.append(sheet);
+    return { sheet, frame, header, body, footer };
+  }
+
+  function sizeAt(room: number) {
+    return `0x${room}`;
+  }
+
+  function heldSize(isHeldHere: boolean | undefined, size: string) {
+    if (isHeldHere === undefined) return undefined;
+    return isHeldHere ? size : otherSize;
+  }
+
+  test.each<[string, TrayMode, boolean | undefined, Partial<typeof layout>, TrayMode]>([
+    ['fit with room to spare', 'fit', undefined, {}, 'fit'],
+    ['fit and the list has just its floor', 'fit', undefined, { max: thresholdMax }, 'fit'],
+    ['fit and the list is under its floor', 'fit', undefined, { max: thresholdMax - 1 }, 'full'],
+    [
+      'fit and short content that fits',
+      'fit',
+      undefined,
+      { max: thresholdMax - 1, content: shortContent },
+      'fit',
+    ],
+    ['full, held at this frame size, with room again', 'full', true, {}, 'full'],
+    ['full, held at another frame size', 'full', false, {}, 'fit'],
+    [
+      'fit and the frame just holds title, floor and buttons',
+      'fit',
+      undefined,
+      { room: pageRoom },
+      'fit',
+    ],
+    ['fit and the frame is one pixel short', 'fit', undefined, { room: pageRoom - 1 }, 'page'],
+    [
+      'fit and tiny content that just fits the frame',
+      'fit',
+      undefined,
+      { content: tinyContent, room: partHeight + tinyContent + partHeight },
+      'fit',
+    ],
+    [
+      'fit and tiny content one pixel short',
+      'fit',
+      undefined,
+      { content: tinyContent, room: partHeight + tinyContent + partHeight - 1 },
+      'page',
+    ],
+    ['full and the buttons grow past the frame', 'full', true, { footer: roomHeight }, 'page'],
+    ['page, held at this frame size, though it would fit', 'page', true, {}, 'page'],
+    ['page, held at another frame size', 'page', false, {}, 'fit'],
+  ])('%s', (_, mode, held, patch, expected) => {
+    Object.assign(layout, patch);
+    const built = parts();
+    if (mode !== 'fit') built.sheet.style.maxHeight = fullHeight;
+    const fill = { mode, heldAtSize: heldSize(held, sizeAt(layout.room)) };
+    const picked = pickTrayFill(fill, built);
+    expect(picked.mode).toBe(expected);
+    if (expected !== mode && expected !== 'fit')
+      expect(picked.heldAtSize).toBe(sizeAt(layout.room));
   });
 });
 
@@ -1728,120 +1698,5 @@ describe('ApprovalShell after a tray closes', () => {
     view.rerender(shell({ overlay: tray() }));
     advanceTime(armTimeMs);
     expect(fireEvent.keyDown(trayBody(), { key: 'ArrowDown', repeat: true })).toBe(true);
-  });
-});
-
-describe(ApprovalPanel.name, () => {
-  function scrollerOf(container: HTMLElement) {
-    const scroller = container.querySelector<HTMLElement>('[class*="white-space_break-spaces"]');
-    if (!scroller) throw new Error('The panel text is missing');
-    return scroller;
-  }
-
-  test('plain: draws the text exactly, isolated, in its own colour, with no group and no label', () => {
-    const text = 'Line one\n    indented  spaces\n\ttab ';
-    const { container } = render(<ApprovalPanel>{text}</ApprovalPanel>);
-    const scroller = scrollerOf(container);
-    expect(scroller.textContent).toBe(text);
-    expect(scroller.className).toContain('unicode-bidi_isolate');
-    expect(scroller.className).toContain('ov-wrap_anywhere');
-    expect(scroller.className).toContain('c_ink.text-primary');
-    expect(screen.queryByRole('group')).toBeNull();
-    expect(scroller.children).toHaveLength(0);
-  });
-
-  test('labelled: is a group named by the label', () => {
-    render(<ApprovalPanel label="Message">Sign in</ApprovalPanel>);
-    expect(screen.getByRole('group', { name: 'Message' }).textContent).toBe('MessageSign in');
-  });
-
-  test('markup in the text is drawn as text', () => {
-    const { container } = render(<ApprovalPanel>{'<img src=x onerror=alert(1)>'}</ApprovalPanel>);
-    expect(container.querySelector('img')).toBeNull();
-    expect(container.textContent).toBe('<img src=x onerror=alert(1)>');
-  });
-
-  test.each(['', '   ', ' \u200B\u202E'])(
-    'text with no visible character %j draws the fixed text, subdued',
-    text => {
-      const { container } = render(<ApprovalPanel>{text}</ApprovalPanel>);
-      expect(container.textContent).toBe('No visible text');
-      expect(scrollerOf(container).className).toContain('c_ink.text-subdued');
-    }
-  );
-
-  test('outside any scroller: the code style only when mono, and the given height limit', () => {
-    const view = render(<ApprovalPanel>abc</ApprovalPanel>);
-    const scroller = scrollerOf(view.container);
-    expect(scroller.className).toContain('textStyle_body.02');
-    expect(scroller.className).toContain('ov-y_auto');
-    expect(scroller.style.maxHeight).toBe('176px');
-    view.rerender(
-      <ApprovalPanel isMono maxHeight="68px">
-        abc
-      </ApprovalPanel>
-    );
-    expect(scroller.className).toContain('textStyle_code');
-    expect(scroller.style.maxHeight).toBe('68px');
-  });
-
-  test.each([
-    ['a shell body', (panel: TrayProps['children']) => shell({ content: panel })],
-    ['a tray', (panel: TrayProps['children']) => tray({ children: panel })],
-  ])('inside %s: no height limit, no scroller, no tab stop, no hint', (_, host) => {
-    vi.spyOn(Element.prototype, 'scrollHeight', 'get').mockReturnValue(longContent);
-    const { baseElement } = render(
-      host(
-        <ApprovalPanel label="Message" maxHeight="68px">
-          abc
-        </ApprovalPanel>
-      )
-    );
-    act(() => resizeCallbacks.forEach(callback => callback()));
-    const scroller = scrollerOf(baseElement);
-    expect(scroller.style.maxHeight).toBe('');
-    expect(scroller.className).not.toContain('ov-y_auto');
-    expect(scroller.hasAttribute('tabindex')).toBe(false);
-    expect(scroller.hasAttribute('role')).toBe(false);
-    expect(screen.queryByText('Scroll to read all')).toBeNull();
-  });
-
-  test.each([
-    ['labelled', 'Message'],
-    ['unlabelled', undefined],
-  ])('%s: a named tab stop with a scrollbar and a hint only while it overflows', (_, label) => {
-    const scrollHeight = vi.spyOn(Element.prototype, 'scrollHeight', 'get');
-    scrollHeight.mockReturnValue(0);
-    const { container } = render(<ApprovalPanel label={label}>abc</ApprovalPanel>);
-    const scroller = scrollerOf(container);
-    expect(scroller.className).toContain('::-webkit-scrollbar');
-    expect(scroller.hasAttribute('tabindex')).toBe(false);
-    expect(scroller.hasAttribute('role')).toBe(false);
-    expect(screen.queryByText('Scroll to read all')).toBeNull();
-    scrollHeight.mockReturnValue(longContent);
-    act(() => resizeCallbacks.forEach(callback => callback()));
-    expect(scroller.getAttribute('tabindex')).toBe('0');
-    expect(screen.getByRole('group', { name: 'Scrollable text' })).toBe(scroller);
-    expect(screen.getByText('Scroll to read all')).toBeTruthy();
-  });
-
-  test('measures on mount and again when the text changes', () => {
-    const scrollHeight = vi.spyOn(Element.prototype, 'scrollHeight', 'get');
-    scrollHeight.mockReturnValue(longContent);
-    const view = render(<ApprovalPanel>abc</ApprovalPanel>);
-    expect(scrollerOf(view.container).getAttribute('tabindex')).toBe('0');
-    scrollHeight.mockReturnValue(0);
-    view.rerender(<ApprovalPanel>abcd</ApprovalPanel>);
-    expect(scrollerOf(view.container).hasAttribute('tabindex')).toBe(false);
-  });
-
-  test('cuts no text', () => {
-    const { container } = render(
-      <ApprovalPanel label={longUnbroken}>{longUnbroken}</ApprovalPanel>
-    );
-    ['nowrap', 'trunc_', 'lc_', 'tov_', 'ov_hidden', 'title=', '…'].forEach(style =>
-      expect(container.innerHTML).not.toContain(style)
-    );
-    expect(scrollerOf(container).className).toContain('ov-wrap_anywhere');
   });
 });

@@ -2,6 +2,7 @@ import {
   type MouseEvent,
   type PointerEvent,
   type KeyboardEvent as ReactKeyboardEvent,
+  type SyntheticEvent,
   createContext,
   useCallback,
   useContext,
@@ -107,7 +108,7 @@ function isInsideTray(target: EventTarget | null) {
   return target instanceof Element && target.closest(traySelector) !== null;
 }
 
-function isInsideBox(box: PressBox, x: number, y: number) {
+export function isInsideBox(box: PressBox, x: number, y: number) {
   return x >= box.left && x <= box.right && y >= box.top && y <= box.bottom;
 }
 
@@ -151,7 +152,7 @@ function isOnGuardedSpot(guard: TrayPressGuard, x: number, y: number) {
   return guard.shellBox !== null && isInsideBox(guard.shellBox, x, y);
 }
 
-function isActivationKey(key: string) {
+export function isActivationKey(key: string) {
   return key === 'Enter' || key === ' ';
 }
 
@@ -167,6 +168,11 @@ function shouldDropFreshKey(close: TrayClose, event: ReactKeyboardEvent, now: nu
   if (now - close.at >= trayKeySettleMs) return false;
   if (event.key === 'Escape') return true;
   return isActivationKey(event.key) && event.target === close.returnTarget;
+}
+
+export function holdEvent(event: SyntheticEvent) {
+  event.preventDefault();
+  event.stopPropagation();
 }
 
 export function useApprovalTrayGate() {
@@ -251,9 +257,7 @@ export function useApprovalTrayGate() {
           guard !== undefined && isOnGuardedSpot(guard, event.clientX, event.clientY);
         state.dropUntil = guard && isOnSpot ? guard.until : 0;
         if (guard && !isOnSpot && state.close) state.close.guard = undefined;
-        if (!isOnSpot) return;
-        event.preventDefault();
-        event.stopPropagation();
+        if (isOnSpot) holdEvent(event);
       },
       onPointerMoveCapture(event: PointerEvent) {
         const state = gate.current;
@@ -280,9 +284,7 @@ export function useApprovalTrayGate() {
         state.dropUntil = 0;
       },
       onMouseDownCapture(event: MouseEvent) {
-        if (!isDropping(event.target)) return;
-        event.preventDefault();
-        event.stopPropagation();
+        if (isDropping(event.target)) holdEvent(event);
       },
       onMouseUpCapture(event: MouseEvent) {
         if (isDropping(event.target)) event.stopPropagation();
@@ -291,9 +293,7 @@ export function useApprovalTrayGate() {
         if (event.detail === 0) return;
         const isDropped = isDropping(event.target);
         gate.current.dropUntil = 0;
-        if (!isDropped) return;
-        event.preventDefault();
-        event.stopPropagation();
+        if (isDropped) holdEvent(event);
       },
       onKeyDownCapture(event: ReactKeyboardEvent) {
         const state = gate.current;
@@ -307,8 +307,7 @@ export function useApprovalTrayGate() {
           return;
         }
         close.freshKeys.delete(event.key);
-        event.preventDefault();
-        event.stopPropagation();
+        holdEvent(event);
       },
     };
   }, []);

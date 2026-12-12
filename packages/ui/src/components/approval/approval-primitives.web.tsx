@@ -4,7 +4,7 @@ import { css, cx } from 'leather-styles/css';
 import { Box, Flex, Stack, styled } from 'leather-styles/jsx';
 
 import { Flag } from '../flag/flag.web';
-import { approvalSpacingValue } from './approval-spacing.web';
+import { approvalSectionGap } from './approval-spacing.web';
 import { tactilePress } from './approval-tactile-motion.web';
 
 const approvalInteractiveSurface = css({
@@ -49,7 +49,7 @@ export function ApprovalLabeledRow({ style, ...props }: ComponentProps<typeof St
       minWidth={0}
       {...props}
       style={{
-        rowGap: `var(--approval-label-value-gap, ${approvalSpacingValue('standalone')})`,
+        rowGap: `var(--approval-label-value-gap, ${approvalSectionGap})`,
         ...style,
       }}
     />

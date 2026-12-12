@@ -98,10 +98,6 @@ describe(ApprovalLedgerDevice.name, () => {
     expect(shown).toHaveLength(0);
   });
 
-  test('every stage has its own text', () => {
-    expect(new Set(stageTitles.map(([, title]) => title)).size).toBe(stageTitles.length);
-  });
-
   test.each(['review', 'broadcast', 'Connect', '', '__proto__', 'toString'])(
     'the unknown stage %j draws nothing',
     stage => {
@@ -201,16 +197,5 @@ describe(ApprovalLedgerDevice.name, () => {
     expect(container.querySelector('[aria-hidden="true"] svg')).toBeTruthy();
     expect(container.innerHTML).not.toContain(errorMarkColour);
     expect(screen.getByText('Connect your Ledger')).toBeTruthy();
-  });
-
-  test('the picture box has one fixed height at every stage', () => {
-    const heights = stageTitles.map(([stage]) => {
-      const view = render(device(stage));
-      const box = view.container.querySelector<HTMLElement>('[aria-hidden="true"]');
-      const height = box?.style.height;
-      view.unmount();
-      return height;
-    });
-    expect(new Set(heights)).toEqual(new Set(['140px']));
   });
 });

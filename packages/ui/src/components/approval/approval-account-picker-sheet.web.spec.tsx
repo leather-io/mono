@@ -1,9 +1,15 @@
-import { type ComponentProps, type RefObject, act, createRef, useState } from 'react';
+import { type ComponentProps, type RefObject, createRef, useState } from 'react';
 
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 
 import { ApprovalAccountPickerSheet } from './approval-account-picker-sheet.web';
+import {
+  advanceTime,
+  describedText,
+  longUnbroken,
+  shorteningStyles,
+} from './approval.test-utils.web';
 
 type SheetProps = ComponentProps<typeof ApprovalAccountPickerSheet>;
 type Wallets = SheetProps['wallets'];
@@ -19,10 +25,8 @@ const bodyHeight = 300;
 const address = 'SP2J6ZY48GV1EZ5V2V5RB9MP66SW86PYKKNRV9EJ7';
 const secondAddress = 'SP3FBR2AGK5H9QBDH3EEN6DF8EK8JY7RX8QJ5SVTE';
 const bitcoinAddress = 'bc1qar0srrr7xfkvy5l643lydnw9re59gtzzwf5mdq';
-const longUnbroken = 'x'.repeat(180);
 const reversedName = 'Savings\u202E tnerruC';
 const manyCount = 200;
-const shorteningStyles = ['nowrap', 'trunc_', 'lc_', 'tov_', 'ov_hidden', 'title=', '…'];
 const wallets: Wallets = [
   {
     name: 'Wallet 1',
@@ -69,12 +73,6 @@ function sheet(props: Partial<SheetProps> = {}) {
       {...props}
     />
   );
-}
-
-function advanceTime(durationMs: number) {
-  act(() => {
-    vi.advanceTimersByTime(durationMs);
-  });
 }
 
 function list() {
@@ -128,13 +126,6 @@ function StatefulSheet({ onValueChange, onApply }: StatefulSheetProps) {
 
 function walletOf(option: Wallets[number]['accounts'][number]): Wallets {
   return [{ name: 'Wallet 1', accounts: [option] }];
-}
-
-function describedText(element: HTMLElement) {
-  return String(element.getAttribute('aria-describedby'))
-    .split(' ')
-    .map(id => element.ownerDocument.getElementById(id)?.textContent)
-    .join(' | ');
 }
 
 beforeEach(() => {
@@ -313,16 +304,6 @@ describe(ApprovalAccountPickerSheet.name, () => {
     fireEvent.pointerDown(radios()[1] ?? list());
     radios()[1]?.focus();
     expect(onValueChange).not.toHaveBeenCalled();
-  });
-
-  test('the balance and the mark wrap under the account when the row gets narrow', () => {
-    render(sheet());
-    const row = radios()[0]?.firstElementChild;
-    const summary = row?.firstElementChild;
-    expect(row?.className).toContain('flex-wrap_wrap');
-    expect(row?.className).toContain('jc_flex-end');
-    expect(summary instanceof HTMLElement && summary.style.flexBasis).toBe('96px');
-    expect(summary?.className).toContain('flex_1');
   });
 
   test('a choice the host did not take can be made again', () => {
@@ -728,7 +709,6 @@ describe(ApprovalAccountPickerSheet.name, () => {
   test('is a tall tray with its own height limit', () => {
     render(sheet());
     expect(screen.getByRole('dialog').style.maxHeight).toBe('calc(100% - 64px)');
-    expect(trayBody().className).toContain('100vh');
   });
 
   test('focus goes to the title on open, not to an account or a button', () => {

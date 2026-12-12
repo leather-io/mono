@@ -3,8 +3,8 @@ import { useEffect, useRef } from 'react';
 import { css } from 'leather-styles/css';
 
 import { useApprovalOptions } from './approval-options.web';
+import { readReducedMotion } from './approval-reduced-motion.web';
 
-const reducedMotionQuery = '(prefers-reduced-motion: reduce)';
 const riseDuration = 440;
 const riseStagger = 60;
 const springEasing = 'cubic-bezier(0.34, 1.4, 0.64, 1)';
@@ -21,7 +21,7 @@ export const tactilePress = css({
 
 function prefersReducedMotion() {
   try {
-    return window.matchMedia(reducedMotionQuery).matches;
+    return readReducedMotion();
   } catch {
     return false;
   }
