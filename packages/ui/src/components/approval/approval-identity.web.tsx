@@ -1,4 +1,4 @@
-import { type Ref, useId } from 'react';
+import { type ReactNode, type Ref, useId } from 'react';
 
 import { css } from 'leather-styles/css';
 import { Box, Flex, Stack, styled } from 'leather-styles/jsx';
@@ -358,10 +358,66 @@ export function ApprovalNetworkChip({ network }: ApprovalNetworkChipProps) {
   );
 }
 
+interface ApprovalAccountSummaryProps {
+  account: ApprovalNamedAccount;
+  bitcoinAddress?: string;
+  badge?: ReactNode;
+  detailId: string;
+  nameId?: string;
+  addressIdPrefix?: string;
+  hasDecorativeAvatar?: boolean;
+}
+
+const pickerBodyMinWidth = '96px';
+
+export function ApprovalAccountSummary({
+  account,
+  bitcoinAddress,
+  badge,
+  detailId,
+  nameId,
+  addressIdPrefix,
+  hasDecorativeAvatar,
+}: ApprovalAccountSummaryProps) {
+  const addresses = [account.address, bitcoinAddress].filter(isDefined).map(toShownAddress);
+  return (
+    <Flex alignItems="center" gap="space.03" flexWrap="wrap" minWidth={0}>
+      <Box flexShrink={0} lineHeight={0} aria-hidden={hasDecorativeAvatar}>
+        <ApprovalAccountAvatar account={account} size="lg" hasTile />
+      </Box>
+      <Stack id={detailId} gap="0" flex="1" minWidth={0} style={{ flexBasis: pickerBodyMinWidth }}>
+        <Flex alignItems="center" gap="space.02" flexWrap="wrap">
+          <styled.span
+            id={nameId}
+            textStyle="label.02"
+            minWidth={0}
+            overflowWrap="anywhere"
+            unicodeBidi="isolate"
+          >
+            {toShownName(account.name)}
+          </styled.span>
+          {badge}
+        </Flex>
+        {addresses.map((value, index) => (
+          <styled.span
+            key={index}
+            id={addressIdPrefix && `${addressIdPrefix}-${index}`}
+            display="block"
+            textStyle="caption.01"
+            color="ink.text-subdued"
+            overflowWrap="anywhere"
+            unicodeBidi="isolate"
+          >
+            {value}
+          </styled.span>
+        ))}
+      </Stack>
+    </Flex>
+  );
+}
+
 interface ApprovalAccountPickerBaseProps {
-  account: ApprovalAccount;
-  name: string;
-  address: string;
+  account: ApprovalNamedAccount;
   bitcoinAddress?: string;
   isConnected?: boolean;
 }
@@ -382,8 +438,6 @@ type ApprovalAccountPickerProps =
   | ApprovalAccountPickerStaticProps
   | ApprovalAccountPickerPressableProps;
 
-const pickerBodyMinWidth = '96px';
-
 const approvalPickerCard = css({
   bg: 'ink.background-secondary',
   borderWidth: 1,
@@ -393,8 +447,6 @@ const approvalPickerCard = css({
 
 export function ApprovalAccountPicker({
   account,
-  name,
-  address,
   bitcoinAddress,
   isConnected,
   isOpen,
@@ -402,50 +454,18 @@ export function ApprovalAccountPicker({
   onChange,
 }: ApprovalAccountPickerProps) {
   const detailId = useId();
-  const hasName = hasVisibleCharacter(name);
-  const addresses = [address, bitcoinAddress].filter(isDefined).map(toShownAddress);
   const row = (
     <ApprovalLabeledRow px="space.04" py="space.03">
       <ApprovalLabelRow
         label="Account"
         trailing={onChange && <ApprovalActionCue label="Change" />}
       />
-      <Flex alignItems="center" gap="space.03" flexWrap="wrap" minWidth={0}>
-        <Box flexShrink={0} lineHeight={0}>
-          <ApprovalAccountAvatar account={account} size="lg" hasTile />
-        </Box>
-        <Stack
-          id={detailId}
-          gap="0"
-          flex="1"
-          minWidth={0}
-          style={{ flexBasis: pickerBodyMinWidth }}
-        >
-          <Flex alignItems="center" gap="space.02" flexWrap="wrap">
-            <styled.span
-              textStyle="label.02"
-              minWidth={0}
-              overflowWrap="anywhere"
-              unicodeBidi="isolate"
-            >
-              {hasName ? name : unnamedAccountLabel}
-            </styled.span>
-            {isConnected && <Badge label="Connected" variant="success" flexShrink={0} />}
-          </Flex>
-          {addresses.map((value, index) => (
-            <styled.span
-              key={index}
-              display="block"
-              textStyle="caption.01"
-              color="ink.text-subdued"
-              overflowWrap="anywhere"
-              unicodeBidi="isolate"
-            >
-              {value}
-            </styled.span>
-          ))}
-        </Stack>
-      </Flex>
+      <ApprovalAccountSummary
+        account={account}
+        bitcoinAddress={bitcoinAddress}
+        badge={isConnected && <Badge label="Connected" variant="success" flexShrink={0} />}
+        detailId={detailId}
+      />
     </ApprovalLabeledRow>
   );
   if (!onChange) return <Box className={approvalPickerCard}>{row}</Box>;
@@ -454,7 +474,7 @@ export function ApprovalAccountPicker({
       type="button"
       ref={triggerRef}
       className={approvalPressableRow}
-      aria-label={`Change account, currently ${hasName ? name : unnamedAccountLabel}`}
+      aria-label={`Change account, currently ${toShownName(account.name)}`}
       aria-describedby={detailId}
       aria-haspopup="dialog"
       aria-expanded={isOpen}

@@ -27,7 +27,7 @@ const pressable = 'cursor_pointer';
 const filledCard = 'bg_ink.background-secondary';
 const filledSegment = '[class*="bg_green.action-primary-default"]';
 const shorteningStyles = ['nowrap', 'trunc_', 'lc_', 'tov_', 'ov_hidden', 'title=', '…'];
-const account: ComponentProps<typeof ApprovalAccountPicker>['account'] = {
+const account: Omit<ComponentProps<typeof ApprovalAccountPicker>['account'], 'name' | 'address'> = {
   icon: 'pizza',
   signer: 'software',
 };
@@ -254,7 +254,7 @@ describe(ApprovalSwitchRow.name, () => {
 describe(ApprovalAccountPicker.name, () => {
   test('without onChange is a filled card with no control, no cue and no pressable look', () => {
     const { container } = render(
-      <ApprovalAccountPicker account={account} name="Account 1" address={address} />
+      <ApprovalAccountPicker account={{ ...account, name: 'Account 1', address }} />
     );
     expect(screen.queryByRole('button')).toBeNull();
     expect(screen.queryByText('Change')).toBeNull();
@@ -270,9 +270,7 @@ describe(ApprovalAccountPicker.name, () => {
     const triggerRef = createRef<HTMLButtonElement>();
     const { rerender } = render(
       <ApprovalAccountPicker
-        account={account}
-        name="Account 1"
-        address={address}
+        account={{ ...account, name: 'Account 1', address }}
         isOpen={false}
         triggerRef={triggerRef}
         onChange={onChange}
@@ -291,9 +289,7 @@ describe(ApprovalAccountPicker.name, () => {
     expect(onChange).toHaveBeenCalledTimes(1);
     rerender(
       <ApprovalAccountPicker
-        account={account}
-        name="Account 1"
-        address={address}
+        account={{ ...account, name: 'Account 1', address }}
         isOpen
         onChange={onChange}
       />
@@ -304,9 +300,7 @@ describe(ApprovalAccountPicker.name, () => {
   test('describes the button by name, Connected and both addresses, Stacks first', () => {
     render(
       <ApprovalAccountPicker
-        account={account}
-        name="Account 1"
-        address={address}
+        account={{ ...account, name: 'Account 1', address }}
         bitcoinAddress={bitcoinAddress}
         isConnected
         isOpen={false}
@@ -321,9 +315,7 @@ describe(ApprovalAccountPicker.name, () => {
   test('shows both addresses in full, each isolated', () => {
     const { container } = render(
       <ApprovalAccountPicker
-        account={account}
-        name="Account 1"
-        address={address}
+        account={{ ...account, name: 'Account 1', address }}
         bitcoinAddress={bitcoinAddress}
       />
     );
@@ -338,18 +330,18 @@ describe(ApprovalAccountPicker.name, () => {
 
   test('draws the Connected badge only when connected', () => {
     const { rerender } = render(
-      <ApprovalAccountPicker account={account} name="Account 1" address={address} />
+      <ApprovalAccountPicker account={{ ...account, name: 'Account 1', address }} />
     );
     expect(screen.queryByText('Connected')).toBeNull();
     rerender(
-      <ApprovalAccountPicker account={account} name="Account 1" address={address} isConnected />
+      <ApprovalAccountPicker account={{ ...account, name: 'Account 1', address }} isConnected />
     );
     expect(screen.getByText('Connected')).toBeTruthy();
   });
 
   test('isolates the name so it cannot reorder the badge or the address', () => {
     render(
-      <ApprovalAccountPicker account={account} name={reversedName} address={address} isConnected />
+      <ApprovalAccountPicker account={{ ...account, name: reversedName, address }} isConnected />
     );
     const name = screen.getByText(reversedName);
     expect(name.className).toContain(isolate);
@@ -369,7 +361,7 @@ describe(ApprovalAccountPicker.name, () => {
     ['holding a letter outside ASCII', `SP2J\u04306ZY4`],
   ])('draws No address for an address that is %s', (_, value) => {
     const { container } = render(
-      <ApprovalAccountPicker account={account} name="Account 1" address={value} />
+      <ApprovalAccountPicker account={{ ...account, name: 'Account 1', address: value }} />
     );
     expect(screen.getByText('No address')).toBeTruthy();
     expect(container.textContent).toBe('AccountAccount 1No address');
@@ -380,7 +372,7 @@ describe(ApprovalAccountPicker.name, () => {
     ['a Taproot address', 'bc1p5d7rjq7g6rdk2yhzks9smlaqtedr4dekq08ge8ztwac72sfr9rusxg3297'],
     ['an upper-case bech32 address', 'BC1QAR0SRRR7XFKVY5L643LYDNW9RE59GTZZWF5MDQ'],
   ])('shows %s in full', (_, value) => {
-    render(<ApprovalAccountPicker account={account} name="Account 1" address={value} />);
+    render(<ApprovalAccountPicker account={{ ...account, name: 'Account 1', address: value }} />);
     expect(screen.getByText(value).textContent).toBe(value);
     expect(screen.queryByText('No address')).toBeNull();
   });
@@ -388,9 +380,7 @@ describe(ApprovalAccountPicker.name, () => {
   test('judges each address on its own', () => {
     render(
       <ApprovalAccountPicker
-        account={account}
-        name="Account 1"
-        address={address}
+        account={{ ...account, name: 'Account 1', address }}
         bitcoinAddress=" "
       />
     );
@@ -401,9 +391,7 @@ describe(ApprovalAccountPicker.name, () => {
   test('shows a fixed text for a blank name, also in the button name', () => {
     render(
       <ApprovalAccountPicker
-        account={account}
-        name={' \u200B'}
-        address={address}
+        account={{ ...account, name: ' \u200B', address }}
         isOpen={false}
         onChange={vi.fn()}
       />

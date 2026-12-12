@@ -22,9 +22,12 @@ import {
   approvalScreenInsetStyle,
   approvalSpacingValue,
 } from './approval-spacing.web';
+import { ApprovalTrayHostProvider, useApprovalTrayGate } from './approval-tray-host.web';
 
 interface ApprovalShellParts {
   reasonRef?: RefObject<HTMLDivElement | null>;
+  isCovered?: boolean;
+  hasScroller?: boolean;
 }
 
 const ApprovalShellContext = createContext<ApprovalShellParts>({});
@@ -33,7 +36,21 @@ export function useApprovalShellParts() {
   return useContext(ApprovalShellContext);
 }
 
-const visibleScrollbar = css({
+const trayParts: ApprovalShellParts = { hasScroller: true };
+
+interface ApprovalTrayBoundaryProps {
+  children: ReactNode;
+}
+
+export function ApprovalTrayBoundary({ children }: ApprovalTrayBoundaryProps) {
+  return (
+    <ApprovalShellContext.Provider value={trayParts}>
+      <ApprovalLaunchStateProvider isLaunching={false}>{children}</ApprovalLaunchStateProvider>
+    </ApprovalShellContext.Provider>
+  );
+}
+
+export const approvalVisibleScrollbar = css({
   '&::-webkit-scrollbar': { width: '8px' },
   '&::-webkit-scrollbar-thumb': { bg: 'ink.text-subdued', borderRadius: 'round' },
 });
@@ -95,6 +112,7 @@ interface ApprovalShellProps {
   title: string;
   header: ReactNode;
   footer: ReactNode;
+  overlay?: ReactNode;
   isLaunching?: boolean;
   children: ReactNode;
 }
@@ -103,10 +121,12 @@ export function ApprovalShell({
   title,
   header,
   footer,
+  overlay,
   isLaunching = false,
   children,
 }: ApprovalShellProps) {
   const { isSolo } = useApprovalOptions();
+  const { isCovered, host, handlers, setElement } = useApprovalTrayGate();
   const isSoloOnMount = useRef(isSolo);
   const titleId = useId();
   const titleRef = useRef<HTMLHeadingElement>(null);
@@ -117,7 +137,7 @@ export function ApprovalShell({
   const bodyRef = useRef<HTMLDivElement>(null);
   const mode = useRef<ShellMode>({ isPage: false });
   const [isPage, setIsPage] = useState(false);
-  const parts = useMemo(() => ({ reasonRef }), []);
+  const parts = useMemo(() => ({ reasonRef, isCovered, hasScroller: true }), [isCovered]);
 
   useLayoutEffect(() => {
     const shell = shellRef.current;
@@ -156,66 +176,82 @@ export function ApprovalShell({
   }, []);
 
   return (
-    <ApprovalShellContext.Provider value={parts}>
-      <ApprovalLaunchStateProvider isLaunching={isLaunching}>
-        <styled.section
-          ref={shellRef}
-          data-approval-shell=""
-          aria-labelledby={titleId}
-          display="grid"
-          gridTemplateColumns="minmax(0, 1fr)"
-          height="100%"
-          overflowY="auto"
-          bg="ink.background-primary"
-          color="ink.text-primary"
-          className={visibleScrollbar}
-          style={{ ...approvalScreenInsetStyle, gridTemplateRows: isPage ? pageRows : pinnedRows }}
-        >
-          <Box ref={headerRef} gridRow="1" minWidth={0}>
-            {header}
-          </Box>
-          <Box
-            ref={bodyRef}
-            gridRow="2"
-            minWidth={0}
-            overflowY={isPage ? 'visible' : 'auto'}
-            style={isPage ? pageBodyStyle : pinnedBodyStyle}
-            pb="space.06"
-            scrollPaddingBottom="space.06"
-            role="group"
-            aria-label={bodyLabel}
-            className={visibleScrollbar}
-            tabIndex={isPage ? undefined : 0}
-            outline="none"
-            _focusVisible={{
-              outline: '2px solid {colors.blue.action-primary-default}',
-              outlineOffset: '-2px',
-            }}
-          >
-            <Box style={titleInset}>
-              <styled.h1
-                id={titleId}
-                ref={titleRef}
-                tabIndex={-1}
+    <Box
+      ref={setElement}
+      position="relative"
+      height="100%"
+      minHeight="0"
+      style={approvalScreenInsetStyle}
+      {...handlers}
+    >
+      <ApprovalTrayHostProvider value={host}>
+        <ApprovalShellContext.Provider value={parts}>
+          <ApprovalLaunchStateProvider isLaunching={isLaunching || isCovered}>
+            <styled.section
+              ref={shellRef}
+              data-approval-shell=""
+              inert={isCovered}
+              aria-labelledby={titleId}
+              display="grid"
+              gridTemplateColumns="minmax(0, 1fr)"
+              height="100%"
+              overflowY="auto"
+              bg="ink.background-primary"
+              color="ink.text-primary"
+              className={approvalVisibleScrollbar}
+              style={{
+                ...approvalScreenInsetStyle,
+                gridTemplateRows: isPage ? pageRows : pinnedRows,
+              }}
+            >
+              <Box ref={headerRef} gridRow="1" minWidth={0}>
+                {header}
+              </Box>
+              <Box
+                ref={bodyRef}
+                gridRow="2"
+                minWidth={0}
+                overflowY={isPage ? 'visible' : 'auto'}
+                style={isPage ? pageBodyStyle : pinnedBodyStyle}
+                pb="space.06"
+                scrollPaddingBottom="space.06"
+                role="group"
+                aria-label={bodyLabel}
+                className={approvalVisibleScrollbar}
+                tabIndex={isPage ? undefined : 0}
                 outline="none"
-                textStyle="heading.03"
-                textWrap="balance"
-                overflowWrap="anywhere"
                 _focusVisible={{
                   outline: '2px solid {colors.blue.action-primary-default}',
                   outlineOffset: '-2px',
                 }}
               >
-                {hasVisibleCharacter(title) ? title : noTitleLabel}
-              </styled.h1>
-            </Box>
-            {children}
-          </Box>
-          <Box ref={footerRef} gridRow="3" minWidth={0}>
-            {footer}
-          </Box>
-        </styled.section>
-      </ApprovalLaunchStateProvider>
-    </ApprovalShellContext.Provider>
+                <Box style={titleInset}>
+                  <styled.h1
+                    id={titleId}
+                    ref={titleRef}
+                    tabIndex={-1}
+                    outline="none"
+                    textStyle="heading.03"
+                    textWrap="balance"
+                    overflowWrap="anywhere"
+                    _focusVisible={{
+                      outline: '2px solid {colors.blue.action-primary-default}',
+                      outlineOffset: '-2px',
+                    }}
+                  >
+                    {hasVisibleCharacter(title) ? title : noTitleLabel}
+                  </styled.h1>
+                </Box>
+                {children}
+              </Box>
+              <Box ref={footerRef} gridRow="3" minWidth={0}>
+                {footer}
+              </Box>
+            </styled.section>
+          </ApprovalLaunchStateProvider>
+        </ApprovalShellContext.Provider>
+        {overlay}
+      </ApprovalTrayHostProvider>
+    </Box>
   );
 }

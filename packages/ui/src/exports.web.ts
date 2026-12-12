@@ -16,6 +16,7 @@ export {
   AddressDisplayer,
   type AddressDisplayerProps,
 } from './components/address-displayer/address-displayer.web';
+export { ApprovalAccountPickerSheet } from './components/approval/approval-account-picker-sheet.web';
 export { ApprovalArgumentRow } from './components/approval/approval-argument-row.web';
 export { ApprovalChoice, ApprovalChoiceList } from './components/approval/approval-choice.web';
 export {
@@ -59,6 +60,7 @@ export { ApprovalSigners } from './components/approval/approval-signers.web';
 export { ApprovalSourceCheck } from './components/approval/approval-source.web';
 export { ApprovalStatusLabel } from './components/approval/approval-status-label.web';
 export { ApprovalSwitchRow } from './components/approval/approval-switch-row.web';
+export { ApprovalPanel, ApprovalTray } from './components/approval/approval-tray.web';
 export { Avatar, AvatarIndicatorBadge, type AvatarProps } from './components/avatar/avatar.web';
 export { Badge, type BadgeProps } from './components/badge/badge.web';
 export {

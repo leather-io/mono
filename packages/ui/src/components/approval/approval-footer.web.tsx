@@ -122,6 +122,7 @@ function SecondaryButton({
   onClick,
 }: SecondaryButtonProps) {
   const keyPress = useFreshKeyPress();
+  const { isCovered } = useApprovalShellParts();
   const lastAcceptedAt = useRef<number | undefined>(undefined);
   const [isInert, setIsInert] = useState(isReplacingPrimary);
 
@@ -145,7 +146,8 @@ function SecondaryButton({
       onClick={() => {
         const now = performance.now();
         const last = lastAcceptedAt.current;
-        if (isInert || (last !== undefined && now - last < approvalReviewTimeMs)) return;
+        const isTooSoon = last !== undefined && now - last < approvalReviewTimeMs;
+        if (isCovered || isInert || isTooSoon) return;
         lastAcceptedAt.current = now;
         onClick();
         lastAcceptedAt.current = performance.now();

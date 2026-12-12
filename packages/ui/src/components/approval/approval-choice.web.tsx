@@ -53,11 +53,11 @@ export function ApprovalChoiceList({
   );
 }
 
-interface ChoiceIndicatorProps {
+interface ApprovalChoiceIndicatorProps {
   isSelected: boolean;
 }
 
-function ChoiceIndicator({ isSelected }: ChoiceIndicatorProps) {
+export function ApprovalChoiceIndicator({ isSelected }: ApprovalChoiceIndicatorProps) {
   return (
     <Flex
       width="20px"
@@ -141,7 +141,7 @@ export function ApprovalChoice({
             >
               {hasVisibleCharacter(label) ? label : unnamedChoiceLabel}
             </styled.span>
-            <ChoiceIndicator isSelected={isSelected} />
+            <ApprovalChoiceIndicator isSelected={isSelected} />
           </Flex>
           {hasDetail && (
             <Box id={detailId} minWidth={0}>
