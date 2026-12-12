@@ -1317,3 +1317,21 @@ describe('ApprovalFooter content', () => {
     shorteningStyles.forEach(style => expect(container.innerHTML).not.toContain(style));
   });
 });
+
+describe('ApprovalFooter outside a shell', () => {
+  test('the blocked reason is an alert that takes no focus and has no tab stop', () => {
+    render(footer({ blockedReason: 'Switch networks' }));
+    const alert = screen.getByRole('alert');
+    expect(alert.hasAttribute('tabindex')).toBe(false);
+    expect(alert.className).not.toContain('focus');
+    expect(document.activeElement).toBe(document.body);
+  });
+
+  test('is one block: texts, checks and buttons are direct parts of the same stack', () => {
+    render(footer({ total: stxTotal, hint: 'Waiting for your Ledger' }));
+    const parts = document.querySelector('footer')?.children;
+    expect(parts).toHaveLength(1);
+    expect(parts?.[0]?.textContent).toContain('Total');
+    expect(parts?.[0]?.contains(primary())).toBe(true);
+  });
+});

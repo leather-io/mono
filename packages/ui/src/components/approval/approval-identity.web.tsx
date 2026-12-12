@@ -28,7 +28,7 @@ import {
   ApprovalLabeledRow,
   approvalPressableRow,
 } from './approval-primitives.web';
-import type { ApprovalAccount } from './approval-types.web';
+import type { ApprovalAccount, ApprovalNamedAccount, ApprovalNetwork } from './approval-types.web';
 
 type AccountAvatarSize = 'md' | 'lg';
 
@@ -104,7 +104,7 @@ export function ApprovalAccountAvatar({
       >
         <path transform="translate(0.5 0.5)" d={accountSquirclePath(size)} />
       </styled.svg>
-      {account.isVault ? (
+      {account.vault ? (
         <VaultIcon
           variant="small"
           color="ink.text-primary"
@@ -149,6 +149,15 @@ export function ApprovalRecipientAvatar({ size = 'md' }: ApprovalRecipientAvatar
 
 const unknownSiteLabel = 'Unknown site';
 
+interface OriginPrefixParts {
+  scheme: string;
+  subdomainLabels: string[];
+}
+
+function joinOriginPrefix({ scheme, subdomainLabels }: OriginPrefixParts) {
+  return [scheme, ...subdomainLabels.map(label => `${label}.`)].join('');
+}
+
 interface ApprovalOriginNameProps {
   origin: string;
 }
@@ -167,8 +176,7 @@ export function ApprovalOriginName({ origin }: ApprovalOriginNameProps) {
         {site.isKnown ? (
           <>
             <styled.span fontWeight={400} color="ink.text-subdued" overflowWrap="anywhere">
-              {site.scheme}
-              {site.subdomainLabels.map(label => `${label}.`).join('')}
+              {joinOriginPrefix(site)}
             </styled.span>
             <styled.span overflowWrap="anywhere">{site.registrable}</styled.span>
           </>
@@ -180,6 +188,12 @@ export function ApprovalOriginName({ origin }: ApprovalOriginNameProps) {
       </styled.span>
     </styled.span>
   );
+}
+
+export function readRequesterOriginText(origin: string) {
+  const site = parseRequesterOrigin(origin);
+  if (!site.isKnown) return unknownSiteLabel;
+  return `${joinOriginPrefix(site)}${site.registrable}`;
 }
 
 const requesterIconSize = 32;
@@ -238,6 +252,112 @@ export function ApprovalRequesterIcon({ origin }: ApprovalRequesterIconProps) {
   );
 }
 
+const identityPairOffset = css({ ml: '-10px', p: '2px', borderRadius: '15px' });
+
+interface ApprovalRequesterAccountPairProps {
+  origin: string;
+  account: ApprovalAccount;
+}
+
+export function ApprovalRequesterAccountPair({
+  origin,
+  account,
+}: ApprovalRequesterAccountPairProps) {
+  return (
+    <Flex alignItems="center" flexShrink={0}>
+      <ApprovalRequesterIcon origin={origin} />
+      <Box
+        position="relative"
+        flexShrink={0}
+        lineHeight={0}
+        bg="ink.background-primary"
+        className={identityPairOffset}
+      >
+        <ApprovalAccountAvatar account={account} size="md" />
+      </Box>
+    </Flex>
+  );
+}
+
+const unnamedAccountLabel = 'Unnamed account';
+
+function toShownName(name: string) {
+  return hasVisibleCharacter(name) ? name : unnamedAccountLabel;
+}
+
+function toShownAddress(address: string) {
+  if (!isPrintableAscii(address)) return noAddressLabel;
+  return address;
+}
+
+interface ApprovalAccountCaptionProps {
+  account: ApprovalNamedAccount;
+}
+
+export function ApprovalAccountCaption({ account }: ApprovalAccountCaptionProps) {
+  const name = toShownName(account.name);
+  return (
+    <styled.span textStyle="caption.01" color="ink.text-primary" overflowWrap="anywhere">
+      <styled.span unicodeBidi="isolate">
+        {account.vault ? toShownName(account.vault.name) : name}
+      </styled.span>
+      <styled.span color="ink.text-subdued">
+        {account.vault ? ' · as ' : ' · '}
+        {account.vault ? (
+          <styled.span unicodeBidi="isolate">{name}</styled.span>
+        ) : (
+          <styled.span unicodeBidi="isolate" wordBreak="break-all">
+            {toShownAddress(account.address)}
+          </styled.span>
+        )}
+      </styled.span>
+    </styled.span>
+  );
+}
+
+const networkLabel = 'Network';
+const unknownNetworkLabel = 'Unknown network';
+const mainnetId = 'mainnet';
+const networkWords = new Map<string, string>([
+  [mainnetId, 'Mainnet'],
+  ['testnet', 'Testnet'],
+  ['testnet4', 'Testnet4'],
+  ['signet', 'Signet'],
+  ['devnet', 'Devnet'],
+]);
+
+interface ApprovalNetworkChipProps {
+  network: ApprovalNetwork;
+}
+
+export function ApprovalNetworkChip({ network }: ApprovalNetworkChipProps) {
+  const word = networkWords.get(network.id) ?? unknownNetworkLabel;
+  const hasOwnName = hasVisibleCharacter(network.name) && network.name !== word;
+  return (
+    <Flex
+      alignItems="center"
+      justifyContent="flex-end"
+      flexWrap="wrap"
+      gap="space.01"
+      minWidth={0}
+      textStyle="caption.01"
+      color="ink.text-subdued"
+    >
+      <styled.span srOnly>{networkLabel}</styled.span>
+      {network.id === mainnetId ? (
+        <styled.span>{word}</styled.span>
+      ) : (
+        <Badge label={word} variant="warning" />
+      )}
+      {hasOwnName && (
+        <styled.span minWidth={0} overflowWrap="anywhere" unicodeBidi="isolate">
+          {network.name}
+        </styled.span>
+      )}
+    </Flex>
+  );
+}
+
 interface ApprovalAccountPickerBaseProps {
   account: ApprovalAccount;
   name: string;
@@ -262,7 +382,6 @@ type ApprovalAccountPickerProps =
   | ApprovalAccountPickerStaticProps
   | ApprovalAccountPickerPressableProps;
 
-const unnamedAccountLabel = 'Unnamed account';
 const pickerBodyMinWidth = '96px';
 
 const approvalPickerCard = css({
@@ -271,11 +390,6 @@ const approvalPickerCard = css({
   borderColor: 'ink.border-default',
   borderRadius: 'md',
 });
-
-function toPickerAddress(address: string) {
-  if (!isPrintableAscii(address)) return noAddressLabel;
-  return address;
-}
 
 export function ApprovalAccountPicker({
   account,
@@ -289,7 +403,7 @@ export function ApprovalAccountPicker({
 }: ApprovalAccountPickerProps) {
   const detailId = useId();
   const hasName = hasVisibleCharacter(name);
-  const addresses = [address, bitcoinAddress].filter(isDefined).map(toPickerAddress);
+  const addresses = [address, bitcoinAddress].filter(isDefined).map(toShownAddress);
   const row = (
     <ApprovalLabeledRow px="space.04" py="space.03">
       <ApprovalLabelRow

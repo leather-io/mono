@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 
 import { css } from 'leather-styles/css';
 import { Box, Flex, Stack, styled } from 'leather-styles/jsx';
@@ -23,7 +23,9 @@ import {
   useFreshKeyPress,
 } from './approval-confirm.web';
 import { hasVisibleCharacter } from './approval-format.web';
+import { useApprovalLaunching } from './approval-launch-state.web';
 import { ApprovalExactAmount } from './approval-rows.web';
+import { useApprovalShellParts } from './approval-shell.web';
 import { approvalContentInsetStyle, approvalSpacingValue } from './approval-spacing.web';
 
 interface ApprovalFooterAmount {
@@ -204,6 +206,14 @@ const fadeFooterEdge = css({
   },
 });
 
+const focusableReason = css({
+  outline: 'none',
+  _focusVisible: {
+    outline: '2px solid {colors.blue.action-primary-default}',
+    outlineOffset: '2px',
+  },
+});
+
 function toAmounts(amount: ApprovalFooterAmount | ApprovalFooterAmount[]) {
   return Array.isArray(amount) ? amount : [amount];
 }
@@ -222,6 +232,12 @@ function isFocusLost(footer: HTMLElement) {
   const active = document.activeElement;
   if (active === null || active === document.body) return true;
   return active instanceof HTMLButtonElement && active.disabled && footer.contains(active);
+}
+
+function isOnControl(footer: HTMLElement) {
+  const active = document.activeElement;
+  const isControl = active instanceof HTMLButtonElement || active instanceof HTMLInputElement;
+  return isControl && footer.contains(active);
 }
 
 export function ApprovalFooter({
@@ -243,6 +259,8 @@ export function ApprovalFooter({
   onSecondaryClick,
 }: ApprovalFooterProps) {
   const footerRef = useRef<HTMLElement>(null);
+  const { reasonRef } = useApprovalShellParts();
+  const isLaunching = useApprovalLaunching();
   const hadFocus = useRef(false);
   const reasonId = useId();
   const messageId = useId();
@@ -274,6 +292,7 @@ export function ApprovalFooter({
     readConfirmationTexts(confirmation),
   ]);
   const reviewTime = useApprovalReviewTime(reviewKey, gate.canConfirm);
+  const isPrimaryOff = gate.isDisabled || isLaunching;
   const isPrimaryBusy = Boolean(isBusy) && !gate.isBlocked;
   const shownPrimaryLabel = hasVisibleCharacter(primaryLabel) ? primaryLabel : noPrimaryLabel;
 
@@ -282,8 +301,13 @@ export function ApprovalFooter({
     if (footer && hadFocus.current && isFocusLost(footer)) footer.focus();
   });
 
+  useLayoutEffect(() => {
+    const footer = footerRef.current;
+    if (footer && isOnControl(footer)) footer.focus();
+  }, [requestKey]);
+
   function confirm() {
-    reviewTime.fire(onPrimaryClick);
+    return reviewTime.fire(onPrimaryClick);
   }
 
   function readPrimaryDescription() {
@@ -397,7 +421,14 @@ export function ApprovalFooter({
           </Flex>
         )}
         {blockedReason !== undefined && (
-          <Flex gap="space.02" alignItems="flex-start" role="alert">
+          <Flex
+            ref={reasonRef}
+            gap="space.02"
+            alignItems="flex-start"
+            role="alert"
+            tabIndex={reasonRef ? -1 : undefined}
+            className={reasonRef ? focusableReason : undefined}
+          >
             <Box flexShrink={0} pt="2px" lineHeight={0} aria-hidden>
               <ErrorTriangleIcon variant="small" color="red.action-primary-default" />
             </Box>
@@ -446,7 +477,7 @@ export function ApprovalFooter({
           <ApprovalPrimaryButton
             label={shownPrimaryLabel}
             intent={primaryIntent}
-            isDisabled={gate.isDisabled}
+            isDisabled={isPrimaryOff}
             isBusy={false}
             isFullWidth
             isArmed={reviewTime.isArmed}
@@ -468,7 +499,7 @@ export function ApprovalFooter({
             <ApprovalPrimaryButton
               label={shownPrimaryLabel}
               intent={primaryIntent}
-              isDisabled={gate.isDisabled}
+              isDisabled={isPrimaryOff}
               isBusy={isPrimaryBusy}
               isFullWidth={false}
               isArmed={reviewTime.isArmed}

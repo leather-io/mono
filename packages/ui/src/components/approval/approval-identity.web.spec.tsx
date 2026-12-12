@@ -18,6 +18,9 @@ const ledgerBadge = 'ledger';
 const vaultIcon = 'vault';
 const tileFill = 'fill_ink.background-primary';
 const securePrefix = 'https://';
+const longestLabel = 'a'.repeat(63);
+const longestHost = `${[longestLabel, longestLabel, longestLabel].join('.')}.${'b'.repeat(52)}.evil.com`;
+const overlongHost = longestHost.replace('evil', 'evils');
 
 const unknownOriginsWithLeatherHost = [
   'https://user:pw@leather.io',
@@ -135,6 +138,34 @@ describe(ApprovalOriginName.name, () => {
     expect(container.innerHTML).not.toContain('title=');
   });
 
+  test.each([
+    ['a host of 253 characters', longestHost],
+    ['a label of 63 characters', `${longestLabel}.evil.com`],
+  ])('shows %s in full', (_, host) => {
+    const { container } = render(<ApprovalOriginName origin={`${securePrefix}${host}`} />);
+
+    expect(overlongHost).toHaveLength(longestHost.length + 1);
+    expect(container.textContent).toBe(host);
+  });
+
+  test.each([
+    ['a host of 254 characters with legal labels', overlongHost],
+    ['a label of 64 characters', `${longestLabel}a.evil.com`],
+    ['a last label of 64 characters', `evil.${longestLabel}a`],
+  ])('shows the fixed label and no icon for %s', (_, host) => {
+    const origin = `${securePrefix}${host}`;
+    const { container } = render(
+      <>
+        <ApprovalOriginName origin={origin} />
+        <ApprovalRequesterIcon origin={origin} />
+      </>
+    );
+
+    expect(container.textContent).toBe(unknownSite);
+    expect(container.innerHTML).toContain(globe);
+    expect(screen.queryByRole('img')).toBeNull();
+  });
+
   test.each(unknownOrigins)('shows a fixed quiet label, not the input, for "%s"', origin => {
     const { container } = render(<ApprovalOriginName origin={origin} />);
 
@@ -226,7 +257,9 @@ describe(ApprovalAccountAvatar.name, () => {
 
   test('shows the vault icon in place of the account icon for a vault', () => {
     const { container } = render(
-      <ApprovalAccountAvatar account={{ icon: 'pizza', signer: 'software', isVault: true }} />
+      <ApprovalAccountAvatar
+        account={{ icon: 'pizza', signer: 'software', vault: { name: 'Team Treasury' } }}
+      />
     );
 
     expect(container.innerHTML).toContain(vaultIcon);

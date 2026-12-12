@@ -38,6 +38,7 @@ const contextCases: [ContextStatus, string, string][] = [
   ['clear', 'green.text-primary', 'checkmark-circle'],
   ['neutral', 'ink.text-subdued', 'info-circle'],
   ['caution', 'yellow.text-primary', 'error-triangle'],
+  ['blocked', 'red.text-primary', 'error-triangle'],
 ];
 
 const blankValues = [

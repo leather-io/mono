@@ -31,9 +31,11 @@ import {
   ApprovalFingerprint,
   ApprovalFooter,
   ApprovalGuarantee,
+  ApprovalHeader,
   ApprovalIdentifier,
   ApprovalInlineAction,
   ApprovalNote,
+  ApprovalOptionsProvider,
   ApprovalOriginName,
   ApprovalPermission,
   ApprovalRecipientAvatar,
@@ -41,6 +43,7 @@ import {
   ApprovalRequesterIcon,
   ApprovalRow,
   ApprovalRowAction,
+  ApprovalShell,
   ApprovalSigners,
   ApprovalSourceCheck,
   ApprovalStatusLabel,
@@ -207,8 +210,11 @@ const softwareAccount: GalleryAccount = { icon: 'pizza', signer: 'software' };
 const galleryAccounts: { label: string; account: GalleryAccount }[] = [
   { label: 'software', account: softwareAccount },
   { label: 'ledger', account: { icon: 'rocket', signer: 'ledger' } },
-  { label: 'vault', account: { ...softwareAccount, isVault: true } },
-  { label: 'ledger vault', account: { icon: 'rocket', signer: 'ledger', isVault: true } },
+  { label: 'vault', account: { ...softwareAccount, vault: { name: 'Team Treasury' } } },
+  {
+    label: 'ledger vault',
+    account: { icon: 'rocket', signer: 'ledger', vault: { name: 'Team Treasury' } },
+  },
 ];
 const accountIconNames: GalleryAccount['icon'][] = [
   'pizza',
@@ -339,6 +345,82 @@ const footerHighlight = { start: 16, length: 4 };
 const footerTotal = { amount: { value: '2,400.002100', symbol: 'STX' }, fiat: '$1,949.76' };
 const hostileOrigin = `https://app.bitflow.finance\u202Emoc.live`;
 
+type ShellRequester = ComponentProps<typeof ApprovalHeader>['requester'];
+type ShellAccount = NonNullable<ComponentProps<typeof ApprovalHeader>['account']>;
+type ShellNetwork = ComponentProps<typeof ApprovalHeader>['network'];
+const shellWidths = ['360px', '280px', '200px', '120px'];
+const shellHeights = ['600px', '400px'];
+const shellMainnet: ShellNetwork = { id: 'mainnet', name: 'Mainnet' };
+const shellTestnet: ShellNetwork = { id: 'testnet', name: 'Testnet' };
+const shellAccount: ShellAccount = {
+  ...softwareAccount,
+  name: 'Account 1',
+  address: galleryAddress,
+};
+const shellLedgerAccount: ShellAccount = {
+  icon: 'rocket',
+  signer: 'ledger',
+  name: 'Ledger 1',
+  address: galleryBitcoinAddress,
+};
+const shellVaultAccount: ShellAccount = {
+  ...shellAccount,
+  vault: { name: 'Team Treasury' },
+};
+const shellHostileAccount: ShellAccount = {
+  icon: 'pizza',
+  signer: 'software',
+  name: `Account 1 \u202E${longUnbroken}`,
+  address: `${galleryAddress}\u202Eevil`,
+};
+const shellSite: ShellRequester = {
+  origin: 'https://app.bitflow.finance',
+  connection: 'connected',
+};
+const shellNewSite: ShellRequester = {
+  origin: 'http://localhost:3000',
+  connection: 'not-connected',
+  context: {
+    status: 'caution',
+    label: 'New site',
+    description: 'You have not used this site with Leather before.',
+  },
+};
+const shellFlaggedSite: ShellRequester = {
+  origin: 'https://claim-sbtc.net',
+  connection: 'connected',
+  context: {
+    status: 'blocked',
+    label: 'Reported site',
+    description: 'This example site is reported for stealing funds.',
+  },
+};
+const shellInternal: ShellRequester = {
+  source: 'internal',
+  context: {
+    status: 'neutral',
+    label: 'Started in Leather',
+    description: 'This is a send you started in Leather, rather than a request from another site.',
+  },
+};
+const shellEmbedded: ShellRequester = {
+  origin: 'https://stx.asigna.io',
+  frameOrigin: 'https://app.velar.com',
+  connection: 'connected',
+  transport: 'walletconnect',
+};
+const shellLongHost: ShellRequester = {
+  origin: `https://${'leather.io.'.repeat(8)}evil.example`,
+  connection: 'not-connected',
+  context: {
+    status: 'caution',
+    label: `New site \u202E${longUnbroken}`,
+    description: `\u202E${longUnbroken}`,
+  },
+};
+const shellLongHint = 'Leather keeps this text in view without hiding the buttons. '.repeat(17);
+const shellLongRows = ['First', 'Second', 'Third', 'Fourth', 'Fifth', 'Sixth'];
+
 const cautionDetails =
   'Without post-conditions, nothing limits what this contract can take from your account.';
 
@@ -362,6 +444,13 @@ export function ComponentGalleryPage() {
   const [hostileEntry, setHostileEntry] = useState<FooterEntry>();
   const [footerConfirmCount, setFooterConfirmCount] = useState(0);
   const [footerCancelCount, setFooterCancelCount] = useState(0);
+  const [shellWidth, setShellWidth] = useState(shellWidths[0]);
+  const [shellHeight, setShellHeight] = useState(shellHeights[0]);
+  const [isShellLaunching, setIsShellLaunching] = useState(false);
+  const [shellAcknowledged, setShellAcknowledged] = useState<FooterAcknowledged>();
+  const [isShellSwitchOn, setIsShellSwitchOn] = useState(false);
+  const [shellChoice, setShellChoice] = useState('standard');
+  const shellFrame = { width: shellWidth, height: shellHeight };
   function confirmFooter() {
     setFooterConfirmCount(count => count + 1);
   }
@@ -1701,6 +1790,340 @@ export function ComponentGalleryPage() {
             </Slot>
           ))}
         </Flex>
+      </Section>
+      <Section
+        title="Approval shell and header"
+        note="Complete shells from @leather.io/ui: header, scrolling body and the footer. The buttons set the frame size of every shell."
+      >
+        <Flex
+          gap="space.03"
+          flexWrap="wrap"
+          alignItems="center"
+          mb="space.05"
+          color="ink.text-primary"
+        >
+          {shellWidths.map(width => (
+            <Button
+              key={width}
+              size="sm"
+              variant={shellWidth === width ? 'solid' : 'outline'}
+              data-gallery-shell-width={width}
+              onClick={() => setShellWidth(width)}
+            >
+              {width}
+            </Button>
+          ))}
+          {shellHeights.map(height => (
+            <Button
+              key={height}
+              size="sm"
+              variant={shellHeight === height ? 'solid' : 'outline'}
+              data-gallery-shell-height={height}
+              onClick={() => setShellHeight(height)}
+            >
+              {height}
+            </Button>
+          ))}
+          <Button
+            size="sm"
+            variant={isShellLaunching ? 'solid' : 'outline'}
+            data-gallery-shell-launching
+            onClick={() => setIsShellLaunching(isLaunching => !isLaunching)}
+          >
+            Launching
+          </Button>
+        </Flex>
+        <ApprovalOptionsProvider isSolo={false}>
+          <Flex gap="space.06" flexWrap="wrap" alignItems="flex-start">
+            <Slot label="Ready">
+              <Box style={shellFrame} data-gallery-shell="ready">
+                <ApprovalShell
+                  title={`Send 2,400\u00a0STX`}
+                  isLaunching={isShellLaunching}
+                  header={
+                    <ApprovalHeader
+                      requester={shellSite}
+                      account={shellAccount}
+                      network={shellMainnet}
+                    />
+                  }
+                  footer={
+                    <ApprovalFooter
+                      requestKey="shell-ready"
+                      primaryLabel="Approve"
+                      total={footerTotal}
+                      onPrimaryClick={confirmFooter}
+                      onSecondaryClick={cancelFooter}
+                    />
+                  }
+                >
+                  <Flex direction="column" gap="space.03" px="space.05">
+                    <ApprovalAssetRow
+                      icon={<StxAvatarIcon size="md" />}
+                      label="You send"
+                      direction="out"
+                      qualifier="Exactly"
+                      amount={<ApprovalExactAmount value="2,400.000000" symbol="STX" />}
+                      fiat="$1,949.76"
+                    />
+                    <ApprovalRecipientRow address={galleryAddress} />
+                    <ApprovalFeeRow
+                      amount={<ApprovalExactAmount value="0.002100" symbol="STX" />}
+                      fiat="< $0.01"
+                      speed="standard"
+                      caption="Standard"
+                      onEdit={() => setRowActionCount(count => count + 1)}
+                    />
+                  </Flex>
+                </ApprovalShell>
+              </Box>
+            </Slot>
+            <Slot label="Warned, hold to confirm">
+              <Box style={shellFrame} data-gallery-shell="warned">
+                <ApprovalShell
+                  title="Call a contract"
+                  isLaunching={isShellLaunching}
+                  header={
+                    <ApprovalHeader
+                      requester={shellNewSite}
+                      account={shellAccount}
+                      network={shellTestnet}
+                    />
+                  }
+                  footer={
+                    <ApprovalFooter
+                      requestKey="shell-warned"
+                      primaryLabel="Approve"
+                      primaryIntent="danger"
+                      total={footerTotal}
+                      reversibility="signed-copy"
+                      confirmation={{ mode: 'hold', holdLabel: 'Hold to approve' }}
+                      onPrimaryClick={confirmFooter}
+                      onSecondaryClick={cancelFooter}
+                    />
+                  }
+                >
+                  <Flex direction="column" gap="space.03" px="space.05">
+                    <ApprovalCaution title="No limit on what this call can move">
+                      {cautionDetails}
+                    </ApprovalCaution>
+                    <ApprovalContractRow label="Contract" contractId={galleryContractId} />
+                    <ApprovalFeeRow
+                      amount={<ApprovalExactAmount value="0.002100" symbol="STX" />}
+                      fiat="< $0.01"
+                      speed="standard"
+                      caption="Standard"
+                    />
+                  </Flex>
+                </ApprovalShell>
+              </Box>
+            </Slot>
+            <Slot label="Blocked">
+              <Box style={shellFrame} data-gallery-shell="blocked">
+                <ApprovalShell
+                  title="Leather won’t sign this"
+                  isLaunching={isShellLaunching}
+                  header={
+                    <ApprovalHeader
+                      requester={shellFlaggedSite}
+                      account={shellAccount}
+                      network={shellMainnet}
+                    />
+                  }
+                  footer={
+                    <ApprovalFooter
+                      requestKey="shell-blocked"
+                      primaryLabel="Approve"
+                      secondaryLabel="Close"
+                      blockedReason="Leather won’t sign requests from a reported site."
+                      onPrimaryClick={confirmFooter}
+                      onSecondaryClick={cancelFooter}
+                    />
+                  }
+                >
+                  <Flex direction="column" gap="space.03" px="space.05">
+                    <ApprovalCaution
+                      tone="blocking"
+                      title="This site is reported for stealing funds"
+                    >
+                      Close this request and leave the site.
+                    </ApprovalCaution>
+                    <ApprovalRecipientRow
+                      address={galleryAddress}
+                      context={{ status: 'blocked', label: 'Reported address' }}
+                    />
+                  </Flex>
+                </ApprovalShell>
+              </Box>
+            </Slot>
+            <Slot label="Busy, started in Leather">
+              <Box style={shellFrame} data-gallery-shell="busy">
+                <ApprovalShell
+                  title="Send BTC"
+                  isLaunching={isShellLaunching}
+                  header={
+                    <ApprovalHeader
+                      requester={shellInternal}
+                      account={shellLedgerAccount}
+                      network={shellMainnet}
+                    />
+                  }
+                  footer={
+                    <ApprovalFooter
+                      requestKey="shell-busy"
+                      primaryLabel="Approve"
+                      total={footerTotal}
+                      hint="Waiting for your Ledger"
+                      isBusy
+                      onPrimaryClick={confirmFooter}
+                      onSecondaryClick={cancelFooter}
+                    />
+                  }
+                >
+                  <Flex direction="column" gap="space.03" px="space.05">
+                    <ApprovalRecipientRow address={galleryBitcoinAddress} />
+                  </Flex>
+                </ApprovalShell>
+              </Box>
+            </Slot>
+            <Slot label="Long content, connecting, 1,000 characters in the footer">
+              <Box style={shellFrame} data-gallery-shell="long">
+                <ApprovalShell
+                  title="Review a long request before you sign it"
+                  isLaunching={isShellLaunching}
+                  header={
+                    <ApprovalHeader
+                      requester={shellEmbedded}
+                      connecting={shellVaultAccount}
+                      network={shellMainnet}
+                    />
+                  }
+                  footer={
+                    <ApprovalFooter
+                      requestKey="shell-long"
+                      primaryLabel="Approve"
+                      total={footerTotal}
+                      hint={shellLongHint}
+                      confirmation={{
+                        mode: 'acknowledge',
+                        statement: footerStatement,
+                        acknowledged: shellAcknowledged,
+                        onAcknowledgedChange: setShellAcknowledged,
+                      }}
+                      onPrimaryClick={confirmFooter}
+                      onSecondaryClick={cancelFooter}
+                    />
+                  }
+                >
+                  <Flex direction="column" gap="space.03" px="space.05">
+                    {shellLongRows.map((label, index) => (
+                      <ApprovalRow key={index} label={`${label} detail`} value={galleryTxId} />
+                    ))}
+                    <ApprovalSwitchRow
+                      title="Let this send use protected coins"
+                      caption="Only if they hold nothing you want to keep"
+                      isChecked={isShellSwitchOn}
+                      onCheckedChange={setIsShellSwitchOn}
+                    />
+                    <ApprovalChoiceList
+                      label="Fee speed"
+                      value={shellChoice}
+                      onValueChange={setShellChoice}
+                    >
+                      <ApprovalChoice
+                        value="standard"
+                        label="Standard"
+                        icon={<ApprovalFeeIcon speed="standard" />}
+                        caption="Estimated by Leather"
+                      />
+                      <ApprovalChoice
+                        value="fast"
+                        label="Fast"
+                        icon={<ApprovalFeeIcon speed="fast" />}
+                        caption="Estimated by Leather"
+                      />
+                    </ApprovalChoiceList>
+                    <Box px="space.04">
+                      <ApprovalDetailGroups>
+                        <ApprovalDetailGroup label="Transaction">
+                          <ApprovalRow label="Nonce" value="42" />
+                          <ApprovalRow label="Transaction ID" value={galleryTxId} />
+                        </ApprovalDetailGroup>
+                        <ApprovalDetailGroup label="Last detail">
+                          <ApprovalRow label="Last row" value="End of the request" />
+                        </ApprovalDetailGroup>
+                      </ApprovalDetailGroups>
+                    </Box>
+                  </Flex>
+                </ApprovalShell>
+              </Box>
+            </Slot>
+            <Slot label="Hostile text">
+              <Box style={shellFrame} data-gallery-shell="hostile">
+                <ApprovalShell
+                  title={`Send to \u202E${longUnbroken}`}
+                  isLaunching={isShellLaunching}
+                  header={
+                    <ApprovalHeader
+                      requester={shellLongHost}
+                      account={shellHostileAccount}
+                      network={{ id: 'devnet', name: `Mainnet \u202E${longUnbroken}` }}
+                    />
+                  }
+                  footer={
+                    <ApprovalFooter
+                      requestKey="shell-hostile"
+                      primaryLabel="Approve"
+                      total={{
+                        label: `Total \u202E${longUnbroken}`,
+                        amount: { value: '1,000', symbol: hostileSymbols[0] },
+                      }}
+                      blockedReason={`${hostileOrigin} ${longUnbroken}`}
+                      onPrimaryClick={confirmFooter}
+                      onSecondaryClick={cancelFooter}
+                    />
+                  }
+                >
+                  <Flex direction="column" gap="space.03" px="space.05">
+                    <ApprovalRecipientRow
+                      address={`${galleryAddress}\u202Eevil`}
+                      name={hostileRecipientNames[0]}
+                    />
+                    <ApprovalContractRow label="Contract" contractId={hostileContractId} />
+                    <ApprovalRow label={longUnbroken} value={`\u202E${longUnbroken}`} />
+                  </Flex>
+                </ApprovalShell>
+              </Box>
+            </Slot>
+            <Slot label="Unknown origin, no account, blank title">
+              <Box style={shellFrame} data-gallery-shell="unknown">
+                <ApprovalShell
+                  title=""
+                  isLaunching={isShellLaunching}
+                  header={
+                    <ApprovalHeader
+                      requester={{ origin: hostileOrigin, connection: 'connected' }}
+                      network={{ id: 'signet', name: '' }}
+                    />
+                  }
+                  footer={
+                    <ApprovalFooter
+                      requestKey="shell-unknown"
+                      primaryLabel="Close"
+                      isSingle
+                      onPrimaryClick={confirmFooter}
+                      onSecondaryClick={cancelFooter}
+                    />
+                  }
+                >
+                  <Flex direction="column" gap="space.03" px="space.05">
+                    <ApprovalRow label="Request" value="Nothing to show" />
+                  </Flex>
+                </ApprovalShell>
+              </Box>
+            </Slot>
+          </Flex>
+        </ApprovalOptionsProvider>
       </Section>
     </Box>
   );

@@ -27,7 +27,10 @@ const ipv4Pattern = /^\d{1,3}(\.\d{1,3}){3}$/;
 
 const secureProtocol = 'https:';
 const webProtocols = ['http:', secureProtocol];
-const leatherOrigins = ['https://leather.io', 'https://app.leather.io'];
+export const leatherOrigin = 'https://leather.io';
+const leatherOrigins = [leatherOrigin, 'https://app.leather.io'];
+const maxHostnameLength = 253;
+const maxHostnameLabelLength = 63;
 const upperCaseAscii = /[A-Z]/g;
 const plainHostnamePattern = /^[a-z0-9_-]+(\.[a-z0-9_-]+)*$/;
 const ipv6HostnamePattern = /^\[[0-9a-f:.]+\]$/;
@@ -87,10 +90,16 @@ function isPlainHostname(hostname: string) {
   return plainHostnamePattern.test(hostname) || ipv6HostnamePattern.test(hostname);
 }
 
+function isWithinDnsLimits(hostname: string) {
+  if (hostname.length > maxHostnameLength) return false;
+  return hostname.split('.').every(label => label.length <= maxHostnameLabelLength);
+}
+
 export function parseRequesterOrigin(origin: string): RequesterOrigin {
   const url = parseUrl(origin);
   if (!url || !webProtocols.includes(url.protocol)) return { isKnown: false };
   if (!isOriginOnly(url, origin) || !isPlainHostname(url.hostname)) return { isKnown: false };
+  if (!isWithinDnsLimits(url.hostname)) return { isKnown: false };
   const isSecure = url.protocol === secureProtocol;
   return {
     isKnown: true,

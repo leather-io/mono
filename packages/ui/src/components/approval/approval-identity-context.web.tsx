@@ -1,11 +1,17 @@
+import { styled } from 'leather-styles/jsx';
+
 import { CheckmarkCircleIcon } from '../../icons/checkmark-circle-icon.web';
 import { ErrorTriangleIcon } from '../../icons/error-triangle-icon.web';
 import { InfoCircleIcon } from '../../icons/info-circle-icon.web';
 import { ApprovalStatusLabel } from './approval-status-label.web';
 
 export interface ApprovalIdentityContext {
-  status: 'clear' | 'neutral' | 'caution';
+  status: 'clear' | 'neutral' | 'caution' | 'blocked';
   label: string;
+}
+
+export interface ApprovalRequesterContext extends ApprovalIdentityContext {
+  description: string;
 }
 
 interface ApprovalIdentityContextProps {
@@ -16,7 +22,8 @@ const contextTone = {
   clear: 'success',
   neutral: 'neutral',
   caution: 'warning',
-} satisfies Record<ApprovalIdentityContext['status'], 'success' | 'neutral' | 'warning'>;
+  blocked: 'error',
+} satisfies Record<ApprovalIdentityContext['status'], 'success' | 'neutral' | 'warning' | 'error'>;
 
 function IdentityContextIcon({ context }: ApprovalIdentityContextProps) {
   if (context.status === 'clear') {
@@ -24,6 +31,9 @@ function IdentityContextIcon({ context }: ApprovalIdentityContextProps) {
   }
   if (context.status === 'caution') {
     return <ErrorTriangleIcon variant="small" color="yellow.action-primary-default" />;
+  }
+  if (context.status === 'blocked') {
+    return <ErrorTriangleIcon variant="small" color="red.action-primary-default" />;
   }
   return <InfoCircleIcon variant="small" color="ink.text-subdued" />;
 }
@@ -34,5 +44,24 @@ export function ApprovalIdentityContextLabel({ context }: ApprovalIdentityContex
       <IdentityContextIcon context={context} />
       {context.label}
     </ApprovalStatusLabel>
+  );
+}
+
+interface ApprovalIdentityContextMarkProps {
+  context: ApprovalRequesterContext;
+}
+
+export function ApprovalIdentityContextMark({ context }: ApprovalIdentityContextMarkProps) {
+  return (
+    <styled.span
+      display="inline-flex"
+      alignItems="center"
+      flexShrink={0}
+      lineHeight={0}
+      role="img"
+      aria-label={`${context.label}. ${context.description}`}
+    >
+      <IdentityContextIcon context={context} />
+    </styled.span>
   );
 }

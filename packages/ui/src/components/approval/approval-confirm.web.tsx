@@ -234,10 +234,11 @@ export function useApprovalReviewTime(reviewKey: string, canConfirm: boolean) {
     ref,
     isArmed,
     fire(action: () => void) {
-      if (!isArmed || firedRound.current === round) return;
+      if (!isArmed || firedRound.current === round) return false;
       firedRound.current = round;
       setRound(round + 1);
       action();
+      return true;
     },
   };
 }
@@ -276,7 +277,7 @@ interface PrimaryButtonProps {
   isFullWidth: boolean;
   describedBy?: string;
   buttonRef: RefObject<HTMLButtonElement | null>;
-  onClick(): void;
+  onClick(): boolean;
 }
 
 function TapPrimaryButton({
@@ -364,18 +365,21 @@ function HoldPrimaryButton({
   const isReducedMotion = usePrefersReducedMotion();
   const [progress, setProgress] = useState(0);
   const [isHolding, setIsHolding] = useState(false);
+  const [isComplete, setIsComplete] = useState(false);
   const [isDone, setIsDone] = useState(false);
   const frameRef = useRef<number | undefined>(undefined);
   const startRef = useRef(0);
-  const currentAction = useRef<(() => void) | undefined>(undefined);
+  const currentAction = useRef<(() => boolean) | undefined>(undefined);
 
   useLayoutEffect(() => {
     currentAction.current = onClick;
   });
 
   useLayoutEffect(() => {
-    if (isDone) currentAction.current?.();
-  }, [isDone]);
+    if (!isComplete) return;
+    setIsComplete(false);
+    if (currentAction.current?.()) setIsDone(true);
+  }, [isComplete]);
 
   function tick(now: number) {
     const next = Math.min(1, (now - startRef.current) / holdDurationMs);
@@ -383,7 +387,7 @@ function HoldPrimaryButton({
     if (next >= 1) {
       stopFrame(frameRef);
       setIsHolding(false);
-      setIsDone(true);
+      setIsComplete(true);
       return;
     }
     frameRef.current = window.requestAnimationFrame(tick);
