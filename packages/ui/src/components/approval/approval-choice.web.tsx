@@ -1,5 +1,6 @@
 import { type ReactNode, createContext, useContext, useId } from 'react';
 
+import { css } from 'leather-styles/css';
 import { Box, Flex, Stack, styled } from 'leather-styles/jsx';
 
 import { RadioGroup } from '../radio-group/radio-group.web';
@@ -13,6 +14,7 @@ import {
 } from './approval-primitives.web';
 import { ApprovalExactAmount, ApprovalLinesText } from './approval-rows.web';
 import { approvalSectionGapStyle } from './approval-spacing.web';
+import { approvalGroupSurface } from './approval-surface.web';
 
 interface ApprovalChoiceSelection {
   value: string;
@@ -21,6 +23,14 @@ interface ApprovalChoiceSelection {
 const ApprovalChoiceContext = createContext<ApprovalChoiceSelection | null>(null);
 
 const unnamedChoiceLabel = 'Unnamed option';
+const noDisabledReasonLabel = 'Not available';
+const disabledChoice = css({
+  display: 'block',
+  width: '100%',
+  textAlign: 'left',
+  cursor: 'not-allowed',
+  borderRadius: 'md',
+});
 const choiceChildrenInset = '60px';
 
 interface ApprovalChoiceListProps {
@@ -55,9 +65,11 @@ export function ApprovalChoiceList({
 
 interface ApprovalChoiceIndicatorProps {
   isSelected: boolean;
+  isDisabled?: boolean;
 }
 
-export function ApprovalChoiceIndicator({ isSelected }: ApprovalChoiceIndicatorProps) {
+export function ApprovalChoiceIndicator({ isSelected, isDisabled }: ApprovalChoiceIndicatorProps) {
+  const fill = isDisabled ? 'ink.text-non-interactive' : 'ink.action-primary-default';
   return (
     <Flex
       width="20px"
@@ -67,12 +79,10 @@ export function ApprovalChoiceIndicator({ isSelected }: ApprovalChoiceIndicatorP
       justifyContent="center"
       borderRadius="round"
       borderWidth={2}
-      borderColor={isSelected ? 'ink.action-primary-default' : 'ink.border-default'}
+      borderColor={isSelected ? fill : 'ink.border-default'}
       aria-hidden
     >
-      {isSelected && (
-        <Box width="10px" height="10px" borderRadius="round" bg="ink.action-primary-default" />
-      )}
+      {isSelected && <Box width="10px" height="10px" borderRadius="round" bg={fill} />}
     </Flex>
   );
 }
@@ -88,7 +98,13 @@ interface ApprovalChoiceBaseProps {
   caption?: string | string[];
   amount?: ApprovalChoiceAmount;
   amountCaption?: string;
+  disabledReason?: string;
   children?: ReactNode;
+}
+
+function readDisabledReason(disabledReason?: string) {
+  if (disabledReason === undefined) return undefined;
+  return hasVisibleCharacter(disabledReason) ? disabledReason : noDisabledReasonLabel;
 }
 
 interface ApprovalChoiceIconProps extends ApprovalChoiceBaseProps {
@@ -111,6 +127,7 @@ export function ApprovalChoice({
   caption,
   amount,
   amountCaption,
+  disabledReason,
   children,
 }: ApprovalChoiceProps) {
   const selection = useContext(ApprovalChoiceContext);
@@ -119,12 +136,16 @@ export function ApprovalChoice({
   if (!selection) return null;
   const isSelected = selection.value === value;
   const leading = avatar ?? (icon && <ApprovalTile>{icon}</ApprovalTile>);
-  const hasDetail = Boolean(leading || amount || amountCaption || caption);
+  const reason = readDisabledReason(disabledReason);
+  const isDisabled = reason !== undefined;
+  const textColor = isDisabled ? 'ink.text-non-interactive' : 'ink.text-primary';
+  const hasDetail = Boolean(leading || amount || amountCaption || caption || reason);
   return (
-    <Stack gap="0" className={approvalFilledRow}>
+    <Stack gap="0" className={isDisabled ? approvalGroupSurface : approvalFilledRow}>
       <RadioGroup.Item
         value={value}
-        className={approvalPressableGroupedRow}
+        disabled={isDisabled}
+        className={isDisabled ? disabledChoice : approvalPressableGroupedRow}
         aria-labelledby={labelId}
         aria-describedby={hasDetail ? detailId : undefined}
       >
@@ -135,24 +156,20 @@ export function ApprovalChoice({
               flex="1"
               minWidth={0}
               textStyle="label.02"
-              color="ink.text-primary"
+              color={textColor}
               overflowWrap="anywhere"
               unicodeBidi="isolate"
             >
               {hasVisibleCharacter(label) ? label : unnamedChoiceLabel}
             </styled.span>
-            <ApprovalChoiceIndicator isSelected={isSelected} />
+            <ApprovalChoiceIndicator isSelected={isSelected} isDisabled={isDisabled} />
           </Flex>
           {hasDetail && (
             <Box id={detailId} minWidth={0}>
               <ApprovalValueRow icon={leading} centerIcon={Boolean(avatar)}>
                 <Stack gap="0" flex="1" minWidth={0}>
                   {amount && (
-                    <styled.span
-                      textStyle="label.02"
-                      color="ink.text-primary"
-                      overflowWrap="anywhere"
-                    >
+                    <styled.span textStyle="label.02" color={textColor} overflowWrap="anywhere">
                       <ApprovalExactAmount value={amount.value} symbol={amount.symbol} />
                     </styled.span>
                   )}
@@ -172,6 +189,16 @@ export function ApprovalChoice({
                       overflowWrap="anywhere"
                     >
                       <ApprovalLinesText lines={caption} />
+                    </styled.span>
+                  )}
+                  {reason && (
+                    <styled.span
+                      textStyle="caption.01"
+                      color="ink.text-primary"
+                      overflowWrap="anywhere"
+                      unicodeBidi="isolate"
+                    >
+                      {reason}
                     </styled.span>
                   )}
                 </Stack>
