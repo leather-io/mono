@@ -78,7 +78,7 @@ const activityByAssetScanPages = 20;
 const sip10TransferRecipientPages = 5;
 // BTC is fetched wholesale in a single request; this depth IS the BTC visibility horizon —
 // older BTC activity is silently absent (the server imposes no page-size maximum).
-const btcTxHorizonPageRequest = { page: 1, pageSize: 1000 };
+export const btcTxHorizonPageRequest = { page: 1, pageSize: 1000 };
 
 function isMissingRecipient(activity: BlockchainActivity) {
   return activity.action === 'send' && activity.counterparty === undefined;

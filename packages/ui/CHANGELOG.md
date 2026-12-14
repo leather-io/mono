@@ -489,6 +489,25 @@
   * devDependencies
     * @leather.io/models bumped to 0.41.0
 
+## [1.122.0](https://github.com/leather-io/mono/compare/@leather.io/ui-v1.121.0...@leather.io/ui-v1.122.0) (2026-12-11)
+
+
+### Features
+
+* **ui:** add shared approval building blocks ([#3108](https://github.com/leather-io/mono/issues/3108)) ([742f871](https://github.com/leather-io/mono/commit/742f87175e903cc6675c3742a39e2816e5fbeb7f))
+
+
+### Bug Fixes
+
+* **web:** guide vault account creation and extension setup ([#3074](https://github.com/leather-io/mono/issues/3074)) ([b439b3d](https://github.com/leather-io/mono/commit/b439b3d75c648496aa57fc34b65cf446358b3aed))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * devDependencies
+    * @leather.io/features bumped to 1.9.1
+
 ## [1.121.0](https://github.com/leather-io/mono/compare/@leather.io/ui-v1.120.0...@leather.io/ui-v1.121.0) (2026-12-07)
 
 
