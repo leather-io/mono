@@ -44,7 +44,7 @@ The `e2eBroadcasts` element counts the broadcasts these two handlers accepted, t
 
 Adding `&wallet=new` to the link also creates a new wallet without device security, after the scenarios are applied, through the same code the onboarding screens call. `shared/start.yaml` uses it.
 
-Scenarios live in `scenarios/<area>.ts` and are merged in `scenarios/index.ts`. `scenarios/core.ts` has the shared ones: `empty-wallet`, `empty-balances`, `empty-activity`, `no-nfts`, `bns-name` (leather.btc), `stacks-pending-tx`, `compliance-non-compliant`, `compliance-down` (the compliance request fails at the network level) and `broadcast-fail`.
+Scenarios live in `scenarios/<area>.ts` and are merged in `scenarios/scenarios.ts`. `scenarios/core.ts` has the shared ones: `empty-wallet`, `empty-balances`, `empty-activity`, `no-nfts`, `bns-name` (leather.btc), `stacks-pending-tx`, `compliance-non-compliant`, `compliance-down` (the compliance request fails at the network level) and `broadcast-fail`.
 
 ## Adding a handler
 

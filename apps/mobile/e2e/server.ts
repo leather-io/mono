@@ -10,7 +10,7 @@ import { setupServer } from 'msw/native';
 
 import { publishScenarios, resetBroadcasts } from './e2e-state';
 import { baselineHandlers } from './handlers/baseline';
-import { scenarios } from './scenarios';
+import { scenarios } from './scenarios/scenarios';
 
 const scenarioParam = 'e2e';
 const walletParam = 'wallet';
