@@ -104,6 +104,14 @@ describe(ApprovalOriginName.name, () => {
       'a.b.c.d.e.very-long-subdomain.leather.io.',
       'evil.com',
     ],
+    ['https://leather.io.evil.web.app', 'leather.io.', 'evil.web.app'],
+    ['https://leather.io.evil.com.tr', 'leather.io.', 'evil.com.tr'],
+    ['https://leather.io.x.herokuapp.com', 'leather.io.', 'x.herokuapp.com'],
+    ['https://leather.io.x.s3.amazonaws.com', 'leather.io.', 'x.s3.amazonaws.com'],
+    ['https://a.b.github.io', 'a.', 'b.github.io'],
+    ['https://sub.example.co.uk', 'sub.', 'example.co.uk'],
+    ['https://sub.example.co.uk:8443', 'sub.', 'example.co.uk:8443'],
+    ['https://leather.io.foo.invalidtld', 'leather.io.', 'foo.invalidtld'],
   ])('shows %s in full, with %s quiet and %s strong', (origin, quiet, strong) => {
     const { container } = render(<ApprovalOriginName origin={origin} />);
 
@@ -112,16 +120,25 @@ describe(ApprovalOriginName.name, () => {
     expect(screen.getByText(strong).className).not.toContain(quietColor);
   });
 
-  test.each(['https://192.168.0.1:8080', 'https://[::1]:3000', 'https://xn--lather-3of.io'])(
-    'shows the host of %s all strong',
-    origin => {
-      const host = origin.slice(securePrefix.length);
-      const { container } = render(<ApprovalOriginName origin={origin} />);
+  test.each([
+    'https://192.168.0.1:8080',
+    'https://[::1]:3000',
+    'https://xn--lather-3of.io',
+    'https://evil.web.app',
+    'https://evil.com.tr',
+    'https://x.herokuapp.com',
+    'https://x.s3.amazonaws.com',
+    'https://b.github.io',
+    'https://example.co.uk',
+    'https://foo.invalidtld',
+    'https://github.io',
+  ])('shows the host of %s all strong', origin => {
+    const host = origin.slice(securePrefix.length);
+    const { container } = render(<ApprovalOriginName origin={origin} />);
 
-      expect(container.textContent).toBe(host);
-      expect(screen.getByText(host).className).not.toContain(quietColor);
-    }
-  );
+    expect(container.textContent).toBe(host);
+    expect(screen.getByText(host).className).not.toContain(quietColor);
+  });
 
   test('lets both parts wrap and never shortens the name', () => {
     const { container } = render(<ApprovalOriginName origin="https://app.bitflow.finance" />);

@@ -52,6 +52,7 @@
     "react-native-webview": "14.0.1",
     "react-native-worklets": "0.13.0",
     "remeda": "2.21.2",
+    "tldts": "7.6.6",
     "use-events": "1.4.2"
   },
   "devDependencies": {

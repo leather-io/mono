@@ -1,29 +1,4 @@
-const multiPartSuffixes = new Set([
-  'co.uk',
-  'org.uk',
-  'ac.uk',
-  'gov.uk',
-  'com.au',
-  'net.au',
-  'org.au',
-  'co.nz',
-  'co.jp',
-  'co.kr',
-  'co.in',
-  'co.za',
-  'com.br',
-  'com.cn',
-  'com.hk',
-  'com.mx',
-  'com.sg',
-  'github.io',
-  'pages.dev',
-  'vercel.app',
-  'netlify.app',
-  'workers.dev',
-]);
-
-const ipv4Pattern = /^\d{1,3}(\.\d{1,3}){3}$/;
+import { getDomain } from 'tldts';
 
 const secureProtocol = 'https:';
 const webProtocols = ['http:', secureProtocol];
@@ -59,21 +34,16 @@ function parseUrl(origin: string) {
   }
 }
 
-function registrableLabelCount(labels: string[]) {
-  const lastTwo = labels.slice(-2).join('.');
-  return multiPartSuffixes.has(lastTwo) ? 3 : 2;
-}
-
 function splitHost(url: URL) {
   const port = url.port ? `:${url.port}` : '';
-  const labels = url.hostname.split('.');
-  const keep = registrableLabelCount(labels);
-  if (ipv4Pattern.test(url.hostname) || url.hostname.startsWith('[') || labels.length <= keep) {
-    return { subdomainLabels: [], registrable: url.host };
-  }
+  const unsplit = { subdomainLabels: [], registrable: url.host };
+  const domain = getDomain(url.hostname, { allowPrivateDomains: true });
+  if (!domain) return unsplit;
+  const domainSuffix = `.${domain}`;
+  if (!url.hostname.endsWith(domainSuffix)) return unsplit;
   return {
-    subdomainLabels: labels.slice(0, -keep),
-    registrable: `${labels.slice(-keep).join('.')}${port}`,
+    subdomainLabels: url.hostname.slice(0, -domainSuffix.length).split('.'),
+    registrable: `${domain}${port}`,
   };
 }
 
