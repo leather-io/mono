@@ -4,6 +4,7 @@ import {
   type MouseEvent,
   type PointerEvent,
   type RefObject,
+  type SyntheticEvent,
   useEffect,
   useLayoutEffect,
   useRef,
@@ -561,6 +562,8 @@ function RetypeField({ confirmation, requestKey, messageId }: RetypeFieldProps) 
           onKeyDown={(event: KeyboardEvent<HTMLInputElement>) => {
             if (event.key === 'Enter') event.preventDefault();
           }}
+          onPaste={(event: SyntheticEvent) => event.preventDefault()}
+          onDrop={(event: SyntheticEvent) => event.preventDefault()}
           onChange={(event: ChangeEvent<HTMLInputElement>) =>
             onEntryChange({
               typed: removeWhiteSpace(event.target.value).slice(0, length),

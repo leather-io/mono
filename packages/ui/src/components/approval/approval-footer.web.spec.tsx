@@ -984,6 +984,12 @@ describe('ApprovalFooter confirmation', () => {
     expect(fireEvent.keyDown(screen.getByRole('textbox'), { key: 'Enter' })).toBe(false);
     expect(fireEvent.keyDown(screen.getByRole('textbox'), { key: 'a' })).toBe(true);
   });
+
+  test('the retype field takes typed characters only: paste and drop are refused', () => {
+    render(footer({ confirmation: retype('') }));
+    expect(fireEvent.paste(screen.getByRole('textbox'))).toBe(false);
+    expect(fireEvent.drop(screen.getByRole('textbox'))).toBe(false);
+  });
 });
 
 describe('ApprovalFooter blocked', () => {
