@@ -40,6 +40,8 @@ vi.mock('@app/store/wallets/wallet.selectors', async importOriginal => ({
 }));
 
 vi.mock('@leather.io/ui', () => ({
+  Avatar: () => null,
+  VaultIcon: () => null,
   BulletSeparator({ children }: { children: React.ReactNode }) {
     return <>{children}</>;
   },
@@ -52,14 +54,17 @@ vi.mock('@app/components/account/account-list-item.layout', () => ({
   AccountListItemLayout({
     accountName,
     accountAddresses,
+    avatar,
   }: {
     accountName: React.ReactNode;
     accountAddresses: React.ReactNode;
+    avatar: React.ReactNode;
   }) {
     return (
       <div>
         {accountName}
         {accountAddresses}
+        {avatar}
       </div>
     );
   },
@@ -95,6 +100,7 @@ describe(CurrentAccountDisplayer.name, () => {
 
     expect(html).toContain('Account 1');
     expect(html).toContain('addresses');
+    expect(html).not.toContain('aria-label="Vault account"');
   });
 
   test('does not render the wallet name in the account row', () => {
@@ -122,6 +128,7 @@ describe(CurrentAccountDisplayer.name, () => {
     );
 
     expect(html).toContain('Multisig 1234...5678');
+    expect(html).toContain('aria-label="Vault account"');
     expect(html).not.toContain('Account 1');
     expect(html).not.toContain('addresses');
   });

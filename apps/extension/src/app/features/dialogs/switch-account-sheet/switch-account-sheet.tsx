@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router';
 import { GroupedVirtuoso } from 'react-virtuoso';
 
 import { SwitchAccountSelectors } from '@tests/selectors/switch-account.selectors';
+import { css } from 'leather-styles/css';
 import { Box, Circle, Flex, styled } from 'leather-styles/jsx';
 
 import { makeAccountIdentifer } from '@leather.io/crypto';
@@ -14,13 +15,15 @@ import { noop } from '@leather.io/utils';
 import { RouteUrls } from '@shared/route-urls';
 
 import { useCreateAccount } from '@app/common/hooks/account/use-create-account';
+import { useWindowMinWidth } from '@app/common/hooks/use-media-query';
 import { useAppDispatch } from '@app/store';
 import { useCurrentAccountId } from '@app/store/accounts/account';
 import { useHiddenAccountIds } from '@app/store/accounts/accounts.selectors';
 import { userTogglesHideAccount } from '@app/store/accounts/accounts.slice';
+import { selectActivePolicyId } from '@app/store/active/active.selectors';
 import { useWalletAccountRefTree } from '@app/store/common/wallet-type.selectors';
 import { useCurrentNetwork } from '@app/store/networks/networks.selectors';
-import { type PolicyStore } from '@app/store/policy/policy-store.utils';
+import { type PolicyStore, parsePolicyParent } from '@app/store/policy/policy-store.utils';
 import {
   filterPoliciesByParentAndNetwork,
   selectAllPolicies,
@@ -41,6 +44,34 @@ import { WalletHeader } from './components/wallet-header';
 import { buildWalletRows, canHideAccount } from './switch-account-sheet.utils';
 import { useAddWalletNavigation } from './use-add-wallet-navigation';
 
+const vaultBranch = css({
+  position: 'absolute',
+  pointerEvents: 'none',
+  zIndex: 1,
+  left: '48px',
+  top: 0,
+  width: '12px',
+  height: 'calc(50% + 1px)',
+  borderLeftWidth: '1px',
+  borderLeftStyle: 'solid',
+  borderLeftColor: 'ink.border-default',
+  borderBottomWidth: '1px',
+  borderBottomStyle: 'solid',
+  borderBottomColor: 'ink.border-default',
+  borderBottomLeftRadius: '8px',
+});
+
+const vaultStem = css({
+  position: 'absolute',
+  pointerEvents: 'none',
+  zIndex: 1,
+  left: '48px',
+  bottom: 0,
+  borderLeftWidth: '1px',
+  borderLeftStyle: 'solid',
+  borderLeftColor: 'ink.border-default',
+});
+
 interface SwitchAccountSheetProps {
   isShowing: boolean;
   onClose(): void;
@@ -57,6 +88,7 @@ export function SwitchAccountSheet({
   onClose,
   allowPolicyAccounts = true,
 }: SwitchAccountSheetProps) {
+  const showVaultConnections = useWindowMinWidth(320);
   const currentAccountId = useCurrentAccountId();
   const createAccount = useCreateAccount();
   const dispatch = useAppDispatch();
@@ -73,6 +105,7 @@ export function SwitchAccountSheet({
   const [removingPolicy, setRemovingPolicy] = useState<PolicyStore | null>(null);
 
   const allPolicies = useSelector(selectAllPolicies);
+  const activePolicyId = useSelector(selectActivePolicyId);
   const network = useCurrentNetwork();
 
   const filteredWalletTree = useMemo(() => {
@@ -87,11 +120,10 @@ export function SwitchAccountSheet({
 
   const getPolicies = useCallback(
     (acc: AccountId) => {
-      if (!allowPolicyAccounts) return [];
       const parentAccountId = makeAccountIdentifer(acc.fingerprint, acc.accountIndex);
       return filterPoliciesByParentAndNetwork(allPolicies, parentAccountId, network.id);
     },
-    [allPolicies, network.id, allowPolicyAccounts]
+    [allPolicies, network.id]
   );
 
   const walletRows = useMemo(
@@ -105,6 +137,15 @@ export function SwitchAccountSheet({
     (acc: AccountId) =>
       hiddenAccountIds.includes(makeAccountIdentifer(acc.fingerprint, acc.accountIndex)),
     [hiddenAccountIds]
+  );
+
+  const getIsParentOfActivePolicy = useCallback(
+    (acc: AccountId) => {
+      if (allowPolicyAccounts || !activePolicyId) return undefined;
+      const parent = parsePolicyParent(activePolicyId);
+      return parent.fingerprint === acc.fingerprint && parent.accountIndex === acc.accountIndex;
+    },
+    [activePolicyId, allowPolicyAccounts]
   );
 
   const initialScrollIndex = useMemo(() => {
@@ -213,7 +254,8 @@ export function SwitchAccountSheet({
                 for (let i = 0; i < groupIndex; i++) {
                   itemsBefore += groupCounts[i];
                 }
-                const row = rows[index - itemsBefore];
+                const rowIndex = index - itemsBefore;
+                const row = rows[rowIndex];
                 if (!row) return null;
 
                 if (row.kind === 'addAccount') {
@@ -239,14 +281,21 @@ export function SwitchAccountSheet({
                   );
                 }
 
+                const hasVaultAfter = showVaultConnections && rows[rowIndex + 1]?.kind === 'policy';
+
                 if (row.kind === 'policy') {
+                  const isUnavailable = !isManageMode && !allowPolicyAccounts;
                   return (
-                    <Box position="relative" pl="space.06" pr="space.05" py="space.03">
+                    <Box position="relative" px="space.05" py="space.03">
+                      {showVaultConnections && <Box className={vaultBranch} />}
+                      {hasVaultAfter && <Box className={vaultStem} top="calc(50% - 8px)" />}
                       <PolicyListItem
                         policy={row.policy}
                         handleClose={isManageMode ? noop : onClose}
                         hideBalance={isManageMode}
-                        nonInteractive={isManageMode}
+                        nonInteractive={isManageMode || isUnavailable}
+                        unavailable={isUnavailable}
+                        showVaultConnection={showVaultConnections}
                       />
                       {isManageMode && (
                         <Box
@@ -270,12 +319,14 @@ export function SwitchAccountSheet({
 
                 return (
                   <Box position="relative" px="space.05" py="space.03" opacity={hidden ? 0.5 : 1}>
+                    {hasVaultAfter && <Box className={vaultStem} top="calc(50% + 24px)" />}
                     <SwitchAccountListItem
                       handleClose={isManageMode ? noop : onClose}
                       accountId={accountId}
                       walletType={wallet.type}
                       hideBalance={isManageMode}
                       nonInteractive={isManageMode}
+                      isSelected={getIsParentOfActivePolicy(accountId)}
                     />
                     {isManageMode && (
                       <Box

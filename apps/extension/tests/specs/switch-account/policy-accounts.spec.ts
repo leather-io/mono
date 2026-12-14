@@ -26,11 +26,22 @@ test.describe('Policy (multisig) accounts', () => {
       );
     });
 
-    test('lists the multisig nested beneath its parent account', async ({ switchAccountPage }) => {
+    test('lists the multisig nested beneath its parent account', async ({
+      page,
+      switchAccountPage,
+    }) => {
       await switchAccountPage.open();
 
       await expect(switchAccountPage.policyRow(bitcoinPolicy.id)).toBeVisible();
       await expect(switchAccountPage.policyRow(bitcoinPolicy.id)).toContainText('Family vault');
+      await expect(
+        switchAccountPage.policyRow(bitcoinPolicy.id).getByRole('img', { name: 'Vault account' })
+      ).toBeVisible();
+      await expect(
+        page.getByRole('dialog').getByTestId('switch-account-item-0').getByRole('img', {
+          name: 'Vault account',
+        })
+      ).toHaveCount(0);
     });
 
     test('switches to the multisig and shows a single-chain Bitcoin view', async ({
@@ -39,11 +50,13 @@ test.describe('Policy (multisig) accounts', () => {
     }) => {
       // The single-sig account exposes the collectibles tab before switching
       await expect(page.getByTestId(HomePageSelectors.CollectiblesTabBtn)).toBeVisible();
+      await expect(page.getByRole('img', { name: 'Vault account' })).toHaveCount(0);
 
       await switchAccountPage.open();
       await switchAccountPage.policyRow(bitcoinPolicy.id).click();
 
       await expect(switchAccountPage.currentAccountName).toHaveText('Family vault');
+      await expect(page.getByRole('img', { name: 'Vault account' })).toBeVisible();
       await expect.poll(() => switchAccountPage.getActivePolicyId()).toBe(bitcoinPolicy.id);
 
       // A Bitcoin multisig hides the collectibles tab and the send button, and
