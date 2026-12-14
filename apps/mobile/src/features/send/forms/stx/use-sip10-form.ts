@@ -1,6 +1,6 @@
 import { useForm, useWatch } from 'react-hook-form';
 
-import { useToastContext } from '@/components/toast/toast-context';
+import { useToastContext } from '@/core/toast/toast-context';
 import { useSendMax } from '@/features/send/hooks/use-send-max';
 import { useSendNavigation } from '@/features/send/navigation';
 import { useStacksSigners } from '@/store/keychains/stacks/stacks-keychains.read';
