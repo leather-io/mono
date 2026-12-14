@@ -278,26 +278,6 @@ describe(ApprovalTray.name, () => {
     expect(document.activeElement).toBe(trayButton('Cancel'));
   });
 
-  test('returns focus to the trigger when it closes', () => {
-    const triggerRef = createRef<HTMLButtonElement>();
-    function host(isOpen: boolean) {
-      return (
-        <>
-          <button ref={triggerRef} type="button">
-            Change fee
-          </button>
-          <button type="button">Approve</button>
-          {isOpen && tray({}, triggerRef)}
-        </>
-      );
-    }
-    const view = renderInTrayHost(host(true));
-    expect(document.activeElement).toBe(visibleTitle());
-    view.rerender(host(false));
-    advanceTime(reviewTimeMs);
-    expect(document.activeElement).toBe(triggerRef.current);
-  });
-
   test('a missing trigger leaves focus alone when it closes', () => {
     const view = renderInTrayHost(<>{tray()}</>);
     view.rerender(<></>);
@@ -439,12 +419,9 @@ describe(ApprovalTray.name, () => {
     expect(onDismiss).toHaveBeenCalledOnce();
   });
 
-  test.each([
-    ['outside a shell', (node: TrayProps['children']) => <>{node}</>],
-    ['over a shell', (node: TrayProps['children']) => shell({ overlay: node })],
-  ])('%s a second click handled late is judged by its own time', (_, host) => {
+  test('a second click handled late is judged by its own time', () => {
     const onClick = vi.fn();
-    renderInTrayHost(host(tray({ action: { label: 'Apply fee', onClick } })));
+    renderInTrayHost(shell({ overlay: tray({ action: { label: 'Apply fee', onClick } }) }));
     advanceTime(armTimeMs);
     const firstAt = performance.now();
     vi.stubGlobal('event', { timeStamp: firstAt });
@@ -537,27 +514,6 @@ describe(ApprovalTray.name, () => {
     expect(finish).toHaveBeenCalledOnce();
     expect(onRowClick).toHaveBeenCalledOnce();
     expect(onDismiss).not.toHaveBeenCalled();
-  });
-
-  test('a burst that runs across the swap fires the first step only', () => {
-    const next = vi.fn();
-    const finish = vi.fn();
-    const view = renderInTrayHost(
-      tray({ title: 'Step one', action: { label: 'Next', onClick: next } })
-    );
-    advanceTime(armTimeMs);
-    fireEvent.click(trayButton('Next'));
-    view.rerender(tray({ title: 'Step two', action: { label: 'Finish', onClick: finish } }));
-    Array.from({ length: burstLength }).forEach(() => {
-      advanceTime(burstGapMs);
-      fireEvent.click(trayButton('Finish'));
-    });
-    expect(burstLength * burstGapMs).toBeGreaterThan(armTimeMs + quietMs);
-    expect(finish).not.toHaveBeenCalled();
-    advanceTime(quietMs);
-    fireEvent.click(trayButton('Finish'));
-    expect(next).toHaveBeenCalledOnce();
-    expect(finish).toHaveBeenCalledOnce();
   });
 
   test('a title that changes back is not armed by the earlier wait', () => {

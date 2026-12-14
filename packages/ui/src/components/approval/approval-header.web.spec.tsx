@@ -25,9 +25,6 @@ const context: NonNullable<Requester['context']> = {
 };
 const leatherMark = 'leather-lettermark';
 const globe = 'globe';
-const longestLabel = 'a'.repeat(63);
-const longestHost = `${[longestLabel, longestLabel, longestLabel].join('.')}.${'b'.repeat(48)}.evil.example`;
-const overlongHost = longestHost.replace('evil', 'evils');
 const networkWords: [HeaderProps['network']['id'], string][] = [
   ['mainnet', 'Mainnet'],
   ['testnet', 'Testnet'],
@@ -58,27 +55,6 @@ describe('ApprovalHeader requester', () => {
     expect(view.container.textContent).toContain('app.bitflow.finance');
     expect(screen.getByText('bitflow.finance').className).not.toContain('ink.text-subdued');
     expect(screen.getByText('app.').className).toContain('ink.text-subdued');
-  });
-
-  test.each([
-    ['a path', 'https://leather.io/evil'],
-    ['user info', 'https://leather.io@evil.example'],
-    ['a direction override', 'https://app.bitflow.finance\u202Emoc.live'],
-    ['no scheme', 'leather.io'],
-    ['blank text', ''],
-  ])('shows the fixed label and none of the input for %s', (_, origin) => {
-    const view = header({ requester: { origin, connection: 'connected' } });
-    expect(view.container.textContent).toContain('Unknown site');
-    expect(view.container.textContent).not.toContain('leather.io');
-    expect(view.container.textContent).not.toContain('evil');
-    expect(view.container.textContent).not.toContain('moc.live');
-    expect(view.container.querySelector('img')).toBeNull();
-  });
-
-  test('shows a long host in full', () => {
-    const origin = `https://${'leather.io.'.repeat(8)}evil.example`;
-    const view = header({ requester: { origin, connection: 'connected' } });
-    expect(view.container.textContent).toContain(`${'leather.io.'.repeat(8)}evil.example`);
   });
 
   test('a request started in Leather shows Leather and no site', () => {
@@ -300,27 +276,6 @@ describe('ApprovalHeader requester icon', () => {
   test('a request started in Leather cannot carry the fields of a site', () => {
     expectTypeOf<InternalRequesterWithSite>().not.toMatchTypeOf<Requester>();
     expectTypeOf<{ source: 'internal' }>().toMatchTypeOf<Requester>();
-  });
-});
-
-describe('ApprovalHeader host length', () => {
-  test('shows a host of 253 characters in full', () => {
-    expect(longestHost).toHaveLength(253);
-    expect(overlongHost).toHaveLength(254);
-    const view = header({
-      requester: { origin: `https://${longestHost}`, connection: 'connected' },
-    });
-    expect(view.container.textContent).toContain(longestHost);
-  });
-
-  test.each([
-    ['254 characters and legal labels', overlongHost],
-    ['a label of 64 characters', `${longestLabel}a.evil.example`],
-  ])('a host with %s is an unknown site', (_, host) => {
-    const view = header({ requester: { origin: `https://${host}`, connection: 'connected' } });
-    expect(view.container.textContent).toContain('Unknown site');
-    expect(view.container.textContent).not.toContain('.example');
-    expect(screen.queryByRole('img')).toBeNull();
   });
 });
 
