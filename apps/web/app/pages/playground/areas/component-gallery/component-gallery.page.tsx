@@ -302,7 +302,6 @@ const hostileRecipientNames: NonNullable<ComponentProps<typeof ApprovalRecipient
 ];
 const galleryBitcoinAddress = 'bc1qar0srrr7xfkvy5l643lydnw9re59gtzzwf5mdq';
 const galleryFingerprint = '9c41e7b2d05af36e8b17c4290df5a6e3417bc82e5d9f0a6c3b84e1d27f56a09c';
-const longFingerprintLength = 100000;
 const gallerySigners: ComponentProps<typeof ApprovalSigners>['signers'] = [
   { name: 'Member 2', device: 'ledger', status: 'signed', detail: 'proposed it' },
   { name: 'Account 1 (you)', device: 'extension', status: 'signing', account: softwareAccount },
@@ -566,7 +565,6 @@ function ApprovalLegGallery() {
             key={option}
             size="sm"
             variant={width === option ? 'solid' : 'outline'}
-            data-gallery-leg-width={option}
             onClick={() => setWidth(option)}
           >
             {option}
@@ -576,12 +574,7 @@ function ApprovalLegGallery() {
       <ApprovalOptionsProvider isSolo={false}>
         <Flex gap="space.06" flexWrap="wrap" alignItems="flex-start">
           <Slot label="Send with change" width={width}>
-            <Box
-              bg="ink.background-primary"
-              color="ink.text-primary"
-              style={{ width }}
-              data-gallery-leg="send"
-            >
+            <Box bg="ink.background-primary" color="ink.text-primary" style={{ width }}>
               <ApprovalSection label="Inputs">
                 <ApprovalLegRow
                   side="input"
@@ -619,12 +612,7 @@ function ApprovalLegGallery() {
             </Box>
           </Slot>
           <Slot label="PSBT with flagged legs" width={width}>
-            <Box
-              bg="ink.background-primary"
-              color="ink.text-primary"
-              style={{ width }}
-              data-gallery-leg="flagged"
-            >
+            <Box bg="ink.background-primary" color="ink.text-primary" style={{ width }}>
               <ApprovalSection label="Inputs">
                 <ApprovalLegRow
                   side="input"
@@ -677,12 +665,7 @@ function ApprovalLegGallery() {
             </Box>
           </Slot>
           <Slot label="Hostile legs" width={width}>
-            <Box
-              bg="ink.background-primary"
-              color="ink.text-primary"
-              style={{ width }}
-              data-gallery-leg="hostile"
-            >
+            <Box bg="ink.background-primary" color="ink.text-primary" style={{ width }}>
               <ApprovalSection label="Outputs">
                 <ApprovalLegRow
                   side="output"
@@ -712,7 +695,7 @@ function ApprovalLegGallery() {
             </Box>
           </Slot>
           <Slot label="200 inputs in a shell">
-            <Box style={{ width, height: shellHeights[0] }} data-gallery-leg="shell">
+            <Box style={{ width, height: shellHeights[0] }}>
               <ApprovalShell
                 title="Sign a transaction"
                 header={
@@ -794,7 +777,6 @@ function ApprovalLedgerGallery() {
             key={option}
             size="sm"
             variant={width === option ? 'solid' : 'outline'}
-            data-gallery-ledger-width={option}
             onClick={() => setWidth(option)}
           >
             {option}
@@ -804,12 +786,7 @@ function ApprovalLedgerGallery() {
       <Flex gap="space.06" flexWrap="wrap" alignItems="flex-start">
         <Slot label="Live example" width={width}>
           <Flex direction="column" gap="space.03" color="ink.text-primary">
-            <Box
-              bg="ink.background-primary"
-              px="space.05"
-              style={{ width }}
-              data-gallery-ledger="live"
-            >
+            <Box bg="ink.background-primary" px="space.05" style={{ width }}>
               <ApprovalOptionsProvider>
                 <ApprovalLedgerDevice stage={liveStage} />
               </ApprovalOptionsProvider>
@@ -820,7 +797,6 @@ function ApprovalLedgerGallery() {
                   key={stage}
                   size="sm"
                   variant={liveStage === stage ? 'solid' : 'outline'}
-                  data-gallery-ledger-stage={stage}
                   onClick={() => setLiveStage(stage)}
                 >
                   {stage}
@@ -837,7 +813,6 @@ function ApprovalLedgerGallery() {
                 color="ink.text-primary"
                 px="space.05"
                 style={{ width }}
-                data-gallery-ledger-still={stage}
               >
                 <ApprovalLedgerDevice stage={stage} />
               </Box>
@@ -915,10 +890,6 @@ function ApprovalQueueGallery() {
   const [draftFee, setDraftFee] = useState('standard');
   const [isFeeOpen, setIsFeeOpen] = useState(false);
   const [isHostile, setIsHostile] = useState(false);
-  const [applyCount, setApplyCount] = useState(0);
-  const [confirmCount, setConfirmCount] = useState(0);
-  const [cancelCount, setCancelCount] = useState(0);
-  const [rejectAllCount, setRejectAllCount] = useState(0);
   const feeTriggerRef = useRef<HTMLButtonElement>(null);
   const options = isHostile ? queueHostileFeeOptions : queueFeeOptions;
   const shownFee = queueFeeOptions.find(option => option.id === fee) ?? queueFeeOptions[1];
@@ -934,7 +905,7 @@ function ApprovalQueueGallery() {
         gap="space.02"
         flexWrap="wrap"
         alignItems="center"
-        mb="space.03"
+        mb="space.05"
         color="ink.text-primary"
       >
         {shellWidths.map(option => (
@@ -942,7 +913,6 @@ function ApprovalQueueGallery() {
             key={option}
             size="sm"
             variant={width === option ? 'solid' : 'outline'}
-            data-gallery-queue-width={option}
             onClick={() => setWidth(option)}
           >
             {option}
@@ -953,7 +923,6 @@ function ApprovalQueueGallery() {
             key={option}
             size="sm"
             variant={height === option ? 'solid' : 'outline'}
-            data-gallery-queue-height={option}
             onClick={() => setHeight(option)}
           >
             {option}
@@ -962,25 +931,15 @@ function ApprovalQueueGallery() {
         <Button
           size="sm"
           variant={isHostile ? 'solid' : 'outline'}
-          data-gallery-queue-hostile
           onClick={() => setIsHostile(current => !current)}
         >
           Hostile fee options
         </Button>
       </Flex>
-      <styled.p
-        textStyle="caption.01"
-        color="ink.text-primary"
-        mb="space.05"
-        data-gallery-queue-log
-      >
-        requestKey {requestKey} · draft {draftFee} · applied {applyCount} · confirmed {confirmCount}{' '}
-        · cancelled {cancelCount} · rejected all {rejectAllCount}
-      </styled.p>
       <ApprovalOptionsProvider isSolo={false}>
         <Flex gap="space.06" flexWrap="wrap" alignItems="flex-start">
           <Slot label="Queue and fee picker">
-            <Box style={{ width, height }} data-gallery-queue="shell">
+            <Box style={{ width, height }}>
               <ApprovalShell
                 title={`Send 500\u00A0STX`}
                 overlay={
@@ -992,7 +951,6 @@ function ApprovalQueueGallery() {
                       onValueChange={setDraftFee}
                       onApply={id => {
                         setFee(id);
-                        setApplyCount(count => count + 1);
                         setIsFeeOpen(false);
                       }}
                       onDismiss={() => setIsFeeOpen(false)}
@@ -1008,7 +966,7 @@ function ApprovalQueueGallery() {
                       siteChange={readQueueSiteChange(index)}
                       onPrevious={() => setIndex(current => Math.max(1, current - 1))}
                       onNext={() => setIndex(current => Math.min(queueOrigins.length, current + 1))}
-                      onRejectAll={() => setRejectAllCount(count => count + 1)}
+                      onRejectAll={() => undefined}
                     />
                     <ApprovalHeader
                       requester={{ origin, connection: 'connected' }}
@@ -1022,8 +980,8 @@ function ApprovalQueueGallery() {
                     requestKey={requestKey}
                     primaryLabel="Approve"
                     total={footerTotal}
-                    onPrimaryClick={() => setConfirmCount(count => count + 1)}
-                    onSecondaryClick={() => setCancelCount(count => count + 1)}
+                    onPrimaryClick={() => undefined}
+                    onSecondaryClick={() => undefined}
                   />
                 }
               >
@@ -1049,7 +1007,7 @@ function ApprovalQueueGallery() {
             </Box>
           </Slot>
           <Slot label="Queue bars: ends, new site, unreadable sites, bad position" width={width}>
-            <Flex direction="column" gap="space.03" data-gallery-queue="bars">
+            <Flex direction="column" gap="space.03">
               <ApprovalQueueBar
                 index={1}
                 total={1}
@@ -1098,7 +1056,6 @@ function ApprovalSectionGallery() {
   const [isDetailsOpen, setIsDetailsOpen] = useState(false);
   const [isHostileOpen, setIsHostileOpen] = useState(true);
   const [isProtectedOn, setIsProtectedOn] = useState(false);
-  const [editCount, setEditCount] = useState(0);
 
   return (
     <Section
@@ -1117,7 +1074,6 @@ function ApprovalSectionGallery() {
             key={option}
             size="sm"
             variant={width === option ? 'solid' : 'outline'}
-            data-gallery-section-width={option}
             onClick={() => setWidth(option)}
           >
             {option}
@@ -1128,20 +1084,16 @@ function ApprovalSectionGallery() {
             key={option}
             size="sm"
             variant={height === option ? 'solid' : 'outline'}
-            data-gallery-section-height={option}
             onClick={() => setHeight(option)}
           >
             {option}
           </Button>
         ))}
-        <styled.span textStyle="caption.01" data-gallery-section-log>
-          fee edits {editCount}
-        </styled.span>
       </Flex>
       <ApprovalOptionsProvider isSolo={false}>
         <Flex gap="space.06" flexWrap="wrap" alignItems="flex-start">
           <Slot label="Full screen">
-            <Box style={{ width, height }} data-gallery-section="shell">
+            <Box style={{ width, height }}>
               <ApprovalShell
                 title={`Send 500\u00a0STX`}
                 header={
@@ -1185,7 +1137,7 @@ function ApprovalSectionGallery() {
                     fiat="< $0.01"
                     speed="standard"
                     caption="Standard"
-                    onEdit={() => setEditCount(count => count + 1)}
+                    onEdit={() => undefined}
                   />
                   <ApprovalSwitchRow
                     title="Let this send use protected coins"
@@ -1232,7 +1184,7 @@ function ApprovalSectionGallery() {
             </Box>
           </Slot>
           <Slot label="Swap, limits, headings, hostile titles" width={width}>
-            <Box bg="ink.background-primary" color="ink.text-primary" data-gallery-section="states">
+            <Box bg="ink.background-primary" color="ink.text-primary">
               <ApprovalSection label="What moves" isSwap>
                 <ApprovalAssetRow
                   icon={<StxAvatarIcon size="md" />}
@@ -1447,7 +1399,6 @@ function ApprovalTrayGallery() {
             key={option}
             size="sm"
             variant={width === option ? 'solid' : 'outline'}
-            data-gallery-tray-width={option}
             onClick={() => setWidth(option)}
           >
             {option}
@@ -1458,7 +1409,6 @@ function ApprovalTrayGallery() {
             key={option}
             size="sm"
             variant={height === option ? 'solid' : 'outline'}
-            data-gallery-tray-height={option}
             onClick={() => setHeight(option)}
           >
             {option}
@@ -1469,7 +1419,6 @@ function ApprovalTrayGallery() {
             key={option}
             size="sm"
             variant={accountSet === option ? 'solid' : 'outline'}
-            data-gallery-tray-accounts={option}
             onClick={() => {
               setAccountSet(option);
               setAccountId(trayFirstIds[option]);
@@ -1483,7 +1432,6 @@ function ApprovalTrayGallery() {
             key={option}
             size="sm"
             variant={footerMode === option ? 'solid' : 'outline'}
-            data-gallery-tray-footer={option}
             onClick={() => setFooterMode(option)}
           >
             Footer: {option}
@@ -1492,20 +1440,19 @@ function ApprovalTrayGallery() {
         <Button
           size="sm"
           variant="outline"
-          data-gallery-tray-delayed
           onClick={() => window.setTimeout(openAccounts, trayOpenDelayMs)}
         >
           Open accounts in 1s
         </Button>
       </Flex>
-      <styled.p textStyle="caption.01" color="ink.text-primary" mb="space.05" data-gallery-tray-log>
+      <styled.p textStyle="caption.01" color="ink.text-primary" mb="space.05">
         requestKey {requestKey} · confirmed {confirmCount} · cancelled {cancelCount} · applied{' '}
         {applyCount} · dismissed {dismissCount} · unhandled Escape {escapeCount}
       </styled.p>
       <ApprovalOptionsProvider isSolo={false}>
         <Flex gap="space.06" flexWrap="wrap" alignItems="flex-start">
           <Slot label="Shell with trays">
-            <Box style={{ width, height }} data-gallery-tray="shell">
+            <Box style={{ width, height }}>
               <ApprovalShell
                 title={`Send 2,400\u00a0STX`}
                 overlay={readOverlay()}
@@ -1549,7 +1496,7 @@ function ApprovalTrayGallery() {
             </Box>
           </Slot>
           <Slot label="Panels: plain, labelled, mono, blank, hostile" width={width}>
-            <Flex direction="column" gap="space.03" data-gallery-tray="panels">
+            <Flex direction="column" gap="space.03">
               <ApprovalPanel>Sign in to Bitflow.</ApprovalPanel>
               <ApprovalPanel label="Message">Sign in to Bitflow.</ApprovalPanel>
               <ApprovalPanel label="Message" maxHeight="132px">
@@ -1572,7 +1519,6 @@ function ApprovalTrayGallery() {
 
 export function ComponentGalleryPage() {
   const [isContainedSheetShowing, setIsContainedSheetShowing] = useState(false);
-  const [rowActionCount, setRowActionCount] = useState(0);
   const [choiceValue, setChoiceValue] = useState('standard');
   const [hostileChoiceValue, setHostileChoiceValue] = useState('long');
   const [isPickerOpen, setIsPickerOpen] = useState(false);
@@ -1580,16 +1526,12 @@ export function ComponentGalleryPage() {
   const [isAppSwitchOn, setIsAppSwitchOn] = useState(true);
   const [isTestnetOn, setIsTestnetOn] = useState(false);
   const [isHostileSwitchOn, setIsHostileSwitchOn] = useState(false);
-  const [isAfterLongOn, setIsAfterLongOn] = useState(false);
-  const [hasLongFingerprint, setHasLongFingerprint] = useState(false);
   const [footerStage, setFooterStage] = useState<FooterStage>('ready');
   const [footerAcknowledged, setFooterAcknowledged] = useState<FooterAcknowledged>();
   const [staticAcknowledged, setStaticAcknowledged] = useState<FooterAcknowledged>();
   const [hostileAcknowledged, setHostileAcknowledged] = useState<FooterAcknowledged>();
   const [footerEntry, setFooterEntry] = useState<FooterEntry>();
   const [hostileEntry, setHostileEntry] = useState<FooterEntry>();
-  const [footerConfirmCount, setFooterConfirmCount] = useState(0);
-  const [footerCancelCount, setFooterCancelCount] = useState(0);
   const [shellWidth, setShellWidth] = useState(shellWidths[0]);
   const [shellHeight, setShellHeight] = useState(shellHeights[0]);
   const [isShellLaunching, setIsShellLaunching] = useState(false);
@@ -1597,12 +1539,6 @@ export function ComponentGalleryPage() {
   const [isShellSwitchOn, setIsShellSwitchOn] = useState(false);
   const [shellChoice, setShellChoice] = useState('standard');
   const shellFrame = { width: shellWidth, height: shellHeight };
-  function confirmFooter() {
-    setFooterConfirmCount(count => count + 1);
-  }
-  function cancelFooter() {
-    setFooterCancelCount(count => count + 1);
-  }
 
   return (
     <Box p="space.07" maxWidth="1100px">
@@ -2132,7 +2068,7 @@ export function ComponentGalleryPage() {
         <Flex gap="space.06" flexWrap="wrap" alignItems="flex-start" color="ink.text-primary">
           {rowSlotWidths.map(width => (
             <Slot key={width} label={`Rows at ${width}`}>
-              <Flex direction="column" style={{ width }} data-gallery-rows={width}>
+              <Flex direction="column" style={{ width }}>
                 <ApprovalRow
                   label="Network"
                   value="Stacks mainnet"
@@ -2145,9 +2081,9 @@ export function ComponentGalleryPage() {
                 <ApprovalRow
                   label="Paying from"
                   value="Native SegWit"
-                  caption={`3 coins · pressed ${rowActionCount} times`}
+                  caption="3 coins"
                   action={<ApprovalRowAction label="Edit sources" />}
-                  onAction={() => setRowActionCount(count => count + 1)}
+                  onAction={() => undefined}
                 />
                 <ApprovalRow
                   label="No handler"
@@ -2181,13 +2117,13 @@ export function ComponentGalleryPage() {
           ))}
           {rowSlotWidths.map(width => (
             <Slot key={width} label={`Hostile text at ${width}`}>
-              <Flex direction="column" style={{ width }} data-gallery-rows={`hostile-${width}`}>
+              <Flex direction="column" style={{ width }}>
                 <ApprovalRow
                   label={longUnbroken}
                   value={longUnbroken}
                   caption={[longUnbroken, 'second line']}
                   action={<ApprovalRowAction label="Edit" />}
-                  onAction={() => setRowActionCount(count => count + 1)}
+                  onAction={() => undefined}
                 />
                 <ApprovalRow
                   label="Amount"
@@ -2230,7 +2166,7 @@ export function ComponentGalleryPage() {
           </Slot>
           {rowSlotWidths.map(width => (
             <Slot key={width} label={`Value rows at ${width}`}>
-              <Flex direction="column" style={{ width }} data-gallery-rows={`value-${width}`}>
+              <Flex direction="column" style={{ width }}>
                 <ApprovalAssetRow
                   icon={<StxAvatarIcon size="md" />}
                   label="You send"
@@ -2276,8 +2212,8 @@ export function ComponentGalleryPage() {
                   amount={<ApprovalExactAmount value="0.003000" symbol="STX" />}
                   fiat="< $0.01"
                   speed="standard"
-                  caption={`Standard · about 10 min · pressed ${rowActionCount} times`}
-                  onEdit={() => setRowActionCount(count => count + 1)}
+                  caption="Standard · about 10 min"
+                  onEdit={() => undefined}
                 />
                 <ApprovalFeeRow
                   amount={<ApprovalExactAmount value="0.004500" symbol="STX" />}
@@ -2295,7 +2231,7 @@ export function ComponentGalleryPage() {
                   caption="Standard"
                   footnote="The fee is paid in STX from this account."
                   updated="Was 0.002000 STX"
-                  onEdit={() => setRowActionCount(count => count + 1)}
+                  onEdit={() => undefined}
                 />
                 <ApprovalFeeRow
                   amount={<ApprovalExactAmount value="0.003000" symbol="STX" />}
@@ -2309,7 +2245,7 @@ export function ComponentGalleryPage() {
                   fiat="< $0.01"
                   caption={['Default estimate', 'Leather couldn’t get a live estimate.']}
                   updated="Was 0.002000 STX"
-                  onEdit={() => setRowActionCount(count => count + 1)}
+                  onEdit={() => undefined}
                 />
                 <ApprovalFeeRow
                   amount={<ApprovalExactAmount value="0.003000" symbol="STX" />}
@@ -2347,11 +2283,7 @@ export function ComponentGalleryPage() {
           ))}
           {rowSlotWidths.map(width => (
             <Slot key={width} label={`Hostile value rows at ${width}`}>
-              <Flex
-                direction="column"
-                style={{ width }}
-                data-gallery-rows={`value-hostile-${width}`}
-              >
+              <Flex direction="column" style={{ width }}>
                 <ApprovalAssetRow
                   icon={<StxAvatarIcon size="md" />}
                   label={`You send ${longUnbroken}`}
@@ -2377,7 +2309,7 @@ export function ComponentGalleryPage() {
                   caption={[longUnbroken, longUnbroken]}
                   footnote={longUnbroken}
                   updated={longUnbroken}
-                  onEdit={() => setRowActionCount(count => count + 1)}
+                  onEdit={() => undefined}
                 />
                 {hostileSymbols.map((symbol, index) => (
                   <ApprovalAssetRow
@@ -2424,12 +2356,7 @@ export function ComponentGalleryPage() {
         <Flex gap="space.06" flexWrap="wrap" alignItems="flex-start" color="ink.text-primary">
           {rowSlotWidths.map(width => (
             <Slot key={width} label={`Controls at ${width}`}>
-              <Flex
-                direction="column"
-                gap="space.03"
-                style={{ width }}
-                data-gallery-rows={`controls-${width}`}
-              >
+              <Flex direction="column" gap="space.03" style={{ width }}>
                 <ApprovalChoiceList
                   label="Fee speed"
                   value={choiceValue}
@@ -2526,12 +2453,7 @@ export function ComponentGalleryPage() {
           ))}
           {rowSlotWidths.map(width => (
             <Slot key={width} label={`Hostile controls at ${width}`}>
-              <Flex
-                direction="column"
-                gap="space.03"
-                style={{ width }}
-                data-gallery-rows={`controls-hostile-${width}`}
-              >
+              <Flex direction="column" gap="space.03" style={{ width }}>
                 <ApprovalChoiceList
                   label={longUnbroken}
                   value={hostileChoiceValue}
@@ -2571,7 +2493,7 @@ export function ComponentGalleryPage() {
                   bitcoinAddress={longUnbroken}
                   isConnected
                   isOpen={false}
-                  onChange={() => setRowActionCount(count => count + 1)}
+                  onChange={() => undefined}
                 />
                 <ApprovalAccountPicker
                   account={{
@@ -2604,24 +2526,6 @@ export function ComponentGalleryPage() {
               </Flex>
             </Slot>
           ))}
-          <Slot label="Fingerprint with 100,000 characters">
-            <Flex direction="column" gap="space.03" width="360px" data-gallery-long-fingerprint>
-              <Button variant="outline" onClick={() => setHasLongFingerprint(isShown => !isShown)}>
-                {hasLongFingerprint ? 'Hide long value' : 'Show long value'}
-              </Button>
-              {hasLongFingerprint && (
-                <ApprovalFingerprint
-                  label="Transaction hash"
-                  value={'9c41e7b2d0'.repeat(longFingerprintLength / 10)}
-                />
-              )}
-              <ApprovalSwitchRow
-                title="Control after the long value"
-                isChecked={isAfterLongOn}
-                onCheckedChange={setIsAfterLongOn}
-              />
-            </Flex>
-          </Slot>
         </Flex>
       </Section>
       <Section
@@ -2640,26 +2544,17 @@ export function ComponentGalleryPage() {
               key={stage}
               size="sm"
               variant={footerStage === stage ? 'solid' : 'outline'}
-              data-gallery-footer-stage={stage}
               onClick={() => setFooterStage(stage)}
             >
               {stage}
             </Button>
           ))}
-          <styled.span textStyle="caption.01" data-gallery-footer-counts>
-            {`Confirmed ${footerConfirmCount} · Cancelled ${footerCancelCount}`}
-          </styled.span>
         </Flex>
         <Flex gap="space.06" flexWrap="wrap" alignItems="flex-start" color="ink.text-primary">
           {rowSlotWidths.map(width => (
             <Slot key={width} label={`Footer at ${width}`}>
-              <Flex
-                direction="column"
-                gap="space.07"
-                style={{ width }}
-                data-gallery-rows={`footer-${width}`}
-              >
-                <Box data-gallery-footer="sequence">
+              <Flex direction="column" gap="space.07" style={{ width }}>
+                <Box>
                   <ApprovalFooter
                     requestKey="gallery"
                     primaryLabel="Approve"
@@ -2680,11 +2575,11 @@ export function ComponentGalleryPage() {
                             onAcknowledgedChange: setFooterAcknowledged,
                           }
                     }
-                    onPrimaryClick={confirmFooter}
-                    onSecondaryClick={cancelFooter}
+                    onPrimaryClick={() => undefined}
+                    onSecondaryClick={() => undefined}
                   />
                 </Box>
-                <Box data-gallery-footer="warned">
+                <Box>
                   <ApprovalFooter
                     requestKey="gallery"
                     primaryLabel="Approve"
@@ -2695,21 +2590,21 @@ export function ComponentGalleryPage() {
                       acknowledged: staticAcknowledged,
                       onAcknowledgedChange: setStaticAcknowledged,
                     }}
-                    onPrimaryClick={confirmFooter}
-                    onSecondaryClick={cancelFooter}
+                    onPrimaryClick={() => undefined}
+                    onSecondaryClick={() => undefined}
                   />
                 </Box>
-                <Box data-gallery-footer="ready">
+                <Box>
                   <ApprovalFooter
                     requestKey="gallery"
                     primaryLabel="Confirm"
                     total={{ ...footerTotal, priced: 'Priced 1 min ago' }}
                     reversibility="replaceable"
-                    onPrimaryClick={confirmFooter}
-                    onSecondaryClick={cancelFooter}
+                    onPrimaryClick={() => undefined}
+                    onSecondaryClick={() => undefined}
                   />
                 </Box>
-                <Box data-gallery-footer="hold">
+                <Box>
                   <ApprovalFooter
                     requestKey="gallery"
                     primaryLabel="Approve"
@@ -2719,11 +2614,11 @@ export function ComponentGalleryPage() {
                       amount: { value: '1,500.003000', symbol: 'STX' },
                     }}
                     hint="Unlisted transfers are not counted."
-                    onPrimaryClick={confirmFooter}
-                    onSecondaryClick={cancelFooter}
+                    onPrimaryClick={() => undefined}
+                    onSecondaryClick={() => undefined}
                   />
                 </Box>
-                <Box data-gallery-footer="retype">
+                <Box>
                   <Box pb="space.06">
                     <ApprovalRecipientRow
                       address={galleryAddress}
@@ -2745,11 +2640,11 @@ export function ComponentGalleryPage() {
                       onEntryChange: setFooterEntry,
                     }}
                     total={footerTotal}
-                    onPrimaryClick={confirmFooter}
-                    onSecondaryClick={cancelFooter}
+                    onPrimaryClick={() => undefined}
+                    onSecondaryClick={() => undefined}
                   />
                 </Box>
-                <Box data-gallery-footer="blocked">
+                <Box>
                   <ApprovalFooter
                     requestKey="gallery"
                     primaryLabel="Sign"
@@ -2757,11 +2652,11 @@ export function ComponentGalleryPage() {
                     total={{ label: 'Leaving', amount: { value: '0.00021000', symbol: 'BTC' } }}
                     blockedReason="Leather won’t sign an input it can’t verify."
                     reversibility="signed-copy"
-                    onPrimaryClick={confirmFooter}
-                    onSecondaryClick={cancelFooter}
+                    onPrimaryClick={() => undefined}
+                    onSecondaryClick={() => undefined}
                   />
                 </Box>
-                <Box data-gallery-footer="busy">
+                <Box>
                   <ApprovalFooter
                     requestKey="gallery"
                     primaryLabel="Sign"
@@ -2777,52 +2672,52 @@ export function ComponentGalleryPage() {
                       label: 'Locked, stays in your account',
                       amount: { value: '5,000.000000', symbol: 'STX' },
                     }}
-                    onPrimaryClick={confirmFooter}
-                    onSecondaryClick={cancelFooter}
+                    onPrimaryClick={() => undefined}
+                    onSecondaryClick={() => undefined}
                   />
                 </Box>
-                <Box data-gallery-footer="disabled">
+                <Box>
                   <ApprovalFooter
                     requestKey="gallery"
                     primaryLabel="Sign on Ledger"
                     isPrimaryDisabled
                     hint="Unlock your Ledger to continue."
                     reversibility="proposal"
-                    onPrimaryClick={confirmFooter}
-                    onSecondaryClick={cancelFooter}
+                    onPrimaryClick={() => undefined}
+                    onSecondaryClick={() => undefined}
                   />
                 </Box>
-                <Box data-gallery-footer="danger">
+                <Box>
                   <ApprovalFooter
                     requestKey="gallery"
                     primaryLabel="Cancel transaction"
                     secondaryLabel="Close"
                     primaryIntent="danger"
                     reversibility="cycle-end"
-                    onPrimaryClick={confirmFooter}
-                    onSecondaryClick={cancelFooter}
+                    onPrimaryClick={() => undefined}
+                    onSecondaryClick={() => undefined}
                   />
                 </Box>
-                <Box data-gallery-footer="single">
+                <Box>
                   <ApprovalFooter
                     requestKey="gallery"
                     isSingle
                     primaryLabel="Close"
                     reversibility="signed-copy"
                     outcome="Nothing moves until it is broadcast."
-                    onPrimaryClick={confirmFooter}
-                    onSecondaryClick={cancelFooter}
+                    onPrimaryClick={() => undefined}
+                    onSecondaryClick={() => undefined}
                   />
                 </Box>
-                <Box data-gallery-footer="single-busy">
+                <Box>
                   <ApprovalFooter
                     requestKey="gallery"
                     isSingle
                     isBusy
                     primaryLabel="Continue on Ledger"
                     secondaryLabel="Close"
-                    onPrimaryClick={confirmFooter}
-                    onSecondaryClick={cancelFooter}
+                    onPrimaryClick={() => undefined}
+                    onSecondaryClick={() => undefined}
                   />
                 </Box>
               </Flex>
@@ -2830,12 +2725,7 @@ export function ComponentGalleryPage() {
           ))}
           {rowSlotWidths.map(width => (
             <Slot key={width} label={`Hostile footer at ${width}`}>
-              <Flex
-                direction="column"
-                gap="space.07"
-                style={{ width }}
-                data-gallery-rows={`footer-hostile-${width}`}
-              >
+              <Flex direction="column" gap="space.07" style={{ width }}>
                 <ApprovalFooter
                   requestKey="gallery"
                   primaryLabel={longUnbroken}
@@ -2858,23 +2748,23 @@ export function ComponentGalleryPage() {
                     acknowledged: hostileAcknowledged,
                     onAcknowledgedChange: setHostileAcknowledged,
                   }}
-                  onPrimaryClick={confirmFooter}
-                  onSecondaryClick={cancelFooter}
+                  onPrimaryClick={() => undefined}
+                  onSecondaryClick={() => undefined}
                 />
                 <ApprovalFooter
                   requestKey="gallery"
                   primaryLabel="Approve this request for a very long action name"
                   secondaryLabel="Discard both of them"
                   blockedReason={`${hostileOrigin} ${longUnbroken}`}
-                  onPrimaryClick={confirmFooter}
-                  onSecondaryClick={cancelFooter}
+                  onPrimaryClick={() => undefined}
+                  onSecondaryClick={() => undefined}
                 />
                 <ApprovalFooter
                   requestKey="gallery"
                   primaryLabel="Sign"
                   blockedReason=" "
-                  onPrimaryClick={confirmFooter}
-                  onSecondaryClick={cancelFooter}
+                  onPrimaryClick={() => undefined}
+                  onSecondaryClick={() => undefined}
                 />
                 <ApprovalFooter
                   requestKey="gallery"
@@ -2888,8 +2778,8 @@ export function ComponentGalleryPage() {
                     entry: hostileEntry,
                     onEntryChange: setHostileEntry,
                   }}
-                  onPrimaryClick={confirmFooter}
-                  onSecondaryClick={cancelFooter}
+                  onPrimaryClick={() => undefined}
+                  onSecondaryClick={() => undefined}
                 />
                 <ApprovalFooter
                   requestKey="gallery"
@@ -2903,22 +2793,22 @@ export function ComponentGalleryPage() {
                     entry: hostileEntry,
                     onEntryChange: setHostileEntry,
                   }}
-                  onPrimaryClick={confirmFooter}
-                  onSecondaryClick={cancelFooter}
+                  onPrimaryClick={() => undefined}
+                  onSecondaryClick={() => undefined}
                 />
                 <ApprovalFooter
                   requestKey="gallery"
                   primaryLabel="Approve"
                   confirmation={{ mode: 'hold', holdLabel: longUnbroken }}
-                  onPrimaryClick={confirmFooter}
-                  onSecondaryClick={cancelFooter}
+                  onPrimaryClick={() => undefined}
+                  onSecondaryClick={() => undefined}
                 />
                 <ApprovalFooter
                   requestKey="gallery"
                   isSingle
                   primaryLabel={longUnbroken}
-                  onPrimaryClick={confirmFooter}
-                  onSecondaryClick={cancelFooter}
+                  onPrimaryClick={() => undefined}
+                  onSecondaryClick={() => undefined}
                 />
                 <ApprovalRecipientRow
                   address={galleryAddress}
@@ -2949,7 +2839,6 @@ export function ComponentGalleryPage() {
               key={width}
               size="sm"
               variant={shellWidth === width ? 'solid' : 'outline'}
-              data-gallery-shell-width={width}
               onClick={() => setShellWidth(width)}
             >
               {width}
@@ -2960,7 +2849,6 @@ export function ComponentGalleryPage() {
               key={height}
               size="sm"
               variant={shellHeight === height ? 'solid' : 'outline'}
-              data-gallery-shell-height={height}
               onClick={() => setShellHeight(height)}
             >
               {height}
@@ -2969,7 +2857,6 @@ export function ComponentGalleryPage() {
           <Button
             size="sm"
             variant={isShellLaunching ? 'solid' : 'outline'}
-            data-gallery-shell-launching
             onClick={() => setIsShellLaunching(isLaunching => !isLaunching)}
           >
             Launching
@@ -2978,7 +2865,7 @@ export function ComponentGalleryPage() {
         <ApprovalOptionsProvider isSolo={false}>
           <Flex gap="space.06" flexWrap="wrap" alignItems="flex-start">
             <Slot label="Ready">
-              <Box style={shellFrame} data-gallery-shell="ready">
+              <Box style={shellFrame}>
                 <ApprovalShell
                   title={`Send 2,400\u00a0STX`}
                   isLaunching={isShellLaunching}
@@ -2994,8 +2881,8 @@ export function ComponentGalleryPage() {
                       requestKey="shell-ready"
                       primaryLabel="Approve"
                       total={footerTotal}
-                      onPrimaryClick={confirmFooter}
-                      onSecondaryClick={cancelFooter}
+                      onPrimaryClick={() => undefined}
+                      onSecondaryClick={() => undefined}
                     />
                   }
                 >
@@ -3014,14 +2901,14 @@ export function ComponentGalleryPage() {
                       fiat="< $0.01"
                       speed="standard"
                       caption="Standard"
-                      onEdit={() => setRowActionCount(count => count + 1)}
+                      onEdit={() => undefined}
                     />
                   </Flex>
                 </ApprovalShell>
               </Box>
             </Slot>
             <Slot label="Warned, hold to confirm">
-              <Box style={shellFrame} data-gallery-shell="warned">
+              <Box style={shellFrame}>
                 <ApprovalShell
                   title="Call a contract"
                   isLaunching={isShellLaunching}
@@ -3040,8 +2927,8 @@ export function ComponentGalleryPage() {
                       total={footerTotal}
                       reversibility="signed-copy"
                       confirmation={{ mode: 'hold', holdLabel: 'Hold to approve' }}
-                      onPrimaryClick={confirmFooter}
-                      onSecondaryClick={cancelFooter}
+                      onPrimaryClick={() => undefined}
+                      onSecondaryClick={() => undefined}
                     />
                   }
                 >
@@ -3061,7 +2948,7 @@ export function ComponentGalleryPage() {
               </Box>
             </Slot>
             <Slot label="Blocked">
-              <Box style={shellFrame} data-gallery-shell="blocked">
+              <Box style={shellFrame}>
                 <ApprovalShell
                   title="Leather won’t sign this"
                   isLaunching={isShellLaunching}
@@ -3078,8 +2965,8 @@ export function ComponentGalleryPage() {
                       primaryLabel="Approve"
                       secondaryLabel="Close"
                       blockedReason="Leather won’t sign requests from a reported site."
-                      onPrimaryClick={confirmFooter}
-                      onSecondaryClick={cancelFooter}
+                      onPrimaryClick={() => undefined}
+                      onSecondaryClick={() => undefined}
                     />
                   }
                 >
@@ -3099,7 +2986,7 @@ export function ComponentGalleryPage() {
               </Box>
             </Slot>
             <Slot label="Busy, started in Leather">
-              <Box style={shellFrame} data-gallery-shell="busy">
+              <Box style={shellFrame}>
                 <ApprovalShell
                   title="Send BTC"
                   isLaunching={isShellLaunching}
@@ -3117,8 +3004,8 @@ export function ComponentGalleryPage() {
                       total={footerTotal}
                       hint="Waiting for your Ledger"
                       isBusy
-                      onPrimaryClick={confirmFooter}
-                      onSecondaryClick={cancelFooter}
+                      onPrimaryClick={() => undefined}
+                      onSecondaryClick={() => undefined}
                     />
                   }
                 >
@@ -3129,7 +3016,7 @@ export function ComponentGalleryPage() {
               </Box>
             </Slot>
             <Slot label="Long content, connecting, 1,000 characters in the footer">
-              <Box style={shellFrame} data-gallery-shell="long">
+              <Box style={shellFrame}>
                 <ApprovalShell
                   title="Review a long request before you sign it"
                   isLaunching={isShellLaunching}
@@ -3152,8 +3039,8 @@ export function ComponentGalleryPage() {
                         acknowledged: shellAcknowledged,
                         onAcknowledgedChange: setShellAcknowledged,
                       }}
-                      onPrimaryClick={confirmFooter}
-                      onSecondaryClick={cancelFooter}
+                      onPrimaryClick={() => undefined}
+                      onSecondaryClick={() => undefined}
                     />
                   }
                 >
@@ -3201,7 +3088,7 @@ export function ComponentGalleryPage() {
               </Box>
             </Slot>
             <Slot label="Hostile text">
-              <Box style={shellFrame} data-gallery-shell="hostile">
+              <Box style={shellFrame}>
                 <ApprovalShell
                   title={`Send to \u202E${longUnbroken}`}
                   isLaunching={isShellLaunching}
@@ -3221,8 +3108,8 @@ export function ComponentGalleryPage() {
                         amount: { value: '1,000', symbol: hostileSymbols[0] },
                       }}
                       blockedReason={`${hostileOrigin} ${longUnbroken}`}
-                      onPrimaryClick={confirmFooter}
-                      onSecondaryClick={cancelFooter}
+                      onPrimaryClick={() => undefined}
+                      onSecondaryClick={() => undefined}
                     />
                   }
                 >
@@ -3238,7 +3125,7 @@ export function ComponentGalleryPage() {
               </Box>
             </Slot>
             <Slot label="Unknown origin, no account, blank title">
-              <Box style={shellFrame} data-gallery-shell="unknown">
+              <Box style={shellFrame}>
                 <ApprovalShell
                   title=""
                   isLaunching={isShellLaunching}
@@ -3253,8 +3140,8 @@ export function ComponentGalleryPage() {
                       requestKey="shell-unknown"
                       primaryLabel="Close"
                       isSingle
-                      onPrimaryClick={confirmFooter}
-                      onSecondaryClick={cancelFooter}
+                      onPrimaryClick={() => undefined}
+                      onSecondaryClick={() => undefined}
                     />
                   }
                 >
