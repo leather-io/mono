@@ -29,6 +29,7 @@ const applyLabel = 'Use account';
 const unnamedWalletLabel = 'Unnamed wallet';
 const noAccountsLabel = 'No accounts to choose from';
 const balanceLabel = 'Balance';
+const sheetAddressSeparator = '•';
 const accountTextMinWidth = '96px';
 const accountSummaryStyle = { flexBasis: accountTextMinWidth };
 const checkedOption = '[role=radio][aria-checked=true]';
@@ -184,6 +185,7 @@ function AccountListItem({
             detailId={detailId}
             nameId={nameId}
             addressIdPrefix={addressId}
+            addressSeparator={sheetAddressSeparator}
             hasDecorativeAvatar
           />
         </Box>

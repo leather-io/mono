@@ -60,6 +60,7 @@ const connectionStages: ApprovalLedgerStage[] = [
 const waitingStages: ApprovalLedgerStage[] = ['policy', 'device'];
 const waitingLabel = 'Waiting for confirmation on your Ledger';
 const artworkHeight = '140px';
+const stillMinHeight = '112px';
 const stillMaxWidth = '292px';
 
 const titleByStage = new Map<string, string>(entries(stageTitles));
@@ -179,7 +180,7 @@ export function ApprovalLedgerDevice({ stage }: ApprovalLedgerDeviceProps) {
   if (title === undefined) return null;
   const isConnection = connectionStages.includes(stage);
   return (
-    <Stack gap="space.02" py="space.02" alignItems="center" minWidth={0}>
+    <Stack gap="0" py="space.02" alignItems="center" minWidth={0}>
       <Flex
         alignSelf="stretch"
         mx={isConnection ? '-space.04' : undefined}
@@ -187,7 +188,7 @@ export function ApprovalLedgerDevice({ stage }: ApprovalLedgerDeviceProps) {
         flexShrink={0}
         alignItems="center"
         justifyContent="center"
-        style={{ height: artworkHeight }}
+        style={isConnection ? { height: artworkHeight } : { minHeight: stillMinHeight }}
         aria-hidden="true"
       >
         {isConnection ? (
@@ -204,6 +205,7 @@ export function ApprovalLedgerDevice({ stage }: ApprovalLedgerDeviceProps) {
             color="ink.text-subdued"
             textAlign="center"
             overflowWrap="anywhere"
+            pt="space.02"
           >
             {waitingLabel}
           </styled.span>

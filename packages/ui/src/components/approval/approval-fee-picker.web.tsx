@@ -1,10 +1,13 @@
-import type { RefObject } from 'react';
+import { type ChangeEvent, type RefObject, useId } from 'react';
 
 import { Box, Flex, Stack, styled } from 'leather-styles/jsx';
 
 import type { FeeSpeed } from '../fee-speed-icon/fee-speed-icon.types.shared';
+import { Input } from '../input/input.web';
 import { ApprovalChoice, ApprovalChoiceList } from './approval-choice.web';
 import { ApprovalFeeIcon } from './approval-fee-speed.web';
+import { hasVisibleCharacter } from './approval-format.web';
+import { ApprovalNote } from './approval-notices.web';
 import { ApprovalExactAmount } from './approval-rows.web';
 import { approvalContentInsetStyle } from './approval-spacing.web';
 import { ApprovalTray } from './approval-tray.web';
@@ -20,6 +23,14 @@ interface ApprovalFeeAmount {
   symbol: string;
 }
 
+interface ApprovalFeeCustomRate {
+  label: string;
+  value: string;
+  hint?: string;
+  isInvalid?: boolean;
+  onChange(value: string): void;
+}
+
 interface ApprovalFeeOption {
   id: string;
   speed: FeeSpeed;
@@ -28,7 +39,41 @@ interface ApprovalFeeOption {
   fiat?: string;
   caption?: string;
   rate?: string;
+  customRate?: ApprovalFeeCustomRate;
   disabledReason?: string;
+}
+
+interface FeeCustomRateProps {
+  customRate: ApprovalFeeCustomRate;
+}
+
+function FeeCustomRate({ customRate }: FeeCustomRateProps) {
+  const fieldId = useId();
+  return (
+    <Stack gap="space.02">
+      <Input.Root>
+        <Input.Label htmlFor={fieldId}>{customRate.label}</Input.Label>
+        <Input.Field
+          id={fieldId}
+          inputMode="decimal"
+          value={customRate.value}
+          onChange={(event: ChangeEvent<HTMLInputElement>) =>
+            customRate.onChange(event.target.value)
+          }
+        />
+      </Input.Root>
+      {customRate.hint && (
+        <styled.p
+          textStyle="caption.01"
+          color="ink.text-subdued"
+          overflowWrap="anywhere"
+          unicodeBidi="isolate"
+        >
+          {customRate.hint}
+        </styled.p>
+      )}
+    </Stack>
+  );
 }
 
 interface FeeSummaryProps {
@@ -77,6 +122,7 @@ function FeeSummary({ option }: FeeSummaryProps) {
 interface ApprovalFeePickerProps {
   options: ApprovalFeeOption[];
   value: string;
+  note?: string;
   returnFocusRef: RefObject<HTMLElement | null>;
   onValueChange(id: string): void;
   onApply(id: string): void;
@@ -86,13 +132,14 @@ interface ApprovalFeePickerProps {
 export function ApprovalFeePicker({
   options,
   value,
+  note,
   returnFocusRef,
   onValueChange,
   onApply,
   onDismiss,
 }: ApprovalFeePickerProps) {
   const chosen = options.find(option => option.id === value && option.disabledReason === undefined);
-  const hasChoice = chosen !== undefined;
+  const hasChoice = chosen !== undefined && !chosen.customRate?.isInvalid;
   return (
     <ApprovalTray
       title={feePickerTitle}
@@ -130,10 +177,13 @@ export function ApprovalFeePicker({
               amountCaption={option.fiat}
               caption={option.caption}
               disabledReason={option.disabledReason}
-            />
+            >
+              {option.customRate && <FeeCustomRate customRate={option.customRate} />}
+            </ApprovalChoice>
           ))}
         </ApprovalChoiceList>
       </Box>
+      {note && hasVisibleCharacter(note) && <ApprovalNote>{note}</ApprovalNote>}
     </ApprovalTray>
   );
 }

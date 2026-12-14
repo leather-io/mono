@@ -82,7 +82,7 @@ describe(ApprovalAccountPicker.name, () => {
       />
     );
     expect(describedText(screen.getByRole('button'))).toBe(
-      `Account 1Connected${shortAddress}•${shortBitcoinAddress}`
+      `Account 1Connected${shortAddress}·${shortBitcoinAddress}`
     );
   });
 

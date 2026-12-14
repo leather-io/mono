@@ -222,6 +222,55 @@ describe(ApprovalFeePicker.name, () => {
     );
   });
 
+  test('a chosen option with a custom rate shows its field, hint and reports typing', () => {
+    const onChange = vi.fn();
+    const custom: PickerProps['options'] = [
+      ...options,
+      {
+        id: 'custom',
+        speed: 'custom',
+        label: 'Custom',
+        caption: 'Set your own rate',
+        customRate: {
+          label: 'Rate in sat/vB',
+          value: '7',
+          hint: 'Checked against recent blocks.',
+          onChange,
+        },
+      },
+    ];
+    const view = renderInTrayHost(picker({ options: custom }));
+    expect(screen.queryByLabelText('Rate in sat/vB')).toBeNull();
+    view.rerender(picker({ options: custom, value: 'custom' }));
+    const field = screen.getByLabelText('Rate in sat/vB');
+    expect(field).toHaveProperty('value', '7');
+    expect(screen.getByText('Checked against recent blocks.')).toBeTruthy();
+    fireEvent.change(field, { target: { value: '12' } });
+    expect(onChange).toHaveBeenCalledWith('12');
+  });
+
+  test('an invalid custom rate cannot be applied', () => {
+    const custom: PickerProps['options'] = [
+      {
+        id: 'custom',
+        speed: 'custom',
+        label: 'Custom',
+        customRate: { label: 'Rate in sat/vB', value: '', isInvalid: true, onChange: vi.fn() },
+      },
+    ];
+    renderInTrayHost(picker({ options: custom, value: 'custom' }));
+    expect(apply()).toHaveProperty('disabled', true);
+  });
+
+  test('the note is drawn under the choices, and a blank one is not', () => {
+    const view = renderInTrayHost(picker({ note: 'Fees are priced per unit of size.' }));
+    const note = screen.getByText('Fees are priced per unit of size.');
+    const group = screen.getByRole('radiogroup');
+    expect(group.compareDocumentPosition(note) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    view.rerender(picker({ note: ' ' }));
+    expect(screen.queryByText('Fees are priced per unit of size.')).toBeNull();
+  });
+
   test('no options: says so and cannot apply', () => {
     renderInTrayHost(picker({ options: [], value: '' }));
     expect(screen.getByText('No fee options')).toBeTruthy();

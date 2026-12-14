@@ -148,6 +148,7 @@ function readRowToShow(frame: HTMLElement) {
 interface ApprovalTrayAction {
   label: string;
   isDisabled?: boolean;
+  isPending?: boolean;
   onClick(): void;
 }
 
@@ -156,7 +157,14 @@ interface TrayButtonProps extends ApprovalTrayAction {
   isWaiting?: boolean;
 }
 
-function TrayButton({ label, isDisabled, variant, isWaiting, onClick }: TrayButtonProps) {
+function TrayButton({
+  label,
+  isDisabled,
+  isPending,
+  variant,
+  isWaiting,
+  onClick,
+}: TrayButtonProps) {
   const keyPress = useFreshKeyPress();
   return (
     <ApprovalWrappingButton
@@ -167,6 +175,7 @@ function TrayButton({ label, isDisabled, variant, isWaiting, onClick }: TrayButt
       className={trayWaitFade}
       data-approval-tray-waiting={isWaiting ? '' : undefined}
       disabled={isDisabled}
+      aria-busy={isPending || undefined}
       onKeyDown={keyPress.onKeyDown}
       onKeyUp={keyPress.onKeyUp}
       onBlur={keyPress.onBlur}
@@ -367,6 +376,7 @@ function TrayContent({
               <TrayButton
                 label={hasVisibleCharacter(action.label) ? action.label : noActionLabel}
                 isDisabled={action.isDisabled}
+                isPending={action.isPending}
                 isWaiting={!isArmed}
                 onClick={() => {
                   if (host.accept(false, isArmed)) action.onClick();

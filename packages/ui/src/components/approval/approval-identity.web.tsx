@@ -369,11 +369,12 @@ interface ApprovalAccountSummaryProps {
   detailId: string;
   nameId?: string;
   addressIdPrefix?: string;
+  addressSeparator?: string;
   hasDecorativeAvatar?: boolean;
 }
 
 const pickerBodyMinWidth = '96px';
-const addressSeparator = '•';
+const cardAddressSeparator = '·';
 
 export function ApprovalAccountSummary({
   account,
@@ -382,6 +383,7 @@ export function ApprovalAccountSummary({
   detailId,
   nameId,
   addressIdPrefix,
+  addressSeparator = cardAddressSeparator,
   hasDecorativeAvatar,
 }: ApprovalAccountSummaryProps) {
   const addresses = [account.address, bitcoinAddress].filter(isDefined).map(toShortAddress);
@@ -405,7 +407,7 @@ export function ApprovalAccountSummary({
         </Flex>
         <Flex
           alignItems="center"
-          columnGap="space.02"
+          columnGap={addressSeparator === cardAddressSeparator ? 'space.01' : 'space.02'}
           flexWrap="wrap"
           textStyle="caption.01"
           color="ink.text-subdued"
