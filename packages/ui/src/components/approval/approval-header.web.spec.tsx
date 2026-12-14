@@ -56,7 +56,7 @@ describe('ApprovalHeader requester', () => {
     const view = header();
     expect(view.container.textContent).toContain('app.bitflow.finance');
     expect(screen.getByText('bitflow.finance').className).not.toContain('ink.text-subdued');
-    expect(screen.getByText('app.').className).toContain('ink.text-subdued');
+    expect(screen.getByText('app.bitflow.finance').className).toContain('ink.text-subdued');
   });
 
   test.each([

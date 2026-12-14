@@ -164,6 +164,7 @@ interface ApprovalOriginNameProps {
 
 export function ApprovalOriginName({ origin }: ApprovalOriginNameProps) {
   const site = parseRequesterOrigin(origin);
+  const prefix = site.isKnown ? joinOriginPrefix(site) : '';
   return (
     <styled.span
       display="flex"
@@ -175,10 +176,23 @@ export function ApprovalOriginName({ origin }: ApprovalOriginNameProps) {
       <styled.span flexShrink={1} minWidth={0} maxWidth="100%" textAlign="left">
         {site.isKnown ? (
           <>
-            <styled.span fontWeight={400} color="ink.text-subdued" overflowWrap="anywhere">
-              {joinOriginPrefix(site)}
+            <styled.span
+              display={prefix ? 'block' : undefined}
+              overflowWrap="anywhere"
+              aria-hidden={prefix ? true : undefined}
+            >
+              {site.registrable}
             </styled.span>
-            <styled.span overflowWrap="anywhere">{site.registrable}</styled.span>
+            {prefix && (
+              <styled.span
+                display="block"
+                fontWeight={400}
+                color="ink.text-subdued"
+                overflowWrap="anywhere"
+              >
+                {`${prefix}${site.registrable}`}
+              </styled.span>
+            )}
           </>
         ) : (
           <styled.span fontWeight={400} color="ink.text-subdued">

@@ -10,6 +10,7 @@ import {
 const unknownSite = 'Unknown site';
 const quietColor = 'ink.text-subdued';
 const wrapStyle = 'ov-wrap_anywhere';
+const blockStyle = 'd_block';
 const notSecureTile = 'ink.component-background-default';
 const leatherMark = 'leather-lettermark';
 const globe = 'globe';
@@ -112,12 +113,25 @@ describe(ApprovalOriginName.name, () => {
     ['https://sub.example.co.uk', 'sub.', 'example.co.uk'],
     ['https://sub.example.co.uk:8443', 'sub.', 'example.co.uk:8443'],
     ['https://leather.io.foo.invalidtld', 'leather.io.', 'foo.invalidtld'],
-  ])('shows %s in full, with %s quiet and %s strong', (origin, quiet, strong) => {
+  ])('shows %s with the full name quiet under %s%s strong', (origin, quiet, strong) => {
     const { container } = render(<ApprovalOriginName origin={origin} />);
+    const fullName = `${quiet}${strong}`;
+    const strongLine = screen.getByText(strong);
+    const fullLine = screen.getByText(fullName);
 
-    expect(container.textContent).toBe(`${quiet}${strong}`);
-    expect(screen.getByText(quiet).className).toContain(quietColor);
-    expect(screen.getByText(strong).className).not.toContain(quietColor);
+    expect(container.textContent).toBe(`${strong}${fullName}`);
+    expect(strongLine.className).not.toContain(quietColor);
+    expect(strongLine.className).toContain(blockStyle);
+    expect(fullLine.className).toContain(quietColor);
+    expect(fullLine.className).toContain(blockStyle);
+    expect(strongLine.compareDocumentPosition(fullLine)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+  });
+
+  test('reads a name with a quiet part once, as the full name', () => {
+    render(<ApprovalOriginName origin="https://leather.io.evil.com" />);
+
+    expect(screen.getByText('evil.com').getAttribute('aria-hidden')).toBe('true');
+    expect(screen.getByText('leather.io.evil.com').closest('[aria-hidden]')).toBeNull();
   });
 
   test.each([
@@ -138,12 +152,13 @@ describe(ApprovalOriginName.name, () => {
 
     expect(container.textContent).toBe(host);
     expect(screen.getByText(host).className).not.toContain(quietColor);
+    expect(container.querySelector('[aria-hidden]')).toBeNull();
   });
 
-  test('lets both parts wrap and never shortens the name', () => {
+  test('lets both lines wrap and never shortens the name', () => {
     const { container } = render(<ApprovalOriginName origin="https://app.bitflow.finance" />);
 
-    expect(screen.getByText('app.').className).toContain(wrapStyle);
+    expect(screen.getByText('app.bitflow.finance').className).toContain(wrapStyle);
     expect(screen.getByText('bitflow.finance').className).toContain(wrapStyle);
     expect(container.innerHTML).not.toContain('nowrap');
     expect(container.innerHTML).not.toContain('trunc_');
@@ -160,7 +175,7 @@ describe(ApprovalOriginName.name, () => {
     const { container } = render(<ApprovalOriginName origin={`${securePrefix}${host}`} />);
 
     expect(overlongHost).toHaveLength(longestHost.length + 1);
-    expect(container.textContent).toBe(host);
+    expect(container.textContent).toBe(`evil.com${host}`);
   });
 
   test.each([
@@ -202,7 +217,7 @@ describe(ApprovalOriginName.name, () => {
     vi.stubGlobal('URL', LenientUrl);
     const { container } = render(<ApprovalOriginName origin="https://app.leather_io-1.xyz" />);
 
-    expect(container.textContent).toBe('app.leather_io-1.xyz');
+    expect(container.textContent).toBe('leather_io-1.xyzapp.leather_io-1.xyz');
   });
 });
 
