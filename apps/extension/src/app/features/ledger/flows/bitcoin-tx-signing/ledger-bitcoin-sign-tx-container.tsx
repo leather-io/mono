@@ -24,6 +24,7 @@ import {
   isBitcoinAppOpen,
 } from '@app/features/ledger/utils/bitcoin-ledger-utils';
 import { useSignerActionController } from '@app/features/ledger/utils/bitcoin-signer-kit-utils';
+import { bitcoinVersionGate } from '@app/features/ledger/utils/bitcoin-version-gate';
 import { useCancelLedgerAction } from '@app/features/ledger/utils/generic-ledger-utils';
 import type { LedgerBitcoinApp } from '@app/features/ledger/utils/ledger-app';
 import { useSignLedgerBitcoinTx } from '@app/store/accounts/blockchain/bitcoin/bitcoin.hooks';
@@ -59,6 +60,7 @@ export function LedgerSignBitcoinTxContainer({ request }: LedgerSignBitcoinTxCon
     isAppOpen: isBitcoinAppOpen({ network: network.chain.bitcoin.mode }),
     getAppVersion: getBitcoinAppVersion(dmk),
     connectApp: connectLedgerBitcoinApp(dmk, network.chain.bitcoin.mode, signerActions.run),
+    passesAdditionalVersionCheck: bitcoinVersionGate(ledgerNavigate),
     async signTransactionWithDevice(bitcoinApp) {
       ledgerNavigate.toDeviceBusyStep('Verifying public key on Ledger…');
 

@@ -18,6 +18,7 @@ import { consumeLedgerFlowHandoff, ledgerFlowHandoffParam } from './ledger-flow-
 import type {
   ActiveLedgerFlowRequest,
   ActiveLedgerSigningRequest,
+  LedgerAppVersionInfo,
   LedgerFlowRequest,
   LedgerNonSigningFlowRequest,
   LedgerSigningFailure,
@@ -26,7 +27,6 @@ import type {
   LedgerSigningRequest,
   LedgerSigningResults,
   LedgerSigningTarget,
-  LedgerStacksAppVersionInfo,
   LedgerStep,
 } from './ledger-flow.types';
 
@@ -254,8 +254,12 @@ export function useLedgerSteps() {
         goToStep({ name: 'disconnected' });
       },
 
-      toStacksAppOutdatedWarning(versionInfo?: LedgerStacksAppVersionInfo) {
+      toStacksAppOutdatedWarning(versionInfo?: LedgerAppVersionInfo) {
         goToStep({ name: 'outdated-stacks-app', versionInfo });
+      },
+
+      toBitcoinAppOutdatedWarning(versionInfo?: LedgerAppVersionInfo) {
+        goToStep({ name: 'outdated-bitcoin-app', versionInfo });
       },
 
       toChooseAddressStandardStep({ connectImmediatelyAfter }: ToChooseAddressStandardStepArgs) {

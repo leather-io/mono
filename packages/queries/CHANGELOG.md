@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.20.0](https://github.com/leather-io/mono/compare/@leather.io/queries-v0.19.0...@leather.io/queries-v0.20.0) (2026-12-11)
+
+
+### Features
+
+* **extension:** warn ledger users whose taproot address has sent transactions ([#3119](https://github.com/leather-io/mono/issues/3119)) ([f96770e](https://github.com/leather-io/mono/commit/f96770e80545cbcbb8c8365ffaa533677fbc82de))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * @leather.io/services bumped to 1.69.0
+
 ## [0.19.0](https://github.com/leather-io/mono/compare/@leather.io/queries-v0.18.0...@leather.io/queries-v0.19.0) (2026-12-07)
 
 
