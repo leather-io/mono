@@ -23,7 +23,7 @@ const traySelector = '[data-approval-tray]';
 const trayControlSelector = 'button, a, input, [role=radio]';
 const trayClosingControlSelector = 'button:not([role=radio]), a';
 
-interface ApprovalTrayHost {
+export interface ApprovalTrayHost {
   element: HTMLElement | null;
   register(readReturnTarget: () => HTMLElement | null): () => void;
   accept(isDismiss: boolean, canFire: boolean): boolean;
@@ -37,7 +37,7 @@ export function useApprovalTrayHost() {
   return useContext(ApprovalTrayHostContext);
 }
 
-export interface TrayQuietTimes {
+interface TrayQuietTimes {
   lastPressAt?: number;
   lastAcceptedAt?: number;
 }
@@ -46,16 +46,11 @@ function isTrayQuiet(lastAt: number | undefined, now: number) {
   return lastAt === undefined || now - lastAt >= trayQuietMs;
 }
 
-export function readTrayEventTime() {
+function readTrayEventTime() {
   return window.event?.timeStamp ?? performance.now();
 }
 
-export function takeTrayPress(
-  times: TrayQuietTimes,
-  now: number,
-  isDismiss: boolean,
-  canFire: boolean
-) {
+function takeTrayPress(times: TrayQuietTimes, now: number, isDismiss: boolean, canFire: boolean) {
   const lastAt = isDismiss ? times.lastAcceptedAt : times.lastPressAt;
   const isAccepted = canFire && isTrayQuiet(lastAt, now);
   times.lastPressAt = now;

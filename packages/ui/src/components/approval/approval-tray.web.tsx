@@ -31,13 +31,7 @@ import {
   approvalSectionGap,
 } from './approval-spacing.web';
 import { approvalVisibleScrollbar } from './approval-surface.web';
-import {
-  type TrayQuietTimes,
-  holdEvent,
-  readTrayEventTime,
-  takeTrayPress,
-  useApprovalTrayHost,
-} from './approval-tray-host.web';
+import { type ApprovalTrayHost, holdEvent, useApprovalTrayHost } from './approval-tray-host.web';
 
 const traySlideMs = 260;
 const trayArmMs = traySlideMs + approvalReviewTimeMs;
@@ -145,10 +139,6 @@ function readRowToShow(frame: HTMLElement) {
   return frame.querySelector(trayCheckedSelector);
 }
 
-function focusReturnTarget(target: RefObject<RefObject<HTMLElement | null>>) {
-  target.current.current?.focus();
-}
-
 interface ApprovalTrayAction {
   label: string;
   isDisabled?: boolean;
@@ -188,6 +178,10 @@ interface ApprovalTrayProps {
   onDismiss(): void;
 }
 
+interface TrayContentProps extends ApprovalTrayProps {
+  host: ApprovalTrayHost;
+}
+
 function TrayContent({
   title,
   children,
@@ -196,7 +190,8 @@ function TrayContent({
   action,
   returnFocusRef,
   onDismiss,
-}: ApprovalTrayProps) {
+  host,
+}: TrayContentProps) {
   const titleId = useId();
   const titleRef = useRef<HTMLParagraphElement>(null);
   const frameRef = useRef<HTMLDivElement>(null);
@@ -205,11 +200,9 @@ function TrayContent({
   const contentRef = useRef<HTMLDivElement>(null);
   const footerRef = useRef<HTMLDivElement>(null);
   const fill = useRef<TrayFill>({ mode: 'fit' });
-  const quiet = useRef<TrayQuietTimes>({});
   const wasPage = useRef(false);
   const latestReturnFocus = useRef(returnFocusRef);
-  const host = useApprovalTrayHost();
-  const register = host?.register;
+  const { register } = host;
   const [mode, setMode] = useState<TrayMode>('fit');
   const [isOverflowing, setIsOverflowing] = useState(false);
   const [armedTitle, setArmedTitle] = useState<string>();
@@ -220,7 +213,7 @@ function TrayContent({
   });
 
   useLayoutEffect(() => {
-    return register?.(() => latestReturnFocus.current.current);
+    return register(() => latestReturnFocus.current.current);
   }, [register]);
 
   useLayoutEffect(() => {
@@ -268,19 +261,11 @@ function TrayContent({
       titleElement?.blur();
       titleElement?.focus({ preventScroll: true });
     });
-    return () => {
-      window.cancelAnimationFrame(frame);
-      focusReturnTarget(latestReturnFocus);
-    };
+    return () => window.cancelAnimationFrame(frame);
   }, []);
 
-  function accept(isDismiss: boolean, canFire: boolean) {
-    if (host) return host.accept(isDismiss, canFire);
-    return takeTrayPress(quiet.current, readTrayEventTime(), isDismiss, canFire);
-  }
-
   function dismiss() {
-    if (accept(true, true)) onDismiss();
+    if (host.accept(true, true)) onDismiss();
   }
 
   const isArmed = armedTitle === title;
@@ -365,7 +350,7 @@ function TrayContent({
                 label={hasVisibleCharacter(action.label) ? action.label : noActionLabel}
                 isDisabled={action.isDisabled}
                 onClick={() => {
-                  if (accept(false, isArmed)) action.onClick();
+                  if (host.accept(false, isArmed)) action.onClick();
                 }}
               />
             </Flex>
@@ -378,11 +363,11 @@ function TrayContent({
 
 export function ApprovalTray(props: ApprovalTrayProps) {
   const host = useApprovalTrayHost();
-  const tray = (
+  if (!host?.element) return null;
+  return createPortal(
     <ApprovalTrayBoundary>
-      <TrayContent {...props} />
-    </ApprovalTrayBoundary>
+      <TrayContent {...props} host={host} />
+    </ApprovalTrayBoundary>,
+    host.element
   );
-  if (!host) return tray;
-  return host.element ? createPortal(tray, host.element) : null;
 }

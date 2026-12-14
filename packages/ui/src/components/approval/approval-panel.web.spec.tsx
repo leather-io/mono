@@ -12,6 +12,7 @@ import {
   ResizeObserverStub,
   expectNothingShortened,
   longUnbroken,
+  renderInTrayHost,
   resizeCallbacks,
   stubAnimationFrame,
   stubReducedMotion,
@@ -131,7 +132,7 @@ describe(ApprovalPanel.name, () => {
     ['a tray', (panel: ReactNode) => tray(panel)],
   ])('inside %s: no height limit, no scroller, no tab stop, no hint', (_, host) => {
     vi.spyOn(Element.prototype, 'scrollHeight', 'get').mockReturnValue(longContent);
-    const { baseElement } = render(
+    const { baseElement } = renderInTrayHost(
       host(
         <ApprovalPanel label="Message" maxHeight="68px">
           abc

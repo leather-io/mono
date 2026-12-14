@@ -1,6 +1,6 @@
 import { type ComponentProps, type RefObject, createRef, useState } from 'react';
 
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 
 import { ApprovalAccountPickerSheet } from './approval-account-picker-sheet.web';
@@ -8,6 +8,7 @@ import {
   advanceTime,
   describedText,
   longUnbroken,
+  renderInTrayHost,
   shorteningStyles,
 } from './approval.test-utils.web';
 
@@ -148,7 +149,7 @@ afterEach(() => {
 
 describe(ApprovalAccountPickerSheet.name, () => {
   test('is a tray named Select account holding one radio group of the accounts', () => {
-    render(sheet());
+    renderInTrayHost(sheet());
     expect(screen.getByRole('dialog', { name: 'Select account' })).toBeTruthy();
     expect(screen.getAllByRole('radiogroup')).toHaveLength(1);
     expect(radios().map(radio => radio.getAttribute('aria-checked'))).toEqual([
@@ -161,7 +162,7 @@ describe(ApprovalAccountPickerSheet.name, () => {
   });
 
   test('the list is one tab stop that hands focus to the checked account', () => {
-    render(sheet({ value: 'a2' }));
+    renderInTrayHost(sheet({ value: 'a2' }));
     expect(list().getAttribute('tabindex')).toBe('0');
     expect(radios().map(radio => radio.getAttribute('tabindex'))).toEqual(['-1', '-1', '-1']);
     fireEvent.focus(list());
@@ -169,7 +170,7 @@ describe(ApprovalAccountPickerSheet.name, () => {
   });
 
   test('shows the selected state with a mark, not only a colour', () => {
-    render(sheet({ value: 'a2' }));
+    renderInTrayHost(sheet({ value: 'a2' }));
     const marks = radios().map(
       radio => radio.querySelectorAll('[aria-hidden]:last-child > div').length
     );
@@ -177,7 +178,7 @@ describe(ApprovalAccountPickerSheet.name, () => {
   });
 
   test('each radio is named by the account alone and described by wallet, addresses, balance', () => {
-    render(sheet());
+    renderInTrayHost(sheet());
     const first = screen.getByRole('radio', { name: 'Account 1' });
     expect(first.textContent).toContain(address);
     expect(first.textContent).toContain(bitcoinAddress);
@@ -192,7 +193,7 @@ describe(ApprovalAccountPickerSheet.name, () => {
   });
 
   test('the word Balance is for screen readers only and the figure stays isolated', () => {
-    render(sheet());
+    renderInTrayHost(sheet());
     const word = screen.getByText('Balance');
     expect(word.className).toContain('sr_true');
     expect(word.parentElement?.className).toContain('unicode-bidi_isolate');
@@ -200,7 +201,7 @@ describe(ApprovalAccountPickerSheet.name, () => {
   });
 
   test('every picture in the list is hidden from screen readers', () => {
-    render(sheet({ currentId: 'a1' }));
+    renderInTrayHost(sheet({ currentId: 'a1' }));
     const pictures = Array.from(list().querySelectorAll('svg, img'));
     expect(pictures.length).toBeGreaterThan(0);
     expect(pictures.filter(picture => !picture.closest('[aria-hidden]'))).toEqual([]);
@@ -212,7 +213,7 @@ describe(ApprovalAccountPickerSheet.name, () => {
     const onValueChange = vi.fn();
     const onApply = vi.fn();
     const onDismiss = vi.fn();
-    render(sheet({ onValueChange, onApply, onDismiss }));
+    renderInTrayHost(sheet({ onValueChange, onApply, onDismiss }));
     advanceTime(armTimeMs);
     fireEvent.click(screen.getByRole('radio', { name: 'Savings' }));
     expect(onValueChange).toHaveBeenCalledOnce();
@@ -225,7 +226,7 @@ describe(ApprovalAccountPickerSheet.name, () => {
   test('no account can be chosen while the tray is still sliding in', () => {
     const onValueChange = vi.fn();
     const onApply = vi.fn();
-    render(sheet({ onValueChange, onApply }));
+    renderInTrayHost(sheet({ onValueChange, onApply }));
     advanceTime(armTimeMs - 1);
     const second = screen.getByRole('radio', { name: 'Savings' });
     fireEvent.click(second);
@@ -239,7 +240,7 @@ describe(ApprovalAccountPickerSheet.name, () => {
 
   test('arrow keys move through the accounts and report each one once', () => {
     const onValueChange = vi.fn();
-    render(sheet({ onValueChange }));
+    renderInTrayHost(sheet({ onValueChange }));
     advanceTime(armTimeMs);
     const first = radios()[0];
     first?.focus();
@@ -257,7 +258,7 @@ describe(ApprovalAccountPickerSheet.name, () => {
     ['PageUp', 2, 0, 'a1'],
   ])('%s selects the account it focuses', (key, from, to, id) => {
     const onValueChange = vi.fn();
-    render(sheet({ value: 'a2', onValueChange }));
+    renderInTrayHost(sheet({ value: 'a2', onValueChange }));
     advanceTime(armTimeMs);
     const start = radios()[from];
     start?.focus();
@@ -270,7 +271,7 @@ describe(ApprovalAccountPickerSheet.name, () => {
 
   test('focus that arrives by Tab or by a press selects nothing by itself', () => {
     const onValueChange = vi.fn();
-    render(sheet({ onValueChange }));
+    renderInTrayHost(sheet({ onValueChange }));
     advanceTime(armTimeMs);
     const first = radios()[0] ?? list();
     first.focus();
@@ -285,7 +286,7 @@ describe(ApprovalAccountPickerSheet.name, () => {
 
   test('a move key selects once: focus that moves later by itself selects nothing', () => {
     const onValueChange = vi.fn();
-    render(sheet({ onValueChange }));
+    renderInTrayHost(sheet({ onValueChange }));
     advanceTime(armTimeMs);
     const first = radios()[0] ?? list();
     first.focus();
@@ -298,7 +299,7 @@ describe(ApprovalAccountPickerSheet.name, () => {
 
   test('a press after a move key that moved nothing clears the move', () => {
     const onValueChange = vi.fn();
-    render(sheet({ value: '', onValueChange }));
+    renderInTrayHost(sheet({ value: '', onValueChange }));
     advanceTime(armTimeMs);
     fireEvent.keyDown(list(), { key: 'End' });
     fireEvent.pointerDown(radios()[1] ?? list());
@@ -308,7 +309,7 @@ describe(ApprovalAccountPickerSheet.name, () => {
 
   test('a choice the host did not take can be made again', () => {
     const onValueChange = vi.fn();
-    const view = render(sheet({ onValueChange }));
+    const view = renderInTrayHost(sheet({ onValueChange }));
     advanceTime(armTimeMs);
     fireEvent.click(screen.getByRole('radio', { name: 'Savings' }));
     view.rerender(sheet({ onValueChange }));
@@ -319,7 +320,7 @@ describe(ApprovalAccountPickerSheet.name, () => {
   test('a move key reports to the latest handler', () => {
     const before = vi.fn();
     const after = vi.fn();
-    const view = render(sheet({ value: 'a2', onValueChange: before }));
+    const view = renderInTrayHost(sheet({ value: 'a2', onValueChange: before }));
     advanceTime(armTimeMs);
     view.rerender(sheet({ value: 'a2', onValueChange: after }));
     const first = radios()[0] ?? list();
@@ -333,7 +334,7 @@ describe(ApprovalAccountPickerSheet.name, () => {
 
   test('a move key that moved nothing selects nothing when focus comes back', () => {
     const onValueChange = vi.fn();
-    render(sheet({ value: '', onValueChange }));
+    renderInTrayHost(sheet({ value: '', onValueChange }));
     advanceTime(armTimeMs);
     fireEvent.keyDown(list(), { key: 'End' });
     fireEvent.blur(list(), { relatedTarget: apply() });
@@ -344,7 +345,7 @@ describe(ApprovalAccountPickerSheet.name, () => {
   test('in a stateful host the check follows the arrow and focus stays on that account', () => {
     const onValueChange = vi.fn();
     const onApply = vi.fn();
-    render(<StatefulSheet onValueChange={onValueChange} onApply={onApply} />);
+    renderInTrayHost(<StatefulSheet onValueChange={onValueChange} onApply={onApply} />);
     advanceTime(armTimeMs);
     const first = radios()[0];
     first?.focus();
@@ -369,13 +370,13 @@ describe(ApprovalAccountPickerSheet.name, () => {
   });
 
   test('is controlled: the checked account follows the value, also after a remount', () => {
-    const view = render(sheet({ value: 'a1' }));
+    const view = renderInTrayHost(sheet({ value: 'a1' }));
     view.rerender(sheet({ value: 'l1' }));
     expect(screen.getByRole('radio', { name: 'Ledger 1' }).getAttribute('aria-checked')).toBe(
       'true'
     );
     view.unmount();
-    render(sheet({ value: 'a2' }));
+    renderInTrayHost(sheet({ value: 'a2' }));
     expect(screen.getByRole('radio', { name: 'Savings' }).getAttribute('aria-checked')).toBe(
       'true'
     );
@@ -384,7 +385,7 @@ describe(ApprovalAccountPickerSheet.name, () => {
   test('Use account passes the checked id, not the current one, once', () => {
     const onApply = vi.fn();
     const onDismiss = vi.fn();
-    render(sheet({ value: 'a2', currentId: 'a1', onApply, onDismiss }));
+    renderInTrayHost(sheet({ value: 'a2', currentId: 'a1', onApply, onDismiss }));
     advanceTime(armTimeMs);
     fireEvent.click(apply());
     fireEvent.click(apply());
@@ -396,7 +397,7 @@ describe(ApprovalAccountPickerSheet.name, () => {
 
   test('a burst on Use account applies once while the host renders again and again', () => {
     const onApply = vi.fn();
-    const view = render(sheet({ value: 'a2', onApply }));
+    const view = renderInTrayHost(sheet({ value: 'a2', onApply }));
     advanceTime(armTimeMs);
     Array.from({ length: burstLength }).forEach(() => {
       fireEvent.click(apply());
@@ -417,7 +418,7 @@ describe(ApprovalAccountPickerSheet.name, () => {
     const onApply = vi.fn();
     const onDismiss = vi.fn();
     const onValueChange = vi.fn();
-    render(sheet({ onApply, onDismiss, onValueChange }));
+    renderInTrayHost(sheet({ onApply, onDismiss, onValueChange }));
     advanceTime(armTimeMs);
     press();
     fireEvent.click(apply());
@@ -438,7 +439,7 @@ describe(ApprovalAccountPickerSheet.name, () => {
         </>
       );
     }
-    const view = render(host(true));
+    const view = renderInTrayHost(host(true));
     expect(document.activeElement?.textContent).toBe('Select account');
     view.rerender(host(false));
     expect(document.activeElement).toBe(triggerRef.current);
@@ -448,7 +449,7 @@ describe(ApprovalAccountPickerSheet.name, () => {
     'a value %j that is no account checks nothing and cannot apply',
     value => {
       const onApply = vi.fn();
-      render(sheet({ value, onApply }));
+      renderInTrayHost(sheet({ value, onApply }));
       advanceTime(armTimeMs);
       expect(radios().every(radio => radio.getAttribute('aria-checked') === 'false')).toBe(true);
       expect(apply()).toHaveProperty('disabled', true);
@@ -458,7 +459,7 @@ describe(ApprovalAccountPickerSheet.name, () => {
   );
 
   test('marks the current account with a badge and a state no name can imitate', () => {
-    render(sheet({ value: 'a2', currentId: 'a1' }));
+    renderInTrayHost(sheet({ value: 'a2', currentId: 'a1' }));
     const first = screen.getByRole('radio', { name: 'Account 1' });
     expect(within(first).getByText('Current').className).not.toContain('unicode-bidi_isolate');
     expect(first.getAttribute('aria-current')).toBe('true');
@@ -470,7 +471,7 @@ describe(ApprovalAccountPickerSheet.name, () => {
   });
 
   test('without a current id draws no badge', () => {
-    render(sheet({ currentId: undefined }));
+    renderInTrayHost(sheet({ currentId: undefined }));
     expect(screen.queryByText('Current')).toBeNull();
     expect(radios().some(radio => radio.hasAttribute('aria-current'))).toBe(false);
   });
@@ -484,7 +485,7 @@ describe(ApprovalAccountPickerSheet.name, () => {
           accounts: [{ id: 'h1', account: { icon: 'pizza', signer: 'software', name, address } }],
         },
       ];
-      render(sheet({ wallets: hostile, value: 'h1', currentId: 'other' }));
+      renderInTrayHost(sheet({ wallets: hostile, value: 'h1', currentId: 'other' }));
       const text = screen.getByText(name);
       expect(screen.getByRole('radio', { name }).hasAttribute('aria-current')).toBe(false);
       expect(text.className).toContain('unicode-bidi_isolate');
@@ -506,7 +507,7 @@ describe(ApprovalAccountPickerSheet.name, () => {
         ],
       },
     ];
-    render(sheet({ wallets: hostile, value: 'h1' }));
+    renderInTrayHost(sheet({ wallets: hostile, value: 'h1' }));
     const radio = screen.getByRole('radio', { name: secondAddress });
     const name = within(radio).getByText(secondAddress);
     const real = within(radio).getByText(address);
@@ -535,7 +536,7 @@ describe(ApprovalAccountPickerSheet.name, () => {
         ],
       },
     ];
-    render(sheet({ wallets: hostile, value: 'h1' }));
+    renderInTrayHost(sheet({ wallets: hostile, value: 'h1' }));
     const html = list().outerHTML;
     shorteningStyles.forEach(style => expect(html).not.toContain(style));
     expect(html.split(longUnbroken).length - 1).toBe(5);
@@ -554,7 +555,7 @@ describe(ApprovalAccountPickerSheet.name, () => {
         id: 'h1',
         account: { icon: 'pizza', signer: 'software', name: 'Account 1', address: value },
       });
-      render(sheet({ wallets: hostile, value: 'h1', onValueChange, onApply }));
+      renderInTrayHost(sheet({ wallets: hostile, value: 'h1', onValueChange, onApply }));
       advanceTime(armTimeMs);
       const radio = radios()[0] ?? list();
       expect(within(radio).getByText('No address')).toBeTruthy();
@@ -573,13 +574,13 @@ describe(ApprovalAccountPickerSheet.name, () => {
       account: { icon: 'pizza', signer: 'software', name: 'Account 1', address },
       bitcoinAddress: 'bc1q\u202Ear0',
     });
-    render(sheet({ wallets: hostile, value: 'h1' }));
+    renderInTrayHost(sheet({ wallets: hostile, value: 'h1' }));
     expect(radios()[0]).toHaveProperty('disabled', true);
     expect(apply()).toHaveProperty('disabled', true);
   });
 
   test('an account with plain addresses can be chosen and applied', () => {
-    render(sheet());
+    renderInTrayHost(sheet());
     expect(radios().some(radio => radio.hasAttribute('disabled'))).toBe(false);
     expect(apply()).toHaveProperty('disabled', false);
   });
@@ -596,7 +597,7 @@ describe(ApprovalAccountPickerSheet.name, () => {
         ],
       },
     ];
-    render(sheet({ wallets: mixed, value: 'g1', onValueChange }));
+    renderInTrayHost(sheet({ wallets: mixed, value: 'g1', onValueChange }));
     advanceTime(armTimeMs);
     const first = radios()[0];
     first?.focus();
@@ -616,26 +617,26 @@ describe(ApprovalAccountPickerSheet.name, () => {
         ],
       },
     ];
-    render(sheet({ wallets: hostile, value: 'h1' }));
+    renderInTrayHost(sheet({ wallets: hostile, value: 'h1' }));
     expect(screen.getByText('Unnamed wallet')).toBeTruthy();
     expect(screen.getByRole('radio', { name: 'Unnamed account' })).toBeTruthy();
   });
 
   test('draws the Ledger mark only for a Ledger wallet', () => {
-    render(sheet());
+    renderInTrayHost(sheet());
     expect(screen.getAllByText('Ledger')).toHaveLength(1);
     expect(screen.getByText('Ledger wallet').nextElementSibling?.textContent).toBe('Ledger');
     expect(screen.getByText('Wallet 1').nextElementSibling).toBeNull();
   });
 
   test('a wallet with no accounts is not drawn', () => {
-    render(sheet({ wallets: [...wallets, { name: 'Empty wallet', accounts: [] }] }));
+    renderInTrayHost(sheet({ wallets: [...wallets, { name: 'Empty wallet', accounts: [] }] }));
     expect(screen.queryByText('Empty wallet')).toBeNull();
   });
 
   test('no accounts: says so and cannot apply', () => {
     const onApply = vi.fn();
-    render(sheet({ wallets: [], value: '', onApply }));
+    renderInTrayHost(sheet({ wallets: [], value: '', onApply }));
     expect(screen.getByText('No accounts to choose from')).toBeTruthy();
     expect(screen.queryAllByRole('radio')).toHaveLength(0);
     expect(apply()).toHaveProperty('disabled', true);
@@ -654,7 +655,7 @@ describe(ApprovalAccountPickerSheet.name, () => {
         ],
       },
     ];
-    render(sheet({ wallets: hostile, value: 'h1' }));
+    renderInTrayHost(sheet({ wallets: hostile, value: 'h1' }));
     expect(describedText(radios()[0] ?? list())).toBe(`Wallet 1 | ${address}`);
     expect(screen.queryByText('Balance')).toBeNull();
   });
@@ -662,7 +663,7 @@ describe(ApprovalAccountPickerSheet.name, () => {
   test('brings the checked account into view inside the list on open, once, never the page', () => {
     const scrollIntoView = vi.spyOn(Element.prototype, 'scrollIntoView');
     stubListLayout();
-    const view = render(sheet({ wallets: manyWallets, value: 'm149' }));
+    const view = renderInTrayHost(sheet({ wallets: manyWallets, value: 'm149' }));
     expect(trayBody().scrollTop).toBe(0);
     advanceTime(frameMs);
     const rowBottom = walletHeaderHeight + 150 * rowHeight;
@@ -676,7 +677,7 @@ describe(ApprovalAccountPickerSheet.name, () => {
 
   test('a checked account already in view moves nothing, so its wallet name stays', () => {
     stubListLayout();
-    render(sheet({ wallets: manyWallets, value: 'm3' }));
+    renderInTrayHost(sheet({ wallets: manyWallets, value: 'm3' }));
     trayBody().scrollTop = 0;
     advanceTime(frameMs);
     expect(trayBody().scrollTop).toBe(0);
@@ -684,13 +685,13 @@ describe(ApprovalAccountPickerSheet.name, () => {
 
   test('scrolls nothing when no account is checked, or when closed before the first frame', () => {
     stubListLayout();
-    const view = render(sheet({ wallets: manyWallets, value: '' }));
+    const view = renderInTrayHost(sheet({ wallets: manyWallets, value: '' }));
     advanceTime(frameMs);
     expect(trayBody().scrollTop).toBe(0);
     view.unmount();
     const rect = vi.spyOn(Element.prototype, 'getBoundingClientRect');
     const cancelFrame = vi.spyOn(window, 'cancelAnimationFrame');
-    const second = render(sheet({ wallets: manyWallets, value: 'm149' }));
+    const second = renderInTrayHost(sheet({ wallets: manyWallets, value: 'm149' }));
     rect.mockClear();
     second.unmount();
     expect(cancelFrame).toHaveBeenCalledTimes(2);
@@ -699,7 +700,7 @@ describe(ApprovalAccountPickerSheet.name, () => {
   });
 
   test('two hundred accounts are one group with one tab stop', () => {
-    render(sheet({ wallets: manyWallets, value: 'm149' }));
+    renderInTrayHost(sheet({ wallets: manyWallets, value: 'm149' }));
     expect(radios()).toHaveLength(manyCount);
     expect(list().getAttribute('tabindex')).toBe('0');
     expect(radios().filter(radio => radio.getAttribute('tabindex') === '0')).toHaveLength(0);
@@ -707,12 +708,12 @@ describe(ApprovalAccountPickerSheet.name, () => {
   });
 
   test('is a tall tray with its own height limit', () => {
-    render(sheet());
+    renderInTrayHost(sheet());
     expect(screen.getByRole('dialog').style.maxHeight).toBe('calc(100% - 64px)');
   });
 
   test('focus goes to the title on open, not to an account or a button', () => {
-    render(sheet());
+    renderInTrayHost(sheet());
     expect(document.activeElement?.textContent).toBe('Select account');
     expect(document.activeElement?.tagName).toBe('P');
   });

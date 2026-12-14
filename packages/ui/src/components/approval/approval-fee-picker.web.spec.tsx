@@ -1,10 +1,15 @@
 import { type ComponentProps, createRef } from 'react';
 
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 
 import { ApprovalFeePicker } from './approval-fee-picker.web';
-import { advanceTime, describedText, longUnbroken } from './approval.test-utils.web';
+import {
+  advanceTime,
+  describedText,
+  longUnbroken,
+  renderInTrayHost,
+} from './approval.test-utils.web';
 
 type PickerProps = ComponentProps<typeof ApprovalFeePicker>;
 
@@ -75,7 +80,7 @@ afterEach(() => {
 
 describe(ApprovalFeePicker.name, () => {
   test('is a tray holding one radio group whose checked option follows the value', () => {
-    const view = render(picker());
+    const view = renderInTrayHost(picker());
     expect(screen.getByRole('dialog', { name: 'Choose network fee' })).toBeTruthy();
     expect(screen.getByRole('radiogroup', { name: 'Fee speed' })).toBeTruthy();
     function checked() {
@@ -87,7 +92,7 @@ describe(ApprovalFeePicker.name, () => {
   });
 
   test('each option is named by its label and described by amount, fiat and time, as given', () => {
-    render(picker());
+    renderInTrayHost(picker());
     const slow = screen.getByRole('radio', { name: 'Slow' });
     expect(describedText(slow)).toBe('0.001000 STX< $0.01About 30 min');
   });
@@ -95,7 +100,7 @@ describe(ApprovalFeePicker.name, () => {
   test('choosing reports the id and applies nothing', () => {
     const onValueChange = vi.fn();
     const onApply = vi.fn();
-    render(picker({ onValueChange, onApply }));
+    renderInTrayHost(picker({ onValueChange, onApply }));
     advanceTime(armTimeMs);
     fireEvent.click(screen.getByRole('radio', { name: 'Slow' }));
     expect(onValueChange).toHaveBeenCalledOnce();
@@ -109,7 +114,7 @@ describe(ApprovalFeePicker.name, () => {
   test('Apply fee passes the id the caller holds, once', () => {
     const onApply = vi.fn();
     const onDismiss = vi.fn();
-    render(picker({ value: 'slow', onApply, onDismiss }));
+    renderInTrayHost(picker({ value: 'slow', onApply, onDismiss }));
     advanceTime(armTimeMs);
     fireEvent.click(apply());
     fireEvent.click(apply());
@@ -120,7 +125,7 @@ describe(ApprovalFeePicker.name, () => {
 
   test('an unavailable option shows its reason and cannot be chosen', () => {
     const onValueChange = vi.fn();
-    render(picker({ onValueChange }));
+    renderInTrayHost(picker({ onValueChange }));
     advanceTime(armTimeMs);
     const fast = screen.getByRole('radio', { name: 'Fast' });
     expect(fast).toHaveProperty('disabled', true);
@@ -133,7 +138,7 @@ describe(ApprovalFeePicker.name, () => {
 
   test('arrow keys skip an unavailable option', () => {
     const onValueChange = vi.fn();
-    render(picker({ onValueChange }));
+    renderInTrayHost(picker({ onValueChange }));
     advanceTime(armTimeMs);
     const standard = screen.getByRole('radio', { name: 'Standard' });
     standard.focus();
@@ -145,7 +150,7 @@ describe(ApprovalFeePicker.name, () => {
 
   test.each(['fast', '', 'missing'])('with the value %j nothing can be applied', value => {
     const onApply = vi.fn();
-    render(picker({ value, onApply }));
+    renderInTrayHost(picker({ value, onApply }));
     advanceTime(armTimeMs);
     expect(apply()).toHaveProperty('disabled', true);
     fireEvent.click(apply());
@@ -162,7 +167,7 @@ describe(ApprovalFeePicker.name, () => {
         disabledReason: ' \u200B',
       },
     ];
-    render(picker({ options: blank, value: 'slow' }));
+    renderInTrayHost(picker({ options: blank, value: 'slow' }));
     expect(screen.getByText('Not available')).toBeTruthy();
     expect(screen.getByRole('radio')).toHaveProperty('disabled', true);
     expect(apply()).toHaveProperty('disabled', true);
@@ -180,7 +185,7 @@ describe(ApprovalFeePicker.name, () => {
         disabledReason: longUnbroken,
       },
     ];
-    render(picker({ options: hostile, value: 'h' }));
+    renderInTrayHost(picker({ options: hostile, value: 'h' }));
     const html = screen.getByRole('radiogroup').outerHTML;
     expect(html.split(longUnbroken).length - 1).toBe(6);
     ['nowrap', 'trunc_', 'lc_', 'tov_', 'ov_hidden'].forEach(style =>
@@ -189,7 +194,7 @@ describe(ApprovalFeePicker.name, () => {
   });
 
   test('no options: says so and cannot apply', () => {
-    render(picker({ options: [], value: '' }));
+    renderInTrayHost(picker({ options: [], value: '' }));
     expect(screen.getByText('No fee options')).toBeTruthy();
     expect(apply()).toHaveProperty('disabled', true);
   });
@@ -197,7 +202,7 @@ describe(ApprovalFeePicker.name, () => {
   test('Cancel dismisses and applies nothing', () => {
     const onApply = vi.fn();
     const onDismiss = vi.fn();
-    render(picker({ onApply, onDismiss }));
+    renderInTrayHost(picker({ onApply, onDismiss }));
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
     expect(onDismiss).toHaveBeenCalledOnce();
     expect(onApply).not.toHaveBeenCalled();

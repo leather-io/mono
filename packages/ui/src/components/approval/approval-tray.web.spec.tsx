@@ -12,6 +12,7 @@ import {
   ResizeObserverStub,
   advanceTime,
   longUnbroken,
+  renderInTrayHost,
   resizeCallbacks,
   shorteningStyles,
   stubAnimationFrame,
@@ -228,7 +229,7 @@ afterEach(() => {
 
 describe(ApprovalTray.name, () => {
   test('is a dialog named by its title, drawn in place, with the title, Close and the content', () => {
-    const { container } = render(tray());
+    const { container } = renderInTrayHost(tray());
     expect(container.contains(dialog())).toBe(true);
     expect(screen.getByRole('dialog', { name: 'Network fee' })).toBe(dialog());
     expect(visibleTitle().textContent).toBe('Network fee');
@@ -239,13 +240,13 @@ describe(ApprovalTray.name, () => {
   });
 
   test('a blank title draws the fixed text', () => {
-    render(tray({ title: ' \u200B' }));
+    renderInTrayHost(tray({ title: ' \u200B' }));
     expect(screen.getByRole('dialog', { name: 'Details' })).toBeTruthy();
     expect(visibleTitle().textContent).toBe('Details');
   });
 
   test('draws Close, Cancel and the action, in that order', () => {
-    render(tray());
+    renderInTrayHost(tray());
     const labels = screen
       .getAllByRole('button')
       .map(button => button.getAttribute('aria-label') ?? button.textContent);
@@ -253,13 +254,13 @@ describe(ApprovalTray.name, () => {
   });
 
   test('a blank action label draws the fixed text', () => {
-    render(tray({ action: { label: '', onClick: vi.fn() } }));
+    renderInTrayHost(tray({ action: { label: '', onClick: vi.fn() } }));
     expect(trayButton('Done')).toBeTruthy();
   });
 
   test('moves focus to the title on open, and again once the focus scope is live', () => {
     const focus = vi.spyOn(HTMLElement.prototype, 'focus');
-    render(tray());
+    renderInTrayHost(tray());
     expect(document.activeElement).toBe(visibleTitle());
     const before = focus.mock.contexts.filter(target => target === visibleTitle()).length;
     advanceTime(frameMs);
@@ -270,7 +271,7 @@ describe(ApprovalTray.name, () => {
   });
 
   test('does not take focus back from a control the user moved to before the first frame', () => {
-    render(tray());
+    renderInTrayHost(tray());
     trayButton('Cancel').focus();
     advanceTime(frameMs);
     expect(document.activeElement).toBe(trayButton('Cancel'));
@@ -289,7 +290,7 @@ describe(ApprovalTray.name, () => {
         </>
       );
     }
-    const view = render(host(true));
+    const view = renderInTrayHost(host(true));
     expect(document.activeElement).toBe(visibleTitle());
     view.rerender(host(false));
     advanceTime(reviewTimeMs);
@@ -297,7 +298,7 @@ describe(ApprovalTray.name, () => {
   });
 
   test('a missing trigger leaves focus alone when it closes', () => {
-    const view = render(<>{tray()}</>);
+    const view = renderInTrayHost(<>{tray()}</>);
     view.rerender(<></>);
     advanceTime(reviewTimeMs);
     expect(document.activeElement).toBe(document.body);
@@ -315,7 +316,7 @@ describe(ApprovalTray.name, () => {
         </>
       );
     }
-    const view = render(host({ current: null }));
+    const view = renderInTrayHost(host({ current: null }));
     advanceTime(frameMs);
     trayButton('Cancel').focus();
     view.rerender(host({ current: null }));
@@ -332,7 +333,7 @@ describe(ApprovalTray.name, () => {
   ])('%s asks to dismiss and never fires the action', (_, press) => {
     const onDismiss = vi.fn();
     const onClick = vi.fn();
-    render(tray({ action: { label: 'Apply fee', onClick }, onDismiss }));
+    renderInTrayHost(tray({ action: { label: 'Apply fee', onClick }, onDismiss }));
     advanceTime(armTimeMs);
     press();
     expect(onDismiss).toHaveBeenCalledOnce();
@@ -341,7 +342,7 @@ describe(ApprovalTray.name, () => {
 
   test('a press on the scrim dismisses once, a press inside the tray does not', () => {
     const onDismiss = vi.fn();
-    render(tray({ onDismiss }));
+    renderInTrayHost(tray({ onDismiss }));
     advanceTime(frameMs);
     const scrim = dialog().parentElement ?? dialog();
     fireEvent.pointerDown(trayBody());
@@ -352,7 +353,7 @@ describe(ApprovalTray.name, () => {
   });
 
   test('Escape handled by the tray is marked as handled', () => {
-    render(tray());
+    renderInTrayHost(tray());
     const event = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true });
     act(() => {
       document.dispatchEvent(event);
@@ -370,7 +371,7 @@ describe(ApprovalTray.name, () => {
     (_, first, applied, dismissed) => {
       const onDismiss = vi.fn();
       const onClick = vi.fn();
-      render(tray({ action: { label: 'Apply fee', onClick }, onDismiss }));
+      renderInTrayHost(tray({ action: { label: 'Apply fee', onClick }, onDismiss }));
       advanceTime(armTimeMs);
       first();
       Array.from({ length: burstLength }).forEach(() => {
@@ -404,7 +405,7 @@ describe(ApprovalTray.name, () => {
   ])('an early press on the action does not block %s', (_, dismiss) => {
     const onDismiss = vi.fn();
     const onClick = vi.fn();
-    render(tray({ action: { label: 'Apply fee', onClick }, onDismiss }));
+    renderInTrayHost(tray({ action: { label: 'Apply fee', onClick }, onDismiss }));
     advanceTime(earlyPressMs);
     fireEvent.click(trayButton('Apply fee'));
     advanceTime(burstGapMs);
@@ -421,7 +422,7 @@ describe(ApprovalTray.name, () => {
   ])('after an apply, %s works at 650ms even with refused presses in between', (_, dismiss) => {
     const onDismiss = vi.fn();
     const onClick = vi.fn();
-    render(tray({ action: { label: 'Apply fee', onClick }, onDismiss }));
+    renderInTrayHost(tray({ action: { label: 'Apply fee', onClick }, onDismiss }));
     advanceTime(armTimeMs);
     fireEvent.click(trayButton('Apply fee'));
     advanceTime(300);
@@ -442,7 +443,7 @@ describe(ApprovalTray.name, () => {
     ['over a shell', (node: TrayProps['children']) => shell({ overlay: node })],
   ])('%s a second click handled late is judged by its own time', (_, host) => {
     const onClick = vi.fn();
-    render(host(tray({ action: { label: 'Apply fee', onClick } })));
+    renderInTrayHost(host(tray({ action: { label: 'Apply fee', onClick } })));
     advanceTime(armTimeMs);
     const firstAt = performance.now();
     vi.stubGlobal('event', { timeStamp: firstAt });
@@ -458,7 +459,7 @@ describe(ApprovalTray.name, () => {
 
   test('a press one tick short of the quiet time is refused and starts the wait again', () => {
     const onClick = vi.fn();
-    render(tray({ action: { label: 'Apply fee', onClick } }));
+    renderInTrayHost(tray({ action: { label: 'Apply fee', onClick } }));
     advanceTime(armTimeMs);
     fireEvent.click(trayButton('Apply fee'));
     advanceTime(quietMs - 1);
@@ -488,7 +489,7 @@ describe(ApprovalTray.name, () => {
         },
       });
     }
-    const view = render(rerendered(0));
+    const view = renderInTrayHost(rerendered(0));
     advanceTime(armTimeMs);
     fireEvent.click(trayButton('Apply fee'));
     Array.from({ length: burstLength }).forEach((_, round) => {
@@ -511,7 +512,7 @@ describe(ApprovalTray.name, () => {
         Row
       </button>
     );
-    const view = render(
+    const view = renderInTrayHost(
       tray({ title: 'Step one', action: { label: 'Next', onClick: next }, onDismiss })
     );
     advanceTime(armTimeMs);
@@ -540,7 +541,9 @@ describe(ApprovalTray.name, () => {
   test('a burst that runs across the swap fires the first step only', () => {
     const next = vi.fn();
     const finish = vi.fn();
-    const view = render(tray({ title: 'Step one', action: { label: 'Next', onClick: next } }));
+    const view = renderInTrayHost(
+      tray({ title: 'Step one', action: { label: 'Next', onClick: next } })
+    );
     advanceTime(armTimeMs);
     fireEvent.click(trayButton('Next'));
     view.rerender(tray({ title: 'Step two', action: { label: 'Finish', onClick: finish } }));
@@ -559,7 +562,7 @@ describe(ApprovalTray.name, () => {
   test('a title that changes back is not armed by the earlier wait', () => {
     const onClick = vi.fn();
     const action = { label: 'Apply fee', onClick };
-    const view = render(tray({ title: 'Step one', action }));
+    const view = renderInTrayHost(tray({ title: 'Step one', action }));
     advanceTime(armTimeMs);
     view.rerender(tray({ title: 'Step two', action }));
     view.rerender(tray({ title: 'Step one', action }));
@@ -570,7 +573,7 @@ describe(ApprovalTray.name, () => {
   test('a wait cut short by a title change does not arm the title when it comes back', () => {
     const onClick = vi.fn();
     const action = { label: 'Apply fee', onClick };
-    const view = render(tray({ title: 'Step one', action }));
+    const view = renderInTrayHost(tray({ title: 'Step one', action }));
     advanceTime(armTimeMs - 1);
     view.rerender(tray({ title: 'Step two', action }));
     view.rerender(tray({ title: 'Step one', action }));
@@ -581,7 +584,7 @@ describe(ApprovalTray.name, () => {
 
   test('a tray that opens again takes an action again', () => {
     const onClick = vi.fn();
-    const view = render(<>{tray({ action: { label: 'Apply fee', onClick } })}</>);
+    const view = renderInTrayHost(<>{tray({ action: { label: 'Apply fee', onClick } })}</>);
     advanceTime(armTimeMs);
     fireEvent.click(trayButton('Apply fee'));
     view.rerender(<></>);
@@ -592,7 +595,7 @@ describe(ApprovalTray.name, () => {
   });
 
   test('a key that repeats or went down elsewhere does not fire the action', () => {
-    render(tray());
+    renderInTrayHost(tray());
     const apply = trayButton('Apply fee');
     expect(fireEvent.keyDown(apply, { key: 'Enter', repeat: true })).toBe(false);
     expect(fireEvent.keyUp(apply, { key: ' ' })).toBe(false);
@@ -600,13 +603,13 @@ describe(ApprovalTray.name, () => {
   });
 
   test('a disabled action is a disabled button', () => {
-    render(tray({ action: { label: 'Apply fee', isDisabled: true, onClick: vi.fn() } }));
+    renderInTrayHost(tray({ action: { label: 'Apply fee', isDisabled: true, onClick: vi.fn() } }));
     expect(trayButton('Apply fee')).toHaveProperty('disabled', true);
   });
 
   test('the action takes no press until the tray has slid in and the review time has passed', () => {
     const onClick = vi.fn();
-    render(tray({ action: { label: 'Apply fee', onClick } }));
+    renderInTrayHost(tray({ action: { label: 'Apply fee', onClick } }));
     fireEvent.click(trayButton('Apply fee'));
     advanceTime(armTimeMs - 1);
     fireEvent.click(trayButton('Apply fee'));
@@ -626,7 +629,7 @@ describe(ApprovalTray.name, () => {
         Row
       </button>
     );
-    render(tray({ children: row, onDismiss }));
+    renderInTrayHost(tray({ children: row, onDismiss }));
     advanceTime(armTimeMs - 1);
     expect(fireEvent.click(trayButton('Row'))).toBe(false);
     expect(fireEvent.keyDown(trayButton('Row'), { key: 'ArrowDown' })).toBe(false);
@@ -644,33 +647,37 @@ describe(ApprovalTray.name, () => {
   test('Escape from a row dismisses while the tray is still sliding in', () => {
     const onDismiss = vi.fn();
     const row = <button type="button">Row</button>;
-    render(tray({ children: row, onDismiss }));
+    renderInTrayHost(tray({ children: row, onDismiss }));
     fireEvent.keyDown(trayButton('Row'), { key: 'Escape' });
     expect(onDismiss).toHaveBeenCalledOnce();
   });
 
   test('Cancel, Close and Escape work while the tray is still sliding in', () => {
     const onDismiss = vi.fn();
-    const view = render(<>{tray({ onDismiss })}</>);
+    const view = renderInTrayHost(<>{tray({ onDismiss })}</>);
     fireEvent.click(trayButton('Cancel'));
     view.rerender(<></>);
+    advanceTime(600);
     view.rerender(<>{tray({ onDismiss })}</>);
     fireEvent.click(trayButton('Close'));
     view.rerender(<></>);
+    advanceTime(600);
     view.rerender(<>{tray({ onDismiss })}</>);
     fireEvent.keyDown(document, { key: 'Escape' });
     expect(onDismiss).toHaveBeenCalledTimes(3);
   });
 
   test('passes the height limit to the sheet', () => {
-    const view = render(tray());
+    const view = renderInTrayHost(tray());
     expect(dialog().style.maxHeight).toBe('78%');
     view.rerender(tray({ maxHeight: 'calc(100% - 64px)', isTall: true }));
     expect(dialog().style.maxHeight).toBe('calc(100% - 64px)');
   });
 
   test('cuts no text in the title, the body or the buttons', () => {
-    render(tray({ title: longUnbroken, action: { label: longUnbroken, onClick: vi.fn() } }));
+    renderInTrayHost(
+      tray({ title: longUnbroken, action: { label: longUnbroken, onClick: vi.fn() } })
+    );
     const footer = trayBody().nextElementSibling;
     const html = `${visibleTitle().outerHTML}${trayBody().outerHTML}${footer?.outerHTML}`;
     shorteningStyles.forEach(style => expect(html).not.toContain(style));
@@ -680,7 +687,7 @@ describe(ApprovalTray.name, () => {
 
 describe('ApprovalTray layout', () => {
   test('the title and the buttons are outside the one scroller, at every height', () => {
-    render(tray());
+    renderInTrayHost(tray());
     [roomyMax, thresholdMax, thresholdMax - 1, partHeight].forEach(max => {
       resize({ max });
       expect(trayBody().contains(visibleTitle())).toBe(false);
@@ -691,7 +698,7 @@ describe('ApprovalTray layout', () => {
 
   test('the body is a tab stop only while it overflows', () => {
     layout.content = 40;
-    render(tray());
+    renderInTrayHost(tray());
     expect(trayBody().hasAttribute('tabindex')).toBe(false);
     resize({ content: longContent });
     expect(trayBody().getAttribute('tabindex')).toBe('0');
@@ -702,7 +709,7 @@ describe('ApprovalTray layout', () => {
     [thresholdMax - 1, fullHeight],
   ])('with %i px for the tray its height limit is %s', (max, limit) => {
     layout.max = max;
-    render(tray());
+    renderInTrayHost(tray());
     expect(dialog().style.maxHeight).toBe(limit);
   });
 });
@@ -719,7 +726,7 @@ describe('ApprovalTray in a frame too small for its title and buttons', () => {
     [pageRoom - 1, true],
   ])('with a %i px frame the whole tray scrolls: %s', (room, isPage) => {
     layout.room = room;
-    render(tray());
+    renderInTrayHost(tray());
     expect(scroller() === trayFrame()).toBe(isPage);
     expect(scroller() === trayBody()).toBe(!isPage);
     expect(trayBody().hasAttribute('tabindex')).toBe(!isPage);
@@ -727,7 +734,7 @@ describe('ApprovalTray in a frame too small for its title and buttons', () => {
   });
 
   test('is held at one frame size and measured again when the frame changes', () => {
-    render(tray());
+    renderInTrayHost(tray());
     resize({ room: pageRoom - 1 });
     expect(scroller()).toBe(trayFrame());
     resize({ header: 0, footer: 0 });
@@ -854,7 +861,7 @@ describe('ApprovalTray bringing a row into view', () => {
 
   test('a change to the scrolling tray and back keeps the checked row in view', () => {
     stubRows();
-    render(tray({ children: rows }));
+    renderInTrayHost(tray({ children: rows }));
     visibleTitle().blur();
     resize({ room: pageRoom - 1 });
     expect(trayFrame().scrollTop).toBe(rowTop);
@@ -867,7 +874,7 @@ describe('ApprovalTray bringing a row into view', () => {
   test('a focused row wins over the checked one', () => {
     stubRows();
     stubFocusVisible(false);
-    render(tray({ children: rows }));
+    renderInTrayHost(tray({ children: rows }));
     screen.getByRole('radio', { name: 'Other' }).focus();
     resize({ room: pageRoom - 1 });
     expect(trayFrame().scrollTop).toBe(otherRowTop);
@@ -875,7 +882,7 @@ describe('ApprovalTray bringing a row into view', () => {
 
   test('focus outside the list, on a pinned button, shows the checked row', () => {
     stubRows();
-    render(tray({ children: rows }));
+    renderInTrayHost(tray({ children: rows }));
     resize({ room: pageRoom - 1 });
     trayFrame().scrollTop = 0;
     trayButton('Cancel').focus();
@@ -886,7 +893,7 @@ describe('ApprovalTray bringing a row into view', () => {
 
   test('a measure that changes no mode moves nothing', () => {
     stubRows();
-    render(tray({ children: rows }));
+    renderInTrayHost(tray({ children: rows }));
     resize({ max: roomyMax - 1 });
     resize({ max: thresholdMax - 1 });
     expect(trayBody().scrollTop).toBe(0);
@@ -896,7 +903,7 @@ describe('ApprovalTray bringing a row into view', () => {
   test('focus by keyboard is brought into view', () => {
     stubRows();
     stubFocusVisible(true);
-    render(tray({ children: rows }));
+    renderInTrayHost(tray({ children: rows }));
     screen.getByRole('radio', { name: 'Other' }).focus();
     expect(trayBody().scrollTop).toBeGreaterThan(0);
   });
@@ -904,7 +911,7 @@ describe('ApprovalTray bringing a row into view', () => {
   test('focus by a press scrolls nothing', () => {
     stubRows();
     stubFocusVisible(false);
-    render(tray({ children: rows }));
+    renderInTrayHost(tray({ children: rows }));
     screen.getByRole('radio', { name: 'Other' }).focus();
     expect(trayBody().scrollTop).toBe(0);
   });
