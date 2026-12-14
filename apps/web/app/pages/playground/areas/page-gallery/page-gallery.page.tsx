@@ -207,6 +207,18 @@ const mockTx: MultisigTransaction = {
   updatedAt: '',
 };
 
+const mockBroadcastTx: MultisigTransaction = {
+  ...mockTx,
+  id: 'tx-preview-broadcast',
+  txId: '0x27f74baf15bcc43d0bcf039922657cfc7ad17615ab5400bda97e3813d00db2b0',
+  status: 'broadcast',
+  signatures: [
+    { userId: 'u1', signerIndex: 0, signature: 'sig', inputIndex: null, createdAt: '' },
+    { userId: 'u2', signerIndex: 1, signature: 'sig', inputIndex: null, createdAt: '' },
+  ],
+  broadcastAt: new Date((nowSeconds - 20 * 60) * 1000).toISOString(),
+};
+
 // VaultCard fetches its own balance, so the dashboard preview uses a lightweight
 // stand-in tile mirroring its shape and trailing states.
 function VaultCardMock({ summary, onClick }: { summary: VaultSummary; onClick?(): void }) {
@@ -567,6 +579,49 @@ export function PageGalleryPage() {
                 vault={vault}
                 account={account}
                 transaction={mockTx}
+                currentUserAddress={ME}
+                isSigning={false}
+                isCancelling={false}
+                isBroadcasting={false}
+                onSign={() => undefined}
+                onCancel={() => undefined}
+                onBroadcast={() => undefined}
+              />
+            </>
+          }
+        />
+      </PageFrame>
+
+      <PageFrame label="Transaction detail · broadcast">
+        <TwoCol
+          main={
+            <VaultActivityDetail
+              item={{ view: mockActivityItems[0].view }}
+              themeId={orangeTheme}
+              network={settings.network}
+              caption={
+                <Flex alignItems="center" gap="space.02">
+                  <styled.span>Broadcast 20m ago by</styled.span>
+                  <AvatarCircle name="Amber" size="sm" />
+                  <styled.span>Amber</styled.span>
+                </Flex>
+              }
+              proposal={{
+                status: mockBroadcastTx.status,
+                txId: mockBroadcastTx.txId,
+                proposerLabel: 'Amber',
+                initiationDate: '2h ago',
+                broadcastDate: '20m ago',
+              }}
+            />
+          }
+          side={
+            <>
+              <SectionLabel noGutter>Signatures</SectionLabel>
+              <SignerRollcall
+                vault={vault}
+                account={account}
+                transaction={mockBroadcastTx}
                 currentUserAddress={ME}
                 isSigning={false}
                 isCancelling={false}

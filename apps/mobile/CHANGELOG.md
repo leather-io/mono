@@ -23,6 +23,29 @@
 * axios cve ([b145cd5](https://github.com/leather-io/mono/commit/b145cd5fd055201b18304b5e2b92635d56086915))
 * **mobile:** help header ([764af25](https://github.com/leather-io/mono/commit/764af257655ecb585d6805c5350c3d5fffe7a56a))
 
+## [2.119.0](https://github.com/leather-io/mono/compare/@leather.io/mobile-v2.118.0...@leather.io/mobile-v2.119.0) (2026-12-11)
+
+
+### Features
+
+* **ui:** add shared approval building blocks ([#3108](https://github.com/leather-io/mono/issues/3108)) ([742f871](https://github.com/leather-io/mono/commit/742f87175e903cc6675c3742a39e2816e5fbeb7f))
+
+
+### Bug Fixes
+
+* **mobile:** enable dependency-cruiser checks for mobile ([#2857](https://github.com/leather-io/mono/issues/2857)) ([b956a37](https://github.com/leather-io/mono/commit/b956a37093c1fd1c122f2c8100139ff54ce48e4f))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * @leather.io/bitcoin bumped to 0.42.4
+    * @leather.io/features bumped to 1.9.1
+    * @leather.io/queries bumped to 0.20.0
+    * @leather.io/services bumped to 1.69.0
+    * @leather.io/ui bumped to 1.122.0
+
 ## [2.118.0](https://github.com/leather-io/mono/compare/@leather.io/mobile-v2.117.0...@leather.io/mobile-v2.118.0) (2026-12-07)
 
 

@@ -26,6 +26,11 @@ export const sbtcStacksAddressMap = {
   testnet: 'SN3VMHXEN64ZZF71JQ5VESXDWTR301XTTXGF4J8F1',
 };
 
+export const sbtcSignersPublicKeyMap = {
+  mainnet: '02d99ad0f0111a7e9aaa2ed22940efec98db0ece9b9475e61e1eec65a6e7f3af69',
+  testnet: '03ce58199f1d81fe4e388100fa64720921da2a26cd7eeafe9fc329a0b506aa00c9',
+};
+
 export function getSbtcWithdrawalNetworkMode(network: NetworkConfiguration): NetworkModes | null {
   if (network.id === WalletDefaultNetworkConfigurationIds.primaryTestnet) return 'testnet';
   const { mode } = network.chain.bitcoin;
