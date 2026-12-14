@@ -66,7 +66,7 @@ export type ApprovalConfirmation =
 export type ApprovalPrimaryIntent = 'default' | 'danger';
 
 export const approvalReviewTimeMs = 600;
-const guardStartOpacity = 0.55;
+export const guardStartOpacity = 0.55;
 const holdDurationMs = 1200;
 const holdDoneResetMs = 1600;
 const reducedMotionHoldSteps = 4;

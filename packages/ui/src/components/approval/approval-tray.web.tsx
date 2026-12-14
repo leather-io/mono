@@ -21,6 +21,7 @@ import {
   ApprovalWrappingButton,
   approvalFooterActionStyle,
   approvalReviewTimeMs,
+  guardStartOpacity,
   useFreshKeyPress,
 } from './approval-confirm.web';
 import { hasVisibleCharacter } from './approval-format.web';
@@ -61,6 +62,11 @@ const focusRingStyle = {
   outlineOffset: '-2px',
 };
 const focusRing = css({ outline: 'none', _focusVisible: focusRingStyle });
+
+const trayWaitFade = css({
+  _motionSafe: { transition: 'opacity 150ms ease-out' },
+  '&[data-approval-tray-waiting]': { opacity: guardStartOpacity, transition: 'none' },
+});
 
 const trayBodyFloorPx = 120;
 const trayScrollerSelector = '[data-approval-tray-scroller]';
@@ -147,9 +153,10 @@ interface ApprovalTrayAction {
 
 interface TrayButtonProps extends ApprovalTrayAction {
   variant?: 'outline';
+  isWaiting?: boolean;
 }
 
-function TrayButton({ label, isDisabled, variant, onClick }: TrayButtonProps) {
+function TrayButton({ label, isDisabled, variant, isWaiting, onClick }: TrayButtonProps) {
   const keyPress = useFreshKeyPress();
   return (
     <ApprovalWrappingButton
@@ -157,6 +164,8 @@ function TrayButton({ label, isDisabled, variant, onClick }: TrayButtonProps) {
       size="lg"
       flex="1"
       style={approvalFooterActionStyle}
+      className={trayWaitFade}
+      data-approval-tray-waiting={isWaiting ? '' : undefined}
       disabled={isDisabled}
       onKeyDown={keyPress.onKeyDown}
       onKeyUp={keyPress.onKeyUp}
@@ -341,7 +350,13 @@ function TrayContent({
               if (!isArmed && event.key !== 'Tab') holdEvent(event);
             }}
           >
-            <Box ref={contentRef}>{children}</Box>
+            <Box
+              ref={contentRef}
+              className={trayWaitFade}
+              data-approval-tray-waiting={isArmed ? undefined : ''}
+            >
+              {children}
+            </Box>
           </Box>
           <Box ref={footerRef} flexShrink={0} style={trayFooterStyle}>
             <Flex gap="space.02" flexWrap="wrap">
@@ -349,6 +364,7 @@ function TrayContent({
               <TrayButton
                 label={hasVisibleCharacter(action.label) ? action.label : noActionLabel}
                 isDisabled={action.isDisabled}
+                isWaiting={!isArmed}
                 onClick={() => {
                   if (host.accept(false, isArmed)) action.onClick();
                 }}

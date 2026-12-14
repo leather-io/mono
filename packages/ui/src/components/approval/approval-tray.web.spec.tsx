@@ -47,6 +47,7 @@ const controlWidth = 150;
 const controlHeight = 48;
 const fullHeight = '100%';
 const farAway = 300;
+const waitingMarker = '[data-approval-tray-waiting]';
 const blockedReason = 'Leather won’t sign requests from a reported site.';
 const layout = {
   max: roomyMax,
@@ -642,6 +643,32 @@ describe(ApprovalTray.name, () => {
     expect(fireEvent.click(trayButton('Row'))).toBe(true);
     expect(onRowClick).toHaveBeenCalledOnce();
     expect(onDismiss).not.toHaveBeenCalled();
+  });
+
+  test('the content and the action are marked faded until then, and again after a new title', () => {
+    const view = renderInTrayHost(tray({ title: 'Step one' }));
+    const content = screen.getByText('Tray content');
+    expect(content.closest(waitingMarker)).not.toBeNull();
+    expect(trayButton('Apply fee').matches(waitingMarker)).toBe(true);
+    expect(trayButton('Apply fee')).toHaveProperty('disabled', false);
+    advanceTime(armTimeMs - 1);
+    expect(dialog().querySelectorAll(waitingMarker)).toHaveLength(2);
+    advanceTime(1);
+    expect(dialog().querySelectorAll(waitingMarker)).toHaveLength(0);
+    view.rerender(tray({ title: 'Step two' }));
+    expect(dialog().querySelectorAll(waitingMarker)).toHaveLength(2);
+    advanceTime(armTimeMs);
+    expect(dialog().querySelectorAll(waitingMarker)).toHaveLength(0);
+  });
+
+  test('Cancel, Close and the title are never marked faded', () => {
+    renderInTrayHost(tray());
+    [trayButton('Cancel'), trayButton('Close'), visibleTitle()].forEach(part => {
+      expect(part.closest(waitingMarker)).toBeNull();
+      expect(part.querySelector(waitingMarker)).toBeNull();
+    });
+    advanceTime(armTimeMs);
+    expect(dialog().querySelectorAll(waitingMarker)).toHaveLength(0);
   });
 
   test('Escape from a row dismisses while the tray is still sliding in', () => {
