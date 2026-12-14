@@ -31,8 +31,8 @@ describe(collectCallStringArguments.name, () => {
 describe(loadFeatureFlagHookKeys.name, () => {
   test('reads the LaunchDarkly keys of the mobile app', () => {
     const keys = loadFeatureFlagHookKeys(config.featureFlagsFile, config.featureFlagHooks ?? []);
-    expect(keys).toContain('swap');
-    expect(keys).toContain('release_onramper_buy');
+    expect(keys).toContain('swap_sbtc_bridging');
+    expect(keys).toContain('release_waitlist_features');
     expect(keys).toContain('minimum_app_version');
   });
 });

@@ -125,7 +125,7 @@ export function BtcForm({
         />
 
         <Button
-          onPress={event => void onSubmit(event)}
+          onPress={() => void onSubmit()}
           disabled={!form.formState.isValid}
           testID={SendSelectors.ReviewButton}
         >{t`Review`}</Button>
