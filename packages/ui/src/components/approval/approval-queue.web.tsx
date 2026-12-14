@@ -153,12 +153,12 @@ export function ApprovalQueueBar({
   const shownSiteChange = index < 2 ? undefined : siteChange;
   return (
     <Flex
-      alignItems="flex-start"
+      alignItems="center"
       flexWrap="wrap"
       gap="space.03"
       style={approvalContentInsetStyle}
       py="space.02"
-      bg="ink.background-secondary"
+      bg="ink.component-background-default"
       color="ink.text-primary"
     >
       <Flex gap="space.01" flexShrink={0}>

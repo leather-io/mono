@@ -1,16 +1,17 @@
 import type { RefObject } from 'react';
 
-import { Box, styled } from 'leather-styles/jsx';
+import { Box, Flex, Stack, styled } from 'leather-styles/jsx';
 
 import type { FeeSpeed } from '../fee-speed-icon/fee-speed-icon.types.shared';
 import { ApprovalChoice, ApprovalChoiceList } from './approval-choice.web';
 import { ApprovalFeeIcon } from './approval-fee-speed.web';
+import { ApprovalExactAmount } from './approval-rows.web';
 import { approvalContentInsetStyle } from './approval-spacing.web';
 import { ApprovalTray } from './approval-tray.web';
 
-const feePickerTitle = 'Choose network fee';
+const feePickerTitle = 'Network fee';
 const feePickerMaxHeight = '90%';
-const feeListLabel = 'Fee speed';
+const feeListLabel = 'How fast';
 const applyLabel = 'Apply fee';
 const noOptionsLabel = 'No fee options';
 
@@ -23,10 +24,54 @@ interface ApprovalFeeOption {
   id: string;
   speed: FeeSpeed;
   label: string;
-  amount: ApprovalFeeAmount;
+  amount?: ApprovalFeeAmount;
   fiat?: string;
   caption?: string;
+  rate?: string;
   disabledReason?: string;
+}
+
+interface FeeSummaryProps {
+  option: ApprovalFeeOption;
+}
+
+function FeeSummary({ option }: FeeSummaryProps) {
+  return (
+    <Flex justifyContent="space-between" alignItems="flex-start" flexWrap="wrap" gap="space.04">
+      <Stack gap="0" minWidth={0}>
+        <styled.span textStyle="label.02" overflowWrap="anywhere" unicodeBidi="isolate">
+          {option.label}
+        </styled.span>
+        {option.rate && (
+          <styled.span
+            textStyle="caption.01"
+            color="ink.text-subdued"
+            overflowWrap="anywhere"
+            unicodeBidi="isolate"
+          >
+            {option.rate}
+          </styled.span>
+        )}
+      </Stack>
+      <Stack gap="0" alignItems="flex-end" textAlign="right" minWidth={0} ml="auto">
+        {option.amount && (
+          <styled.span textStyle="label.02" overflowWrap="anywhere">
+            <ApprovalExactAmount value={option.amount.value} symbol={option.amount.symbol} />
+          </styled.span>
+        )}
+        {option.fiat && (
+          <styled.span
+            textStyle="caption.01"
+            color="ink.text-subdued"
+            overflowWrap="anywhere"
+            unicodeBidi="isolate"
+          >
+            {option.fiat}
+          </styled.span>
+        )}
+      </Stack>
+    </Flex>
+  );
 }
 
 interface ApprovalFeePickerProps {
@@ -46,14 +91,14 @@ export function ApprovalFeePicker({
   onApply,
   onDismiss,
 }: ApprovalFeePickerProps) {
-  const hasChoice = options.some(
-    option => option.id === value && option.disabledReason === undefined
-  );
+  const chosen = options.find(option => option.id === value && option.disabledReason === undefined);
+  const hasChoice = chosen !== undefined;
   return (
     <ApprovalTray
       title={feePickerTitle}
       maxHeight={feePickerMaxHeight}
       returnFocusRef={returnFocusRef}
+      summary={chosen && <FeeSummary option={chosen} />}
       action={{
         label: applyLabel,
         isDisabled: !hasChoice,
@@ -67,6 +112,11 @@ export function ApprovalFeePicker({
         {options.length === 0 && (
           <styled.p textStyle="body.02" color="ink.text-secondary" py="space.03">
             {noOptionsLabel}
+          </styled.p>
+        )}
+        {options.length > 0 && (
+          <styled.p textStyle="label.03" color="ink.text-subdued" pb="space.03" aria-hidden>
+            {feeListLabel}
           </styled.p>
         )}
         <ApprovalChoiceList label={feeListLabel} value={value} onValueChange={onValueChange}>

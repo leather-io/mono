@@ -178,7 +178,7 @@ export function ApprovalLegRow({
             noAmountLabel
           )}
         </styled.span>
-        <Box minWidth={0} overflowWrap="anywhere">
+        <Box minWidth={0} overflowWrap="anywhere" textStyle="label.02">
           {leg.script && <styled.span textStyle="code">{scriptTexts[leg.script]}</styled.span>}
           {leg.address !== undefined && isPrintableAscii(leg.address) && (
             <AddressDisplayer

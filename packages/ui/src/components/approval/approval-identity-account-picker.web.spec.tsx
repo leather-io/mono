@@ -4,10 +4,11 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, test, vi } from 'vitest';
 
 import { ApprovalAccountPicker } from './approval-identity.web';
-import { expectNothingShortened } from './approval.test-utils.web';
 
 const address = 'SP2J6ZY48GV1EZ5V2V5RB9MP66SW86PYKKNRV9EJ7';
 const bitcoinAddress = 'bc1qar0srrr7xfkvy5l643lydnw9re59gtzzwf5mdq';
+const shortAddress = 'SP2J…9EJ7';
+const shortBitcoinAddress = 'bc1q…5mdq';
 const reversedName = 'Member\u202E dengiS';
 const isolate = 'unicode-bidi_isolate';
 const wraps = 'ov-wrap_anywhere';
@@ -81,24 +82,24 @@ describe(ApprovalAccountPicker.name, () => {
       />
     );
     expect(describedText(screen.getByRole('button'))).toBe(
-      `Account 1Connected${address}${bitcoinAddress}`
+      `Account 1Connected${shortAddress}•${shortBitcoinAddress}`
     );
   });
 
-  test('shows both addresses in full, each isolated', () => {
+  test('shows both addresses in the short form, each isolated', () => {
     const { container } = render(
       <ApprovalAccountPicker
         account={{ ...account, name: 'Account 1', address }}
         bitcoinAddress={bitcoinAddress}
       />
     );
-    [address, bitcoinAddress].forEach(value => {
+    [shortAddress, shortBitcoinAddress].forEach(value => {
       const element = screen.getByText(value);
-      expect(element.textContent).toBe(value);
       expect(element.className).toContain(isolate);
       expect(element.className).toContain(wraps);
     });
-    expectNothingShortened(container);
+    expect(container.textContent).not.toContain(address);
+    expect(container.textContent).not.toContain(bitcoinAddress);
   });
 
   test('draws the Connected badge only when connected', () => {
@@ -141,12 +142,16 @@ describe(ApprovalAccountPicker.name, () => {
   });
 
   test.each([
-    ['a contract principal', `${address}.pool-v2`],
-    ['a Taproot address', 'bc1p5d7rjq7g6rdk2yhzks9smlaqtedr4dekq08ge8ztwac72sfr9rusxg3297'],
-    ['an upper-case bech32 address', 'BC1QAR0SRRR7XFKVY5L643LYDNW9RE59GTZZWF5MDQ'],
-  ])('shows %s in full', (_, value) => {
+    ['a contract principal', `${address}.pool-v2`, 'SP2J…9EJ7.pool-v2'],
+    [
+      'a Taproot address',
+      'bc1p5d7rjq7g6rdk2yhzks9smlaqtedr4dekq08ge8ztwac72sfr9rusxg3297',
+      'bc1p…3297',
+    ],
+    ['an upper-case bech32 address', 'BC1QAR0SRRR7XFKVY5L643LYDNW9RE59GTZZWF5MDQ', 'BC1Q…5MDQ'],
+  ])('shows %s in the short form', (_, value, shown) => {
     render(<ApprovalAccountPicker account={{ ...account, name: 'Account 1', address: value }} />);
-    expect(screen.getByText(value).textContent).toBe(value);
+    expect(screen.getByText(shown).textContent).toBe(shown);
     expect(screen.queryByText('No address')).toBeNull();
   });
 
@@ -157,7 +162,7 @@ describe(ApprovalAccountPicker.name, () => {
         bitcoinAddress=" "
       />
     );
-    expect(screen.getByText(address)).toBeTruthy();
+    expect(screen.getByText(shortAddress)).toBeTruthy();
     expect(screen.getByText('No address')).toBeTruthy();
   });
 

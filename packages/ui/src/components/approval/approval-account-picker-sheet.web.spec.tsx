@@ -26,6 +26,8 @@ const bodyHeight = 300;
 const address = 'SP2J6ZY48GV1EZ5V2V5RB9MP66SW86PYKKNRV9EJ7';
 const secondAddress = 'SP3FBR2AGK5H9QBDH3EEN6DF8EK8JY7RX8QJ5SVTE';
 const bitcoinAddress = 'bc1qar0srrr7xfkvy5l643lydnw9re59gtzzwf5mdq';
+const shortAddress = 'SP2J…9EJ7';
+const shortBitcoinAddress = 'bc1q…5mdq';
 const reversedName = 'Savings\u202E tnerruC';
 const manyCount = 200;
 const wallets: Wallets = [
@@ -171,25 +173,24 @@ describe(ApprovalAccountPickerSheet.name, () => {
 
   test('shows the selected state with a mark, not only a colour', () => {
     renderInTrayHost(sheet({ value: 'a2' }));
-    const marks = radios().map(
-      radio => radio.querySelectorAll('[aria-hidden]:last-child > div').length
-    );
+    const marks = radios().map(radio => radio.querySelectorAll('span[aria-hidden] > *').length);
     expect(marks).toEqual([0, 1, 0]);
   });
 
   test('each radio is named by the account alone and described by wallet, addresses, balance', () => {
     renderInTrayHost(sheet());
     const first = screen.getByRole('radio', { name: 'Account 1' });
-    expect(first.textContent).toContain(address);
-    expect(first.textContent).toContain(bitcoinAddress);
+    expect(first.textContent).toContain(shortAddress);
+    expect(first.textContent).toContain(shortBitcoinAddress);
+    expect(first.textContent).not.toContain(address);
     expect(describedText(first)).toBe(
-      `Wallet 1 | ${address} | ${bitcoinAddress} | Balance $1,949.76`
+      `Wallet 1 | ${shortAddress} | ${shortBitcoinAddress} | Balance $1,949.76`
     );
     expect(describedText(first)).not.toContain('Account 1');
     const second = screen.getByRole('radio', { name: 'Savings' });
-    expect(describedText(second)).toBe(`Wallet 1 | ${secondAddress}`);
+    expect(describedText(second)).toBe('Wallet 1 | SP3F…SVTE');
     const ledger = screen.getByRole('radio', { name: 'Ledger 1' });
-    expect(describedText(ledger)).toBe(`Ledger walletLedger | ${address}`);
+    expect(describedText(ledger)).toBe(`Ledger walletLedger | ${shortAddress}`);
   });
 
   test('the word Balance is for screen readers only and the figure stays isolated', () => {
@@ -510,13 +511,13 @@ describe(ApprovalAccountPickerSheet.name, () => {
     renderInTrayHost(sheet({ wallets: hostile, value: 'h1' }));
     const radio = screen.getByRole('radio', { name: secondAddress });
     const name = within(radio).getByText(secondAddress);
-    const real = within(radio).getByText(address);
+    const real = within(radio).getByText(shortAddress);
     expect(name.className).toContain('textStyle_label.02');
-    expect(real.className).toContain('textStyle_caption.01');
+    expect(real.parentElement?.className).toContain('textStyle_caption.01');
     expect(name.compareDocumentPosition(real) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
-  test('hostile names and addresses are isolated, whole and never shortened', () => {
+  test('hostile names are isolated and whole, and addresses take the short form', () => {
     const hostile: Wallets = [
       {
         name: `Wallet \u202E${longUnbroken}`,
@@ -538,8 +539,10 @@ describe(ApprovalAccountPickerSheet.name, () => {
     ];
     renderInTrayHost(sheet({ wallets: hostile, value: 'h1' }));
     const html = list().outerHTML;
-    shorteningStyles.forEach(style => expect(html).not.toContain(style));
-    expect(html.split(longUnbroken).length - 1).toBe(5);
+    shorteningStyles
+      .filter(style => style !== '…')
+      .forEach(style => expect(html).not.toContain(style));
+    expect(html.split(longUnbroken).length - 1).toBe(3);
     expect(screen.getByText(reversedName).className).toContain('unicode-bidi_isolate');
     expect(screen.getByText(`Wallet \u202E${longUnbroken}`).className).toContain(
       'unicode-bidi_isolate'
@@ -656,7 +659,7 @@ describe(ApprovalAccountPickerSheet.name, () => {
       },
     ];
     renderInTrayHost(sheet({ wallets: hostile, value: 'h1' }));
-    expect(describedText(radios()[0] ?? list())).toBe(`Wallet 1 | ${address}`);
+    expect(describedText(radios()[0] ?? list())).toBe(`Wallet 1 | ${shortAddress}`);
     expect(screen.queryByText('Balance')).toBeNull();
   });
 

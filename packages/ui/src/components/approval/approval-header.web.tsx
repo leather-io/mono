@@ -23,11 +23,8 @@ import type {
   ApprovalRequester,
 } from './approval-types.web';
 
-const captionIndent = '66px';
-const captionIndentFromWidth = '220px';
-const captionStyle = {
-  paddingInlineStart: `clamp(0px, (100% - ${captionIndentFromWidth}) * 999, ${captionIndent})`,
-};
+const identityTextMinWidth = '96px';
+const identityTextStyle = { flexBasis: identityTextMinWidth };
 const headerStyle = { ...approvalContentInsetStyle, paddingBottom: approvalInset };
 const detailsButton = css({
   display: 'inline-flex',
@@ -203,8 +200,12 @@ type ApprovalHeaderProps = ApprovalHeaderSigningProps | ApprovalHeaderConnecting
 export function ApprovalHeader({ requester, network, account, connecting }: ApprovalHeaderProps) {
   const siteOrigin = readSiteOrigin(requester);
   const pairAccount = account ?? connecting;
-  const lines = readDetailLines(requester, connecting !== undefined);
+  const isConnecting = connecting !== undefined;
+  const lines = readDetailLines(requester, isConnecting);
   const mark = requester.context?.status === 'neutral' ? undefined : requester.context;
+  const isMarkOnly =
+    mark !== undefined && readConnectionLines(requester, isConnecting).length === 0;
+  const hasDetails = lines.length > 0 && !isMarkOnly;
   return (
     <styled.header style={headerStyle}>
       <Flex alignItems="center" flexWrap="wrap" gap="space.01" pt="space.04">
@@ -215,28 +216,32 @@ export function ApprovalHeader({ requester, network, account, connecting }: Appr
             <ApprovalRequesterIcon origin={siteOrigin} />
           )}
         </Box>
-        <Box className={originName}>
-          {requester.source === 'internal' ? (
-            leatherName
-          ) : (
-            <ApprovalOriginName origin={siteOrigin} />
-          )}
-        </Box>
-        {lines.length > 0 && (
-          <Flex alignItems="center" gap="space.01" flexShrink={0}>
-            {mark && <ApprovalIdentityContextMark context={mark} />}
-            <HeaderDetails lines={lines} />
+        <Stack gap="0" flex="1" minWidth={0} style={identityTextStyle}>
+          <Flex alignItems="center" flexWrap="wrap" gap="space.01" minWidth={0}>
+            <Box className={originName}>
+              {requester.source === 'internal' ? (
+                leatherName
+              ) : (
+                <ApprovalOriginName origin={siteOrigin} />
+              )}
+            </Box>
+            {(mark || hasDetails) && (
+              <Flex alignItems="center" gap="space.01" flexShrink={0}>
+                {mark && <ApprovalIdentityContextMark context={mark} />}
+                {hasDetails && <HeaderDetails lines={lines} />}
+              </Flex>
+            )}
           </Flex>
-        )}
+          {pairAccount && (
+            <Box textStyle="caption.01">
+              <ApprovalAccountCaption account={pairAccount} />
+            </Box>
+          )}
+        </Stack>
         <Flex minWidth={0} maxWidth="100%" ml="auto" pl="space.02">
           <ApprovalNetworkChip network={network} />
         </Flex>
       </Flex>
-      {pairAccount && (
-        <Box textStyle="caption.01" style={captionStyle}>
-          <ApprovalAccountCaption account={pairAccount} />
-        </Box>
-      )}
     </styled.header>
   );
 }

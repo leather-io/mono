@@ -12,10 +12,10 @@ import {
 import { css } from 'leather-styles/css';
 import { Box, Flex, Stack, styled } from 'leather-styles/jsx';
 
+import { CheckmarkIcon } from '../../icons/checkmark-icon.web';
 import { LedgerIcon } from '../../icons/ledger-icon.web';
 import { Badge } from '../badge/badge.web';
 import { RadioGroup } from '../radio-group/radio-group.web';
-import { ApprovalChoiceIndicator } from './approval-choice.web';
 import { hasVisibleCharacter, isPrintableAscii } from './approval-format.web';
 import { ApprovalAccountSummary } from './approval-identity.web';
 import { approvalContentInsetStyle } from './approval-spacing.web';
@@ -171,7 +171,16 @@ function AccountListItem({
           <ApprovalAccountSummary
             account={option.account}
             bitcoinAddress={option.bitcoinAddress}
-            badge={isCurrent && <Badge label="Current" variant="info" flexShrink={0} />}
+            badge={
+              <>
+                {isSelected && (
+                  <styled.span display="inline-flex" flexShrink={0} aria-hidden>
+                    <CheckmarkIcon variant="small" />
+                  </styled.span>
+                )}
+                {isCurrent && <Badge label="Current" variant="info" flexShrink={0} />}
+              </>
+            }
             detailId={detailId}
             nameId={nameId}
             addressIdPrefix={addressId}
@@ -192,7 +201,6 @@ function AccountListItem({
             {option.fiatBalance}
           </styled.span>
         )}
-        <ApprovalChoiceIndicator isSelected={isSelected} />
       </Flex>
     </RadioGroup.Item>
   );

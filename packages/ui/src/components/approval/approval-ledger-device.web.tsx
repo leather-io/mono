@@ -177,10 +177,12 @@ export function ApprovalLedgerDevice({ stage }: ApprovalLedgerDeviceProps) {
   const { isSolo } = useApprovalOptions();
   const title = titleByStage.get(stage);
   if (title === undefined) return null;
+  const isConnection = connectionStages.includes(stage);
   return (
     <Stack gap="space.02" py="space.02" alignItems="center" minWidth={0}>
       <Flex
-        width="100%"
+        alignSelf="stretch"
+        mx={isConnection ? '-space.04' : undefined}
         minWidth={0}
         flexShrink={0}
         alignItems="center"
@@ -188,16 +190,14 @@ export function ApprovalLedgerDevice({ stage }: ApprovalLedgerDeviceProps) {
         style={{ height: artworkHeight }}
         aria-hidden="true"
       >
-        {connectionStages.includes(stage) ? (
+        {isConnection ? (
           <LedgerConnectionArtwork isAnimated={isSolo && stage === 'connect'} />
         ) : (
           <LedgerStill>{ledgerDeviceArtwork(stage)}</LedgerStill>
         )}
       </Flex>
       <Stack gap="space.01" alignItems="center" maxWidth="100%" aria-live="polite" aria-atomic>
-        <styled.p textStyle="label.02" textAlign="center" overflowWrap="anywhere">
-          {title}
-        </styled.p>
+        <styled.p srOnly>{title}</styled.p>
         {waitingStages.includes(stage) && (
           <styled.span
             textStyle="caption.01"

@@ -1,9 +1,9 @@
-import { type ReactNode, type Ref, useId } from 'react';
+import { Fragment, type ReactNode, type Ref, useId } from 'react';
 
 import { css } from 'leather-styles/css';
 import { Box, Flex, Stack, styled } from 'leather-styles/jsx';
 
-import { isDefined } from '@leather.io/utils';
+import { isDefined, truncateMiddle } from '@leather.io/utils';
 
 import { GlobeIcon } from '../../icons/globe-icon.web';
 import { LeatherLettermarkIcon } from '../../icons/leather-lettermark-icon.web';
@@ -164,7 +164,6 @@ interface ApprovalOriginNameProps {
 
 export function ApprovalOriginName({ origin }: ApprovalOriginNameProps) {
   const site = parseRequesterOrigin(origin);
-  const prefix = site.isKnown ? joinOriginPrefix(site) : '';
   return (
     <styled.span
       display="flex"
@@ -176,23 +175,10 @@ export function ApprovalOriginName({ origin }: ApprovalOriginNameProps) {
       <styled.span flexShrink={1} minWidth={0} maxWidth="100%" textAlign="left">
         {site.isKnown ? (
           <>
-            <styled.span
-              display={prefix ? 'block' : undefined}
-              overflowWrap="anywhere"
-              aria-hidden={prefix ? true : undefined}
-            >
-              {site.registrable}
+            <styled.span fontWeight={400} color="ink.text-subdued" overflowWrap="anywhere">
+              {joinOriginPrefix(site)}
             </styled.span>
-            {prefix && (
-              <styled.span
-                display="block"
-                fontWeight={400}
-                color="ink.text-subdued"
-                overflowWrap="anywhere"
-              >
-                {`${prefix}${site.registrable}`}
-              </styled.span>
-            )}
+            <styled.span overflowWrap="anywhere">{site.registrable}</styled.span>
           </>
         ) : (
           <styled.span fontWeight={400} color="ink.text-subdued">
@@ -299,9 +285,13 @@ function toShownName(name: string) {
   return hasVisibleCharacter(name) ? name : unnamedAccountLabel;
 }
 
-function toShownAddress(address: string) {
+const shortAddressEdgeLength = 4;
+const shortAddressMinLength = shortAddressEdgeLength * 2 + 1;
+
+function toShortAddress(address: string) {
   if (!isPrintableAscii(address)) return noAddressLabel;
-  return address;
+  if (address.length <= shortAddressMinLength) return address;
+  return truncateMiddle(address, shortAddressEdgeLength);
 }
 
 interface ApprovalAccountCaptionProps {
@@ -321,7 +311,7 @@ export function ApprovalAccountCaption({ account }: ApprovalAccountCaptionProps)
           <styled.span unicodeBidi="isolate">{name}</styled.span>
         ) : (
           <styled.span unicodeBidi="isolate" wordBreak="break-all">
-            {toShownAddress(account.address)}
+            {toShortAddress(account.address)}
           </styled.span>
         )}
       </styled.span>
@@ -383,6 +373,7 @@ interface ApprovalAccountSummaryProps {
 }
 
 const pickerBodyMinWidth = '96px';
+const addressSeparator = '•';
 
 export function ApprovalAccountSummary({
   account,
@@ -393,7 +384,7 @@ export function ApprovalAccountSummary({
   addressIdPrefix,
   hasDecorativeAvatar,
 }: ApprovalAccountSummaryProps) {
-  const addresses = [account.address, bitcoinAddress].filter(isDefined).map(toShownAddress);
+  const addresses = [account.address, bitcoinAddress].filter(isDefined).map(toShortAddress);
   return (
     <Flex alignItems="center" gap="space.03" flexWrap="wrap" minWidth={0}>
       <Box flexShrink={0} lineHeight={0} aria-hidden={hasDecorativeAvatar}>
@@ -412,19 +403,26 @@ export function ApprovalAccountSummary({
           </styled.span>
           {badge}
         </Flex>
-        {addresses.map((value, index) => (
-          <styled.span
-            key={index}
-            id={addressIdPrefix && `${addressIdPrefix}-${index}`}
-            display="block"
-            textStyle="caption.01"
-            color="ink.text-subdued"
-            overflowWrap="anywhere"
-            unicodeBidi="isolate"
-          >
-            {value}
-          </styled.span>
-        ))}
+        <Flex
+          alignItems="center"
+          columnGap="space.02"
+          flexWrap="wrap"
+          textStyle="caption.01"
+          color="ink.text-subdued"
+        >
+          {addresses.map((value, index) => (
+            <Fragment key={index}>
+              {index > 0 && <styled.span aria-hidden>{addressSeparator}</styled.span>}
+              <styled.span
+                id={addressIdPrefix && `${addressIdPrefix}-${index}`}
+                overflowWrap="anywhere"
+                unicodeBidi="isolate"
+              >
+                {value}
+              </styled.span>
+            </Fragment>
+          ))}
+        </Flex>
       </Stack>
     </Flex>
   );

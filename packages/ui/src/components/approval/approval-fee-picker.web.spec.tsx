@@ -81,8 +81,8 @@ afterEach(() => {
 describe(ApprovalFeePicker.name, () => {
   test('is a tray holding one radio group whose checked option follows the value', () => {
     const view = renderInTrayHost(picker());
-    expect(screen.getByRole('dialog', { name: 'Choose network fee' })).toBeTruthy();
-    expect(screen.getByRole('radiogroup', { name: 'Fee speed' })).toBeTruthy();
+    expect(screen.getByRole('dialog', { name: 'Network fee' })).toBeTruthy();
+    expect(screen.getByRole('radiogroup', { name: 'How fast' })).toBeTruthy();
     function checked() {
       return screen.getAllByRole('radio').map(radio => radio.getAttribute('aria-checked'));
     }
@@ -190,6 +190,35 @@ describe(ApprovalFeePicker.name, () => {
     expect(html.split(longUnbroken).length - 1).toBe(6);
     ['nowrap', 'trunc_', 'lc_', 'tov_', 'ov_hidden'].forEach(style =>
       expect(html).not.toContain(style)
+    );
+  });
+
+  test('the chosen option is summed up above the buttons with its rate, amount and fiat', () => {
+    const withRate = options.map(option =>
+      option.id === 'standard' ? { ...option, rate: '153 vB × 5 sat/vB' } : option
+    );
+    renderInTrayHost(picker({ options: withRate }));
+    const summary = screen.getByText('153 vB × 5 sat/vB').parentElement?.parentElement;
+    expect(summary?.textContent).toBe('Standard153 vB × 5 sat/vB0.003000 STX< $0.01');
+    const apply = screen.getByRole('button', { name: 'Apply fee' });
+    expect(
+      summary && summary.compareDocumentPosition(apply) & Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
+  });
+
+  test('an unavailable chosen option draws no summary', () => {
+    const withRate = options.map(option => ({ ...option, rate: 'rate line' }));
+    renderInTrayHost(picker({ options: withRate, value: 'fast' }));
+    expect(screen.queryByText('rate line')).toBeNull();
+  });
+
+  test('an option without an amount draws no amount', () => {
+    const custom: PickerProps['options'] = [
+      { id: 'custom', speed: 'custom', label: 'Custom', caption: 'Set your own rate' },
+    ];
+    renderInTrayHost(picker({ options: custom, value: 'custom' }));
+    expect(screen.getByRole('radio', { name: 'Custom' }).textContent).toBe(
+      'CustomSet your own rate'
     );
   });
 

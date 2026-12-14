@@ -182,6 +182,7 @@ interface ApprovalTrayProps {
   children: ReactNode;
   maxHeight?: string;
   isTall?: boolean;
+  summary?: ReactNode;
   action: ApprovalTrayAction;
   returnFocusRef: RefObject<HTMLElement | null>;
   onDismiss(): void;
@@ -196,6 +197,7 @@ function TrayContent({
   children,
   maxHeight = defaultTrayMaxHeight,
   isTall,
+  summary,
   action,
   returnFocusRef,
   onDismiss,
@@ -359,6 +361,7 @@ function TrayContent({
             </Box>
           </Box>
           <Box ref={footerRef} flexShrink={0} style={trayFooterStyle}>
+            {summary && <Box pb="space.03">{summary}</Box>}
             <Flex gap="space.02" flexWrap="wrap">
               <TrayButton label={cancelLabel} variant="outline" onClick={dismiss} />
               <TrayButton

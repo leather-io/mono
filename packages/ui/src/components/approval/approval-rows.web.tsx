@@ -488,7 +488,7 @@ export function ApprovalRecipientRow({
       >
         <Stack gap={shownName ? 'space.02' : 'space.01'} flex="1" minWidth={0}>
           {shownName && <ApprovalRecipientNameBlock name={shownName} />}
-          <Box minWidth={0} overflowWrap="anywhere">
+          <Box minWidth={0} overflowWrap="anywhere" textStyle="label.02">
             {addressHighlight && highlighted !== undefined && (
               <ApprovalHighlightedAddress
                 address={address}

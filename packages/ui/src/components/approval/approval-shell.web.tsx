@@ -11,6 +11,7 @@ import {
   useState,
 } from 'react';
 
+import { css } from 'leather-styles/css';
 import { Box, styled } from 'leather-styles/jsx';
 
 import { hasVisibleCharacter } from './approval-format.web';
@@ -55,6 +56,7 @@ const shellSelector = '[data-approval-shell]';
 const bodyLabel = 'Request details';
 const noTitleLabel = 'Review this request';
 const titleInset = { ...approvalContentInsetStyle, paddingBottom: approvalInset };
+const titleBox = css({ '& + [data-approval-section]': { '--approval-section-before': '0px' } });
 
 function isFocusInsideShell() {
   const active = document.activeElement;
@@ -209,14 +211,13 @@ export function ApprovalShell({
                   outlineOffset: '-2px',
                 }}
               >
-                <Box style={titleInset}>
+                <Box style={titleInset} className={titleBox}>
                   <styled.h1
                     id={titleId}
                     ref={titleRef}
                     tabIndex={-1}
                     outline="none"
                     textStyle="heading.03"
-                    textWrap="balance"
                     overflowWrap="anywhere"
                     _focusVisible={{
                       outline: '2px solid {colors.blue.action-primary-default}',

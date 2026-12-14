@@ -175,8 +175,8 @@ export function ApprovalQueueGallery() {
                   <ApprovalFeeRow
                     amount={
                       <ApprovalExactAmount
-                        value={shownFee?.amount.value ?? ''}
-                        symbol={shownFee?.amount.symbol ?? ''}
+                        value={shownFee?.amount?.value ?? ''}
+                        symbol={shownFee?.amount?.symbol ?? ''}
                       />
                     }
                     fiat={shownFee?.fiat}

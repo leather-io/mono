@@ -68,7 +68,7 @@ interface ApprovalChoiceIndicatorProps {
   isDisabled?: boolean;
 }
 
-export function ApprovalChoiceIndicator({ isSelected, isDisabled }: ApprovalChoiceIndicatorProps) {
+function ApprovalChoiceIndicator({ isSelected, isDisabled }: ApprovalChoiceIndicatorProps) {
   const fill = isDisabled ? 'ink.text-non-interactive' : 'ink.action-primary-default';
   return (
     <Flex

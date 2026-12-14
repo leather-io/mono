@@ -12,6 +12,7 @@ type Account = NonNullable<HeaderProps['account']>;
 
 const address = 'SP2J6ZY48GV1EZ5V2V5RB9MP66SW86PYKKNRV9EJ7';
 const mainnet: HeaderProps['network'] = { id: 'mainnet', name: 'Mainnet' };
+const shortAddress = 'SP2J…9EJ7';
 const account: Account = { icon: 'pizza', signer: 'software', name: 'Account 1', address };
 const site = {
   origin: 'https://app.bitflow.finance',
@@ -56,7 +57,7 @@ describe('ApprovalHeader requester', () => {
     const view = header();
     expect(view.container.textContent).toContain('app.bitflow.finance');
     expect(screen.getByText('bitflow.finance').className).not.toContain('ink.text-subdued');
-    expect(screen.getByText('app.bitflow.finance').className).toContain('ink.text-subdued');
+    expect(screen.getByText('app.').className).toContain('ink.text-subdued');
   });
 
   test.each([
@@ -146,12 +147,18 @@ describe('ApprovalHeader requester', () => {
     expect(detailsButton()?.getAttribute('aria-label')).toBe(label);
   });
 
-  test('the context is a named mark and its description can be opened', () => {
+  test('the context alone is a named mark with no details button', () => {
     header({ requester: { ...site, context } });
     const mark = screen.getByRole('img', {
       name: 'Reported site. This example site is reported for stealing funds.',
     });
     expect(mark.hasAttribute('title')).toBe(false);
+    expect(detailsButton()).toBeNull();
+  });
+
+  test('the context description can be opened when there is a connection note', () => {
+    header({ requester: { ...site, connection: 'not-connected', context } });
+    expect(screen.getByRole('img', { name: /^Reported site/ })).not.toBeNull();
     const button = detailsButton();
     expect(button).not.toBeNull();
     if (button) fireEvent.click(button);
@@ -176,7 +183,9 @@ describe('ApprovalHeader requester', () => {
 
   test('the details are shown as text, never as markup', () => {
     const description = '<b>bold</b> \u202Eevil';
-    header({ requester: { ...site, context: { ...context, description } } });
+    header({
+      requester: { ...site, connection: 'not-connected', context: { ...context, description } },
+    });
     const button = detailsButton();
     if (button) fireEvent.click(button);
     const dialog = screen.getByRole('dialog', { name: 'Connection details' });
@@ -186,11 +195,16 @@ describe('ApprovalHeader requester', () => {
 });
 
 describe('ApprovalHeader account', () => {
-  test('shows the name and the whole address', () => {
+  test('shows the name and the short form of the address', () => {
     const view = header({ account });
     expect(screen.getByText('Account 1')).not.toBeNull();
-    expect(screen.getByText(address)).not.toBeNull();
-    textShorteningStyles.forEach(style => expect(view.container.innerHTML).not.toContain(style));
+    expect(screen.getByText(shortAddress)).not.toBeNull();
+    expect(view.container.textContent).not.toContain(address);
+  });
+
+  test('an address too short to shorten is shown whole', () => {
+    const view = header({ account: { ...account, address: 'SP2J9EJ7A' } });
+    expect(view.container.textContent).toContain('Account 1 · SP2J9EJ7A');
   });
 
   test('a vault shows its name and the signing account', () => {
@@ -227,7 +241,7 @@ describe('ApprovalHeader account', () => {
   test('isolates the name and the address', () => {
     header({ account: { ...account, name: `\u202E${longUnbroken}` } });
     expect(screen.getByText(`\u202E${longUnbroken}`).className).toContain('isolate');
-    expect(screen.getByText(address).className).toContain('isolate');
+    expect(screen.getByText(shortAddress).className).toContain('isolate');
   });
 
   test('draws no account without one', () => {
@@ -238,7 +252,7 @@ describe('ApprovalHeader account', () => {
 
   test('a connecting account is drawn like a signing one', () => {
     const view = header({ connecting: account });
-    expect(view.container.textContent).toContain(`Account 1 · ${address}`);
+    expect(view.container.textContent).toContain(`Account 1 · ${shortAddress}`);
   });
 });
 
