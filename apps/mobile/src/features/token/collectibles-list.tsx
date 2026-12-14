@@ -2,17 +2,16 @@ import { type ReactElement } from 'react';
 import { useWindowDimensions } from 'react-native';
 
 import { ErrorFallbackTab } from '@/components/error/error';
-import { type FetchState } from '@/components/loading/fetch-state';
+import { RefreshControl } from '@/components/refresh-control/refresh-control';
 import { Screen } from '@/components/screen/screen';
-import { RefreshControl } from '@/features/refresh-control/refresh-control';
 import { CollectiblesListLoading } from '@/features/token/components/collectibles-list-loading';
 import { EmptyCollectiblesContent } from '@/features/token/components/empty-collectibles-content';
+import { type FetchState } from '@/queries/fetch-state';
 import { useRouter } from 'expo-router';
 
 import { type NonFungibleCryptoAsset } from '@leather.io/models';
 import { getAssetId, serializeAssetId } from '@leather.io/utils';
 
-import { useCollectibleDetailsFlag } from '../feature-flags';
 import { Sip9 } from './stacks/sip9';
 
 interface RenderCollectibleProps {
@@ -43,7 +42,6 @@ export function CollectiblesList({ collectiblesState, header }: CollectiblesList
   const collectibles = collectiblesState.state === 'success' ? collectiblesState.value : [];
   const height = useCollectibleListItemHeight();
   const router = useRouter();
-  const collectiblesDetailsFlag = useCollectibleDetailsFlag();
 
   const isLoading = collectiblesState.state === 'loading';
   const isError = collectiblesState.state === 'error';
@@ -56,13 +54,11 @@ export function CollectiblesList({ collectiblesState, header }: CollectiblesList
         renderCollectible({
           item,
           height,
-          onPress: collectiblesDetailsFlag
-            ? () =>
-                router.navigate({
-                  pathname: '/(tabs)/(index)/[assetId]',
-                  params: { assetId: serializeAssetId(getAssetId(item)) },
-                })
-            : undefined,
+          onPress: () =>
+            router.navigate({
+              pathname: '/(tabs)/(index)/[assetId]',
+              params: { assetId: serializeAssetId(getAssetId(item)) },
+            }),
         })
       }
       getItemType={item => item.protocol}

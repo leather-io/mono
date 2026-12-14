@@ -1,14 +1,14 @@
 import { ActionButtons } from '@/components/action-buttons';
 import { Balance } from '@/components/balance/balance';
 import { PriceChange } from '@/components/balance/price-change';
-import { type FetchState } from '@/components/loading';
+import { NetworkBadge } from '@/components/network-badge';
 import { Screen } from '@/components/screen/screen';
 import { HeaderTitle } from '@/components/screen/screen-header/components/header-title';
 import { useGlobalSheets } from '@/core/global-sheet-provider';
-import { NetworkBadge } from '@/features/settings/network-badge';
 import { TokenActivity } from '@/features/token/components/token-activity';
 import { TokenDetailsTable } from '@/features/token/components/token-details-table';
 import { TokenOverview } from '@/features/token/components/token-overview';
+import { type FetchState } from '@/queries/fetch-state';
 
 import { type BlockchainActivityItem, type TokenBalance } from '@leather.io/features';
 import { type FungibleCryptoAsset, isSwappableAsset } from '@leather.io/models';
@@ -119,16 +119,13 @@ export function Token({
               name={name}
               layer={layer}
               price={
-                <Box flexDirection="row" alignItems="center" gap="1">
-                  <SkeletonLoader height={23} maxWidth={120} isLoading={isLoading}>
-                    <Balance
-                      balance={price}
-                      formattingOptions={{ showCurrency: false }}
-                      variant="label02"
-                      lineHeight={16}
-                    />
-                  </SkeletonLoader>
-                </Box>
+                <SkeletonLoader height={23} maxWidth={120} isLoading={isLoading}>
+                  <Balance
+                    balance={price}
+                    formattingOptions={{ showCurrency: false }}
+                    variant="label02"
+                  />
+                </SkeletonLoader>
               }
               priceChange={
                 <Box flexDirection="row" alignItems="baseline" gap="1">

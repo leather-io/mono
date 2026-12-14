@@ -40,6 +40,8 @@ export const RouteUrls = {
   PlaygroundPageGallery: '/playground/page-gallery',
   PlaygroundStakingStates: '/playground/staking-states',
   PlaygroundUpdateStakeSwitch: '/playground/update-stake-switch',
+  PlaygroundComplianceStates: '/playground/compliance-states',
+  PlaygroundComplianceUi: '/playground/compliance-ui',
   Staking: '/staking',
   StakingStatus: '/staking/status',
   StakingByosm: '/staking/pool/byosm',
