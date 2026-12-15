@@ -4,6 +4,14 @@ const byteRange = 256;
 const wideSizeBytes: Partial<Record<number, number>> = { 0xfd: 2, 0xfe: 4, 0xff: 8 };
 const publicKeyEntryTypes = new Set([0x01, 0x02, 0x06, 0x07, 0x14]);
 
+export function tryOrNull<T>(compute: () => T): T | null {
+  try {
+    return compute();
+  } catch {
+    return null;
+  }
+}
+
 interface SizeRead {
   value: number;
   next: number;

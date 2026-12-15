@@ -22,7 +22,7 @@ import type {
   PsbtApprovalTaprootKeyPath,
   ReadPsbtForApprovalArgs,
 } from './psbt-approval-reading.types';
-import { scanPsbtMaps } from './psbt-approval-scan';
+import { scanPsbtMaps, tryOrNull } from './psbt-approval-scan';
 
 export const maxPsbtApprovalBytes = 4 * 1024 * 1024;
 const opReturn = 0x6a;
@@ -66,14 +66,6 @@ export function toXOnlyAccountKey(publicKey: Uint8Array) {
   const hasKeyPrefix = prefix === evenKeyPrefix || prefix === oddKeyPrefix;
   if (publicKey.length === compressedPublicKeyLength && hasKeyPrefix) return publicKey.slice(1);
   return null;
-}
-
-function tryOrNull<T>(compute: () => T): T | null {
-  try {
-    return compute();
-  } catch {
-    return null;
-  }
 }
 
 function getNativeSegwitScript(publicKey: Uint8Array, network: BtcNetwork) {

@@ -120,9 +120,15 @@ export type PsbtApprovalFeeRate =
   | { status: 'bounded'; atLeastSatsPerVbyte: number; atMostSatsPerVbyte: number }
   | { status: 'unknown' };
 
+export interface PsbtApprovalWitnessBounds {
+  atLeast: number;
+  atMost: number;
+}
+
 export type PsbtApprovalSizedSpend =
   | { kind: 'native-segwit' }
-  | { kind: 'taproot'; keyPath: PsbtApprovalTaprootKeyPath };
+  | { kind: 'taproot'; keyPath: PsbtApprovalTaprootKeyPath }
+  | { kind: 'policy'; witnessBytes: PsbtApprovalWitnessBounds };
 
 export interface PsbtApprovalSizedInput {
   index: number;

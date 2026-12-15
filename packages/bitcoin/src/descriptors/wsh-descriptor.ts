@@ -200,7 +200,7 @@ export function compileWshDescriptor(descriptor: string, index = 0): CompiledWsh
 
 const pubkeyHashLength = 20;
 
-function isP2wpkhScriptCode(witnessScript: Uint8Array) {
+export function isP2wpkhScriptCode(witnessScript: Uint8Array) {
   const [dup, hash160, keyHash, equalVerify, checkSig, ...rest] = btc.Script.decode(witnessScript);
   return (
     rest.length === 0 &&
@@ -442,6 +442,33 @@ function isSequenceSatisfied(inputSequence: number, requiredSequence: number) {
   );
 }
 
+interface MeetsWshDescriptorTimeLocksArgs {
+  instance: OutputInstance;
+  lockTime: number;
+  version: number;
+  sequence: number;
+}
+
+export function meetsWshDescriptorTimeLocks({
+  instance,
+  lockTime,
+  version,
+  sequence,
+}: MeetsWshDescriptorTimeLocksArgs) {
+  const requiredLockTime = instance.getLockTime();
+  if (requiredLockTime !== undefined) {
+    if (!isLockTimeSatisfied(lockTime, requiredLockTime)) return false;
+    if (sequence === sequenceFinal) return false;
+  }
+
+  const requiredSequence = instance.getSequence();
+  if (requiredSequence !== undefined) {
+    if (version < csvMinTxVersion) return false;
+    if (!isSequenceSatisfied(sequence, requiredSequence)) return false;
+  }
+  return true;
+}
+
 export interface FinalizeWshDescriptorPsbtArgs {
   signedPsbt: Uint8Array;
   preimagePsbt: Uint8Array;
@@ -514,17 +541,13 @@ export function finalizeWshDescriptorPsbt({
       const inputSequence = psbt.txInputs[index]?.sequence;
       if (inputSequence === undefined) return unsatisfiedResult;
 
-      const requiredLockTime = instance.getLockTime();
-      if (requiredLockTime !== undefined) {
-        if (!isLockTimeSatisfied(psbt.locktime, requiredLockTime)) return unsatisfiedResult;
-        if (inputSequence === sequenceFinal) return unsatisfiedResult;
-      }
-
-      const requiredSequence = instance.getSequence();
-      if (requiredSequence !== undefined) {
-        if (psbt.version < csvMinTxVersion) return unsatisfiedResult;
-        if (!isSequenceSatisfied(inputSequence, requiredSequence)) return unsatisfiedResult;
-      }
+      const meetsTimeLocks = meetsWshDescriptorTimeLocks({
+        instance,
+        lockTime: psbt.locktime,
+        version: psbt.version,
+        sequence: inputSequence,
+      });
+      if (!meetsTimeLocks) return unsatisfiedResult;
 
       // bitcoinerlab v3 removed Output.finalizePsbtInput, so finalize here: the
       // satisfier plans the miniscript solution from the signatures present on

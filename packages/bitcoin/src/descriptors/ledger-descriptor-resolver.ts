@@ -16,7 +16,6 @@ import {
 const base58check = createBase58check(sha256);
 
 type GlobalXpub = NonNullable<Psbt['data']['globalMap']['globalXpub']>[number];
-type Bip32Derivation = NonNullable<Psbt['data']['inputs'][number]['bip32Derivation']>[number];
 type RawPublicKey = KeyInfo & { pubkey: Uint8Array };
 
 export interface ResolveLedgerSignableDescriptorArgs {
@@ -24,6 +23,8 @@ export interface ResolveLedgerSignableDescriptorArgs {
   psbt: Uint8Array;
   inputIndexes: number[];
   accountKey: AccountDescriptorKey['key'];
+  compiled?: CompiledWshDescriptor;
+  maxKeyDerivations?: number;
 }
 
 function assertRawPublicKey(key: KeyInfo): asserts key is RawPublicKey {
@@ -42,11 +43,10 @@ function getForeignRawPublicKeys(keys: KeyInfo[], accountKey: RawPublicKey): Raw
 
 function resolveKeyExpression(
   globalXpub: GlobalXpub,
-  derivation: Bip32Derivation,
+  path: string,
   publicKey: string
 ): string | null {
-  if (!derivation.path.startsWith(`${globalXpub.path}/`)) return null;
-  const keyPath = derivation.path.slice(globalXpub.path.length);
+  const keyPath = path.slice(globalXpub.path.length);
   try {
     const xpub = base58check.encode(globalXpub.extendedPubkey);
     const derivedKeychain = deriveKeychainFromXpub(xpub).derive(`m${keyPath}`);
@@ -70,31 +70,55 @@ function compilesToSameScripts(descriptor: string, compiled: CompiledWshDescript
   }
 }
 
+interface KeyDerivationBudget {
+  left: number;
+}
+
+function findKeyExpression(
+  globalXpubs: GlobalXpub[],
+  paths: string[],
+  publicKey: string,
+  budget: KeyDerivationBudget
+): string | null {
+  for (const path of paths) {
+    for (const globalXpub of globalXpubs) {
+      if (!path.startsWith(`${globalXpub.path}/`)) continue;
+      if (budget.left <= 0) return null;
+      budget.left -= 1;
+      const keyExpression = resolveKeyExpression(globalXpub, path, publicKey);
+      if (keyExpression) return keyExpression;
+    }
+  }
+  return null;
+}
+
 export function resolveLedgerSignableDescriptor({
   descriptor,
   psbt: rawPsbt,
   inputIndexes,
   accountKey,
+  compiled = compileWshDescriptor(descriptor),
+  maxKeyDerivations = Number.POSITIVE_INFINITY,
 }: ResolveLedgerSignableDescriptorArgs): string | null {
-  const compiled = compileWshDescriptor(descriptor);
   const foreignKeys = getForeignRawPublicKeys(compiled.keys, accountKey);
   if (!foreignKeys.length) return descriptor;
 
   const psbt = Psbt.fromBuffer(rawPsbt);
   const globalXpubs = psbt.data.globalMap.globalXpub ?? [];
   const derivations = inputIndexes.flatMap(index => psbt.data.inputs[index]?.bip32Derivation ?? []);
+  const budget: KeyDerivationBudget = { left: maxKeyDerivations };
 
   const resolvedDescriptor = foreignKeys.reduce<string | null>((current, rawKey) => {
     if (current === null) return null;
     const publicKey = bytesToHex(rawKey.pubkey);
-    const keyExpression = derivations
-      .filter(derivation => bytesToHex(derivation.pubkey) === publicKey)
-      .flatMap(derivation =>
-        globalXpubs.flatMap(
-          globalXpub => resolveKeyExpression(globalXpub, derivation, publicKey) ?? []
-        )
-      )
-      .at(0);
+    const paths = [
+      ...new Set(
+        derivations
+          .filter(derivation => bytesToHex(derivation.pubkey) === publicKey)
+          .map(derivation => derivation.path)
+      ),
+    ];
+    const keyExpression = findKeyExpression(globalXpubs, paths, publicKey, budget);
     return keyExpression ? current.replaceAll(rawKey.keyExpression, keyExpression) : null;
   }, stripDescriptorChecksum(descriptor));
 

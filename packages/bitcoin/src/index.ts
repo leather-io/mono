@@ -33,6 +33,12 @@ export * from './psbt/psbt-details';
 export * from './psbt/psbt-approval-reading';
 export * from './psbt/psbt-approval-reading.types';
 export {
+  isAccountExtendedKey,
+  maxSavedPolicies,
+  readPsbtPolicyForApproval,
+} from './psbt/psbt-approval-policy';
+export * from './psbt/psbt-approval-policy.types';
+export {
   commitsToAllOutputs,
   commitsToSameIndexOutput,
   getEffectiveSighash,
