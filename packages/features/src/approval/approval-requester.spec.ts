@@ -69,6 +69,19 @@ describe(getRequesterBlockReasons.name, () => {
     });
     expect(getRequesterBlockReasons(requester)).toEqual(['requester-not-connected']);
   });
+
+  test('lets a request that asks to connect skip only the connection check', () => {
+    const requester = toApprovalRequesterView({
+      source: 'external',
+      origin: 'data:text/html,hi',
+      connection: 'not-connected',
+      flagged: true,
+    });
+    expect(getRequesterBlockReasons(requester, false)).toEqual([
+      'invalid-requester-origin',
+      'flagged-requester',
+    ]);
+  });
 });
 
 describe(getRequesterWarningReasons.name, () => {

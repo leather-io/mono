@@ -191,3 +191,18 @@ export type {
   BitcoinMessageWarningReason,
 } from './approval/bitcoin-message-approval.types';
 export { createBitcoinMessageApproval } from './approval/bitcoin-message-approval';
+export type {
+  ConnectAddress,
+  ConnectApproval,
+  ConnectApprovalContext,
+  ConnectApprovalFailure,
+  ConnectApprovalResult,
+  ConnectBitcoinKey,
+  ConnectBlockReason,
+  ConnectChain,
+  ConnectMethod,
+  ConnectPolicyAccount,
+  ConnectSignable,
+  ConnectWarningReason,
+} from './approval/connect-approval.types';
+export { createConnectApproval } from './approval/connect-approval';

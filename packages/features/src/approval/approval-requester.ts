@@ -19,13 +19,14 @@ export function toApprovalRequesterView(requester: ApprovalRequester): ApprovalR
   return view;
 }
 
-export function getRequesterBlockReasons(requester: ApprovalRequesterView) {
+export function getRequesterBlockReasons(requester: ApprovalRequesterView, needsConnection = true) {
   const reasons: ApprovalRequesterBlockReason[] = [];
   if (requester.source === 'internal') return reasons;
   const hasInvalidOrigin = !requester.origin.ok || requester.frameOrigin?.ok === false;
   if (hasInvalidOrigin) reasons.push('invalid-requester-origin');
   if (requester.flagged) reasons.push('flagged-requester');
-  if (requester.connection !== 'connected') reasons.push('requester-not-connected');
+  if (needsConnection && requester.connection !== 'connected')
+    reasons.push('requester-not-connected');
   return reasons;
 }
 

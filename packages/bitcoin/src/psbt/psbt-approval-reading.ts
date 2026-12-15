@@ -5,8 +5,11 @@ import { TAP_LEAF_VERSION, tapLeafHash } from '@scure/btc-signer/payment';
 import { type TransactionInput } from '@scure/btc-signer/psbt';
 import { equalBytes, sha256x2, tagSchnorr } from '@scure/btc-signer/utils';
 
+import type { BitcoinNetworkModes } from '@leather.io/models';
+
 import { getBtcSignerLibNetworkConfigByMode } from '../utils/bitcoin.network';
 import type {
+  PsbtApprovalAccountAddresses,
   PsbtApprovalAccountKeys,
   PsbtApprovalAccountMatch,
   PsbtApprovalAccountScript,
@@ -106,6 +109,18 @@ function getAccountScripts(
   if (accountKeys.nativeSegwit && !nativeSegwit) return null;
   if (accountKeys.taproot && !taproot) return null;
   return { nativeSegwit, taproot };
+}
+
+export function readAccountAddressesForApproval(
+  accountKeys: PsbtApprovalAccountKeys,
+  network: BitcoinNetworkModes
+): PsbtApprovalAccountAddresses | null {
+  const scripts = getAccountScripts(accountKeys, getBtcSignerLibNetworkConfigByMode(network));
+  if (!scripts) return null;
+  return {
+    nativeSegwit: scripts.nativeSegwit?.address ?? null,
+    taproot: scripts.taproot?.address ?? null,
+  };
 }
 
 const addressTypes: Partial<Record<string, PsbtApprovalAddressType>> = {

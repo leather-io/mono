@@ -86,10 +86,17 @@ function toSignableState<
   return { ...state, signable };
 }
 
+interface ApprovalFlowOptions {
+  needsConnection: boolean;
+}
+
+const defaultFlowOptions: ApprovalFlowOptions = { needsConnection: true };
+
 export function createApproval<TModel extends ApprovalModelTypes>(
   context: TModel['context'],
   copyExtras: (context: TModel['context']) => TModel['extras'],
-  derive: (shown: ApprovalShownContext<TModel>) => ApprovalDerivation<TModel>
+  derive: (shown: ApprovalShownContext<TModel>) => ApprovalDerivation<TModel>,
+  { needsConnection }: ApprovalFlowOptions = defaultFlowOptions
 ): ApprovalResult<TModel['approval'], TModel['failure']> {
   try {
     const base = copyContext(context);
@@ -100,7 +107,10 @@ export function createApproval<TModel extends ApprovalModelTypes>(
     const requester = toApprovalRequesterView(base.requester);
     const state = toSignableState(
       resolveApprovalState({
-        blockReasons: [...findings.blockReasons, ...getRequesterBlockReasons(requester)],
+        blockReasons: [
+          ...findings.blockReasons,
+          ...getRequesterBlockReasons(requester, needsConnection),
+        ],
         warningReasons: [...getRequesterWarningReasons(requester), ...findings.warningReasons],
         noteReasons: [],
         signable: findings.signable,
