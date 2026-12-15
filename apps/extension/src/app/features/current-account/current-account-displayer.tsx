@@ -12,6 +12,7 @@ import { AccountListItemLayout } from '@app/components/account/account-list-item
 import { AccountNameLayout } from '@app/components/account/account-name';
 import { getLedgerAccountIndicator } from '@app/components/account/ledger-account-indicator';
 import { PolicyTotalBalance } from '@app/components/account/policy-total-balance';
+import { VaultAccountAvatar } from '@app/components/account/vault-account-avatar';
 import { useCurrentAccountId } from '@app/store/accounts/account';
 import { useStacksAccount } from '@app/store/accounts/blockchain/stacks/stacks-account.hooks';
 import { type PolicyStore, parsePolicyParent } from '@app/store/policy/policy-store.utils';
@@ -36,7 +37,7 @@ function CurrentPolicyDisplayer({
       {...parent}
       accountAddresses={<Caption>{truncateMiddle(policy.address, 5)}</Caption>}
       accountName={<AccountNameLayout>{displayName}</AccountNameLayout>}
-      avatar={<AccountAvatarItem index={parent.accountIndex} publicKey={policy.address} />}
+      avatar={<VaultAccountAvatar />}
       balanceLabel={<PolicyTotalBalance policy={policy} />}
       isLoading={false}
       isSelected={false}

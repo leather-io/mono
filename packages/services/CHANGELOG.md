@@ -413,6 +413,25 @@
   * devDependencies
     * @leather.io/rpc bumped to 2.20.14
 
+## [1.69.0](https://github.com/leather-io/mono/compare/@leather.io/services-v1.68.0...@leather.io/services-v1.69.0) (2026-12-11)
+
+
+### Features
+
+* **extension:** warn ledger users whose taproot address has sent transactions ([#3119](https://github.com/leather-io/mono/issues/3119)) ([f96770e](https://github.com/leather-io/mono/commit/f96770e80545cbcbb8c8365ffaa533677fbc82de))
+
+
+### Bug Fixes
+
+* **services:** freeze sbtc aggregate key ([#3111](https://github.com/leather-io/mono/issues/3111)) ([951e406](https://github.com/leather-io/mono/commit/951e406b8e5daec1970a50c3106226bde4ce502b))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * @leather.io/bitcoin bumped to 0.42.4
+
 ## [1.68.0](https://github.com/leather-io/mono/compare/@leather.io/services-v1.67.0...@leather.io/services-v1.68.0) (2026-12-07)
 
 

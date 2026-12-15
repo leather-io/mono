@@ -109,7 +109,7 @@ const sbtcBridgeDepositStrategy: ExecutionStrategy = {
   async getNetworkFee(dependencies, signal?: AbortSignal) {
     const { accountRequest, derivedAmounts, isSendingMax, services, bitcoin } = dependencies;
     assertExistence(bitcoin, 'Bitcoin dependencies missing for sbtc-bridge-deposit fee estimation');
-    const signersPublicKey = await services.swapService.getSbtcSignersPublicKey(signal);
+    const signersPublicKey = await services.swapService.getSbtcSignersPublicKey();
     const depositAmount = derivedAmounts.crypto ?? createMoney(0, 'BTC');
     const deposit = buildSbtcBridgeDepositTx(
       depositAmount.amount.toNumber(),

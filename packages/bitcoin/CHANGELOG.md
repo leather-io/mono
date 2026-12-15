@@ -939,6 +939,13 @@
     * @leather.io/prettier-config bumped to 0.9.0
     * @leather.io/rpc bumped to 2.20.17
 
+## [0.42.4](https://github.com/leather-io/mono/compare/@leather.io/bitcoin-v0.42.3...@leather.io/bitcoin-v0.42.4) (2026-12-11)
+
+
+### Bug Fixes
+
+* descriptor scriptcode forgery ([#2619](https://github.com/leather-io/mono/issues/2619)) ([95e8f00](https://github.com/leather-io/mono/commit/95e8f0061b2db39286502d196115e65d3c496fcb))
+
 ## [0.42.3](https://github.com/leather-io/mono/compare/@leather.io/bitcoin-v0.42.2...@leather.io/bitcoin-v0.42.3) (2026-12-07)
 
 
