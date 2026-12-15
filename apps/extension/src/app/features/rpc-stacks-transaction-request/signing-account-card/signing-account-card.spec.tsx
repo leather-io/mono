@@ -28,10 +28,6 @@ vi.mock('@app/store/policy/policy.selectors', () => ({
   usePolicyDisplayName: () => policyDisplayNameMock(),
 }));
 
-vi.mock('@app/store/policy/policy-store.utils', () => ({
-  parsePolicyParent: () => ({ fingerprint: 'abc123', accountIndex: 1 }),
-}));
-
 vi.mock('@app/store/wallets/wallet.selectors', async importOriginal => ({
   ...(await importOriginal<typeof WalletSelectors>()),
   useWalletEntities: () => walletEntitiesMock(),
@@ -62,15 +58,19 @@ vi.mock('@leather.io/ui', () => {
   };
   return {
     Approver,
+    Avatar: () => null,
+    VaultIcon: () => null,
     Caption({ children }: { children: React.ReactNode }) {
       return <span>{children}</span>;
     },
     ItemLayout({
+      img,
       titleLeft,
       captionLeft,
       titleRight,
       captionRight,
     }: {
+      img: React.ReactNode;
       titleLeft: React.ReactNode;
       captionLeft: React.ReactNode;
       titleRight: React.ReactNode;
@@ -78,6 +78,7 @@ vi.mock('@leather.io/ui', () => {
     }) {
       return (
         <div>
+          {img}
           {titleLeft}
           {captionLeft}
           {titleRight}
@@ -132,6 +133,7 @@ describe(SigningAccountCard.name, () => {
 
     // Transacting with account -> the multisig
     expect(html).toContain('Transacting with account');
+    expect(html).toContain('aria-label="Vault account"');
     expect(html).toContain('Family vault');
     expect(html).toContain('SM3K…5MKN');
 

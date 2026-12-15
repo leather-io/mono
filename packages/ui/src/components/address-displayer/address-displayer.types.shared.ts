@@ -1,3 +1,4 @@
-export interface AddressDisplayerBaseProps {
+export interface AddressDisplayerBaseProps<TextStyle> {
   address: string;
+  textStyle?: TextStyle;
 }

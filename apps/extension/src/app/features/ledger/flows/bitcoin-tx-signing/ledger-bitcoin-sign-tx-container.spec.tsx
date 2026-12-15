@@ -24,6 +24,7 @@ const mocks = vi.hoisted(() => ({
   toAwaitingDeviceOperation: vi.fn(),
   toOperationRejectedStep: vi.fn(),
   toErrorStep: vi.fn(),
+  toBitcoinAppOutdatedWarning: vi.fn(),
   cancelLedgerAction: vi.fn(),
   settleLedgerAction: vi.fn(),
   transactionSignedOnLedgerRejected: vi.fn(),
@@ -49,6 +50,7 @@ vi.mock('@app/features/ledger/flow/ledger-flow.context', () => ({
     toAwaitingDeviceOperation: mocks.toAwaitingDeviceOperation,
     toOperationRejectedStep: mocks.toOperationRejectedStep,
     toErrorStep: mocks.toErrorStep,
+    toBitcoinAppOutdatedWarning: mocks.toBitcoinAppOutdatedWarning,
     cancelLedgerAction: mocks.cancelLedgerAction,
     settleLedgerAction: mocks.settleLedgerAction,
   }),
@@ -114,7 +116,7 @@ vi.mock('@shared/logger', () => ({
   logger: { error: vi.fn(), warn: vi.fn(), info: vi.fn(), debug: vi.fn() },
 }));
 
-const bitcoinAppVersion = { name: 'Bitcoin', version: '2.1.0', chain: 'bitcoin' };
+const bitcoinAppVersion = { name: 'Bitcoin', version: '2.6.0', chain: 'bitcoin' };
 const psbt = new btc.Transaction().toPSBT();
 const requestId = 1;
 const deniedError = Object.assign(new Error('Rejected by user'), {
@@ -205,6 +207,23 @@ describe('LedgerSignBitcoinTxContainer', () => {
 
     expectSettledOnceWith({ status: 'signed', value: signedPsbt });
     expect(mocks.toOperationRejectedStep).not.toHaveBeenCalled();
+    expect(mocks.disconnect).toHaveBeenCalledOnce();
+  });
+
+  test('stops at the outdated app warning when the Bitcoin app is below the minimum', async () => {
+    const { context } = setupSignTransaction({});
+    mocks.getBitcoinAppVersion.mockResolvedValue({ ...bitcoinAppVersion, version: '2.5.9' });
+
+    await act(async () => {
+      await context.signTransaction();
+    });
+
+    expect(mocks.toBitcoinAppOutdatedWarning).toHaveBeenCalledWith({
+      currentVersion: '2.5.9',
+      requiredVersion: '2.6.0',
+    });
+    expect(mocks.signLedger).not.toHaveBeenCalled();
+    expect(mocks.settleLedgerAction).not.toHaveBeenCalled();
     expect(mocks.disconnect).toHaveBeenCalledOnce();
   });
 
