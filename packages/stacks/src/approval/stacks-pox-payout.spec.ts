@@ -3,17 +3,14 @@ import {
   type ClarityValue,
   bufferCV,
   createContractCallPayload,
-  intCV,
   listCV,
   noneCV,
-  responseErrorCV,
-  responseOkCV,
   serializeCV,
   someCV,
-  stringAsciiCV,
   tupleCV,
   uintCV,
 } from '@stacks/transactions';
+import fc from 'fast-check';
 import { describe, expect, test } from 'vitest';
 
 import type { NetworkModes } from '@leather.io/models';
@@ -21,13 +18,27 @@ import type { NetworkModes } from '@leather.io/models';
 import {
   bootAddress,
   calldata,
-  otherAddress,
   p2wpkhHash,
   p2wpkhTestnet,
   poxAddress,
   signerManager,
   stakeArgs,
 } from './stacks-approval-fixtures';
+import {
+  accountAddresses,
+  amountArbitrary,
+  clarityNameArbitrary,
+  clarityValueArbitrary,
+  contractNameArbitrary,
+  nestingArbitrary,
+  payoutFunctionNames,
+  payoutSettingsArbitrary,
+  toPayoutCalldata,
+  toPayoutFunctionArgs,
+  toPoxAddressValue,
+  unreadableCalldataArbitrary,
+  unreadablePoxAddressArbitrary,
+} from './stacks-approval-generators.test-utils';
 import { getStacksApprovalPayout, getStacksApprovalPoxAddresses } from './stacks-pox-payout';
 
 const p2wpkhMainnet = 'bc1qw508d6qejxtdg4y5r3zarvary0c5xw7kv8f3t4';
@@ -158,42 +169,6 @@ function tupleHex(fields: [string, ClarityValue][]) {
 }
 
 describe(getStacksApprovalPayout.name, () => {
-  test.each([
-    ['stake', stakeArgs(noneCV())],
-    ['stake-update', [signerManager, signerManager, uintCV(1), uintCV(0), noneCV()]],
-    ['register-for-bond', [uintCV(0), signerManager, uintCV(1), uintCV(2), noneCV()]],
-    ['update-bond-registration', [signerManager, signerManager, noneCV()]],
-  ])('reads none as clearing the payout address in %s', (functionName, functionArgs) => {
-    expect(read({ functionName, functionArgs })).toEqual({ kind: 'none' });
-  });
-
-  test('reads a payout address alone', () => {
-    expect(readSettings(tupleCV({ 'pox-addr': poxAddress('04', p2wpkhHash) }))).toEqual({
-      kind: 'address',
-      version: 4,
-      hashbytes: p2wpkhHash,
-      bitcoinAddress: p2wpkhTestnet,
-      maxFee: null,
-      minClaim: null,
-    });
-  });
-
-  test('reads a payout address with a maximum fee', () => {
-    expect(readSettings(defaultSettings)).toMatchObject({ maxFee: 1000n, minClaim: null });
-  });
-
-  test('reads a payout address with a maximum fee and a minimum claim', () => {
-    expect(
-      readSettings(
-        tupleCV({
-          'pox-addr': poxAddress('04', p2wpkhHash),
-          'max-fee': uintCV(1000),
-          'min-claim': uintCV(5000),
-        })
-      )
-    ).toMatchObject({ maxFee: 1000n, minClaim: 5000n });
-  });
-
   test.each(addressVectors)(
     'encodes version %s with hash %s on %s as %s',
     (version, hashbytes, mode, bitcoinAddress) => {
@@ -204,76 +179,6 @@ describe(getStacksApprovalPayout.name, () => {
       ).toMatchObject({ kind: 'address', bitcoinAddress });
     }
   );
-
-  test.each<[string, ClarityValue]>([
-    [
-      'an extra key',
-      tupleCV({ 'pox-addr': poxAddress('04', p2wpkhHash), 'max-fee': uintCV(1), extra: uintCV(1) }),
-    ],
-    [
-      'a minimum claim without a maximum fee',
-      tupleCV({ 'pox-addr': poxAddress('04', p2wpkhHash), 'min-claim': uintCV(1) }),
-    ],
-    ['no pox-addr', tupleCV({ 'max-fee': uintCV(1) })],
-    ['a pox-addr that is not a tuple', tupleCV({ 'pox-addr': bufferCV(hexToBytes(p2wpkhHash)) })],
-    [
-      'a pox-addr with an extra key',
-      tupleCV({
-        'pox-addr': tupleCV({
-          version: bufferCV(hexToBytes('04')),
-          hashbytes: bufferCV(hexToBytes(p2wpkhHash)),
-          extra: uintCV(1),
-        }),
-      }),
-    ],
-    [
-      'a uint version',
-      tupleCV({
-        'pox-addr': tupleCV({ version: uintCV(4), hashbytes: bufferCV(hexToBytes(p2wpkhHash)) }),
-      }),
-    ],
-    [
-      'string hashbytes',
-      tupleCV({
-        'pox-addr': tupleCV({ version: bufferCV(hexToBytes('04')), hashbytes: stringAsciiCV('x') }),
-      }),
-    ],
-    [
-      'a signed maximum fee',
-      tupleCV({ 'pox-addr': poxAddress('04', p2wpkhHash), 'max-fee': intCV(1) }),
-    ],
-    [
-      'a signed minimum claim',
-      tupleCV({
-        'pox-addr': poxAddress('04', p2wpkhHash),
-        'max-fee': uintCV(1),
-        'min-claim': intCV(1),
-      }),
-    ],
-    ['version 7', tupleCV({ 'pox-addr': poxAddress('07', '11'.repeat(32)) })],
-    ['version 255', tupleCV({ 'pox-addr': poxAddress('ff', '11'.repeat(32)) })],
-    ['an empty version', tupleCV({ 'pox-addr': poxAddress('', p2wpkhHash) })],
-    ['a two-byte version', tupleCV({ 'pox-addr': poxAddress('0004', p2wpkhHash) })],
-    ['a 32-byte hash for version 4', tupleCV({ 'pox-addr': poxAddress('04', '11'.repeat(32)) })],
-    ['a 20-byte hash for version 5', tupleCV({ 'pox-addr': poxAddress('05', p2wpkhHash) })],
-    ['a 20-byte hash for version 6', tupleCV({ 'pox-addr': poxAddress('06', p2wpkhHash) })],
-    ['a 19-byte hash for version 0', tupleCV({ 'pox-addr': poxAddress('00', '11'.repeat(19)) })],
-    ['a value that is not a tuple', uintCV(1)],
-    [
-      'nesting deeper than the chain accepts',
-      Array.from({ length: 40 }).reduce<ClarityValue>(value => listCV([value]), uintCV(1)),
-    ],
-  ])('cannot read settings with %s', (_label, settings) => {
-    expect(readSettings(settings)).toEqual({ kind: 'unreadable' });
-  });
-
-  test('cannot read settings with trailing bytes', () => {
-    expect(
-      read({ functionArgs: stakeArgs(rawCalldata(`${serializeCV(defaultSettings)}00`)) })
-    ).toEqual({
-      kind: 'unreadable',
-    });
-  });
 
   test('cannot read settings whose keys are out of canonical order', () => {
     const hex = tupleHex([
@@ -290,56 +195,6 @@ describe(getStacksApprovalPayout.name, () => {
     ]);
     expect(read({ functionArgs: stakeArgs(rawCalldata(hex)) })).toMatchObject({ kind: 'address' });
   });
-
-  test('cannot read bytes that are not a Clarity value', () => {
-    expect(read({ functionArgs: stakeArgs(rawCalldata('ff')) })).toEqual({ kind: 'unreadable' });
-  });
-
-  test('cannot read an empty buffer', () => {
-    expect(read({ functionArgs: stakeArgs(rawCalldata('')) })).toEqual({ kind: 'unreadable' });
-  });
-
-  test('cannot read a buffer over 500 bytes', () => {
-    const padded = tupleCV({
-      'pox-addr': poxAddress('04', p2wpkhHash),
-      'max-fee': uintCV(1),
-    });
-    const hex = `${serializeCV(padded)}${'00'.repeat(501)}`;
-    expect(read({ functionArgs: stakeArgs(rawCalldata(hex)) })).toEqual({ kind: 'unreadable' });
-  });
-
-  test('cannot read a call missing its last argument', () => {
-    expect(read({ functionArgs: [signerManager, uintCV(1000), uintCV(1), uintCV(100)] })).toEqual({
-      kind: 'unreadable',
-    });
-  });
-
-  test('cannot read a call with no arguments', () => {
-    expect(read({ functionArgs: [] })).toEqual({ kind: 'unreadable' });
-  });
-
-  test.each<[string, ClarityValue]>([
-    ['a bare buffer', bufferCV(hexToBytes(serializeCV(defaultSettings)))],
-    ['an optional uint', someCV(uintCV(1))],
-    ['a uint', uintCV(1)],
-  ])('cannot read a last argument that is %s', (_label, last) => {
-    expect(read({ functionArgs: stakeArgs(last) })).toEqual({ kind: 'unreadable' });
-  });
-
-  test('ignores a contract named pox-5 at another address', () => {
-    expect(read({ contractAddress: otherAddress })).toBeNull();
-  });
-
-  test('ignores another contract at the boot address', () => {
-    expect(read({ contractName: 'pox-4' })).toBeNull();
-  });
-
-  test.each(['unstake', 'claim-rewards', 'constructor', 'toString'])(
-    'ignores the pox-5 function %s',
-    functionName => {
-      expect(read({ functionName, functionArgs: [signerManager] })).toBeNull();
-    }
-  );
 });
 
 describe(getStacksApprovalPoxAddresses.name, () => {
@@ -351,58 +206,6 @@ describe(getStacksApprovalPoxAddresses.name, () => {
   ) {
     return { argumentIndex, kind: 'address', version, hashbytes, bitcoinAddress };
   }
-
-  test.each(addressVectors)(
-    'lists version %s with hash %s on %s as %s',
-    (version, hashbytes, mode, bitcoinAddress) => {
-      expect(
-        getStacksApprovalPoxAddresses(
-          [poxAddress(version, hashbytes), uintCV(1000), uintCV(5000)],
-          mode
-        )
-      ).toEqual([addressEntry(0, parseInt(version, 16), hashbytes, bitcoinAddress)]);
-    }
-  );
-
-  test.each<[string, NetworkModes, string]>([
-    ['00'.repeat(32), 'mainnet', 'bc1p'],
-    ['00'.repeat(32), 'testnet', 'tb1p'],
-    ['ff'.repeat(32), 'mainnet', 'bc1p'],
-    ['ff'.repeat(32), 'testnet', 'tb1p'],
-  ])('encodes taproot hash %s on %s without a point check', (hashbytes, mode, prefix) => {
-    const [entry] = getStacksApprovalPoxAddresses([poxAddress('06', hashbytes)], mode);
-    const payout = readSettings(tupleCV({ 'pox-addr': poxAddress('06', hashbytes) }), { mode });
-    expect(entry).toMatchObject({ kind: 'address', version: 6, hashbytes });
-    expect(entry?.kind === 'address' && entry.bitcoinAddress.startsWith(prefix)).toBe(true);
-    expect(payout).toMatchObject({
-      kind: 'address',
-      bitcoinAddress: entry?.kind === 'address' ? entry.bitcoinAddress : null,
-    });
-  });
-
-  test.each<[string, ClarityValue]>([
-    ['a list', listCV([poxAddress('04', p2wpkhHash)])],
-    ['a tuple', tupleCV({ to: poxAddress('04', p2wpkhHash) })],
-    ['an optional', someCV(poxAddress('04', p2wpkhHash))],
-    ['an ok response', responseOkCV(poxAddress('04', p2wpkhHash))],
-    ['an err response', responseErrorCV(poxAddress('04', p2wpkhHash))],
-    [
-      'several layers',
-      listCV([someCV(tupleCV({ inner: responseOkCV(listCV([poxAddress('04', p2wpkhHash)])) }))]),
-    ],
-    [
-      'a tuple holding only a version key',
-      tupleCV({ version: bufferCV(hexToBytes('04')), inner: poxAddress('04', p2wpkhHash) }),
-    ],
-    [
-      'a tuple holding only a hashbytes key',
-      tupleCV({ hashbytes: bufferCV(hexToBytes('04')), inner: poxAddress('04', p2wpkhHash) }),
-    ],
-  ])('lists an address nested in %s', (_label, argument) => {
-    expect(getStacksApprovalPoxAddresses([argument], 'testnet')).toEqual([
-      addressEntry(0, 4, p2wpkhHash, p2wpkhTestnet),
-    ]);
-  });
 
   test('lists several addresses in argument order and then in value order', () => {
     const p2pkhHash = '62e907b15cbf27d5425399ebf6f0fb50ebb88f18';
@@ -429,59 +232,141 @@ describe(getStacksApprovalPoxAddresses.name, () => {
       addressEntry(3, 4, p2wpkhHash, p2wpkhMainnet),
     ]);
   });
+});
 
-  test.each<[string, ClarityValue]>([
-    [
-      'a decoy address in an extra field',
-      tupleCV({
-        version: bufferCV(hexToBytes('04')),
-        hashbytes: bufferCV(hexToBytes(p2wpkhHash)),
-        extra: poxAddress('04', '22'.repeat(20)),
+describe('properties of generated payout settings and PoX addresses', () => {
+  const modes = fc.constantFrom<NetworkModes>('mainnet', 'testnet');
+  const functionNames = fc.constantFrom(...payoutFunctionNames);
+  const bitcoinPrefixes = { mainnet: /^(1|3|bc1)/, testnet: /^(m|n|2|tb1)/ };
+  const notPayoutCalls = fc.oneof(
+    contractNameArbitrary
+      .filter(contractName => contractName !== 'pox-5')
+      .map(contractName => ({ contractName })),
+    fc.constantFrom(...accountAddresses.testnet).map(contractAddress => ({ contractAddress })),
+    fc
+      .oneof(clarityNameArbitrary, fc.constantFrom('unstake', 'constructor', 'toString'))
+      .filter(functionName => !payoutFunctionNames.some(name => name === functionName))
+      .map(functionName => ({ functionName }))
+  );
+
+  test('reads generated settings in every payout function and encodes the address for the network', () => {
+    fc.assert(
+      fc.property(payoutSettingsArbitrary, functionNames, modes, (settings, functionName, mode) => {
+        const functionArgs = toPayoutFunctionArgs(
+          functionName,
+          signerManager,
+          toPayoutCalldata(settings)
+        );
+        const bitcoinAddress: unknown = expect.stringMatching(bitcoinPrefixes[mode]);
+        expect(read({ functionName, functionArgs, mode })).toEqual({
+          kind: 'address',
+          ...settings,
+          bitcoinAddress,
+        });
       }),
-    ],
-    [
-      'a scalar extra field',
-      tupleCV({
-        version: bufferCV(hexToBytes('04')),
-        hashbytes: bufferCV(hexToBytes(p2wpkhHash)),
-        extra: uintCV(1),
-      }),
-    ],
-    [
-      'a uint version',
-      tupleCV({ version: uintCV(4), hashbytes: bufferCV(hexToBytes(p2wpkhHash)) }),
-    ],
-    [
-      'string hashbytes',
-      tupleCV({ version: bufferCV(hexToBytes('04')), hashbytes: stringAsciiCV(p2wpkhHash) }),
-    ],
-    ['version 7', poxAddress('07', '11'.repeat(32))],
-    ['an empty version', poxAddress('', p2wpkhHash)],
-    ['a two-byte version', poxAddress('0004', p2wpkhHash)],
-    ['a 32-byte hash for version 4', poxAddress('04', '11'.repeat(32))],
-    ['a 20-byte hash for version 6', poxAddress('06', p2wpkhHash)],
-    ['an empty hash', poxAddress('00', '')],
-  ])('lists one unreadable entry for a tuple with %s', (_label, argument) => {
-    expect(getStacksApprovalPoxAddresses([argument], 'testnet')).toEqual([
-      { argumentIndex: 0, kind: 'unreadable' },
-    ]);
+      { numRuns: 50 }
+    );
   });
 
-  test.each<[string, ClarityValue]>([
-    ['a tuple with only a version key', tupleCV({ version: bufferCV(hexToBytes('04')) })],
-    ['a tuple with only a hashbytes key', tupleCV({ hashbytes: bufferCV(hexToBytes(p2wpkhHash)) })],
-    [
-      'a buffer holding a serialized address',
-      bufferCV(hexToBytes(serializeCV(poxAddress('04', p2wpkhHash)))),
-    ],
-  ])('does not list %s', (_label, argument) => {
-    expect(getStacksApprovalPoxAddresses([argument, listCV([argument])], 'testnet')).toEqual([]);
+  test('reads none as clearing the payout address in every payout function', () => {
+    payoutFunctionNames.forEach(functionName => {
+      const functionArgs = toPayoutFunctionArgs(functionName, signerManager, noneCV());
+      expect(read({ functionName, functionArgs })).toEqual({ kind: 'none' });
+    });
   });
 
-  test('lists nothing for arguments without addresses', () => {
-    expect(getStacksApprovalPoxAddresses([], 'mainnet')).toEqual([]);
-    expect(
-      getStacksApprovalPoxAddresses([uintCV(1), noneCV(), stringAsciiCV('x')], 'mainnet')
-    ).toEqual([]);
+  test('cannot read broken settings, a broken last argument or a wrong argument count', () => {
+    fc.assert(
+      fc.property(
+        unreadableCalldataArbitrary,
+        payoutSettingsArbitrary,
+        functionNames,
+        fc.boolean(),
+        (calldata, settings, functionName, hasExtraArgument) => {
+          const broken = toPayoutFunctionArgs(functionName, signerManager, calldata);
+          const valid = toPayoutFunctionArgs(
+            functionName,
+            signerManager,
+            toPayoutCalldata(settings)
+          );
+          const miscounted = hasExtraArgument ? [uintCV(0), ...valid] : valid.slice(1);
+          expect(read({ functionName, functionArgs: broken })).toEqual({ kind: 'unreadable' });
+          expect(read({ functionName, functionArgs: miscounted })).toEqual({ kind: 'unreadable' });
+        }
+      ),
+      { numRuns: 80 }
+    );
+  });
+
+  test('reads no payout from another contract, another address or another function', () => {
+    fc.assert(
+      fc.property(notPayoutCalls, call => {
+        expect(read(call)).toBeNull();
+      }),
+      { numRuns: 50 }
+    );
+  });
+
+  test('lists an address once under its argument however deep it is nested, with the same encoding as the payout', () => {
+    fc.assert(
+      fc.property(
+        payoutSettingsArbitrary,
+        fc.array(amountArbitrary.map(uintCV), { maxLength: 2 }),
+        nestingArbitrary(0, 7),
+        modes,
+        (settings, before, nest, mode) => {
+          const { version, hashbytes } = settings;
+          const payout = read({ functionArgs: stakeArgs(toPayoutCalldata(settings)), mode });
+          const functionArgs = [...before, nest(toPoxAddressValue(settings)), noneCV()];
+          expect(getStacksApprovalPoxAddresses(functionArgs, mode)).toEqual([
+            {
+              argumentIndex: before.length,
+              kind: 'address',
+              version,
+              hashbytes,
+              bitcoinAddress: payout?.kind === 'address' ? payout.bitcoinAddress : null,
+            },
+          ]);
+        }
+      ),
+      { numRuns: 50 }
+    );
+  });
+
+  test('lists a broken address as one unreadable entry under its argument', () => {
+    fc.assert(
+      fc.property(
+        unreadablePoxAddressArbitrary,
+        fc.array(amountArbitrary.map(uintCV), { maxLength: 2 }),
+        nestingArbitrary(0, 7),
+        (address, before, nest) => {
+          expect(getStacksApprovalPoxAddresses([...before, nest(address)], 'testnet')).toEqual([
+            { argumentIndex: before.length, kind: 'unreadable' },
+          ]);
+        }
+      ),
+      { numRuns: 50 }
+    );
+  });
+
+  test('lists no address for any other value or for half an address', () => {
+    fc.assert(
+      fc.property(
+        clarityValueArbitrary(accountAddresses.testnet),
+        payoutSettingsArbitrary,
+        fc.constantFrom('version', 'hashbytes'),
+        (value, settings, key) => {
+          const { [key]: half } = toPoxAddressValue(settings).value;
+          const halfAddress = tupleCV({ [key]: half ?? value });
+          expect(
+            getStacksApprovalPoxAddresses(
+              [value, toPayoutCalldata(settings), halfAddress],
+              'testnet'
+            )
+          ).toEqual([]);
+        }
+      ),
+      { numRuns: 50 }
+    );
   });
 });
