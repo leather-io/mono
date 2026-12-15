@@ -2,10 +2,11 @@ import type { QueryFunctionContext, UseQueryOptions } from '@tanstack/react-quer
 
 import {
   type AddressComplianceCheckResult,
+  type AddressComplianceCheckWait,
   type UserSettings,
   getComplianceService,
 } from '@leather.io/services';
-import { fiveMinInMs, oneWeekInMs } from '@leather.io/utils';
+import { fiveMinInMs, isDefined, oneWeekInMs } from '@leather.io/utils';
 
 import { createServiceQueryKey } from '../shared/query-key.factory';
 
@@ -13,16 +14,28 @@ export function createAddressComplianceCheckQueryKey(address: string, settings: 
   return createServiceQueryKey('compliance-service--check-address-compliance', [address], settings);
 }
 
-export function createAddressComplianceCheckQueryConfig(address: string, settings: UserSettings) {
+export function createAddressComplianceCheckQueryConfig(
+  address: string,
+  settings: UserSettings,
+  requireAnswerWithin?: AddressComplianceCheckWait
+) {
   return {
     queryKey: createAddressComplianceCheckQueryKey(address, settings),
     queryFn: ({ signal }: QueryFunctionContext) =>
-      getComplianceService().checkAddressCompliance(address, signal),
+      requireAnswerWithin
+        ? getComplianceService().checkAddressComplianceWithin(address, {
+            ...requireAnswerWithin,
+            signal,
+          })
+        : getComplianceService().checkAddressCompliance(address, signal),
     staleTime: oneWeekInMs,
     gcTime: oneWeekInMs,
     refetchInterval: query =>
       query.state.data?.status === 'unavailable' ? fiveMinInMs : oneWeekInMs,
-    refetchOnMount: false,
+    refetchOnMount: query =>
+      isDefined(requireAnswerWithin) && query.state.data?.status === 'unavailable'
+        ? 'always'
+        : false,
     refetchOnReconnect: false,
     refetchOnWindowFocus: false,
   } satisfies UseQueryOptions<AddressComplianceCheckResult>;

@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { defaultCurrentNetwork } from '@leather.io/models';
 
@@ -15,7 +15,7 @@ import { ComplianceService } from './compliance.service';
 const testAddress = 'bc1qtest';
 
 function makeService(
-  fetchAddressComplianceCheck: () => Promise<LeatherApiAddressComplianceCheck>,
+  fetchAddressComplianceCheck: LeatherApiClient['fetchAddressComplianceCheck'],
   mode: 'mainnet' | 'testnet' = 'mainnet'
 ) {
   const mockClient = createMock<LeatherApiClient>({ fetchAddressComplianceCheck });
@@ -215,6 +215,46 @@ describe(ComplianceService.name, () => {
       await expect(
         service.checkAddressCompliance(testAddress, abortController.signal)
       ).rejects.toBe(abortError);
+    });
+  });
+
+  describe('checkAddressComplianceWithin', () => {
+    const wait = { timeoutMs: 8000, retries: 1 };
+
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    it('returns unavailable when every attempt takes longer than the time limit', async () => {
+      vi.useFakeTimers();
+      let attempts = 0;
+      const service = makeService((_address, options) => {
+        attempts += 1;
+        return new Promise<LeatherApiAddressComplianceCheck>((_resolve, reject) => {
+          options?.signal?.addEventListener('abort', () =>
+            reject(new DOMException('The operation was aborted', 'AbortError'))
+          );
+        });
+      });
+
+      const result = service.checkAddressComplianceWithin(testAddress, wait);
+      await vi.advanceTimersByTimeAsync(wait.timeoutMs * 2);
+
+      expect(await result).toEqual({ status: 'unavailable', reason: 'leather_api_timeout' });
+      expect(attempts).toBe(2);
+    });
+
+    it('returns the answer of the retry when the first attempt is unavailable', async () => {
+      let attempts = 0;
+      const service = makeService(() => {
+        attempts += 1;
+        return Promise.resolve(makeCheckResponse(attempts === 1 ? 'unavailable' : 'compliant', []));
+      });
+
+      const result = await service.checkAddressComplianceWithin(testAddress, wait);
+
+      expect(result).toEqual({ status: 'compliant' });
+      expect(attempts).toBe(2);
     });
   });
 });

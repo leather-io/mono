@@ -19,6 +19,7 @@ import {
 } from '@app/components/info-card/info-card';
 import { Card, Content, Page } from '@app/components/layout';
 import {
+  CheckUnavailableCallout,
   RecipientRefusedCallout,
   SendReviewAction,
 } from '@app/features/compliance-review/send-review-compliance';
@@ -41,7 +42,10 @@ export function BtcProposeConfirmation({ state }: BtcProposeConfirmationProps) {
   const btcMarketData = useCryptoCurrencyMarketData('BTC');
   const { proposeSendTransaction, isProposing } = useProposeBtcSendTransaction();
   const { psbt, recipient, fee, feeRowValue, time, amount } = state;
-  const recipientVerdict = useComplianceVerdict([recipient], 'send_form_btc');
+  const { verdict: recipientVerdict, checkAgain } = useComplianceVerdict(
+    [recipient],
+    'send_form_btc'
+  );
 
   if (policy?.chain !== 'bitcoin')
     return <Navigate to={RouteUrls.SendCryptoAssetForm.replace(':symbol', 'btc')} replace />;
@@ -82,7 +86,7 @@ export function BtcProposeConfirmation({ state }: BtcProposeConfirmationProps) {
             }}
             dataTestId={SendCryptoAssetSelectors.ConfirmationDetails}
             footer={
-              <SendReviewAction verdict={recipientVerdict}>
+              <SendReviewAction verdict={recipientVerdict} onCheckAgain={checkAgain}>
                 <Button
                   data-testid={SharedComponentsSelectors.InfoCardButton}
                   aria-busy={isProposing}
@@ -94,6 +98,7 @@ export function BtcProposeConfirmation({ state }: BtcProposeConfirmationProps) {
               </SendReviewAction>
             }
           >
+            {recipientVerdict === 'unavailable' && <CheckUnavailableCallout />}
             {recipientVerdict === 'refused' ? (
               <RecipientRefusedCallout />
             ) : (

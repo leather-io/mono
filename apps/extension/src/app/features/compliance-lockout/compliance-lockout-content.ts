@@ -18,12 +18,13 @@ export const whyLockedCopy = {
 
 const complianceEmail = 'compliance@leather.io';
 const disputeSubject = 'Dispute: Leather account restricted';
+const supportSubject = 'Transaction couldn’t be completed';
 
-export function getDisputeMailto() {
+function createComplianceMailto(subject: string, message: string) {
   const body = [
     'Hi Leather team,',
     '',
-    'Leather says one of my addresses is restricted, and I think this is a mistake.',
+    message,
     '',
     'Anything else we should know? (optional)',
     '',
@@ -32,5 +33,16 @@ export function getDisputeMailto() {
     `App version: Leather ${VERSION} (extension)`,
     `Time: ${new Date().toISOString()}`,
   ].join('\n');
-  return `mailto:${complianceEmail}?subject=${encodeURIComponent(disputeSubject)}&body=${encodeURIComponent(body)}`;
+  return `mailto:${complianceEmail}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+}
+
+export function getDisputeMailto() {
+  return createComplianceMailto(
+    disputeSubject,
+    'Leather says one of my addresses is restricted, and I think this is a mistake.'
+  );
+}
+
+export function getSupportMailto() {
+  return createComplianceMailto(supportSubject, 'A transaction couldn’t be completed.');
 }

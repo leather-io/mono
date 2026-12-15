@@ -36,6 +36,7 @@ import { Card, Content, Page } from '@app/components/layout';
 import { SpendSourcesBreakdownRows } from '@app/components/spend-sources/spend-sources-breakdown-rows';
 import { SpendSourcesTaprootCallout } from '@app/components/spend-sources/spend-sources-taproot-callout';
 import {
+  CheckUnavailableCallout,
   RecipientRefusedCallout,
   SendReviewAction,
 } from '@app/features/compliance-review/send-review-compliance';
@@ -73,7 +74,10 @@ function BtcBroadcastConfirmation({ state }: BtcBroadcastConfirmationProps) {
   const [isBroadcasting, setIsBroadcasting] = useState(false);
   const navigate = useNavigate();
   const { tx, recipient, fee, time: arrivesIn, feeRowValue } = state;
-  const recipientVerdict = useComplianceVerdict([recipient], 'send_form_btc');
+  const { verdict: recipientVerdict, checkAgain } = useComplianceVerdict(
+    [recipient],
+    'send_form_btc'
+  );
 
   const transaction = useMemo(() => btc.Transaction.fromRaw(hexToBytes(tx)), [tx]);
 
@@ -164,7 +168,7 @@ function BtcBroadcastConfirmation({ state }: BtcBroadcastConfirmationProps) {
             }}
             dataTestId={SendCryptoAssetSelectors.ConfirmationDetails}
             footer={
-              <SendReviewAction verdict={recipientVerdict}>
+              <SendReviewAction verdict={recipientVerdict} onCheckAgain={checkAgain}>
                 <Button
                   data-testid={SharedComponentsSelectors.InfoCardButton}
                   aria-busy={isBroadcasting}
@@ -178,6 +182,7 @@ function BtcBroadcastConfirmation({ state }: BtcBroadcastConfirmationProps) {
           >
             <SpendSourcesTaprootCallout summary={spendSources} mt="space.05" mx="space.05" />
 
+            {recipientVerdict === 'unavailable' && <CheckUnavailableCallout />}
             {recipientVerdict === 'refused' ? (
               <RecipientRefusedCallout />
             ) : (

@@ -7,21 +7,27 @@ import { analytics } from '@shared/utils/analytics';
 import { useFlags } from '@app/features/feature-flags';
 import { useCheckAddressComplianceQueries } from '@app/query/common/compliance-checker/compliance-checker.query';
 
-export type ComplianceVerdict = 'screening' | 'refused' | 'clear';
+export type ComplianceVerdict = 'screening' | 'refused' | 'unavailable' | 'clear';
+
+const reviewCheckWait = { timeoutMs: 8000, retries: 1 };
 
 function combineComplianceVerdicts(...verdicts: ComplianceVerdict[]): ComplianceVerdict {
   if (verdicts.includes('refused')) return 'refused';
   if (verdicts.includes('screening')) return 'screening';
+  if (verdicts.includes('unavailable')) return 'unavailable';
   return 'clear';
 }
 
 export function useComplianceVerdict(
   addresses: string[],
   screeningPoint: ComplianceScreeningPoint
-): ComplianceVerdict {
+) {
   const { complianceScreening } = useFlags();
   const trackedChecks = useRef(new Set<string>());
-  const checks = useCheckAddressComplianceQueries(complianceScreening ? addresses : []);
+  const checks = useCheckAddressComplianceQueries(
+    complianceScreening ? addresses : [],
+    reviewCheckWait
+  );
 
   useEffect(() => {
     checks.forEach(({ address, check }) => {
@@ -38,10 +44,21 @@ export function useComplianceVerdict(
     });
   });
 
-  return combineComplianceVerdicts(
-    ...checks.map(({ check }) => {
+  const verdict = combineComplianceVerdicts(
+    ...checks.map(({ check, isChecking }) => {
       if (!check) return 'screening';
-      return check.status === 'non_compliant' ? 'refused' : 'clear';
+      if (check.status === 'non_compliant') return 'refused';
+      if (check.status === 'compliant') return 'clear';
+      return isChecking ? 'screening' : 'unavailable';
     })
   );
+
+  return {
+    verdict,
+    checkAgain() {
+      checks
+        .filter(({ check }) => check?.status === 'unavailable')
+        .forEach(({ checkAgain }) => void checkAgain());
+    },
+  };
 }
