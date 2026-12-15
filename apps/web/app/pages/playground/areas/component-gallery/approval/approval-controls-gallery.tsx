@@ -47,7 +47,7 @@ export function ApprovalControlsGallery() {
   return (
     <Section
       title="Approval controls and details"
-      note="Choice list, switch row, account picker (pressable and plain card), detail groups, fingerprint and signer panel from @leather.io/ui, at four widths."
+      note="Choice list, switch row, account picker (pressable and plain card), detail groups, fingerprint and signer panel from @leather.io/ui, at 360px and 280px."
     >
       <Flex gap="space.06" flexWrap="wrap" alignItems="flex-start" color="ink.text-primary">
         {rowSlotWidths.map(width => (

@@ -99,6 +99,14 @@ describe(ApprovalIdentifier.name, () => {
 });
 
 describe(ApprovalRow.name, () => {
+  test('shows the app source in the heading and keeps the chain ID beside the value', () => {
+    const { container } = render(
+      <ApprovalRow label="Network" value="Stacks mainnet" caption="Chain ID 1" isSetByApp />
+    );
+
+    expect(container.textContent).toBe('NetworkSet by appStacks mainnetChain ID 1');
+  });
+
   test('shows the label, the value and every caption line in full', () => {
     const { container } = render(
       <ApprovalRow label={longUnbroken} value={longUnbroken} caption={['Chain ID 1', 'Line 2']} />

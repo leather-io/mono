@@ -75,12 +75,7 @@ const sectionBoundary = css({
     '--approval-section-before': 'token(spacing.space.05)',
   },
 
-  '--approval-updated-inset': 'max(0px, min(60px, calc(100% - 60px)))',
-  '& [data-approval-zone=updated]': { mt: 'space.02', pb: '0' },
   '& button': { scrollMarginBlock: 'token(spacing.space.01)' },
-});
-const groupUpdatedInset = css({
-  '--approval-updated-inset': 'max(0px, min(44px, calc(100% - 60px)))',
 });
 const groupInset = css({
   paddingInline: 'clamp(0px, calc((100% - 70px) / 2), token(spacing.space.04))',
@@ -203,11 +198,7 @@ const amountCardInset = 'space.04';
 function AmountCard({ order, children }: CardProps) {
   return (
     <Rise order={order}>
-      <Box
-        className={cx(approvalGroupSurface, groupUpdatedInset, groupInset)}
-        py={amountCardInset}
-        minWidth={0}
-      >
+      <Box className={cx(approvalGroupSurface, groupInset)} py={amountCardInset} minWidth={0}>
         {children}
       </Box>
     </Rise>
@@ -231,7 +222,7 @@ function LimitsCard({ children }: LimitsProps) {
   return (
     <Stack
       gap="space.03"
-      className={cx(approvalGroupSurface, groupUpdatedInset, groupInset)}
+      className={cx(approvalGroupSurface, groupInset)}
       py={amountCardInset}
       minWidth={0}
     >
@@ -277,7 +268,6 @@ function ReadOnlyGroup({ order, children }: ReadOnlyGroupProps) {
       gap={isFieldList ? '0' : 'space.01'}
       className={cx(
         approvalGroupSurface,
-        groupUpdatedInset,
         groupInset,
         groupDividerClip,
         isFieldList && approvalFieldDividers

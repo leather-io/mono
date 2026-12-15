@@ -25,28 +25,34 @@ import {
 
 const galleryEstimateSource = {
   name: 'Simulation',
-  explanation: 'Leather ran this transaction against the current chain state to get this amount.',
+  explanation: 'Leather simulated this transaction using the current chain state.',
 };
 
 export function ApprovalAssetRowsGallery() {
   return (
     <Section
       title="Approval asset, fee and recipient rows"
-      note="Asset rows (out, in, estimated, updated), fee rows (editable, locked, footnote, default estimate, set by app) and recipient rows (name, no name, context, no address) from @leather.io/ui, at four widths."
+      note="Asset rows (out, in, estimated, updated), fee rows (editable, locked, footnote, default estimate, set by app) and recipient rows (name, no name, context, no address) from @leather.io/ui, at 360px and 280px."
     >
-      <Flex gap="space.06" flexWrap="wrap" alignItems="flex-start" color="ink.text-primary">
-        <Slot label="ApprovalFeeIcon: four speeds">
-          <Flex gap="space.03" alignItems="center">
-            {feeSpeeds.map((speed, index) => (
-              <ApprovalFeeIcon key={index} speed={speed} />
-            ))}
-            <ApprovalFeeIcon />
-            <ApprovalFeeIcon speed="fast" size={24} />
-          </Flex>
-        </Slot>
+      <Slot label="ApprovalFeeIcon: four speeds">
+        <Flex gap="space.03" alignItems="center">
+          {feeSpeeds.map((speed, index) => (
+            <ApprovalFeeIcon key={index} speed={speed} />
+          ))}
+          <ApprovalFeeIcon />
+          <ApprovalFeeIcon speed="fast" size={24} />
+        </Flex>
+      </Slot>
+      <Flex
+        mt="space.05"
+        gap="space.06"
+        flexWrap="wrap"
+        alignItems="flex-start"
+        color="ink.text-primary"
+      >
         {rowSlotWidths.map(width => (
           <Slot key={width} label={`Value rows at ${width}`}>
-            <Flex direction="column" style={{ width }}>
+            <Flex direction="column" gap="space.03" style={{ width }}>
               <ApprovalAssetRow
                 icon={<StxAvatarIcon size="md" />}
                 label="You send"
@@ -58,7 +64,8 @@ export function ApprovalAssetRowsGallery() {
               <ApprovalAssetRow
                 icon={<StxAvatarIcon size="md" />}
                 label="You receive"
-                qualifier="At least, set by the app"
+                qualifier="At least"
+                isSetByApp
                 amount={<ApprovalExactAmount value="1,200.000000" symbol="STX" />}
                 fiat="$974.88"
                 direction="in"
@@ -66,7 +73,8 @@ export function ApprovalAssetRowsGallery() {
               <ApprovalAssetRow
                 icon={<StxAvatarIcon size="md" />}
                 label="You receive"
-                qualifier="At least, set by the app"
+                qualifier="At least"
+                isSetByApp
                 amount={<ApprovalExactAmount value="1,187.420000" symbol="STX" />}
                 fiat="$964.66"
                 direction="in"
@@ -79,7 +87,7 @@ export function ApprovalAssetRowsGallery() {
                 qualifier="Exactly"
                 amount={<ApprovalExactAmount value="510.000000" symbol="STX" />}
                 fiat="$414.32"
-                updated="Was 500.000000 STX a moment ago"
+                updated="The amount was 500.000000 STX a moment ago."
               />
               <ApprovalAssetRow
                 icon={<StxAvatarIcon size="md" />}
@@ -110,7 +118,7 @@ export function ApprovalAssetRowsGallery() {
                 speed="standard"
                 caption="Standard"
                 footnote="The fee is paid in STX from this account."
-                updated="Was 0.002000 STX"
+                updated="The fee was 0.002000 STX."
                 onEdit={() => undefined}
               />
               <ApprovalFeeRow
@@ -118,27 +126,27 @@ export function ApprovalAssetRowsGallery() {
                 speed="standard"
                 caption="Standard"
                 footnote="The app set this fee. You cannot change it."
-                updated="Was 0.002000 STX"
+                updated="The fee was 0.002000 STX."
               />
               <ApprovalFeeRow
                 amount={<ApprovalExactAmount value="0.003000" symbol="STX" />}
                 fiat="< $0.01"
                 caption={['Default estimate', 'Leather couldn’t get a live estimate.']}
-                updated="Was 0.002000 STX"
+                updated="The fee was 0.002000 STX."
                 onEdit={() => undefined}
               />
               <ApprovalFeeRow
                 amount={<ApprovalExactAmount value="0.003000" symbol="STX" />}
                 icon={<ApprovalRequesterIcon origin="https://app.leather.io" />}
-                caption="Set by app"
+                isSetByApp
               />
               <ApprovalRecipientRow
                 address={galleryAddress}
                 name={{
                   value: 'alice.btc',
                   kind: 'bns',
-                  source: 'Looked up in BNS by Leather, just now',
-                  caution: 'Owner changed 3 days ago',
+                  source: 'Leather used BNS to look up the recipient’s address.',
+                  caution: 'The owner changed 3 days ago.',
                 }}
               />
               <ApprovalRecipientRow
@@ -163,7 +171,7 @@ export function ApprovalAssetRowsGallery() {
         ))}
         {rowSlotWidths.map(width => (
           <Slot key={width} label={`Hostile value rows at ${width}`}>
-            <Flex direction="column" style={{ width }}>
+            <Flex direction="column" gap="space.03" style={{ width }}>
               <ApprovalAssetRow
                 icon={<StxAvatarIcon size="md" />}
                 label={`You send ${longUnbroken}`}

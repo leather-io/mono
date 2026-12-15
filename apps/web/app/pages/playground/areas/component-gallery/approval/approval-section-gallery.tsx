@@ -96,7 +96,7 @@ export function ApprovalSectionGallery() {
                     qualifier="Exactly"
                     amount={<ApprovalExactAmount value="500.000000" symbol="STX" />}
                     fiat="$406.20"
-                    updated="Was 480 STX a moment ago"
+                    updated="The amount was 480 STX a moment ago."
                   />
                   <ApprovalGuarantee kind="strict">
                     Nothing else can leave your account.
@@ -173,7 +173,8 @@ export function ApprovalSectionGallery() {
                   icon={<StxAvatarIcon size="md" />}
                   label="You receive"
                   direction="in"
-                  qualifier="At least, set by the app"
+                  qualifier="At least"
+                  isSetByApp
                   amount={<ApprovalExactAmount value="1,187.420000" symbol="STX" />}
                   fiat="$964.66"
                 />
