@@ -116,13 +116,13 @@ const blueTheme = vaultThemeFromName('Blue').id;
 
 const badgeVariants: BadgeVariant[] = ['default', 'error', 'info', 'pending', 'success', 'warning'];
 
-const uiBadgeSizes: NonNullable<UiBadgeProps['size']>[] = ['sm', 'md'];
+const uiBadgeSizes: NonNullable<UiBadgeProps['size']>[] = ['xs', 'sm', 'md'];
 
 export function ComponentGalleryPage() {
   const [isContainedSheetShowing, setIsContainedSheetShowing] = useState(false);
 
   return (
-    <Box p="space.07" maxWidth="1100px">
+    <Box py="space.07" px={{ base: '0', md: 'space.07' }} maxWidth="1100px">
       <styled.h1 textStyle="heading.04" mb="space.02">
         Multisig component gallery
       </styled.h1>
@@ -286,7 +286,7 @@ export function ComponentGalleryPage() {
         note="@leather.io/ui Badge, FeeSpeedIcon, AddressDisplayer and ItemLayout."
       >
         <Flex direction="column" gap="space.06">
-          <Slot label="Badge — sm / md, without and with icon" width="100%">
+          <Slot label="Badge — xs / sm / md, without and with icon" width="100%">
             <Flex gap="space.03" flexWrap="wrap" alignItems="center">
               {uiBadgeSizes.map(size => (
                 <Flex key={size} gap="space.03" alignItems="center">

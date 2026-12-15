@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import type { ReactElement, ReactNode } from 'react';
 
 import { type RecipeVariantProps, cva } from 'leather-styles/css';
 import { type HTMLStyledProps, styled } from 'leather-styles/jsx';
@@ -11,9 +11,20 @@ const badgeRecipe = cva({
     borderRadius: 'round',
     maxWidth: 'fit-content',
     textStyle: 'label.03',
+    '& > svg': { color: 'inherit', flexShrink: 0 },
   },
   variants: {
     size: {
+      xs: {
+        px: '6px',
+        py: '0',
+        gap: '2px',
+        minHeight: '18px',
+        textStyle: 'caption.02',
+        fontWeight: 500,
+        '& > svg': { width: '12px', height: '12px' },
+        '&[data-has-icon]': { paddingInlineStart: '2px' },
+      },
       sm: { px: 'space.02', py: '2px' },
       md: { px: 'space.02', py: 'space.01' },
     },
@@ -58,14 +69,18 @@ type BadgeVariants = RecipeVariantProps<typeof badgeRecipe>;
 
 interface BadgeOwnProps {
   icon?: ReactNode;
-  label: string;
+  label: string | ReactElement;
 }
 
 export type BadgeProps = BadgeOwnProps & BadgeVariants & HTMLStyledProps<'div'>;
 
 export function Badge({ icon, label, outlined, size, textColor, variant, ...props }: BadgeProps) {
   return (
-    <styled.div className={badgeRecipe({ outlined, size, textColor, variant })} {...props}>
+    <styled.div
+      data-has-icon={Boolean(icon) || undefined}
+      className={badgeRecipe({ outlined, size, textColor, variant })}
+      {...props}
+    >
       {icon}
       {label}
     </styled.div>

@@ -14,8 +14,8 @@ import { Box, Flex, Stack, styled } from 'leather-styles/jsx';
 
 import { CheckmarkIcon } from '../../icons/checkmark-icon.web';
 import { LedgerIcon } from '../../icons/ledger-icon.web';
-import { Badge } from '../badge/badge.web';
 import { RadioGroup } from '../radio-group/radio-group.web';
+import { ApprovalBadge } from './approval-badge.web';
 import { hasVisibleCharacter, isPrintableAscii } from './approval-format.web';
 import { ApprovalAccountSummary } from './approval-identity.web';
 import { approvalContentInsetStyle } from './approval-spacing.web';
@@ -179,7 +179,7 @@ function AccountListItem({
                     <CheckmarkIcon variant="small" />
                   </styled.span>
                 )}
-                {isCurrent && <Badge label="Current" variant="info" flexShrink={0} />}
+                {isCurrent && <ApprovalBadge label="Current" variant="info" />}
               </>
             }
             detailId={detailId}
