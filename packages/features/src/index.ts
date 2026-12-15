@@ -110,6 +110,7 @@ export type {
   StacksTransactionApproval,
   StacksTransactionApprovalContext,
   StacksTransactionApprovalResult,
+  StacksTransactionView,
 } from './approval/stacks-transaction-approval.types';
 export { createStacksTransactionApproval } from './approval/stacks-transaction-approval';
 export type {
@@ -241,3 +242,13 @@ export type {
   BitcoinProposalWarningReason,
 } from './approval/bitcoin-proposal-approval.types';
 export { createBitcoinProposalApproval } from './approval/bitcoin-proposal-approval';
+export type {
+  StacksProposalApproval,
+  StacksProposalApprovalContext,
+  StacksProposalApprovalFailure,
+  StacksProposalApprovalResult,
+  StacksProposalBlockReason,
+  StacksProposalSignable,
+  StacksProposalWarningReason,
+} from './approval/stacks-proposal-approval.types';
+export { createStacksProposalApproval } from './approval/stacks-proposal-approval';

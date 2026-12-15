@@ -14,11 +14,12 @@ import type {
   StacksTransactionApproval,
   StacksTransactionApprovalContext,
   StacksTransactionApprovalResult,
+  StacksTransactionView,
 } from './stacks-transaction-approval.types';
 
 const highFeeMicroStx = BigInt(HIGH_FEE_AMOUNT_STX) * 10n ** BigInt(STX_DECIMALS);
 
-function getTransactionWarningReasons({ cautions, fee }: StacksTransactionReading) {
+export function getTransactionWarningReasons({ cautions, fee }: StacksTransactionReading) {
   const reasons: StacksApprovalWarningReason[] = [...cautions];
   if (fee.payer === 'sender' && fee.senderFee > highFeeMicroStx) reasons.push('high-fee');
   return reasons;
@@ -29,10 +30,30 @@ function getStxOwed({ transfers, fee }: StacksTransactionReading) {
   return fee.payer === 'sender' ? transferred + fee.senderFee : transferred;
 }
 
-function getTransactionBlockReasons(reading: StacksTransactionReading, balance: bigint | null) {
+export function getTransactionBlockReasons(
+  reading: StacksTransactionReading,
+  balance: bigint | null
+) {
   const reasons: StacksApprovalBlockReason[] = [...reading.refusals];
   if (balance !== null && getStxOwed(reading) > balance) reasons.push('insufficient-balance');
   return reasons;
+}
+
+export function toStacksTransactionView(reading: StacksTransactionReading): StacksTransactionView {
+  return {
+    transactionNetwork: reading.transactionNetwork,
+    sender: reading.sender,
+    signerMembership: reading.signerMembership,
+    vaultSignatures: reading.vaultSignatures,
+    vaultSigners: reading.vaultSigners,
+    payload: reading.payload,
+    transfers: reading.transfers,
+    postConditionMode: reading.postConditionMode,
+    postConditions: reading.postConditions,
+    fee: reading.fee,
+    nonce: reading.nonce,
+    anchorMode: reading.anchorMode,
+  };
 }
 
 function copyExpectedSender(expectedSender: StacksExpectedSender): StacksExpectedSender {
@@ -93,20 +114,9 @@ export function createStacksTransactionApproval(
         toApproval(base) {
           return {
             ...base,
+            ...toStacksTransactionView(reading),
             expectedSender: shown.expectedSender,
-            transactionNetwork: reading.transactionNetwork,
-            sender: reading.sender,
-            signerMembership: reading.signerMembership,
-            vaultSignatures: reading.vaultSignatures,
-            vaultSigners: reading.vaultSigners,
             availableStxBalance: shown.availableStxBalance,
-            payload: reading.payload,
-            transfers: reading.transfers,
-            postConditionMode: reading.postConditionMode,
-            postConditions: reading.postConditions,
-            fee: reading.fee,
-            nonce: reading.nonce,
-            anchorMode: reading.anchorMode,
           };
         },
       },

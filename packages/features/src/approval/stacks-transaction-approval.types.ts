@@ -40,15 +40,12 @@ export interface StacksTransactionApprovalContext extends ApprovalContextBase {
   availableStxBalance?: bigint;
 }
 
-export interface StacksTransactionApproval
-  extends ApprovalBase<StacksSignable, StacksApprovalBlockReason, StacksApprovalWarningReason> {
-  expectedSender: StacksExpectedSender;
+export interface StacksTransactionView {
   transactionNetwork: StacksApprovalTransactionNetwork;
   sender: string;
   signerMembership: StacksSignerMembership;
   vaultSignatures: StacksVaultSignatures | null;
   vaultSigners: StacksVaultSigner[] | null;
-  availableStxBalance: bigint | null;
   payload: StacksApprovalPayload;
   transfers: StacksApprovalTransfer[];
   postConditionMode: StacksPostConditionLevel;
@@ -56,6 +53,13 @@ export interface StacksTransactionApproval
   fee: StacksApprovalFee;
   nonce: bigint;
   anchorMode: StacksApprovalAnchorMode;
+}
+
+export interface StacksTransactionApproval
+  extends ApprovalBase<StacksSignable, StacksApprovalBlockReason, StacksApprovalWarningReason>,
+    StacksTransactionView {
+  expectedSender: StacksExpectedSender;
+  availableStxBalance: bigint | null;
 }
 
 export type StacksTransactionApprovalResult = ApprovalResult<

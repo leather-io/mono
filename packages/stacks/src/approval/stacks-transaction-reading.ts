@@ -90,13 +90,13 @@ function toCleanHex(input: unknown): Checked<string> {
   return fail(read.reason === 'too-large' ? 'transaction-too-large' : 'undecodable-transaction');
 }
 
-interface DecodedTransaction {
+export interface DecodedStacksTransaction {
   transaction: StacksTransactionWire;
   bytes: Uint8Array;
   hex: string;
 }
 
-function decodeTransaction(input: unknown): Checked<DecodedTransaction> {
+export function decodeStacksTransaction(input: unknown): Checked<DecodedStacksTransaction> {
   const cleanHex = toCleanHex(input);
   if (!cleanHex.ok) return cleanHex;
   const hex = cleanHex.value;
@@ -357,14 +357,10 @@ function getCautions({
   return cautions;
 }
 
-function deriveReading(
-  serializedTransaction: unknown,
+export function readDecodedStacksTransaction(
+  { transaction, bytes, hex }: DecodedStacksTransaction,
   context: StacksTransactionReadingContext
 ): StacksTransactionReadingResult {
-  const decoded = decodeTransaction(serializedTransaction);
-  if (!decoded.ok) return decoded;
-  const { transaction, bytes, hex } = decoded.value;
-
   const transactionNetwork: StacksApprovalTransactionNetwork = {
     mode: transactionVersionModes[transaction.transactionVersion],
     chainId: transaction.chainId,
@@ -428,7 +424,8 @@ export function readStacksTransaction(
   context: StacksTransactionReadingContext
 ): StacksTransactionReadingResult {
   try {
-    return deriveReading(serializedTransaction, context);
+    const decoded = decodeStacksTransaction(serializedTransaction);
+    return decoded.ok ? readDecodedStacksTransaction(decoded.value, context) : decoded;
   } catch {
     return { ok: false, reason: 'internal-error' };
   }

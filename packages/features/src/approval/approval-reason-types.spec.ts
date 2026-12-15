@@ -22,6 +22,7 @@ import type {
   StacksMessageBlockReason,
   StacksMessageWarningReason,
 } from './stacks-message-approval.types';
+import type { StacksProposalBlockReason } from './stacks-proposal-approval.types';
 import type {
   StacksApprovalBlockReason,
   StacksApprovalWarningReason,
@@ -67,6 +68,7 @@ describe('approval reason types', () => {
       | StacksMessageBlockReason
       | AddAccountBlockReason
       | BitcoinProposalBlockReason
+      | StacksProposalBlockReason
       | ConnectBlockReason
     >().toEqualTypeOf<ApprovalBlockReason>();
     expectTypeOf<
