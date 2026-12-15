@@ -80,3 +80,21 @@ export type PsbtApprovalPolicyResult =
   | { status: 'read'; policy: PsbtApprovalPolicyReading }
   | { status: 'refused'; reason: PsbtApprovalPolicyRefusal }
   | { status: 'failed'; reason: PsbtApprovalPolicyFailure };
+
+export interface ReadPolicyRegistrationForApprovalArgs {
+  descriptor: string;
+  network: BitcoinNetworkModes;
+  accountExtendedKey: string;
+}
+
+export interface PsbtApprovalPolicyRegistration {
+  address: string;
+  threshold: number;
+  publicKeys: string[];
+  accountKey: string | null;
+}
+
+export type PsbtApprovalPolicyRegistrationResult =
+  | { status: 'read'; accountAddress: string; policy: PsbtApprovalPolicyRegistration }
+  | { status: 'refused'; accountAddress: string; reason: PsbtApprovalPolicyRefusal }
+  | { status: 'failed'; reason: 'invalid-account-key' | 'internal-error' };

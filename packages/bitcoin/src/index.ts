@@ -36,6 +36,7 @@ export * from './psbt/psbt-approval-reading.types';
 export {
   isAccountExtendedKey,
   maxSavedPolicies,
+  readPolicyRegistrationForApproval,
   readPsbtPolicyForApproval,
 } from './psbt/psbt-approval-policy';
 export * from './psbt/psbt-approval-policy.types';

@@ -1,5 +1,6 @@
 import { describe, expectTypeOf, test } from 'vitest';
 
+import type { AddAccountBlockReason } from './add-account-approval.types';
 import type {
   ApprovalBlockReason,
   ApprovalRequesterBlockReason,
@@ -10,6 +11,7 @@ import type {
   BitcoinMessageBlockReason,
   BitcoinMessageWarningReason,
 } from './bitcoin-message-approval.types';
+import type { BitcoinProposalBlockReason } from './bitcoin-proposal-approval.types';
 import type {
   BitcoinApprovalBlockReason,
   BitcoinApprovalWarningReason,
@@ -62,6 +64,8 @@ describe('approval reason types', () => {
       | StacksApprovalBlockReason
       | BitcoinMessageBlockReason
       | StacksMessageBlockReason
+      | AddAccountBlockReason
+      | BitcoinProposalBlockReason
     >().toEqualTypeOf<ApprovalBlockReason>();
     expectTypeOf<
       | BitcoinApprovalWarningReason

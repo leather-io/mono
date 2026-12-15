@@ -1,0 +1,121 @@
+import type { BitcoinNetworkModes } from '@leather.io/models';
+
+import type { ApprovalText } from './approval-text';
+import type {
+  ApprovalBase,
+  ApprovalContextBase,
+  ApprovalRequesterBlockReason,
+  ApprovalRequesterWarningReason,
+  ApprovalResult,
+} from './approval.types';
+
+export type AddAccountMode = 'add' | 'verify';
+
+export type AddAccountBlockReason =
+  | ApprovalRequesterBlockReason
+  | 'network-mismatch'
+  | 'account-mismatch'
+  | 'descriptor-signing-unsupported'
+  | 'invalid-vault-key'
+  | 'duplicate-vault-key'
+  | 'vault-threshold-out-of-range'
+  | 'signer-not-in-vault'
+  | 'vault-already-saved';
+
+export type AddAccountWarningReason = ApprovalRequesterWarningReason | 'hidden-message-characters';
+
+interface AddAccountContextBase extends ApprovalContextBase {
+  canAddAccounts: boolean;
+  parentAccountId: string;
+  savedPolicyIds: string[];
+}
+
+export interface BitcoinAddAccountContext extends AddAccountContextBase {
+  bitcoinNetwork: BitcoinNetworkModes;
+  accountExtendedKey: string;
+}
+
+export interface StacksAddAccountContext extends AddAccountContextBase {
+  publicKey: string;
+}
+
+export interface AddAccountSigner {
+  publicKey: string;
+  isAccount: boolean;
+}
+
+interface PolicyRecordBase {
+  id: string;
+  parentAccountId: string;
+  networkId: string;
+  address: string;
+  role: 'signer';
+}
+
+export interface BitcoinPolicyRecord extends PolicyRecordBase {
+  chain: 'bitcoin';
+  descriptor: string;
+}
+
+export interface StacksPolicyRecord extends PolicyRecordBase {
+  chain: 'stacks';
+  publicKeys: string[];
+  threshold: number;
+}
+
+interface BitcoinPolicyResponse {
+  address: string;
+  descriptor: string;
+  role: 'signer';
+}
+
+interface StacksPolicyResponse {
+  address: string;
+  publicKeys: string[];
+  threshold: number;
+  role: 'signer';
+}
+
+type AddAccountSignable<TRecord, TResponse> =
+  | {
+      mode: 'add';
+      policy: TRecord;
+      name: string;
+      response: TResponse & { added: true; accountId: string };
+    }
+  | { mode: 'verify'; response: TResponse & { added: false } };
+
+export type BitcoinAddAccountSignable = AddAccountSignable<
+  BitcoinPolicyRecord,
+  BitcoinPolicyResponse
+>;
+
+export type StacksAddAccountSignable = AddAccountSignable<StacksPolicyRecord, StacksPolicyResponse>;
+
+interface AddAccountApproval<TSignable>
+  extends ApprovalBase<TSignable, AddAccountBlockReason, AddAccountWarningReason> {
+  mode: AddAccountMode;
+  name: ApprovalText;
+  address: string | null;
+  kind: 'multisig';
+  threshold: number | null;
+  signers: AddAccountSigner[];
+}
+
+export interface BitcoinAddAccountApproval extends AddAccountApproval<BitcoinAddAccountSignable> {
+  bitcoinNetwork: BitcoinNetworkModes;
+}
+
+export type StacksAddAccountApproval = AddAccountApproval<StacksAddAccountSignable>;
+
+export type AddAccountApprovalFailure = 'invalid-request' | 'invalid-account-key';
+
+export type BitcoinAddAccountApprovalResult = ApprovalResult<
+  BitcoinAddAccountApproval,
+  AddAccountApprovalFailure
+>;
+
+export type StacksAddAccountApprovalResult = ApprovalResult<
+  StacksAddAccountApproval,
+  AddAccountApprovalFailure
+>;

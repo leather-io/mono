@@ -206,3 +206,37 @@ export type {
   ConnectWarningReason,
 } from './approval/connect-approval.types';
 export { createConnectApproval } from './approval/connect-approval';
+export type {
+  AddAccountApprovalFailure,
+  AddAccountBlockReason,
+  AddAccountMode,
+  AddAccountSigner,
+  AddAccountWarningReason,
+  BitcoinAddAccountApproval,
+  BitcoinAddAccountApprovalResult,
+  BitcoinAddAccountContext,
+  BitcoinAddAccountSignable,
+  BitcoinPolicyRecord,
+  StacksAddAccountApproval,
+  StacksAddAccountApprovalResult,
+  StacksAddAccountContext,
+  StacksAddAccountSignable,
+  StacksPolicyRecord,
+} from './approval/add-account-approval.types';
+export {
+  createBitcoinAddAccountApproval,
+  createStacksAddAccountApproval,
+} from './approval/add-account-approval';
+export type {
+  BitcoinProposalApproval,
+  BitcoinProposalApprovalContext,
+  BitcoinProposalApprovalResult,
+  BitcoinProposalBlockReason,
+  BitcoinProposalBond,
+  BitcoinProposalOutput,
+  BitcoinProposalOutputOwner,
+  BitcoinProposalSignable,
+  BitcoinProposalTotals,
+  BitcoinProposalWarningReason,
+} from './approval/bitcoin-proposal-approval.types';
+export { createBitcoinProposalApproval } from './approval/bitcoin-proposal-approval';

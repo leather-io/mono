@@ -21,7 +21,7 @@ function escapeCharacter(character: string) {
   return `${backslash}u{${(character.codePointAt(0) ?? 0).toString(16)}}`;
 }
 
-function cutAtLength(value: string, maxLength: number) {
+export function cutAtLength(value: string, maxLength: number) {
   if (value.length <= maxLength) return value;
   const endsInsidePair = highSurrogate.test(value.charAt(maxLength - 1));
   return value.slice(0, endsInsidePair ? maxLength - 1 : maxLength);

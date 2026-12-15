@@ -9,6 +9,7 @@ import { concatBytes, equalBytes, sha256x2 } from '@scure/btc-signer/utils';
 import { script as bitcoinScript } from 'bitcoinjs-lib';
 
 import { deriveKeychainFromXpub } from '@leather.io/crypto';
+import type { BitcoinNetworkModes } from '@leather.io/models';
 
 import { parseBondLockScript } from '../descriptors/bond-lock-script';
 import { reconstructBondDescriptor } from '../descriptors/bond-template';
@@ -34,10 +35,12 @@ import type {
   PsbtApprovalPolicyInput,
   PsbtApprovalPolicyKey,
   PsbtApprovalPolicyRefusal,
+  PsbtApprovalPolicyRegistrationResult,
   PsbtApprovalPolicyResult,
   PsbtApprovalPolicyScript,
   PsbtApprovalPolicyTrust,
   PsbtApprovalSavedPolicy,
+  ReadPolicyRegistrationForApprovalArgs,
   ReadPsbtPolicyForApprovalArgs,
 } from './psbt-approval-policy.types';
 import { tryOrNull } from './psbt-approval-scan';
@@ -106,7 +109,7 @@ function isCompressedKey(op: ScriptOp) {
   return op instanceof Uint8Array && op.length === compressedPublicKeyLength;
 }
 
-function readMultisigThreshold(witnessScript: Uint8Array) {
+function readMultisig(witnessScript: Uint8Array) {
   const ops = tryOrNull(() => btc.Script.decode(witnessScript));
   if (!ops || ops.at(-1) !== 'CHECKMULTISIG') return null;
   const threshold = toScriptNumber(ops[0]);
@@ -114,7 +117,12 @@ function readMultisigThreshold(witnessScript: Uint8Array) {
   const keys = ops.slice(1, -2);
   if (threshold === null || keyCount === null || keys.length !== keyCount) return null;
   if (threshold < 1 || threshold > keyCount || !keys.every(isCompressedKey)) return null;
-  return threshold;
+  const publicKeys = keys.flatMap(key => (key instanceof Uint8Array ? [bytesToHex(key)] : []));
+  return { threshold, publicKeys };
+}
+
+function readMultisigThreshold(witnessScript: Uint8Array) {
+  return readMultisig(witnessScript)?.threshold ?? null;
 }
 
 function toPublicKeys(keys: KeyInfo[]) {
@@ -438,6 +446,24 @@ function readPreimages(transaction: btc.Transaction, inputIndexes: number[]) {
   return preimages.length > maxPreimages ? null : preimages;
 }
 
+type AccountKey = NonNullable<ReturnType<typeof readAccountKey>>;
+
+function readDescriptor(descriptor: string, network: BitcoinNetworkModes, account: AccountKey) {
+  if (!isReadableDescriptor(descriptor)) return 'descriptor-signing-unsupported';
+  const compiled = tryOrNull(() => compileWshDescriptor(descriptor));
+  if (!compiled || tryOrNull(() => isP2wpkhScriptCode(compiled.witnessScript)) === true)
+    return 'descriptor-signing-unsupported';
+  const descriptorNetwork = getWshDescriptorNetwork(descriptor);
+  if (descriptorNetwork && descriptorNetwork !== bitcoinNetworkModeToCoreNetworkMode(network))
+    return 'network-mismatch';
+  const btcNetwork = getBtcSignerLibNetworkConfigByMode(network);
+  return {
+    compiled,
+    accountKey: tryOrNull(() => findAccountDescriptorKey(compiled, account.keychain)) ?? null,
+    address: tryOrNull(() => getAddressFromOutScript(compiled.scriptPubKey, btcNetwork)) ?? null,
+  };
+}
+
 function hasTooManySignatures(transaction: btc.Transaction, inputIndexes: number[]) {
   const signatures = inputIndexes.reduce(
     (total, index) => total + (transaction.getInput(index).partialSig?.length ?? 0),
@@ -458,16 +484,10 @@ function derivePolicy({
   if (!account) return failed('invalid-account-key');
   const btcNetwork = getBtcSignerLibNetworkConfigByMode(network);
 
-  if (!isReadableDescriptor(descriptor)) return refused('descriptor-signing-unsupported');
-  const compiled = tryOrNull(() => compileWshDescriptor(descriptor));
-  if (!compiled || tryOrNull(() => isP2wpkhScriptCode(compiled.witnessScript)) === true)
-    return refused('descriptor-signing-unsupported');
-  const descriptorNetwork = getWshDescriptorNetwork(descriptor);
-  if (descriptorNetwork && descriptorNetwork !== bitcoinNetworkModeToCoreNetworkMode(network))
-    return refused('network-mismatch');
-  const accountKey = tryOrNull(() => findAccountDescriptorKey(compiled, account.keychain));
+  const described = readDescriptor(descriptor, network, account);
+  if (typeof described === 'string') return refused(described);
+  const { compiled, accountKey, address } = described;
   if (!accountKey) return refused('signer-not-in-vault');
-  const address = tryOrNull(() => getAddressFromOutScript(compiled.scriptPubKey, btcNetwork));
   if (!address) return refused('descriptor-signing-unsupported');
 
   const knownPolicies = compileSavedPolicies(savedPolicies, btcNetwork);
@@ -542,5 +562,45 @@ export function readPsbtPolicyForApproval(
     return derivePolicy(args);
   } catch {
     return failed('internal-error');
+  }
+}
+
+function describePolicy({
+  descriptor,
+  network,
+  accountExtendedKey,
+}: ReadPolicyRegistrationForApprovalArgs): PsbtApprovalPolicyRegistrationResult {
+  const account = readAccountKey(accountExtendedKey);
+  const btcNetwork = getBtcSignerLibNetworkConfigByMode(network);
+  const accountAddress =
+    account && tryOrNull(() => btc.p2wpkh(account.firstAddressKey, btcNetwork).address);
+  if (!account || !accountAddress) return { status: 'failed', reason: 'invalid-account-key' };
+  const described = readDescriptor(descriptor, network, account);
+  if (typeof described === 'string')
+    return { status: 'refused', accountAddress, reason: described };
+  const { compiled, accountKey, address } = described;
+  const multisig = readMultisig(compiled.witnessScript);
+  if (!multisig || !address)
+    return { status: 'refused', accountAddress, reason: 'descriptor-signing-unsupported' };
+  const { threshold, publicKeys } = multisig;
+  return {
+    status: 'read',
+    accountAddress,
+    policy: {
+      address,
+      threshold,
+      publicKeys,
+      accountKey: accountKey ? bytesToHex(accountKey.key.pubkey) : null,
+    },
+  };
+}
+
+export function readPolicyRegistrationForApproval(
+  args: ReadPolicyRegistrationForApprovalArgs
+): PsbtApprovalPolicyRegistrationResult {
+  try {
+    return describePolicy(args);
+  } catch {
+    return { status: 'failed', reason: 'internal-error' };
   }
 }

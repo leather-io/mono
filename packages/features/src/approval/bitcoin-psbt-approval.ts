@@ -167,13 +167,13 @@ function parseWalletUtxos(utxos: BitcoinWalletUtxo[]): Checked<WalletUtxos> {
   return isConsistent ? pass(byOutpoint) : fail('invalid-wallet-utxos');
 }
 
-function parsePreviousTransactions(transactions: string[]): Checked<Uint8Array[]> {
+export function parsePreviousTransactions(transactions: string[]): Checked<Uint8Array[]> {
   if (!transactions.every(transaction => isEvenLengthHex(transaction)))
     return fail('invalid-previous-transactions');
   return pass(transactions.map(transaction => hexToBytes(transaction.toLowerCase())));
 }
 
-function hasValidAmounts(reading: PsbtApprovalReading) {
+export function hasValidAmounts(reading: PsbtApprovalReading) {
   const outputTotal = reading.outputs.reduce((total, output) => total + output.amount, 0n);
   const inputTotal = reading.inputs.reduce(
     (total, input) => total + (input.prevout?.amount ?? 0n),
@@ -468,7 +468,7 @@ function getOutputCommitments(binding: Binding, outputCount: number) {
   });
 }
 
-function toTotal(sats: bigint | null): BitcoinApprovalTotal {
+export function toTotal(sats: bigint | null): BitcoinApprovalTotal {
   return sats === null ? { status: 'unknown' } : { status: 'known', sats };
 }
 
@@ -490,7 +490,7 @@ interface TotalsResult {
   signedFee: bigint | null;
 }
 
-function isHighFee(
+export function isHighFee(
   fee: bigint | null,
   feeRate: BitcoinApprovalFeeRate,
   referenceFeeRate: number | null
@@ -504,7 +504,7 @@ function isHighFee(
   );
 }
 
-function toOutflow(spend: bigint | null, returned: bigint | null): BitcoinApprovalOutflow {
+export function toOutflow(spend: bigint | null, returned: bigint | null): BitcoinApprovalOutflow {
   if (spend === null || returned === null) return { status: 'unknown' };
   const net = spend - returned;
   return net < 0n
@@ -906,7 +906,7 @@ function toApprovalOutputs(
   );
 }
 
-function toReferenceFeeRate(value: number) {
+export function toReferenceFeeRate(value: number) {
   return Number.isFinite(value) && value > 0 ? value : null;
 }
 
