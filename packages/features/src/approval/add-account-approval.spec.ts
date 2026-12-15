@@ -54,7 +54,7 @@ import type { ApprovalState } from './approval.types';
 const parentAccountId = 'deadbeef/3';
 const accountIndex = 3;
 const maxNameLength = 35;
-const maxSavedPolicyIds = 1000;
+const maxSavedPolicies = 1000;
 const maxMultisigKeys = 20;
 const privateKeyHexLength = 64;
 
@@ -69,47 +69,65 @@ const blockOrder: AddAccountBlockReason[] = [
   'duplicate-vault-key',
   'vault-threshold-out-of-range',
   'signer-not-in-vault',
-  'vault-already-saved',
 ];
 
 function inOrder(blocks: Set<AddAccountBlockReason>) {
   return blockOrder.filter(reason => blocks.has(reason));
 }
 
-type NameTruth = 'plain' | 'at-limit' | 'too-long' | 'hidden' | 'empty';
+interface NameTruth {
+  raw: string;
+  stored: string | null;
+  cleaned: boolean;
+}
 
-const names: Record<NameTruth, string> = {
-  plain: 'Treasury vault',
-  'at-limit': 'n'.repeat(maxNameLength),
-  'too-long': `${'n'.repeat(maxNameLength)}-and-more`,
-  hidden: 'Team‮vault',
-  empty: '',
-};
+const nameAtLimit = 'n'.repeat(maxNameLength);
+const plainName: NameTruth = { raw: 'Treasury vault', stored: 'Treasury vault', cleaned: false };
+const hiddenName: NameTruth = { raw: '\u200bTeam\u202evault', stored: 'Teamvault', cleaned: true };
 
-const storedNames: Record<NameTruth, string> = {
-  ...names,
-  'too-long': 'n'.repeat(maxNameLength),
-};
+const nameTruths: NameTruth[] = [
+  plainName,
+  plainName,
+  hiddenName,
+  { raw: nameAtLimit, stored: nameAtLimit, cleaned: false },
+  { raw: `${nameAtLimit}-and-more`, stored: nameAtLimit, cleaned: false },
+  { raw: `\u00a0${nameAtLimit}\u0000tail`, stored: nameAtLimit, cleaned: true },
+  { raw: '  Team vault  ', stored: 'Team vault', cleaned: false },
+  { raw: ' Team\nvault\t', stored: 'Teamvault', cleaned: true },
+  {
+    raw: `${'n'.repeat(maxNameLength - 1)} tail`,
+    stored: 'n'.repeat(maxNameLength - 1),
+    cleaned: false,
+  },
+  { raw: '', stored: null, cleaned: false },
+  { raw: '   ', stored: null, cleaned: false },
+  { raw: '\u200b \u202e\ufeff', stored: null, cleaned: true },
+];
 
-const shownNames: Record<NameTruth, string> = {
-  ...storedNames,
-  hidden: 'Team\\u{202e}vault',
-};
+const otherSavedName = 'Old name';
+
+type SavedTruth = 'none' | 'this-same-name' | 'this-other-name' | 'another';
 
 interface SharedTruth {
   name: NameTruth;
   networkParam: 'none' | 'same' | 'other';
   canAdd: boolean;
-  saved: 'none' | 'this' | 'another';
+  saved: SavedTruth;
   shownAccount: 'own' | 'other';
   requester: RequesterTruth;
 }
 
 const sharedTruth = {
-  name: fc.constantFrom<NameTruth>('plain', 'plain', 'at-limit', 'too-long', 'hidden', 'empty'),
+  name: fc.constantFrom(...nameTruths),
   networkParam: fc.constantFrom<SharedTruth['networkParam']>('none', 'same', 'same', 'other'),
   canAdd: fc.boolean(),
-  saved: fc.constantFrom<SharedTruth['saved']>('none', 'none', 'this', 'another'),
+  saved: fc.constantFrom<SavedTruth>(
+    'none',
+    'none',
+    'this-same-name',
+    'this-other-name',
+    'another'
+  ),
   shownAccount: fc.constantFrom<SharedTruth['shownAccount']>('own', 'own', 'own', 'other'),
   requester: requesterTruth,
 };
@@ -118,45 +136,61 @@ function policyIdOf(address: string | null, networkId: string) {
   return `${parentAccountId}/${address}/${networkId}`;
 }
 
-function savedIdsOf(truth: SharedTruth, address: string | null, networkId: string) {
-  const another = policyIdOf('another-address', networkId);
-  if (truth.saved === 'none') return [];
-  return truth.saved === 'this' && address !== null
-    ? [another, policyIdOf(address, networkId)]
-    : [another];
+function storedNameOf(truth: SharedTruth, address: string | null) {
+  if (truth.name.stored !== null) return truth.name.stored;
+  return address === null ? 'Vault' : `Vault ${address.slice(0, 4)}…${address.slice(-4)}`;
 }
 
-function sharedBlocks(truth: SharedTruth, address: string | null) {
+function isSavedPolicy(truth: SharedTruth, address: string | null) {
+  return address !== null && truth.saved.startsWith('this');
+}
+
+function savedPoliciesOf(truth: SharedTruth, address: string | null, networkId: string) {
+  const another = { id: `feedface/0/${address}/${networkId}`, name: 'Another vault' };
+  if (truth.saved === 'none') return [];
+  if (!isSavedPolicy(truth, address)) return [another];
+  const name = truth.saved === 'this-same-name' ? storedNameOf(truth, address) : otherSavedName;
+  return [another, { id: policyIdOf(address, networkId), name }];
+}
+
+function sharedBlocks(truth: SharedTruth) {
   const blocks = new Set<AddAccountBlockReason>(
     expectedRequesterBlocks(truth.requester, { needsConnection: false })
   );
   if (truth.networkParam === 'other') blocks.add('network-mismatch');
   if (truth.shownAccount === 'other') blocks.add('account-mismatch');
-  if (truth.canAdd && truth.saved === 'this' && address !== null) blocks.add('vault-already-saved');
   return blocks;
 }
 
-function sharedWarnings(truth: SharedTruth) {
+function sharedWarnings(truth: SharedTruth, address: string | null) {
+  const isRenamed =
+    truth.canAdd && truth.saved === 'this-other-name' && isSavedPolicy(truth, address);
   return [
     ...expectedRequesterWarnings(truth.requester),
-    ...(truth.name === 'hidden' ? ['hidden-message-characters'] : []),
+    ...(truth.name.cleaned ? ['hidden-message-characters'] : []),
+    ...(isRenamed ? ['vault-name-changes'] : []),
   ];
 }
 
 interface ApprovalLike {
   mode: string;
-  name: unknown;
+  name: string;
+  saved: unknown;
+  address: string | null;
   state: ApprovalState<unknown>;
 }
 
 function expectSharedFields(approval: ApprovalLike, truth: SharedTruth, blocks: string[]) {
+  const { address } = approval;
+  const savedName = truth.saved === 'this-same-name' ? approval.name : otherSavedName;
   expect(approval.mode).toEqual(truth.canAdd ? 'add' : 'verify');
-  expect(approval.name).toEqual({
-    text: shownNames[truth.name],
-    escaped: truth.name === 'hidden',
-    truncated: truth.name === 'too-long',
-  });
-  return openSignableOf(approval.state, blocks, sharedWarnings(truth)) !== null;
+  expect(approval.name).toEqual(storedNameOf(truth, address));
+  expect(approval.saved).toEqual(
+    isSavedPolicy(truth, address)
+      ? { name: { text: savedName, escaped: false, truncated: false } }
+      : null
+  );
+  return openSignableOf(approval.state, blocks, sharedWarnings(truth, address)) !== null;
 }
 
 function stacksKeyOf(seed: number) {
@@ -246,7 +280,7 @@ function stacksRequestOf(truth: StacksTruth) {
   const request: Record<string, unknown> = {
     publicKeys: stacksKeysOf(truth),
     threshold: stacksThresholdOf(truth),
-    name: names[truth.name],
+    name: truth.name.raw,
   };
   if (truth.networkParam !== 'none')
     request.network = truth.networkParam === 'same' ? truth.mode : 'another-network';
@@ -265,13 +299,13 @@ function stacksContextOf(truth: StacksTruth): StacksAddAccountContext {
     network: { id: truth.mode, name: truth.mode, mode: truth.mode },
     canAddAccounts: truth.canAdd,
     parentAccountId,
-    savedPolicyIds: savedIdsOf(truth, stacksPolicyAddressOf(truth), truth.mode),
+    savedPolicies: savedPoliciesOf(truth, stacksPolicyAddressOf(truth), truth.mode),
     publicKey: stacksKeyOf(stacksAccountSeed),
   };
 }
 
 function stacksBlocksOf(truth: StacksTruth) {
-  const blocks = sharedBlocks(truth, stacksPolicyAddressOf(truth));
+  const blocks = sharedBlocks(truth);
   if (truth.hasInvalidKey) blocks.add('invalid-vault-key');
   if (truth.repeatFirstKey) blocks.add('duplicate-vault-key');
   if (truth.threshold !== 'valid') blocks.add('vault-threshold-out-of-range');
@@ -280,7 +314,7 @@ function stacksBlocksOf(truth: StacksTruth) {
 }
 
 const stacksCase: StacksTruth = {
-  name: 'plain',
+  name: plainName,
   networkParam: 'none',
   canAdd: true,
   saved: 'none',
@@ -348,6 +382,7 @@ describe('a stacks add-account request', () => {
             role: 'signer',
             accountId: address,
             added: true,
+            name: 'Treasury vault',
           },
         },
       },
@@ -423,18 +458,38 @@ describe('a stacks add-account request', () => {
 
   test('fails when the wallet passes more saved policies than the limit', () => {
     const context = stacksContextOf(stacksCase);
-    const savedPolicyIds = Array.from({ length: maxSavedPolicyIds }, (_, index) => `id-${index}`);
+    const savedPolicies = Array.from({ length: maxSavedPolicies }, (_, index) => ({
+      id: `id-${index}`,
+      name: 'a',
+    }));
     const atLimit = createStacksAddAccountApproval(stacksRequestOf(stacksCase), {
       ...context,
-      savedPolicyIds,
+      savedPolicies,
     });
     expect(atLimit.ok && atLimit.approval.state.status).toEqual('ready');
     expect(
       createStacksAddAccountApproval(stacksRequestOf(stacksCase), {
         ...context,
-        savedPolicyIds: [...savedPolicyIds, 'one-more'],
+        savedPolicies: [...savedPolicies, { id: 'one-more', name: 'a' }],
       })
     ).toEqual({ ok: false, reason: 'invalid-saved-policy' });
+  });
+
+  test('shows a saved name with hidden characters escaped and cut at the limit', () => {
+    const context = stacksContextOf({ ...stacksCase, saved: 'this-other-name' });
+    context.savedPolicies.forEach(policy => {
+      policy.name = `Old‮${'n'.repeat(maxNameLength)}`;
+    });
+    const approval = approvalOf(
+      createStacksAddAccountApproval(stacksRequestOf(stacksCase), context)
+    );
+    expect(approval.saved).toEqual({
+      name: {
+        text: `Old\\u{202e}${'n'.repeat(maxNameLength - 4)}`,
+        escaped: true,
+        truncated: true,
+      },
+    });
   });
 
   test('never stores a name cut in the middle of a character', () => {
@@ -449,14 +504,47 @@ describe('a stacks add-account request', () => {
     ).toEqual('n'.repeat(maxNameLength - 1));
   });
 
-  test('warns about a name with hidden characters and shows it escaped', () => {
-    const approval = approveStacks({ ...stacksCase, name: 'hidden' });
-    expect(approval.name).toEqual({ text: 'Team\\u{202e}vault', escaped: true, truncated: false });
+  test('warns about a name with hidden characters and stores it without them', () => {
+    const approval = approveStacks({ ...stacksCase, name: hiddenName });
+    expect(approval.name).toEqual('Teamvault');
     expect(approval.state).toMatchObject({
       status: 'warned',
       reasons: ['hidden-message-characters'],
-      signable: { name: 'Team\u202evault' },
+      signable: { name: 'Teamvault', response: { name: 'Teamvault' } },
     });
+  });
+
+  test('names a policy without a name after its address', () => {
+    const approval = approveStacks({
+      ...stacksCase,
+      name: { raw: ' ', stored: null, cleaned: false },
+    });
+    const { address } = approval;
+    expect(approval.name).toEqual(`Vault ${address?.slice(0, 4)}…${address?.slice(-4)}`);
+    expect(approval.state).toMatchObject({
+      status: 'ready',
+      signable: { name: approval.name, response: { name: approval.name } },
+    });
+  });
+
+  test('allows a saved policy, shows its saved name and warns only when the name changes', () => {
+    const renamed = approveStacks({ ...stacksCase, saved: 'this-other-name' });
+    expect(renamed.saved).toEqual({
+      name: { text: 'Old name', escaped: false, truncated: false },
+    });
+    expect(renamed.state).toMatchObject({
+      status: 'warned',
+      reasons: ['vault-name-changes'],
+      signable: { mode: 'add', name: 'Treasury vault' },
+    });
+    const kept = approveStacks({ ...stacksCase, saved: 'this-same-name' });
+    expect(kept.saved).toEqual({
+      name: { text: 'Treasury vault', escaped: false, truncated: false },
+    });
+    expect(kept.state.status).toEqual('ready');
+    const verified = approveStacks({ ...stacksCase, saved: 'this-other-name', canAdd: false });
+    expect(verified.saved).toEqual(renamed.saved);
+    expect(verified.state.status).toEqual('ready');
   });
 
   test('gives the exact state, shown policy and record for any request', () => {
@@ -481,7 +569,7 @@ describe('a stacks add-account request', () => {
           signable: truth.canAdd
             ? {
                 mode: 'add',
-                name: storedNames[truth.name],
+                name: approval.name,
                 policy: {
                   id: policyIdOf(address, truth.mode),
                   parentAccountId,
@@ -492,7 +580,7 @@ describe('a stacks add-account request', () => {
                   threshold,
                   role: 'signer',
                 },
-                response: { ...response, accountId: address, added: true },
+                response: { ...response, accountId: address, added: true, name: approval.name },
               }
             : { mode: 'verify', response: { ...response, added: false } },
         });
@@ -510,7 +598,13 @@ describe('a stacks add-account request', () => {
         const before = snapshotOf(result);
         context.canAddAccounts = !context.canAddAccounts;
         context.parentAccountId = 'changed/0';
-        context.savedPolicyIds.push(policyIdOf(stacksPolicyAddressOf(truth), truth.mode));
+        context.savedPolicies.forEach(policy => {
+          policy.name = 'changed';
+        });
+        context.savedPolicies.push({
+          id: policyIdOf(stacksPolicyAddressOf(truth), truth.mode),
+          name: 'changed',
+        });
         context.publicKey = stacksKeyOf(stacksOtherSeed);
         context.requester = { source: 'external', origin: badOrigin, connection: 'not-connected' };
         context.signingAccount.address = 'changed';
@@ -574,7 +668,15 @@ function byHex(left: Uint8Array, right: Uint8Array) {
   return bytesToHex(left) < bytesToHex(right) ? -1 : 1;
 }
 
-type Template = 'sortedmulti' | 'multi' | 'miniscript' | 'bond' | 'wpkh' | 'broken' | 'repeated';
+type Template =
+  | 'sortedmulti'
+  | 'multi'
+  | 'ranged'
+  | 'miniscript'
+  | 'bond'
+  | 'wpkh'
+  | 'broken'
+  | 'repeated';
 type KeyStyle = 'xpub' | 'raw' | 'testnet-xpub';
 
 interface BitcoinTruth extends SharedTruth {
@@ -600,6 +702,7 @@ const bitcoinTruth: fc.Arbitrary<BitcoinTruth> = fc
         'sortedmulti',
         'multi',
         'multi',
+        'ranged',
         'miniscript',
         'bond',
         'wpkh',
@@ -624,7 +727,12 @@ function keyExpressionOf(seed: number, style: KeyStyle) {
 }
 
 function keyStyleOf(truth: BitcoinTruth): KeyStyle {
-  return truth.template === 'bond' && truth.keyStyle === 'raw' ? 'xpub' : truth.keyStyle;
+  const needsExtendedKeys = truth.template === 'bond' || truth.template === 'ranged';
+  return needsExtendedKeys && truth.keyStyle === 'raw' ? 'xpub' : truth.keyStyle;
+}
+
+function toRanged(keyExpression: string) {
+  return `${keyExpression.slice(0, -1)}*`;
 }
 
 function descriptorOf(truth: BitcoinTruth) {
@@ -635,6 +743,8 @@ function descriptorOf(truth: BitcoinTruth) {
     case 'sortedmulti':
     case 'multi':
       return `wsh(${truth.template}(${truth.threshold},${expressions.join(',')}))`;
+    case 'ranged':
+      return `wsh(sortedmulti(${truth.threshold},${expressions.map(toRanged).join(',')}))`;
     case 'repeated':
       return `wsh(multi(${truth.threshold},${[...expressions, first].join(',')}))`;
     case 'miniscript':
@@ -685,7 +795,7 @@ function bitcoinPolicyAddressOf(truth: BitcoinTruth) {
 function bitcoinRequestOf(truth: BitcoinTruth) {
   const request: Record<string, unknown> = {
     descriptor: descriptorOf(truth),
-    name: names[truth.name],
+    name: truth.name.raw,
   };
   if (truth.networkParam !== 'none')
     request.network = truth.networkParam === 'same' ? truth.network : 'another-network';
@@ -710,14 +820,14 @@ function bitcoinContextOf(truth: BitcoinTruth): BitcoinAddAccountContext {
     accountExtendedKey: xpubOf(bitcoinAccountSeed),
     canAddAccounts: truth.canAdd,
     parentAccountId,
-    savedPolicyIds: savedIdsOf(truth, bitcoinPolicyAddressOf(truth), truth.network),
+    savedPolicies: savedPoliciesOf(truth, bitcoinPolicyAddressOf(truth), truth.network),
   };
 }
 
 function bitcoinBlocksOf(truth: BitcoinTruth) {
-  const blocks = sharedBlocks(truth, bitcoinPolicyAddressOf(truth));
-  const isCompilable = truth.template !== 'broken' && truth.template !== 'repeated';
-  const isOtherNetwork = truth.template !== 'wpkh' && isCompilable && hasKeysOfOtherNetwork(truth);
+  const blocks = sharedBlocks(truth);
+  const unreadTemplates: Template[] = ['broken', 'repeated', 'ranged', 'wpkh'];
+  const isOtherNetwork = !unreadTemplates.includes(truth.template) && hasKeysOfOtherNetwork(truth);
   if (truth.walletMode === 'other' || isOtherNetwork) blocks.add('network-mismatch');
   if (!isMultisig(truth) && !isOtherNetwork) blocks.add('descriptor-signing-unsupported');
   if (isReadable(truth) && !truth.hasAccount) blocks.add('signer-not-in-vault');
@@ -725,7 +835,7 @@ function bitcoinBlocksOf(truth: BitcoinTruth) {
 }
 
 const bitcoinCase: BitcoinTruth = {
-  name: 'plain',
+  name: plainName,
   networkParam: 'none',
   canAdd: true,
   saved: 'none',
@@ -775,7 +885,14 @@ describe('a bitcoin add-account request', () => {
             descriptor,
             role: 'signer',
           },
-          response: { address, descriptor, accountId: address, role: 'signer', added: true },
+          response: {
+            address,
+            descriptor,
+            accountId: address,
+            role: 'signer',
+            added: true,
+            name: 'Treasury vault',
+          },
         },
       },
     });
@@ -814,16 +931,19 @@ describe('a bitcoin add-account request', () => {
 
   test('fails when the wallet passes more saved policies than the limit', () => {
     const context = bitcoinContextOf(bitcoinCase);
-    const savedPolicyIds = Array.from({ length: maxSavedPolicyIds }, (_, index) => `id-${index}`);
+    const savedPolicies = Array.from({ length: maxSavedPolicies }, (_, index) => ({
+      id: `id-${index}`,
+      name: 'a',
+    }));
     const atLimit = createBitcoinAddAccountApproval(bitcoinRequestOf(bitcoinCase), {
       ...context,
-      savedPolicyIds,
+      savedPolicies,
     });
     expect(atLimit.ok && atLimit.approval.state.status).toEqual('ready');
     expect(
       createBitcoinAddAccountApproval(bitcoinRequestOf(bitcoinCase), {
         ...context,
-        savedPolicyIds: [...savedPolicyIds, 'one-more'],
+        savedPolicies: [...savedPolicies, { id: 'one-more', name: 'a' }],
       })
     ).toEqual({ ok: false, reason: 'invalid-saved-policy' });
   });
@@ -877,6 +997,24 @@ describe('a bitcoin add-account request', () => {
     });
   });
 
+  test.each([
+    ['the address index', '/0/*'],
+    ['the change index', '/*/0'],
+    ['both indexes', '/*/*'],
+    ['a hardened index', "/0/*'"],
+  ])('refuses a descriptor with a wildcard at %s', (_name, path) => {
+    const descriptor = descriptorOf(bitcoinCase).replaceAll('/0/0', path);
+    const approval = approvalOf(
+      createBitcoinAddAccountApproval({ descriptor, name: 'a' }, bitcoinContextOf(bitcoinCase))
+    );
+    expect(approval.address).toEqual(null);
+    expect(approval.signers).toEqual([]);
+    expect(approval.state).toEqual({
+      status: 'blocked',
+      reasons: ['descriptor-signing-unsupported'],
+    });
+  });
+
   test('refuses a descriptor over the length limit', () => {
     const descriptor = `${descriptorOf(bitcoinCase)}${' '.repeat(8_000)}`;
     const result = createBitcoinAddAccountApproval(
@@ -889,14 +1027,47 @@ describe('a bitcoin add-account request', () => {
     });
   });
 
-  test('warns about a name with hidden characters and shows it escaped', () => {
-    const approval = approveBitcoin({ ...bitcoinCase, name: 'hidden' });
-    expect(approval.name).toEqual({ text: 'Team\\u{202e}vault', escaped: true, truncated: false });
+  test('warns about a name with hidden characters and stores it without them', () => {
+    const approval = approveBitcoin({ ...bitcoinCase, name: hiddenName });
+    expect(approval.name).toEqual('Teamvault');
     expect(approval.state).toMatchObject({
       status: 'warned',
       reasons: ['hidden-message-characters'],
-      signable: { name: 'Team\u202evault' },
+      signable: { name: 'Teamvault', response: { name: 'Teamvault' } },
     });
+  });
+
+  test('names a policy without a name after its address', () => {
+    const approval = approveBitcoin({
+      ...bitcoinCase,
+      name: { raw: ' ', stored: null, cleaned: false },
+    });
+    const { address } = approval;
+    expect(approval.name).toEqual(`Vault ${address?.slice(0, 4)}…${address?.slice(-4)}`);
+    expect(approval.state).toMatchObject({
+      status: 'ready',
+      signable: { name: approval.name, response: { name: approval.name } },
+    });
+  });
+
+  test('allows a saved policy, shows its saved name and warns only when the name changes', () => {
+    const renamed = approveBitcoin({ ...bitcoinCase, saved: 'this-other-name' });
+    expect(renamed.saved).toEqual({
+      name: { text: 'Old name', escaped: false, truncated: false },
+    });
+    expect(renamed.state).toMatchObject({
+      status: 'warned',
+      reasons: ['vault-name-changes'],
+      signable: { mode: 'add', name: 'Treasury vault' },
+    });
+    const kept = approveBitcoin({ ...bitcoinCase, saved: 'this-same-name' });
+    expect(kept.saved).toEqual({
+      name: { text: 'Treasury vault', escaped: false, truncated: false },
+    });
+    expect(kept.state.status).toEqual('ready');
+    const verified = approveBitcoin({ ...bitcoinCase, saved: 'this-other-name', canAdd: false });
+    expect(verified.saved).toEqual(renamed.saved);
+    expect(verified.state.status).toEqual('ready');
   });
 
   test('gives the exact state, shown policy and record for any request', () => {
@@ -923,7 +1094,7 @@ describe('a bitcoin add-account request', () => {
           signable: truth.canAdd
             ? {
                 mode: 'add',
-                name: storedNames[truth.name],
+                name: approval.name,
                 policy: {
                   id: policyIdOf(address, truth.network),
                   parentAccountId,
@@ -933,7 +1104,7 @@ describe('a bitcoin add-account request', () => {
                   descriptor,
                   role: 'signer',
                 },
-                response: { ...response, accountId: address, added: true },
+                response: { ...response, accountId: address, added: true, name: approval.name },
               }
             : { mode: 'verify', response: { ...response, added: false } },
         });
@@ -951,7 +1122,13 @@ describe('a bitcoin add-account request', () => {
         const before = snapshotOf(result);
         context.canAddAccounts = !context.canAddAccounts;
         context.parentAccountId = 'changed/0';
-        context.savedPolicyIds.push(policyIdOf(bitcoinPolicyAddressOf(truth), truth.network));
+        context.savedPolicies.forEach(policy => {
+          policy.name = 'changed';
+        });
+        context.savedPolicies.push({
+          id: policyIdOf(bitcoinPolicyAddressOf(truth), truth.network),
+          name: 'changed',
+        });
         context.accountExtendedKey = xpubOf(bitcoinOtherSeed);
         context.bitcoinNetwork = 'regtest';
         context.requester = { source: 'external', origin: badOrigin, connection: 'not-connected' };

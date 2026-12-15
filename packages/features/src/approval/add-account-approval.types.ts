@@ -21,15 +21,22 @@ export type AddAccountBlockReason =
   | 'invalid-vault-key'
   | 'duplicate-vault-key'
   | 'vault-threshold-out-of-range'
-  | 'signer-not-in-vault'
-  | 'vault-already-saved';
+  | 'signer-not-in-vault';
 
-export type AddAccountWarningReason = ApprovalRequesterWarningReason | 'hidden-message-characters';
+export type AddAccountWarningReason =
+  | ApprovalRequesterWarningReason
+  | 'hidden-message-characters'
+  | 'vault-name-changes';
+
+export interface AddAccountSavedPolicy {
+  id: string;
+  name: string;
+}
 
 interface AddAccountContextBase extends ApprovalContextBase {
   canAddAccounts: boolean;
   parentAccountId: string;
-  savedPolicyIds: string[];
+  savedPolicies: AddAccountSavedPolicy[];
 }
 
 export interface BitcoinAddAccountContext extends AddAccountContextBase {
@@ -80,7 +87,7 @@ type AddAccountSignable<TRecord, TResponse> =
       mode: 'add';
       policy: TRecord;
       name: string;
-      response: TResponse & { added: true; accountId: string };
+      response: TResponse & { added: true; accountId: string; name: string };
     }
   | { mode: 'verify'; response: TResponse & { added: false } };
 
@@ -94,7 +101,8 @@ export type StacksAddAccountSignable = AddAccountSignable<StacksPolicyRecord, St
 interface AddAccountApproval<TSignable>
   extends ApprovalBase<TSignable, AddAccountBlockReason, AddAccountWarningReason> {
   mode: AddAccountMode;
-  name: ApprovalText;
+  name: string;
+  saved: { name: ApprovalText } | null;
   address: string | null;
   kind: 'multisig';
   threshold: number | null;

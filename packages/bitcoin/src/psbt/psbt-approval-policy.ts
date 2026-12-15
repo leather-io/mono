@@ -56,6 +56,7 @@ const maxLedgerKeyDerivations = 64;
 const compressedPublicKeyLength = 33;
 const maxMultisigKeys = 20;
 const checksumSeparator = '#';
+const keyWildcard = '*';
 const sighashAll = 0x01;
 const sighashAnyoneCanPay = 0x80;
 const sighashNone = 0x02;
@@ -581,6 +582,8 @@ function describePolicy({
   const accountAddress =
     account && tryOrNull(() => btc.p2wpkh(account.firstAddressKey, btcNetwork).address);
   if (!account || !accountAddress) return { status: 'failed', reason: 'invalid-account-key' };
+  if (descriptor.includes(keyWildcard))
+    return { status: 'refused', accountAddress, reason: 'descriptor-signing-unsupported' };
   const described = readDescriptor(descriptor, network, account);
   if (typeof described === 'string')
     return { status: 'refused', accountAddress, reason: described };

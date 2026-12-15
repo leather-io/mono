@@ -11,7 +11,7 @@ import {
   readStacksMessageSigner,
   readStacksPolicyForApproval,
 } from '@leather.io/stacks';
-import { isString } from '@leather.io/utils';
+import { isString, truncateMiddle } from '@leather.io/utils';
 
 import type {
   AddAccountApprovalFailure,
@@ -29,7 +29,7 @@ import type {
 } from './add-account-approval.types';
 import { type ApprovalShownContext, createApproval } from './approval-model';
 import { readOptionalString, readRequestField, toRequestObject } from './approval-request';
-import { cutAtLength, toApprovalText } from './approval-text';
+import { type ApprovalText, toApprovalText, toCleanText } from './approval-text';
 import type { ApprovalContextBase } from './approval.types';
 
 type BitcoinExtras = Omit<BitcoinAddAccountContext, keyof ApprovalContextBase>;
@@ -56,7 +56,9 @@ interface StacksAddAccountModel extends AddAccountModel {
   approval: StacksAddAccountApproval;
 }
 
-const maxSavedPolicyIds = 1000;
+const maxSavedPolicies = 1000;
+const defaultName = 'Vault';
+const defaultNameAddressOffset = 4;
 const maxPublicKeyLength = 200;
 const connectionNotNeeded = { needsConnection: false };
 
@@ -69,12 +71,14 @@ const stacksProblemReasons: Record<StacksPolicyProblem, AddAccountBlockReason> =
 function copySharedExtras({
   canAddAccounts,
   parentAccountId,
-  savedPolicyIds,
+  savedPolicies,
 }: SharedExtras): SharedExtras {
   return {
     canAddAccounts: canAddAccounts === true,
     parentAccountId,
-    savedPolicyIds: savedPolicyIds.slice(0, maxSavedPolicyIds + 1),
+    savedPolicies: savedPolicies
+      .slice(0, maxSavedPolicies + 1)
+      .map(({ id, name }) => ({ id, name })),
   };
 }
 
@@ -102,8 +106,15 @@ function parseSharedRequest(fields: object): SharedRequest | null {
 interface PolicyIdentity {
   mode: AddAccountMode;
   id: string | null;
-  storedName: string;
+  name: string;
+  saved: { name: ApprovalText } | null;
   blockReasons: AddAccountBlockReason[];
+  warningReasons: AddAccountWarningReason[];
+}
+
+function toDefaultName(address: string | null) {
+  if (address === null) return defaultName;
+  return `${defaultName} ${truncateMiddle(address, defaultNameAddressOffset)}`;
 }
 
 function identifyPolicy(
@@ -116,16 +127,28 @@ function identifyPolicy(
   const blockReasons: AddAccountBlockReason[] = [];
   if (request.network !== null && request.network !== shown.network.id)
     blockReasons.push('network-mismatch');
-  if (mode === 'add' && id !== null && shown.savedPolicyIds.includes(id))
-    blockReasons.push('vault-already-saved');
-  return { mode, id, storedName: cutAtLength(request.name, ACCOUNT_MAX_NAME_LENGTH), blockReasons };
+  const cleanName = toCleanText(request.name, ACCOUNT_MAX_NAME_LENGTH);
+  const name = cleanName.text === '' ? toDefaultName(address) : cleanName.text;
+  const savedPolicy = shown.savedPolicies.find(policy => policy.id === id);
+  const warningReasons: AddAccountWarningReason[] = [];
+  if (cleanName.cleaned) warningReasons.push('hidden-message-characters');
+  if (mode === 'add' && savedPolicy && savedPolicy.name !== name)
+    warningReasons.push('vault-name-changes');
+  return {
+    mode,
+    id,
+    name,
+    saved: savedPolicy ? { name: toApprovalText(savedPolicy.name, ACCOUNT_MAX_NAME_LENGTH) } : null,
+    blockReasons,
+    warningReasons,
+  };
 }
 
 type BitcoinShown = ApprovalShownContext<BitcoinAddAccountModel>;
 type StacksShown = ApprovalShownContext<StacksAddAccountModel>;
 
 function toBitcoinSignable(
-  { mode, id, storedName }: PolicyIdentity,
+  { mode, id, name }: PolicyIdentity,
   address: string | null,
   descriptor: string,
   shown: BitcoinShown
@@ -145,8 +168,8 @@ function toBitcoinSignable(
       descriptor,
       role: 'signer',
     },
-    name: storedName,
-    response: { address, descriptor, role: 'signer', added: true, accountId: address },
+    name,
+    response: { address, descriptor, role: 'signer', added: true, accountId: address, name },
   };
 }
 
@@ -163,7 +186,7 @@ export function createBitcoinAddAccountApproval(
       const descriptor = fields && readRequestField(fields, 'descriptor');
       if (!request || typeof descriptor !== 'string')
         return { ok: false, reason: 'invalid-request' };
-      if (shown.savedPolicyIds.length > maxSavedPolicyIds)
+      if (shown.savedPolicies.length > maxSavedPolicies)
         return { ok: false, reason: 'invalid-saved-policy' };
       const reading = readPolicyRegistrationForApproval({
         descriptor,
@@ -181,19 +204,19 @@ export function createBitcoinAddAccountApproval(
         blockReasons.push('account-mismatch');
       if (reading.status === 'refused') blockReasons.push(reading.reason);
       if (policy?.accountKey === null) blockReasons.push('signer-not-in-vault');
-      const name = toApprovalText(request.name, ACCOUNT_MAX_NAME_LENGTH);
       return {
         ok: true,
         findings: {
           blockReasons,
-          warningReasons: name.escaped ? ['hidden-message-characters'] : [],
+          warningReasons: identity.warningReasons,
           signable: toBitcoinSignable(identity, address, descriptor, shown),
           toApproval(base) {
             return {
               ...base,
               bitcoinNetwork: shown.bitcoinNetwork,
               mode: identity.mode,
-              name,
+              name: identity.name,
+              saved: identity.saved,
               address,
               kind: 'multisig',
               threshold: policy?.threshold ?? null,
@@ -230,7 +253,7 @@ function parseStacksRequest(input: unknown): StacksRequest | null {
 }
 
 function toStacksSignable(
-  { mode, id, storedName }: PolicyIdentity,
+  { mode, id, name }: PolicyIdentity,
   { address, signers }: StacksPolicyReading,
   threshold: number,
   shown: StacksShown
@@ -252,8 +275,16 @@ function toStacksSignable(
       threshold,
       role: 'signer',
     },
-    name: storedName,
-    response: { address, publicKeys, threshold, role: 'signer', accountId: address, added: true },
+    name,
+    response: {
+      address,
+      publicKeys,
+      threshold,
+      role: 'signer',
+      accountId: address,
+      added: true,
+      name,
+    },
   };
 }
 
@@ -267,7 +298,7 @@ export function createStacksAddAccountApproval(
     shown => {
       const request = parseStacksRequest(rawRequest);
       if (!request) return { ok: false, reason: 'invalid-request' };
-      if (shown.savedPolicyIds.length > maxSavedPolicyIds)
+      if (shown.savedPolicies.length > maxSavedPolicies)
         return { ok: false, reason: 'invalid-saved-policy' };
       const account = readStacksMessageSigner(shown.publicKey, shown.network.mode);
       if (!account) return { ok: false, reason: 'invalid-account-key' };
@@ -283,18 +314,18 @@ export function createStacksAddAccountApproval(
       if (account.address !== shown.signingAccount.address) blockReasons.push('account-mismatch');
       blockReasons.push(...reading.problems.map(problem => stacksProblemReasons[problem]));
       if (!reading.isAccountSigner) blockReasons.push('signer-not-in-vault');
-      const name = toApprovalText(request.name, ACCOUNT_MAX_NAME_LENGTH);
       return {
         ok: true,
         findings: {
           blockReasons,
-          warningReasons: name.escaped ? ['hidden-message-characters'] : [],
+          warningReasons: identity.warningReasons,
           signable: toStacksSignable(identity, reading, threshold, shown),
           toApproval(base) {
             return {
               ...base,
               mode: identity.mode,
-              name,
+              name: identity.name,
+              saved: identity.saved,
               address: reading.address,
               kind: 'multisig',
               threshold: reading.problems.includes('threshold-out-of-range') ? null : threshold,

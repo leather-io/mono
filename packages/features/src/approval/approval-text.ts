@@ -6,6 +6,7 @@ const lineBreak = '\n';
 const backslash = '\\';
 const hiddenCharacter =
   /[\p{Cc}\p{Cf}\p{Co}\p{Cs}\p{Zl}\p{Zp}\p{Default_Ignorable_Code_Point}⠀]|(?! )\p{Zs}/u;
+const hiddenCharacters = new RegExp(hiddenCharacter.source, 'gu');
 const highSurrogate = /[\ud800-\udbff]/;
 const maxSignInHeaderLength = 4096;
 
@@ -25,10 +26,18 @@ function escapeCharacter(character: string) {
   return `${backslash}u{${(character.codePointAt(0) ?? 0).toString(16)}}`;
 }
 
-export function cutAtLength(value: string, maxLength: number) {
+function cutAtLength(value: string, maxLength: number) {
   if (value.length <= maxLength) return value;
   const endsInsidePair = highSurrogate.test(value.charAt(maxLength - 1));
   return value.slice(0, endsInsidePair ? maxLength - 1 : maxLength);
+}
+
+export function toCleanText(value: string, maxLength: number) {
+  const visible = value.replace(hiddenCharacters, '');
+  return {
+    text: cutAtLength(visible.trim(), maxLength).trimEnd(),
+    cleaned: visible.length !== value.length,
+  };
 }
 
 export function toApprovalText(value: string, maxLength: number): ApprovalText {

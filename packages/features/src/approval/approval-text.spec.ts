@@ -2,7 +2,7 @@ import fc from 'fast-check';
 import { describe, expect, test } from 'vitest';
 
 import { expectedTextOf, rawTextOf, textSegments } from './approval-arbitraries.test-utils';
-import { isSignInMessageForAnotherOrigin, toApprovalText } from './approval-text';
+import { isSignInMessageForAnotherOrigin, toApprovalText, toCleanText } from './approval-text';
 import type { ApprovalRequester } from './approval.types';
 
 const noLimit = 1_000_000;
@@ -62,6 +62,43 @@ describe(toApprovalText.name, () => {
       }),
       { numRuns: 300 }
     );
+  });
+});
+
+describe(toCleanText.name, () => {
+  test('removes every hidden character and line break and keeps the rest', () => {
+    fc.assert(
+      fc.property(textSegments, segments => {
+        const lines = segments.flatMap(segment =>
+          segment.hidden ? [] : segment.plain.split('\n')
+        );
+        const hasLineBreak = segments.some(segment => segment.plain.includes('\n'));
+        expect(toCleanText(`a${rawTextOf(segments)}z`, noLimit)).toEqual({
+          text: `a${lines.join('')}z`,
+          cleaned: hasLineBreak || segments.some(segment => segment.hidden),
+        });
+      }),
+      { numRuns: 500 }
+    );
+  });
+
+  test.each([
+    ['trims spaces at both ends', '  my vault ', 20, 'my vault', false],
+    [
+      'trims what a removed character leaves behind',
+      ' \u200b my vault\u202e ',
+      20,
+      'my vault',
+      true,
+    ],
+    ['cuts at the limit', 'abcdef', 4, 'abcd', false],
+    ['cuts after cleaning, not before', '\u200b\u200babcdef', 4, 'abcd', true],
+    ['never cuts a character in half', 'abc😀def', 4, 'abc', false],
+    ['leaves no space at the cut', 'abc def', 4, 'abc', false],
+    ['gives nothing for hidden characters only', '\u200b\ufeff\u00a0', 20, '', true],
+    ['gives nothing for a lone surrogate', '\ud83d', 20, '', true],
+  ])('%s', (_name, value, limit, text, cleaned) => {
+    expect(toCleanText(value, limit)).toEqual({ text, cleaned });
   });
 });
 

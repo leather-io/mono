@@ -210,6 +210,7 @@ export type {
   AddAccountApprovalFailure,
   AddAccountBlockReason,
   AddAccountMode,
+  AddAccountSavedPolicy,
   AddAccountSigner,
   AddAccountWarningReason,
   BitcoinAddAccountApproval,
