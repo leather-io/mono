@@ -52,8 +52,7 @@ export type ApprovalWarningReason =
   | 'taproot-script-path'
   | 'shared-input-signature'
   | 'taproot-script-tree'
-  | 'non-address-output'
-  | 'runestone-output';
+  | 'non-address-output';
 
 export type ApprovalBlockReason =
   | 'sender-mismatch'
@@ -117,3 +116,20 @@ export type ApprovalState<TSignable> =
       signable: TSignable;
     }
   | { status: 'blocked'; reasons: ApprovalBlockReason[] };
+
+export interface ApprovalContextBase {
+  requester: ApprovalRequester;
+  signingAccount: ApprovalSigningAccount;
+  network: ApprovalNetwork;
+}
+
+export interface ApprovalBase<TSignable> {
+  requester: ApprovalRequesterView;
+  signingAccount: ApprovalSigningAccount;
+  network: ApprovalNetwork;
+  state: ApprovalState<TSignable>;
+}
+
+export type ApprovalResult<TApproval, TFailure> =
+  | { ok: true; approval: TApproval }
+  | { ok: false; reason: TFailure | 'internal-error' };

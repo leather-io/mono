@@ -1,160 +1,68 @@
-import { sha256 } from '@noble/hashes/sha256';
-import { bytesToHex, concatBytes, utf8ToBytes } from '@noble/hashes/utils';
+import { bytesToHex } from '@noble/hashes/utils';
 import { ProjectivePoint } from '@noble/secp256k1';
 import * as btc from '@scure/btc-signer';
-import { RawPSBTV0, RawPSBTV2, type TransactionInput } from '@scure/btc-signer/psbt';
-
-import type { BitcoinNetworkModes } from '@leather.io/models';
+import { TAP_LEAF_VERSION, tapLeafHash } from '@scure/btc-signer/payment';
+import { type TransactionInput } from '@scure/btc-signer/psbt';
+import { equalBytes, sha256x2, tagSchnorr } from '@scure/btc-signer/utils';
 
 import { getBtcSignerLibNetworkConfigByMode } from '../utils/bitcoin.network';
+import type {
+  PsbtApprovalAccountKeys,
+  PsbtApprovalAccountMatch,
+  PsbtApprovalAccountScript,
+  PsbtApprovalAddressType,
+  PsbtApprovalDestination,
+  PsbtApprovalInputReading,
+  PsbtApprovalInputStatus,
+  PsbtApprovalLeaf,
+  PsbtApprovalLeafControl,
+  PsbtApprovalOutputReading,
+  PsbtApprovalPrevout,
+  PsbtApprovalReadingResult,
+  PsbtApprovalTaprootKeyPath,
+  ReadPsbtForApprovalArgs,
+} from './psbt-approval-reading.types';
+import { getRawPsbt } from './utils';
 
+export const maxPsbtApprovalBytes = 4 * 1024 * 1024;
 const opReturn = 0x6a;
-const runestoneTag = 0x5d;
 const compressedPublicKeyLength = 33;
 const xOnlyPublicKeyLength = 32;
+const evenKeyPrefix = 0x02;
+const oddKeyPrefix = 0x03;
 const maxVerifiedLeaves = 256;
 const maxInputs = 4000;
 const maxOutputs = 4000;
-const tapscriptLeafVersion = 0xc0;
+const maxPreviousTransactions = 1_000;
+const maxPreviousTransactionBytes = 4_000_000;
+const maxPreviousTransactionsBytes = 8_000_000;
 const witnessVersionOne = 0x51;
 const witnessVersionSixteen = 0x60;
 const minWitnessProgramLength = 2;
 const maxWitnessProgramLength = 40;
 const emptyBytes = new Uint8Array(0);
 
-export type PsbtApprovalAddressType = 'p2pkh' | 'p2sh' | 'p2wpkh' | 'p2wsh' | 'p2tr';
-
-export type PsbtApprovalDestination =
-  | { kind: 'address'; type: PsbtApprovalAddressType; address: string }
-  | { kind: 'op-return'; dataHex: string }
-  | { kind: 'runestone'; dataHex: string }
-  | { kind: 'unknown' };
-
-export type PsbtApprovalAccountScript = 'native-segwit' | 'nested-segwit' | 'taproot';
-
-export type PsbtApprovalLeafControl = 'sole' | 'joint';
-
-export interface PsbtApprovalLeaf {
-  scriptHex: string;
-  leafVersion: number;
-  leafHash: string;
-  control: PsbtApprovalLeafControl;
-  scriptBytes: number;
-  controlBlockBytes: number;
-}
-
-export type PsbtApprovalTaprootKeyPath = 'standard' | 'tweaked' | 'none';
-
-export type PsbtApprovalAccountMatch =
-  | { kind: 'none' }
-  | { kind: 'native-segwit' }
-  | {
-      kind: 'taproot';
-      keyPath: PsbtApprovalTaprootKeyPath;
-      hasInternalKey: boolean;
-      leaves: PsbtApprovalLeaf[];
-    }
-  | { kind: 'inconsistent' };
-
-export interface PsbtApprovalPrevout {
-  scriptHex: string;
-  destination: PsbtApprovalDestination;
-  accountScript: PsbtApprovalAccountScript | null;
-  amount: bigint;
-  source: 'previous-transaction' | 'witness-utxo';
-  matchesOutpoint: boolean;
-}
-
-export type PsbtApprovalInputStatus = 'unsigned' | 'signed' | 'finalized';
-
-export interface PsbtApprovalInputReading {
-  txid: string;
-  vout: number;
-  sequence: number;
-  prevout: PsbtApprovalPrevout | null;
-  sighashType: number | null;
-  hasConsistentScripts: boolean;
-  status: PsbtApprovalInputStatus;
-  hasFinalScriptSig: boolean;
-  hasUtxoData: boolean;
-  finalScriptSigBytes: number;
-  finalWitnessBytes: number | null;
-  accountMatch: PsbtApprovalAccountMatch;
-}
-
-export interface PsbtApprovalOutputReading {
-  scriptHex: string;
-  amount: bigint;
-  destination: PsbtApprovalDestination;
-  accountScript: PsbtApprovalAccountScript | null;
-}
-
-export interface PsbtApprovalAccountAddresses {
-  nativeSegwit: string | null;
-  taproot: string | null;
-}
-
-export interface PsbtApprovalReading {
-  version: number;
-  lockTime: number;
-  transactionId: string | null;
-  unsignedSize: number;
-  accountAddresses: PsbtApprovalAccountAddresses;
-  inputs: PsbtApprovalInputReading[];
-  outputs: PsbtApprovalOutputReading[];
-}
-
-export interface PsbtApprovalAccountKeys {
-  nativeSegwit: Uint8Array | null;
-  taproot: Uint8Array | null;
-}
-
-export interface ReadPsbtForApprovalArgs {
-  psbt: Uint8Array;
-  network: BitcoinNetworkModes;
-  accountKeys: PsbtApprovalAccountKeys;
-  previousTransactions?: Uint8Array[];
-}
-
-export type PsbtApprovalReadingResult =
-  | { ok: true; reading: PsbtApprovalReading }
-  | {
-      ok: false;
-      reason:
-        | 'undecodable-psbt'
-        | 'invalid-account-key'
-        | 'psbt-too-complex'
-        | 'conflicting-lock-time'
-        | 'invalid-previous-transactions';
-    };
-
 interface AccountScripts {
-  nativeSegwit: { script: Uint8Array; address: string; nestedScript: Uint8Array } | null;
+  nativeSegwit: {
+    script: Uint8Array;
+    address: string;
+    nestedScript: Uint8Array;
+    xOnly: Uint8Array;
+  } | null;
   taproot: { script: Uint8Array; address: string; xOnly: Uint8Array } | null;
 }
 
 type BtcNetwork = ReturnType<typeof getBtcSignerLibNetworkConfigByMode>;
 
-function equalBytes(left: Uint8Array, right: Uint8Array) {
-  return left.length === right.length && left.every((byte, index) => byte === right[index]);
-}
-
-function taggedHash(tag: string, ...messages: Uint8Array[]) {
-  const tagHash = sha256(utf8ToBytes(tag));
-  return sha256(concatBytes(tagHash, tagHash, ...messages));
-}
-
-function doubleSha256(bytes: Uint8Array) {
-  return sha256(sha256(bytes));
-}
-
 function toTransactionId(bytes: Uint8Array) {
-  return bytesToHex(doubleSha256(bytes).reverse());
+  return bytesToHex(sha256x2(bytes).reverse());
 }
 
 function toXOnlyKey(publicKey: Uint8Array) {
   if (publicKey.length === xOnlyPublicKeyLength) return publicKey;
-  if (publicKey.length === compressedPublicKeyLength) return publicKey.slice(1);
+  const [prefix] = publicKey;
+  const hasKeyPrefix = prefix === evenKeyPrefix || prefix === oddKeyPrefix;
+  if (publicKey.length === compressedPublicKeyLength && hasKeyPrefix) return publicKey.slice(1);
   return null;
 }
 
@@ -173,7 +81,12 @@ function getNativeSegwitScript(publicKey: Uint8Array, network: BtcNetwork) {
   if (!payment?.address) return null;
   const nested = tryOrNull(() => btc.p2sh(payment, network));
   if (!nested) return null;
-  return { script: payment.script, address: payment.address, nestedScript: nested.script };
+  return {
+    script: payment.script,
+    address: payment.address,
+    nestedScript: nested.script,
+    xOnly: publicKey.slice(1),
+  };
 }
 
 function getTaprootScript(publicKey: Uint8Array, network: BtcNetwork) {
@@ -210,8 +123,6 @@ function decodeOutScript(script: Uint8Array) {
 }
 
 function getDestination(script: Uint8Array, network: BtcNetwork): PsbtApprovalDestination {
-  if (script[0] === opReturn && script[1] === runestoneTag)
-    return { kind: 'runestone', dataHex: bytesToHex(script.slice(2)) };
   if (script[0] === opReturn) return { kind: 'op-return', dataHex: bytesToHex(script.slice(1)) };
   const decoded = decodeOutScript(script);
   if (!decoded) return { kind: 'unknown' };
@@ -262,7 +173,17 @@ interface PreviousOutput {
 
 type PreviousTransactions = Map<string, PreviousOutput[]>;
 
+function hasAllowedSizes(transactions: Uint8Array[]) {
+  if (transactions.length > maxPreviousTransactions) return false;
+  const totalBytes = transactions.reduce((total, bytes) => total + bytes.length, 0);
+  return (
+    totalBytes <= maxPreviousTransactionsBytes &&
+    transactions.every(bytes => bytes.length <= maxPreviousTransactionBytes)
+  );
+}
+
 function parsePreviousTransactions(transactions: Uint8Array[]): PreviousTransactions | null {
+  if (!hasAllowedSizes(transactions)) return null;
   const byTransactionId: PreviousTransactions = new Map();
   const isValid = transactions.every(bytes => {
     const decoded = tryOrNull(() => btc.RawTx.decode(bytes));
@@ -372,21 +293,12 @@ function getInputStatus(input: TransactionInput): PsbtApprovalInputStatus {
   return hasSignature ? 'signed' : 'unsigned';
 }
 
-function computeLeafHash(script: Uint8Array, leafVersion: number) {
-  return taggedHash(
-    'TapLeaf',
-    new Uint8Array([leafVersion]),
-    btc.CompactSize.encode(BigInt(script.length)),
-    script
-  );
-}
-
 function computeMerkleRoot(leafHash: Uint8Array, merklePath: Uint8Array[]) {
   return merklePath.reduce(
     (node, sibling) =>
       btc.utils.compareBytes(node, sibling) < 0
-        ? taggedHash('TapBranch', node, sibling)
-        : taggedHash('TapBranch', sibling, node),
+        ? tagSchnorr('TapBranch', node, sibling)
+        : tagSchnorr('TapBranch', sibling, node),
     leafHash
   );
 }
@@ -395,21 +307,14 @@ function tweakKey(xOnly: Uint8Array, merkleRoot: Uint8Array) {
   return tryOrNull(() => btc.utils.taprootTweakPubkey(xOnly, merkleRoot));
 }
 
-const signatureOpcodes = new Set(['CHECKSIG', 'CHECKSIGVERIFY', 'CHECKSIGADD']);
+type DecodedScript = ReturnType<typeof btc.Script.decode>;
 
-function getKeyControl(script: Uint8Array, xOnly: Uint8Array): PsbtApprovalLeafControl | null {
-  const decoded = tryOrNull(() => btc.Script.decode(script));
-  if (!decoded) return null;
-  const signsWithKey = decoded.some((element, index) => {
-    const next = decoded[index + 1];
-    return (
-      element instanceof Uint8Array &&
-      equalBytes(element, xOnly) &&
-      typeof next === 'string' &&
-      signatureOpcodes.has(next)
-    );
-  });
-  if (!signsWithKey) return null;
+function hasKeyPush(decoded: DecodedScript, xOnly: Uint8Array) {
+  return decoded.some(element => element instanceof Uint8Array && equalBytes(element, xOnly));
+}
+
+function getKeyControl(decoded: DecodedScript, xOnly: Uint8Array): PsbtApprovalLeafControl | null {
+  if (!hasKeyPush(decoded, xOnly)) return null;
   const [first, second] = decoded;
   const isSole =
     decoded.length === 2 &&
@@ -419,18 +324,34 @@ function getKeyControl(script: Uint8Array, xOnly: Uint8Array): PsbtApprovalLeafC
   return isSole ? 'sole' : 'joint';
 }
 
+interface LeafKeys {
+  taproot: Uint8Array | null;
+  nativeSegwit: Uint8Array | null;
+}
+
+function getLeafKeys({ taproot, nativeSegwit }: AccountScripts): LeafKeys {
+  const taprootKey = taproot?.xOnly ?? null;
+  const nativeSegwitKey = nativeSegwit?.xOnly ?? null;
+  const isSameKey =
+    taprootKey !== null && nativeSegwitKey !== null && equalBytes(taprootKey, nativeSegwitKey);
+  return { taproot: taprootKey, nativeSegwit: isSameKey ? null : nativeSegwitKey };
+}
+
 type LeafCheck = { kind: 'skip' } | { kind: 'match'; leaf: PsbtApprovalLeaf } | { kind: 'bad' };
 
 type TapLeafScript = NonNullable<TransactionInput['tapLeafScript']>[number];
 
-function checkLeaf(entry: TapLeafScript, xOnly: Uint8Array, outputKey: Uint8Array): LeafCheck {
+function checkLeaf(entry: TapLeafScript, keys: LeafKeys, outputKey: Uint8Array): LeafCheck {
   const [controlBlock, scriptWithVersion] = entry;
   const leafVersion = scriptWithVersion[scriptWithVersion.length - 1];
   if (leafVersion === undefined) return { kind: 'bad' };
   const script = scriptWithVersion.slice(0, -1);
-  const control = getKeyControl(script, xOnly);
+  const decoded = tryOrNull(() => btc.Script.decode(script));
+  if (!decoded) return { kind: 'skip' };
+  if (keys.nativeSegwit && hasKeyPush(decoded, keys.nativeSegwit)) return { kind: 'bad' };
+  const control = keys.taproot ? getKeyControl(decoded, keys.taproot) : null;
   if (control === null) return { kind: 'skip' };
-  const leafHash = computeLeafHash(script, leafVersion);
+  const leafHash = tapLeafHash(script, leafVersion);
   const merkleRoot = computeMerkleRoot(leafHash, controlBlock.merklePath);
   const tweaked = tweakKey(controlBlock.internalKey, merkleRoot);
   if (!tweaked) return { kind: 'bad' };
@@ -443,7 +364,7 @@ function checkLeaf(entry: TapLeafScript, xOnly: Uint8Array, outputKey: Uint8Arra
       scriptHex: bytesToHex(script),
       leafVersion,
       leafHash: bytesToHex(leafHash),
-      control: leafVersion === tapscriptLeafVersion ? control : 'joint',
+      control: leafVersion === TAP_LEAF_VERSION ? control : 'joint',
       scriptBytes: script.length,
       controlBlockBytes: btc.TaprootControlBlock.encode(controlBlock).length,
     },
@@ -479,21 +400,20 @@ function matchTaproot({
   accountScripts,
   budget,
 }: MatchTaprootArgs): PsbtApprovalAccountMatch | null {
-  const taproot = accountScripts.taproot;
-  if (!taproot) return { kind: 'none' };
+  const { taproot } = accountScripts;
+  const keys = getLeafKeys(accountScripts);
+  if (!keys.taproot && !keys.nativeSegwit) return { kind: 'none' };
   const decoded = decodeOutScript(prevoutScript);
   if (decoded?.type !== 'tr') return { kind: 'none' };
+  const entries = input.tapLeafScript ?? [];
+  budget.leaves -= entries.length;
+  if (budget.leaves < 0) return null;
+  const checks = entries.map(entry => checkLeaf(entry, keys, decoded.pubkey));
+  if (checks.some(check => check.kind === 'bad')) return { kind: 'inconsistent' };
+  if (!taproot) return { kind: 'none' };
   const isAccountScript = equalBytes(prevoutScript, taproot.script);
   const keyPath = getKeyPath(input, taproot.xOnly, decoded.pubkey, isAccountScript);
   if (keyPath === null) return { kind: 'inconsistent' };
-  const checks: LeafCheck[] = [];
-  const entries = input.tapLeafScript ?? [];
-  for (const entry of entries) {
-    budget.leaves -= 1;
-    if (budget.leaves < 0) return null;
-    checks.push(checkLeaf(entry, taproot.xOnly, decoded.pubkey));
-  }
-  if (checks.some(check => check.kind === 'bad')) return { kind: 'inconsistent' };
   const leaves = checks.flatMap(check => (check.kind === 'match' ? [check.leaf] : []));
   if (keyPath === 'none' && leaves.length === 0)
     return isAccountScript ? { kind: 'inconsistent' } : { kind: 'none' };
@@ -506,11 +426,6 @@ interface InputRead {
 }
 
 const noMatch: PsbtApprovalAccountMatch = { kind: 'none' };
-
-function getWitnessBytes(witness: Uint8Array[] | undefined) {
-  if (!witness || witness.length === 0) return null;
-  return tryOrNull(() => btc.RawWitness.encode(witness).length);
-}
 
 interface ReadContext {
   network: BtcNetwork;
@@ -551,10 +466,7 @@ function readInput(input: TransactionInput, context: ReadContext): InputRead | n
       sighashType: input.sighashType ?? null,
       hasConsistentScripts: hasConsistentScripts(input, rawPrevout?.script ?? null),
       status: getInputStatus(input),
-      hasFinalScriptSig,
       hasUtxoData: input.witnessUtxo !== undefined || input.nonWitnessUtxo !== undefined,
-      finalScriptSigBytes: input.finalScriptSig?.length ?? 0,
-      finalWitnessBytes: getWitnessBytes(input.finalScriptWitness),
       accountMatch,
     },
   };
@@ -616,7 +528,7 @@ function getDeclaredCounts(global: {
 }
 
 function hasExactMapCounts(psbt: Uint8Array) {
-  const parsed = tryOrNull(() => RawPSBTV0.decode(psbt)) ?? tryOrNull(() => RawPSBTV2.decode(psbt));
+  const parsed = tryOrNull(() => getRawPsbt(psbt));
   if (!parsed) return false;
   const declared = getDeclaredCounts(parsed.global);
   return (
@@ -644,12 +556,13 @@ function decodeTransaction(psbt: Uint8Array) {
   return tryOrNull(() => btc.Transaction.fromPSBT(psbt));
 }
 
-export function readPsbtForApproval({
+function deriveReading({
   psbt,
   network,
   accountKeys,
   previousTransactions = [],
 }: ReadPsbtForApprovalArgs): PsbtApprovalReadingResult {
+  if (psbt.length > maxPsbtApprovalBytes) return { ok: false, reason: 'psbt-too-large' };
   const btcNetwork = getBtcSignerLibNetworkConfigByMode(network);
   const accountScripts = getAccountScripts(accountKeys, btcNetwork);
   if (!accountScripts) return { ok: false, reason: 'invalid-account-key' };
@@ -685,4 +598,12 @@ export function readPsbtForApproval({
       outputs: outputs.filter(output => output !== null),
     },
   };
+}
+
+export function readPsbtForApproval(args: ReadPsbtForApprovalArgs): PsbtApprovalReadingResult {
+  try {
+    return deriveReading(args);
+  } catch {
+    return { ok: false, reason: 'internal-error' };
+  }
 }

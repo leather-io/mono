@@ -1,12 +1,15 @@
+import type {
+  PsbtApprovalAccountAddresses,
+  PsbtApprovalAddressType,
+  PsbtApprovalFeeRate,
+  PsbtApprovalInputStatus,
+  PsbtApprovalReadingFailure,
+  PsbtApprovalSighashName,
+  PsbtApprovalTaprootKeyPath,
+} from '@leather.io/bitcoin';
 import type { BitcoinNetworkModes } from '@leather.io/models';
 
-import type {
-  ApprovalNetwork,
-  ApprovalRequester,
-  ApprovalRequesterView,
-  ApprovalSigningAccount,
-  ApprovalState,
-} from './approval.types';
+import type { ApprovalBase, ApprovalContextBase, ApprovalResult } from './approval.types';
 
 export interface BitcoinAccountKeys {
   nativeSegwit?: string;
@@ -20,10 +23,7 @@ export interface BitcoinWalletUtxo {
   script: string;
 }
 
-export interface BitcoinPsbtApprovalContext {
-  requester: ApprovalRequester;
-  signingAccount: ApprovalSigningAccount;
-  network: ApprovalNetwork;
+export interface BitcoinPsbtApprovalContext extends ApprovalContextBase {
   bitcoinNetwork: BitcoinNetworkModes;
   accountKeys: BitcoinAccountKeys;
   walletUtxos: BitcoinWalletUtxo[];
@@ -31,14 +31,7 @@ export interface BitcoinPsbtApprovalContext {
   referenceFeeRate?: number;
 }
 
-export type BitcoinApprovalSighash =
-  | 'default'
-  | 'all'
-  | 'none'
-  | 'single'
-  | 'all-anyone-can-pay'
-  | 'none-anyone-can-pay'
-  | 'single-anyone-can-pay';
+export type BitcoinApprovalSighash = PsbtApprovalSighashName;
 
 export interface BitcoinApprovalHex {
   hex: string;
@@ -51,12 +44,11 @@ export interface BitcoinApprovalData {
   truncated: boolean;
 }
 
-export type BitcoinApprovalAddressType = 'p2pkh' | 'p2sh' | 'p2wpkh' | 'p2wsh' | 'p2tr';
+export type BitcoinApprovalAddressType = PsbtApprovalAddressType;
 
 export type BitcoinApprovalScript =
   | { kind: 'address'; type: BitcoinApprovalAddressType; address: string }
   | { kind: 'op-return'; data: BitcoinApprovalData }
-  | { kind: 'runestone'; data: BitcoinApprovalHex }
   | { kind: 'unknown'; script: BitcoinApprovalHex };
 
 export type BitcoinApprovalAmountSource =
@@ -79,7 +71,7 @@ export interface BitcoinApprovalLeaf {
   leafHash: string;
 }
 
-export type BitcoinApprovalTaprootKeyPath = 'standard' | 'tweaked' | 'none';
+export type BitcoinApprovalTaprootKeyPath = PsbtApprovalTaprootKeyPath;
 
 export type BitcoinApprovalSpend =
   | { kind: 'native-segwit' }
@@ -91,7 +83,7 @@ export type BitcoinApprovalInputSigning =
   | { status: 'will-sign'; sighash: BitcoinApprovalSighash }
   | { status: 'not-signed' };
 
-export type BitcoinApprovalInputStatus = 'unsigned' | 'signed' | 'finalized';
+export type BitcoinApprovalInputStatus = PsbtApprovalInputStatus;
 
 export type BitcoinApprovalRelativeLock =
   | { kind: 'none' }
@@ -126,9 +118,7 @@ export interface BitcoinApprovalOutput {
 
 export type BitcoinApprovalTotal = { status: 'known'; sats: bigint } | { status: 'unknown' };
 
-export type BitcoinApprovalFeeRate =
-  | { status: 'bounded'; atLeastSatsPerVbyte: number; atMostSatsPerVbyte: number }
-  | { status: 'unknown' };
+export type BitcoinApprovalFeeRate = PsbtApprovalFeeRate;
 
 export type BitcoinApprovalFlowDirection = 'pays' | 'receives';
 
@@ -161,10 +151,7 @@ export interface BitcoinApprovalTransaction {
   transactionId: string | null;
 }
 
-export interface BitcoinAccountAddresses {
-  nativeSegwit: string | null;
-  taproot: string | null;
-}
+export type BitcoinAccountAddresses = PsbtApprovalAccountAddresses;
 
 export type BitcoinSigningKey = 'native-segwit' | 'taproot';
 
@@ -184,10 +171,7 @@ export interface BitcoinPsbtSignable {
   broadcast: boolean;
 }
 
-export interface BitcoinPsbtApproval {
-  requester: ApprovalRequesterView;
-  signingAccount: ApprovalSigningAccount;
-  network: ApprovalNetwork;
+export interface BitcoinPsbtApproval extends ApprovalBase<BitcoinPsbtSignable> {
   bitcoinNetwork: BitcoinNetworkModes;
   accountAddresses: BitcoinAccountAddresses;
   transaction: BitcoinApprovalTransaction;
@@ -195,22 +179,16 @@ export interface BitcoinPsbtApproval {
   outputs: BitcoinApprovalOutput[];
   totals: BitcoinApprovalTotals;
   broadcast: boolean;
-  state: ApprovalState<BitcoinPsbtSignable>;
 }
 
 export type BitcoinPsbtApprovalFailure =
+  | PsbtApprovalReadingFailure
   | 'invalid-request'
-  | 'undecodable-psbt'
-  | 'psbt-too-large'
-  | 'psbt-too-complex'
   | 'empty-transaction'
   | 'invalid-amount'
-  | 'invalid-account-key'
-  | 'invalid-wallet-utxos'
-  | 'invalid-previous-transactions'
-  | 'conflicting-lock-time'
-  | 'internal-error';
+  | 'invalid-wallet-utxos';
 
-export type BitcoinPsbtApprovalResult =
-  | { ok: true; approval: BitcoinPsbtApproval }
-  | { ok: false; reason: BitcoinPsbtApprovalFailure };
+export type BitcoinPsbtApprovalResult = ApprovalResult<
+  BitcoinPsbtApproval,
+  BitcoinPsbtApprovalFailure
+>;

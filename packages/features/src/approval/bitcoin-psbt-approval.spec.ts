@@ -4,11 +4,14 @@ import { RawPSBTV0 } from '@scure/btc-signer/psbt';
 import { bytesToHex, hexToBytes } from '@stacks/common';
 import { describe, expect, test } from 'vitest';
 
+import { describeApprovalContract } from './approval-contract.test-utils';
 import { createBitcoinPsbtApproval } from './bitcoin-psbt-approval';
 import type {
+  BitcoinAccountKeys,
   BitcoinApprovalOwner,
   BitcoinPsbtApproval,
   BitcoinPsbtApprovalContext,
+  BitcoinWalletUtxo,
 } from './bitcoin-psbt-approval.types';
 
 const accountNativeSegwitKey = '0279be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798';
@@ -23,6 +26,16 @@ const accountTaproot = btc.p2tr(accountTaprootXOnly, undefined, network);
 const otherWpkh = btc.p2wpkh(hexToBytes(otherKey), network);
 const otherTaproot = btc.p2tr(otherXOnly, undefined, network);
 const taprootWpkh = btc.p2wpkh(hexToBytes(accountTaprootKey), network);
+
+const soleLeaf = btc.p2tr_pk(accountTaprootXOnly).script;
+const jointLeaf = btc.Script.encode([
+  accountTaprootXOnly,
+  'CHECKSIGVERIFY',
+  otherXOnly,
+  'CHECKSIG',
+]);
+const soleTree = btc.p2tr(otherXOnly, { script: soleLeaf }, network, true);
+const jointTree = btc.p2tr(otherXOnly, { script: jointLeaf }, network, true);
 
 const firstTxid = 'aa'.repeat(32);
 const secondTxid = 'bb'.repeat(32);
@@ -96,6 +109,16 @@ function nonWitnessInput(script: Uint8Array, amount: bigint, salt = 0) {
 
 function payment(script: Uint8Array, amount: bigint): OutputUpdate {
   return { script, amount };
+}
+
+type TaprootOutput = ReturnType<typeof btc.p2tr>;
+
+function leafFields(tree: TaprootOutput) {
+  return { tapInternalKey: tree.tapInternalKey, tapLeafScript: tree.tapLeafScript };
+}
+
+function treeFields(tree: TaprootOutput) {
+  return { ...leafFields(tree), tapMerkleRoot: tree.tapMerkleRoot };
 }
 
 function approve(request: unknown, approvalContext = context) {
@@ -553,16 +576,6 @@ describe('amount trust', () => {
     const same = approve({ hex: withWitnessUtxo(hex, accountWpkh.script, 100_000n) });
     expect(same.state.status).toEqual('ready');
   });
-
-  test('blocks when verified outputs exceed verified inputs', () => {
-    const approval = approve({
-      hex: makePsbt({
-        inputs: [nonWitnessInput(accountWpkh.script, 10_000n)],
-        outputs: [payment(otherWpkh.script, 20_000n)],
-      }),
-    });
-    expect(blockReasons(approval)).toEqual(['outputs-exceed-inputs']);
-  });
 });
 
 describe('unproven account inputs', () => {
@@ -746,17 +759,8 @@ describe('sign index requests', () => {
     ],
   };
 
-  test('signs only the requested account input', () => {
-    const approval = approve({ hex: twoInputs, signAtIndex: [0] }, twoInputsContext);
-    expect(approval.inputs.map(input => input.signing.status)).toEqual([
-      'will-sign',
-      'not-signed',
-      'not-signed',
-    ]);
-  });
-
-  test('signs every unfinalized account input without a request', () => {
-    const approval = approve({ hex: twoInputs }, twoInputsContext);
+  test.each([[[0]], [undefined]])('signs the unfinalized account input for %j', signAtIndex => {
+    const approval = approve({ hex: twoInputs, signAtIndex }, twoInputsContext);
     expect(approval.inputs.map(input => input.signing.status)).toEqual([
       'will-sign',
       'not-signed',
@@ -766,15 +770,13 @@ describe('sign index requests', () => {
   });
 
   test.each([
-    [[5], ['sign-index-out-of-range']],
+    [[5], ['sign-index-out-of-range', 'nothing-to-sign']],
     [[1], ['sign-index-not-owned', 'nothing-to-sign']],
     [[2], ['sign-index-finalized', 'nothing-to-sign']],
     [[], ['nothing-to-sign']],
   ])('blocks a request for %j', (signAtIndex, reasons) => {
     const approval = approve({ hex: twoInputs, signAtIndex }, twoInputsContext);
-    expect(blockReasons(approval)).toEqual(
-      signAtIndex[0] === 5 ? ['sign-index-out-of-range', 'nothing-to-sign'] : reasons
-    );
+    expect(blockReasons(approval)).toEqual(reasons);
   });
 
   test('blocks broadcasting when another input is left unsigned', () => {
@@ -797,17 +799,13 @@ describe('sighash', () => {
     });
   }
 
-  test('blocks a type the request did not allow', () => {
-    expect(blockReasons(withSighash(0x83))).toEqual(['disallowed-sighash']);
-  });
-
-  test('blocks none even when allowed', () => {
-    expect(blockReasons(withSighash(0x02, [0x02]))).toEqual(['sighash-none']);
-    expect(blockReasons(withSighash(0x82, [0x82]))).toEqual(['sighash-none']);
-  });
-
-  test('blocks an unknown type', () => {
-    expect(blockReasons(withSighash(0x04, [0x83]))).toEqual(['invalid-sighash']);
+  test.each([
+    ['a type the request did not allow', 0x83, undefined, 'disallowed-sighash'],
+    ['none even when allowed', 0x02, [0x02], 'sighash-none'],
+    ['none with anyone-can-pay even when allowed', 0x82, [0x82], 'sighash-none'],
+    ['an unknown type', 0x04, [0x83], 'invalid-sighash'],
+  ])('blocks %s', (_, sighashType, allowedSighash, reason) => {
+    expect(blockReasons(withSighash(sighashType, allowedSighash))).toEqual([reason]);
   });
 
   test('blocks single without an output at the same index', () => {
@@ -836,18 +834,11 @@ describe('sighash', () => {
 });
 
 describe('taproot', () => {
-  const accountLeaf = btc.p2tr_pk(accountTaprootXOnly).script;
   const otherLeaf = btc.p2tr_pk(otherXOnly).script;
-  const scriptPathOutput = btc.p2tr(otherXOnly, { script: accountLeaf }, network, true);
   const tweakedOutput = btc.p2tr(accountTaprootXOnly, { script: otherLeaf }, network, true);
 
-  function taprootInput(output: ReturnType<typeof btc.p2tr>, script = output.script): InputUpdate {
-    return {
-      ...nonWitnessInput(script, 20_000n),
-      tapInternalKey: output.tapInternalKey,
-      tapMerkleRoot: output.tapMerkleRoot,
-      tapLeafScript: output.tapLeafScript,
-    };
+  function taprootInput(output: TaprootOutput, script = output.script): InputUpdate {
+    return { ...nonWitnessInput(script, 20_000n), ...treeFields(output) };
   }
 
   test('signs the standard key path', () => {
@@ -867,7 +858,7 @@ describe('taproot', () => {
   test('surfaces a script path spend of a leaf holding the account key', () => {
     const approval = approve({
       hex: makePsbt({
-        inputs: [taprootInput(scriptPathOutput)],
+        inputs: [taprootInput(soleTree)],
         outputs: [payment(otherTaproot.script, 19_000n)],
       }),
     });
@@ -878,9 +869,9 @@ describe('taproot', () => {
         keyPath: 'none',
         leaves: [
           {
-            script: { hex: bytesToHex(accountLeaf), truncated: false },
+            script: { hex: bytesToHex(soleLeaf), truncated: false },
             leafVersion: 0xc0,
-            leafHash: bytesToHex(tapLeafHash(accountLeaf)),
+            leafHash: bytesToHex(tapLeafHash(soleLeaf)),
           },
         ],
       },
@@ -893,7 +884,7 @@ describe('taproot', () => {
     const approval = approve(
       {
         hex: makePsbt({
-          inputs: [taprootInput(scriptPathOutput)],
+          inputs: [taprootInput(soleTree)],
           outputs: [payment(otherTaproot.script, 19_000n)],
         }),
       },
@@ -932,7 +923,7 @@ describe('taproot', () => {
   test('blocks a leaf that the spent output does not commit to', () => {
     const approval = approve({
       hex: makePsbt({
-        inputs: [taprootInput(scriptPathOutput, otherTaproot.script)],
+        inputs: [taprootInput(soleTree, otherTaproot.script)],
         outputs: [payment(otherTaproot.script, 19_000n)],
       }),
     });
@@ -1094,25 +1085,11 @@ describe('transaction facts', () => {
     expect(approval.transaction.transactionId).toEqual(null);
   });
 
-  test('blocks a message signing transaction of any version', () => {
+  test.each([0, 2])('blocks a message signing transaction of version %d', version => {
     const approval = approve(
       {
         hex: makePsbt({
-          version: 2,
-          inputs: [witnessInput(firstTxid, accountWpkh.script, 0n)],
-          outputs: [payment(new Uint8Array([0x6a]), 0n)],
-        }),
-      },
-      { ...context, walletUtxos: [walletUtxo(firstTxid, accountWpkh.script, 0n)] }
-    );
-    expect(blockReasons(approval)).toEqual(['message-signing-transaction']);
-  });
-
-  test('blocks a message signing transaction', () => {
-    const approval = approve(
-      {
-        hex: makePsbt({
-          version: 0,
+          version,
           inputs: [witnessInput(firstTxid, accountWpkh.script, 0n)],
           outputs: [payment(new Uint8Array([0x6a]), 0n)],
         }),
@@ -1156,20 +1133,10 @@ describe('fees', () => {
   });
 
   test('keeps the high fee warning when other inputs have no exact size', () => {
-    const scriptPath = btc.p2tr(
-      otherXOnly,
-      { script: btc.p2tr_pk(accountTaprootXOnly).script },
-      network,
-      true
-    );
     const extras: InputUpdate[] = [
       nonWitnessInput(otherWpkh.script, 546n, 1),
       nonWitnessInput(accountWpkh.script, 1_000n, 2),
-      {
-        ...nonWitnessInput(scriptPath.script, 1_000n, 3),
-        tapInternalKey: scriptPath.tapInternalKey,
-        tapLeafScript: scriptPath.tapLeafScript,
-      },
+      { ...nonWitnessInput(soleTree.script, 1_000n, 3), ...leafFields(soleTree) },
     ];
     extras.forEach(extra => {
       const approval = approve({
@@ -1197,6 +1164,26 @@ describe('fees', () => {
     expect(
       approve({ hex: simplePayment }, { ...context, referenceFeeRate: 1 }).state.status
     ).toEqual('ready');
+  });
+
+  test('does not warn about a high fee when the account only receives', () => {
+    const inputs = [
+      nonWitnessInput(accountWpkh.script, 10_000n),
+      nonWitnessInput(otherWpkh.script, 100_000_000n, 1),
+    ];
+    const receiving = approve({
+      hex: makePsbt({ inputs, outputs: [payment(accountWpkh.script, 50_000n)] }),
+      signAtIndex: 0,
+    });
+    expect(receiving.totals.fee).toEqual({ status: 'known', sats: 99_960_000n });
+    expect(receiving.totals.accountOutflow).toMatchObject({ direction: 'receives' });
+    expect(receiving.state.status).toEqual('ready');
+    const paying = approve({
+      hex: makePsbt({ inputs, outputs: [payment(accountWpkh.script, 5_000n)] }),
+      signAtIndex: 0,
+    });
+    expect(paying.totals.accountOutflow).toMatchObject({ direction: 'pays' });
+    expect(warningReasons(paying)).toEqual(['high-fee']);
   });
 });
 
@@ -1227,25 +1214,13 @@ describe('inputs and outputs', () => {
   });
 
   test('labels a jointly controlled input shared and leaves outflow unknown', () => {
-    const jointLeaf = btc.Script.encode([
-      accountTaprootXOnly,
-      'CHECKSIGVERIFY',
-      otherXOnly,
-      'CHECKSIG',
-    ]);
-    const sharedOutput = btc.p2tr(otherXOnly, { script: jointLeaf }, network, true);
     const approval = approve({
       hex: makePsbt({
         inputs: [
-          {
-            ...nonWitnessInput(sharedOutput.script, 20_000n, 1),
-            tapInternalKey: sharedOutput.tapInternalKey,
-            tapMerkleRoot: sharedOutput.tapMerkleRoot,
-            tapLeafScript: sharedOutput.tapLeafScript,
-          },
+          { ...nonWitnessInput(jointTree.script, 20_000n, 1), ...treeFields(jointTree) },
           nonWitnessInput(accountWpkh.script, 50_000n),
         ],
-        outputs: [payment(sharedOutput.script, 60_000n), payment(otherWpkh.script, 9_000n)],
+        outputs: [payment(jointTree.script, 60_000n), payment(otherWpkh.script, 9_000n)],
       }),
     });
     expect(approval.inputs.map(input => input.owner)).toEqual(['shared', 'account']);
@@ -1285,22 +1260,86 @@ describe('inputs and outputs', () => {
     ).toMatchObject({ taprootKeyPath: true, supplyInternalKey: true });
   });
 
-  test('ignores the account key pushed as data and undecodable leaves', () => {
-    const dataLeaf = btc.Script.encode([accountTaprootXOnly, 'DROP', otherXOnly, 'CHECKSIG']);
+  test('lists and warns about a leaf that holds the account key in a branch', () => {
+    const branchLeaf = btc.Script.encode([
+      'IF',
+      accountTaprootXOnly,
+      'ELSE',
+      otherXOnly,
+      'ENDIF',
+      'CHECKSIG',
+    ]);
     const tree = btc.p2tr(
       otherXOnly,
-      [{ script: dataLeaf }, { script: new Uint8Array([0x50]) }],
+      [{ script: branchLeaf }, { script: btc.p2tr_pk(otherXOnly).script }],
       network,
       true
     );
     const approval = approve({
       hex: makePsbt({
         inputs: [
-          {
-            ...nonWitnessInput(tree.script, 20_000n, 1),
-            tapInternalKey: tree.tapInternalKey,
-            tapLeafScript: tree.tapLeafScript,
-          },
+          { ...nonWitnessInput(tree.script, 20_000n, 1), ...leafFields(tree) },
+          nonWitnessInput(accountWpkh.script, 50_000n),
+        ],
+        outputs: [payment(otherWpkh.script, 69_000n)],
+      }),
+    });
+    expect(approval.inputs[0]).toMatchObject({
+      owner: 'shared',
+      spend: {
+        kind: 'taproot',
+        keyPath: 'none',
+        leaves: [{ script: { hex: bytesToHex(branchLeaf) } }],
+      },
+    });
+    expect(warningReasons(approval)).toEqual([
+      'unverified-amount',
+      'shared-input-signature',
+      'taproot-script-path',
+    ]);
+    expect(approval.state.status === 'warned' && approval.state.signable.inputsToSign).toEqual([
+      expect.objectContaining({
+        index: 0,
+        key: 'taproot',
+        taprootKeyPath: false,
+        leafHashes: [bytesToHex(tapLeafHash(branchLeaf))],
+      }),
+      expect.objectContaining({ index: 1 }),
+    ]);
+  });
+
+  test('blocks a leaf that holds the native segwit key of the account', () => {
+    const nativeKeyLeaf = btc.p2tr_pk(hexToBytes(accountNativeSegwitKey).slice(1)).script;
+    const tree = btc.p2tr(
+      otherXOnly,
+      [{ script: jointLeaf }, { script: nativeKeyLeaf }],
+      network,
+      true
+    );
+    const approval = approve({
+      hex: makePsbt({
+        inputs: [
+          { ...nonWitnessInput(tree.script, 20_000n, 1), ...leafFields(tree) },
+          nonWitnessInput(accountWpkh.script, 50_000n),
+        ],
+        outputs: [payment(otherWpkh.script, 69_000n)],
+      }),
+    });
+    expect(approval.inputs[0]?.spend).toEqual(null);
+    expect(blockReasons(approval)).toEqual(['inconsistent-taproot-data']);
+  });
+
+  test('ignores leaves without an account key', () => {
+    const tree = btc.p2tr(
+      otherXOnly,
+      [{ script: btc.p2tr_pk(otherXOnly).script }, { script: new Uint8Array([0x50]) }],
+      network,
+      true
+    );
+    const approval = approve({
+      hex: makePsbt({
+        inputs: [
+          { ...nonWitnessInput(tree.script, 20_000n, 1), ...leafFields(tree) },
           nonWitnessInput(accountWpkh.script, 50_000n),
         ],
         outputs: [payment(otherWpkh.script, 69_000n)],
@@ -1312,21 +1351,26 @@ describe('inputs and outputs', () => {
     ]);
   });
 
-  test('marks a runestone output and warns', () => {
-    const approval = approve({
+  test('reads a runestone output as any other data output', () => {
+    const runestone = new Uint8Array([0x6a, 0x5d, 0x02, 0x00, 0x01]);
+    const unfunded = approve({
       hex: makePsbt({
         inputs: [nonWitnessInput(accountWpkh.script, 100_000n)],
-        outputs: [
-          payment(new Uint8Array([0x6a, 0x5d, 0x02, 0x00, 0x01]), 0n),
-          payment(otherWpkh.script, 99_000n),
-        ],
+        outputs: [payment(runestone, 0n), payment(otherWpkh.script, 99_000n)],
       }),
     });
-    expect(approval.outputs[0]?.script).toEqual({
-      kind: 'runestone',
-      data: { hex: '020001', truncated: false },
+    expect(unfunded.outputs[0]?.script).toEqual({
+      kind: 'op-return',
+      data: { hex: '5d020001', text: ']\\x02\\x00\\x01', truncated: false },
     });
-    expect(warningReasons(approval)).toEqual(['runestone-output']);
+    expect(unfunded.state.status).toEqual('ready');
+    const funded = approve({
+      hex: makePsbt({
+        inputs: [nonWitnessInput(accountWpkh.script, 100_000n)],
+        outputs: [payment(runestone, 546n), payment(otherWpkh.script, 98_000n)],
+      }),
+    });
+    expect(warningReasons(funded)).toEqual(['non-address-output']);
   });
 
   test('shows relative lock times of signed inputs', () => {
@@ -1368,8 +1412,38 @@ describe('inputs and outputs', () => {
 
 describe('context and requester', () => {
   test('blocks an account network that differs from the selected network', () => {
-    const approval = approve({ hex: simplePayment }, { ...context, bitcoinNetwork: 'mainnet' });
+    const mainnetAddress = btc.p2wpkh(hexToBytes(accountNativeSegwitKey)).address ?? '';
+    const approval = approve(
+      { hex: simplePayment },
+      {
+        ...context,
+        bitcoinNetwork: 'mainnet',
+        signingAccount: { ...context.signingAccount, address: mainnetAddress },
+      }
+    );
     expect(blockReasons(approval)).toEqual(['network-mismatch']);
+  });
+
+  test('blocks a shown account address that the signing keys do not own', () => {
+    const approval = approve(
+      { hex: simplePayment },
+      {
+        ...context,
+        signingAccount: { ...context.signingAccount, address: otherWpkh.address ?? '' },
+      }
+    );
+    expect(blockReasons(approval)).toEqual(['account-mismatch']);
+  });
+
+  test.each([
+    ['native segwit', accountWpkh.address ?? ''],
+    ['taproot', accountTaproot.address ?? ''],
+  ])('accepts the %s address of the signing keys as the shown account', (_, address) => {
+    const approval = approve(
+      { hex: simplePayment },
+      { ...context, signingAccount: { ...context.signingAccount, address } }
+    );
+    expect(approval.state.status).toEqual('ready');
   });
 
   test('blocks a requested account that differs from the signing account', () => {
@@ -1388,58 +1462,51 @@ describe('context and requester', () => {
     expect(blockReasons(approval)).toEqual(['descriptor-signing-unsupported']);
   });
 
-  test('blocks requester problems', () => {
+  test('keeps every block reason with causes before their consequences', () => {
     const approval = approve(
-      { hex: simplePayment },
       {
-        ...context,
-        requester: {
-          source: 'external',
-          origin: 'https://app.example/path',
-          connection: 'not-connected',
-        },
-      }
-    );
-    expect(blockReasons(approval)).toEqual(['invalid-requester-origin', 'requester-not-connected']);
-  });
-
-  test('warns about a request from a frame on another origin', () => {
-    const approval = approve(
-      { hex: simplePayment },
+        hex: makePsbt({
+          inputs: [nonWitnessInput(accountWpkh.script, 10_000n)],
+          outputs: [payment(otherWpkh.script, 20_000n)],
+        }),
+        network: 'mainnet',
+        account: 1,
+        descriptor: 'wsh(pk(x))',
+      },
       {
         ...context,
         requester: {
           source: 'external',
           origin: 'https://app.example',
-          frameOrigin: 'https://embed.example',
-          connection: 'connected',
+          connection: 'not-connected',
         },
       }
     );
-    expect(warningReasons(approval)).toEqual(['embedded-requester']);
-    expect(approval.state.status).toEqual('warned');
-  });
-
-  test('copies the context instead of holding it', () => {
-    const approval = approve({ hex: simplePayment });
-    expect(approval.signingAccount).toEqual(context.signingAccount);
-    expect(approval.signingAccount).not.toBe(context.signingAccount);
-    expect(approval.network).not.toBe(context.network);
-    const internal = approve(
-      { hex: simplePayment },
-      { ...context, requester: { source: 'internal' } }
-    );
-    expect(internal.requester).toEqual({ source: 'internal' });
-  });
-
-  test('carries nothing signable once blocked', () => {
-    const approval = approve({ hex: simplePayment, descriptor: 'x' });
     expect(approval.state).toEqual({
       status: 'blocked',
-      reasons: ['descriptor-signing-unsupported'],
+      reasons: [
+        'requester-not-connected',
+        'network-mismatch',
+        'account-mismatch',
+        'descriptor-signing-unsupported',
+        'outputs-exceed-inputs',
+      ],
     });
-    expect('signable' in approval.state).toEqual(false);
   });
+});
+
+describeApprovalContract({
+  name: 'bitcoin psbt',
+  context,
+  approve(approvalContext) {
+    return createBitcoinPsbtApproval({ hex: simplePayment }, approvalContext);
+  },
+  otherAccountContext: {
+    ...context,
+    signingAccount: { ...context.signingAccount, address: otherWpkh.address ?? '' },
+  },
+  otherAccountReason: 'account-mismatch',
+  otherNetworkContext: { ...context, network: { id: 'mainnet', name: 'Mainnet', mode: 'mainnet' } },
 });
 
 describe('failures', () => {
@@ -1501,22 +1568,37 @@ describe('failures', () => {
     ).toEqual('invalid-account-key');
   });
 
+  test('fails without throwing when the context cannot be read', () => {
+    const broken: BitcoinPsbtApprovalContext = {
+      ...context,
+      get walletUtxos(): BitcoinWalletUtxo[] {
+        throw new Error('read');
+      },
+    };
+    expect(failure({ hex: simplePayment }, broken)).toEqual('internal-error');
+  });
+
+  test('fails when an input it would sign has no signing key', () => {
+    const reads = { count: 0 };
+    const changing: BitcoinPsbtApprovalContext = {
+      ...context,
+      get accountKeys(): BitcoinAccountKeys {
+        reads.count += 1;
+        return reads.count === 1 ? context.accountKeys : {};
+      },
+    };
+    expect(failure({ hex: simplePayment }, changing)).toEqual('internal-error');
+    expect(reads.count).toEqual(2);
+  });
+
   test('never reaches the internal error guard on mutated psbts', () => {
-    const scriptPathOutput = btc.p2tr(
-      otherXOnly,
-      { script: btc.p2tr_pk(accountTaprootXOnly).script },
-      network,
-      true
-    );
     const seeds = [
       simplePayment,
       makePsbt({
         inputs: [
           {
-            ...witnessInput(firstTxid, scriptPathOutput.script, 20_000n),
-            tapInternalKey: scriptPathOutput.tapInternalKey,
-            tapMerkleRoot: scriptPathOutput.tapMerkleRoot,
-            tapLeafScript: scriptPathOutput.tapLeafScript,
+            ...witnessInput(firstTxid, soleTree.script, 20_000n),
+            ...treeFields(soleTree),
             sighashType: 0x83,
           },
           witnessInput(secondTxid, accountWpkh.script, 5_000n),
@@ -1551,24 +1633,12 @@ describe('failures', () => {
 });
 
 describe('claims the request cannot prove', () => {
-  const jointLeaf = btc.Script.encode([
-    accountTaprootXOnly,
-    'CHECKSIGVERIFY',
-    otherXOnly,
-    'CHECKSIG',
-  ]);
-  const sharedOutput = btc.p2tr(otherXOnly, { script: jointLeaf }, network, true);
-
   test('blocks an unproven input whose claimed script holds the account key in a leaf', () => {
     const approval = approve({
       hex: makePsbt({
         inputs: [
           nonWitnessInput(accountWpkh.script, 50_000_000n),
-          {
-            ...witnessInput(secondTxid, sharedOutput.script, 5_000n),
-            tapInternalKey: sharedOutput.tapInternalKey,
-            tapLeafScript: sharedOutput.tapLeafScript,
-          },
+          { ...witnessInput(secondTxid, jointTree.script, 5_000n), ...leafFields(jointTree) },
         ],
         outputs: [payment(accountWpkh.script, 50_000_000n), payment(otherWpkh.script, 10_000n)],
       }),
@@ -1584,11 +1654,7 @@ describe('claims the request cannot prove', () => {
     const approval = approve({
       hex: makePsbt({
         inputs: [
-          {
-            ...nonWitnessInput(tree.script, 100_000_000n, 1),
-            tapInternalKey: tree.tapInternalKey,
-            tapLeafScript: tree.tapLeafScript,
-          },
+          { ...nonWitnessInput(tree.script, 100_000_000n, 1), ...leafFields(tree) },
           nonWitnessInput(accountWpkh.script, 100_000n),
         ],
         outputs: [payment(otherWpkh.script, 100_090_000n)],
@@ -1705,22 +1771,11 @@ describe('fee bounds against small witnesses', () => {
   });
 
   test('warns when an unsigned shared input hides spend', () => {
-    const jointLeaf = btc.Script.encode([
-      accountTaprootXOnly,
-      'CHECKSIGVERIFY',
-      otherXOnly,
-      'CHECKSIG',
-    ]);
-    const tree = btc.p2tr(otherXOnly, { script: jointLeaf }, network, true);
     const approval = approve({
       hex: makePsbt({
         inputs: [
           nonWitnessInput(accountWpkh.script, 100_000n),
-          {
-            ...nonWitnessInput(tree.script, 20_000n, 1),
-            tapInternalKey: tree.tapInternalKey,
-            tapLeafScript: tree.tapLeafScript,
-          },
+          { ...nonWitnessInput(jointTree.script, 20_000n, 1), ...leafFields(jointTree) },
         ],
         outputs: [payment(otherWpkh.script, 110_000n)],
       }),
@@ -1775,17 +1830,8 @@ describe('signature invariant', () => {
     | 'finalized';
   type WalletMode = 'complete' | 'incomplete' | 'empty';
 
-  const soleLeaf = btc.p2tr_pk(accountTaprootXOnly).script;
-  const jointLeaf = btc.Script.encode([
-    accountTaprootXOnly,
-    'CHECKSIGVERIFY',
-    otherXOnly,
-    'CHECKSIG',
-  ]);
   const verifyLeaf = btc.Script.encode([accountTaprootXOnly, 'CHECKSIGVERIFY', 'OP_1']);
-  const soleTree = btc.p2tr(otherXOnly, { script: soleLeaf }, network, true);
   const verifyTree = btc.p2tr(otherXOnly, { script: verifyLeaf }, network, true);
-  const jointTree = btc.p2tr(otherXOnly, { script: jointLeaf }, network, true);
   const accountWrapped = btc.p2sh(btc.p2wpkh(hexToBytes(accountNativeSegwitKey), network), network);
   const otherWrapped = btc.p2sh(btc.p2wpkh(hexToBytes(otherKey), network), network);
   const otherLegacy = btc.p2pkh(hexToBytes(otherKey), network);
@@ -1997,9 +2043,7 @@ describe('signature invariant', () => {
     const tree = [soleTree, jointTree, verifyTree].find(
       candidate => bytesToHex(candidate.script) === claimedHex
     );
-    const leaves = tree
-      ? { tapInternalKey: tree.tapInternalKey, tapLeafScript: tree.tapLeafScript }
-      : {};
+    const leaves = tree ? leafFields(tree) : {};
     return { ...base, ...sighash, ...utxo, ...taproot, ...leaves };
   }
 
@@ -2320,7 +2364,9 @@ describe('signature invariant', () => {
       const isHigh = fee > 10_000_000n || rate > 10_000;
       const isWarned =
         approval.state.status === 'warned' && approval.state.reasons.includes('high-fee');
-      if (isHigh && !isWarned) found.push('high-fee');
+      const isReceiving =
+        totals.accountOutflow.status === 'known' && totals.accountOutflow.direction === 'receives';
+      if (isHigh && !isWarned && !isReceiving) found.push('high-fee');
     }
     const singleAnyoneCanPay = 0x83;
     const mayMove = view.signatures.some(signature => signature.sighashType === singleAnyoneCanPay);
@@ -2407,6 +2453,10 @@ describe('signature invariant', () => {
     return { inputs, outputs, lockTime: pick([0, 0, 800_000]) };
   }
 
+  function tally(found: Map<string, number>, reasons: string[]) {
+    reasons.forEach(reason => found.set(reason, (found.get(reason) ?? 0) + 1));
+  }
+
   test('holds every exact value in every transaction a signature verifies in', () => {
     const found = new Map<string, number>();
     const counts = { views: 0, exactOutflows: 0 };
@@ -2417,9 +2467,7 @@ describe('signature invariant', () => {
       counts.views += 1;
       if (view.approval.totals.accountOutflow.status === 'known') counts.exactOutflows += 1;
       candidatesFor(view.inputs, truth.outputs, truth.lockTime).forEach(candidate =>
-        violations(view, candidate, truth.outputs, truth.lockTime).forEach(reason =>
-          found.set(reason, (found.get(reason) ?? 0) + 1)
-        )
+        tally(found, violations(view, candidate, truth.outputs, truth.lockTime))
       );
     });
     expect([...found.entries()]).toEqual([]);
@@ -2446,9 +2494,7 @@ describe('signature invariant', () => {
       );
       if (views.length === 2) counts.combined += 1;
       views.forEach(view =>
-        violations(view, realTransaction, truth.outputs, truth.lockTime).forEach(reason =>
-          found.set(reason, (found.get(reason) ?? 0) + 1)
-        )
+        tally(found, violations(view, realTransaction, truth.outputs, truth.lockTime))
       );
     });
     expect([...found.entries()]).toEqual([]);
@@ -2477,11 +2523,7 @@ describe('signature invariant', () => {
       ].filter(({ view }) => validSignatures(view, merged).length > 0);
       if (views.length === 2) counts.merged += 1;
       counts.views += views.length;
-      views.forEach(({ view, outputs }) =>
-        violations(view, merged, outputs, 0).forEach(reason =>
-          found.set(reason, (found.get(reason) ?? 0) + 1)
-        )
-      );
+      views.forEach(({ view, outputs }) => tally(found, violations(view, merged, outputs, 0)));
     });
     expect([...found.entries()]).toEqual([]);
     expect(counts.merged).toBeGreaterThan(5);

@@ -83,14 +83,17 @@ export {
   isSip10Balance,
 } from './balance/balance-types';
 export type {
+  ApprovalBase,
   ApprovalBlockReason,
   ApprovalConnection,
+  ApprovalContextBase,
   ApprovalNetwork,
   ApprovalNoteReason,
   ApprovalReason,
   ApprovalReasonTarget,
   ApprovalRequester,
   ApprovalRequesterView,
+  ApprovalResult,
   ApprovalSigner,
   ApprovalSigningAccount,
   ApprovalState,

@@ -45,6 +45,32 @@ const blockReasonRanks: Record<ApprovalBlockReason, number> = {
   'broadcast-incomplete': 34,
 };
 
+const warningReasonRanks: Record<ApprovalWarningReason, number> = {
+  'embedded-requester': 0,
+  'unrestricted-post-condition-mode': 1,
+  'unprotected-staking': 2,
+  'unbounded-sender-outflow': 3,
+  'unspecified-pox-action': 4,
+  'argument-network-mismatch': 5,
+  'unreadable-payout-settings': 6,
+  'unreadable-pox-address': 7,
+  'sighash-single': 8,
+  'sighash-anyone-can-pay': 9,
+  'unverified-amount': 10,
+  'shared-input-signature': 11,
+  'high-fee': 12,
+  'vault-repeated-key': 13,
+  'vault-signer-unverified': 14,
+  'taproot-script-path': 15,
+  'taproot-script-tree': 16,
+  'non-address-output': 17,
+  'truncated-value': 18,
+};
+
+function orderReasons<TReason extends string>(reasons: TReason[], ranks: Record<TReason, number>) {
+  return [...new Set(reasons)].sort((left, right) => ranks[left] - ranks[right]);
+}
+
 export const approvalReasonTargets: Record<ApprovalReason, ApprovalReasonTarget> = {
   'embedded-requester': 'requester',
   'unrestricted-post-condition-mode': 'post-condition-mode',
@@ -80,7 +106,6 @@ export const approvalReasonTargets: Record<ApprovalReason, ApprovalReasonTarget>
   'shared-input-signature': 'inputs',
   'taproot-script-tree': 'inputs',
   'non-address-output': 'outputs',
-  'runestone-output': 'outputs',
   'account-mismatch': 'sender',
   'message-signing-transaction': 'signing',
   'descriptor-signing-unsupported': 'signer',
@@ -116,11 +141,10 @@ export function resolveApprovalState<TSignable>({
   noteReasons,
   signable,
 }: ResolveApprovalStateArgs<TSignable>): ApprovalState<TSignable> {
-  const orderedBlockReasons = [...new Set(blockReasons)].sort(
-    (left, right) => blockReasonRanks[left] - blockReasonRanks[right]
-  );
+  const orderedBlockReasons = orderReasons(blockReasons, blockReasonRanks);
   if (orderedBlockReasons.length > 0) return { status: 'blocked', reasons: orderedBlockReasons };
-  if (warningReasons.length > 0)
-    return { status: 'warned', reasons: warningReasons, notes: noteReasons, signable };
+  const orderedWarningReasons = orderReasons(warningReasons, warningReasonRanks);
+  if (orderedWarningReasons.length > 0)
+    return { status: 'warned', reasons: orderedWarningReasons, notes: noteReasons, signable };
   return { status: 'ready', notes: noteReasons, signable };
 }

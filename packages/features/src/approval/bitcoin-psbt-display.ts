@@ -43,8 +43,6 @@ export function toBitcoinApprovalScript(
       return { kind: 'address', type: destination.type, address: destination.address };
     case 'op-return':
       return { kind: 'op-return', data: toBitcoinApprovalData(destination.dataHex) };
-    case 'runestone':
-      return { kind: 'runestone', data: toBitcoinApprovalHex(destination.dataHex) };
     case 'unknown':
       return { kind: 'unknown', script: toBitcoinApprovalHex(scriptHex) };
     default:
@@ -54,7 +52,6 @@ export function toBitcoinApprovalScript(
 
 export function isTruncatedScript(script: BitcoinApprovalScript) {
   if (script.kind === 'op-return') return script.data.truncated;
-  if (script.kind === 'runestone') return script.data.truncated;
   if (script.kind === 'unknown') return script.script.truncated;
   return false;
 }

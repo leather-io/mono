@@ -11,6 +11,7 @@ import { ChainId } from '@leather.io/models';
 import type { StacksExpectedSender } from '@leather.io/stacks';
 import { isString } from '@leather.io/utils';
 
+import { describeApprovalContract } from './approval-contract.test-utils';
 import type { ApprovalNetwork, ApprovalRequester, ApprovalSigningAccount } from './approval.types';
 import { createStacksTransactionApproval } from './stacks-transaction-approval';
 import type { StacksTransactionApprovalContext } from './stacks-transaction-approval.types';
@@ -167,45 +168,6 @@ describe('reading the transaction', () => {
 });
 
 describe('requester', () => {
-  test('does not block an in-app request', async () => {
-    const approval = approve(await buildTestnetTransfer(), {
-      ...testnetContext,
-      requester: { source: 'internal' },
-    });
-    expect(approval.requester).toEqual({ source: 'internal' });
-    expect(approval.state.status).toEqual('ready');
-  });
-
-  test('carries the display result of the origins', async () => {
-    const approval = approve(await buildTestnetTransfer(), {
-      ...testnetContext,
-      requester: { ...connectedRequester, frameOrigin: 'http://embed.example.com:8080' },
-    });
-    expect(approval.requester).toEqual({
-      source: 'external',
-      origin: { ok: true, origin: 'app.example.com' },
-      frameOrigin: { ok: true, origin: 'http://embed.example.com:8080' },
-      connection: 'connected',
-    });
-    expect(approval.state).toMatchObject({ status: 'warned', reasons: ['embedded-requester'] });
-  });
-
-  test.each<[string, ApprovalRequester]>([
-    ['an origin', { source: 'external', origin: 'file:///etc', connection: 'connected' }],
-    ['a frame origin', { ...connectedRequester, frameOrigin: 'javascript:alert(1)' }],
-  ])('blocks when %s is not a web origin', async (_label, requester) => {
-    const approval = approve(await buildTestnetTransfer(), { ...testnetContext, requester });
-    expect(approval.state).toEqual({ status: 'blocked', reasons: ['invalid-requester-origin'] });
-  });
-
-  test('blocks when the requester is not connected', async () => {
-    const approval = approve(await buildTestnetTransfer(), {
-      ...testnetContext,
-      requester: { ...connectedRequester, connection: 'not-connected' },
-    });
-    expect(approval.state).toEqual({ status: 'blocked', reasons: ['requester-not-connected'] });
-  });
-
   test('keeps every block reason with causes before their consequences', () => {
     const approval = approve(zestSupplyHex, {
       ...testnetContext,
@@ -220,6 +182,42 @@ describe('requester', () => {
         'sender-mismatch',
       ],
     });
+  });
+});
+
+describeApprovalContract({
+  name: 'stacks transaction',
+  context: mainnetContext(zestSupplier),
+  approve(context) {
+    return createStacksTransactionApproval(zestSupplyHex, context);
+  },
+  otherAccountContext: mainnetContext(vaultTransferRecipient),
+  otherAccountReason: 'sender-mismatch',
+  otherNetworkContext: { ...mainnetContext(zestSupplier), network: testnet },
+});
+
+describe('context', () => {
+  test('copies the context instead of holding it', async () => {
+    const savedPolicy = { publicKeys: [testPublicKey], threshold: 1 };
+    const context: StacksTransactionApprovalContext = {
+      ...testnetContext,
+      expectedSender: {
+        kind: 'vault',
+        address: testnetSender,
+        signerPublicKey: testPublicKey,
+        savedPolicy,
+      },
+    };
+    const approval = approve(await buildTestnetTransfer(), context);
+    expect(approval.signingAccount).toEqual(context.signingAccount);
+    expect(approval.signingAccount).not.toBe(context.signingAccount);
+    expect(approval.network).toEqual(context.network);
+    expect(approval.network).not.toBe(context.network);
+    expect(approval.expectedSender).toEqual(context.expectedSender);
+    expect(approval.expectedSender).not.toBe(context.expectedSender);
+    const shown = approval.expectedSender;
+    expect(shown.kind === 'vault' && shown.savedPolicy).not.toBe(savedPolicy);
+    expect(approve(await buildTestnetTransfer(), testnetContext).expectedSender).toEqual(singleSig);
   });
 });
 

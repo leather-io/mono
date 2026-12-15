@@ -1,11 +1,13 @@
-import type {
-  PsbtApprovalAccountMatch,
-  PsbtApprovalInputReading,
-  PsbtApprovalReading,
-} from '@leather.io/bitcoin';
 import { isNumber } from '@leather.io/utils';
 
-import type { BitcoinApprovalFeeRate, BitcoinApprovalSpend } from './bitcoin-psbt-approval.types';
+import type {
+  PsbtApprovalAccountMatch,
+  PsbtApprovalFeeRate,
+  PsbtApprovalInputReading,
+  PsbtApprovalReading,
+  PsbtApprovalSizedInput,
+} from './psbt-approval-reading.types';
+import { sighashDefault } from './psbt-approval-sighash';
 
 const witnessScaleFactor = 4;
 const witnessMarkerAndFlagBytes = 2;
@@ -22,18 +24,10 @@ const minWitnessScriptHashWitnessBytes = 1 + 2;
 const minScriptHashScriptSigBytes = 2;
 const taprootSignatureItemBytes = 66;
 const sighashSuffixBytes = 1;
-const defaultTaprootSighash = 0x00;
 const maxStandardTransactionWeight = 400_000;
 const centsPerUnit = 100;
 const smallCompactSizeLimit = 0xfd;
 const mediumCompactSizeBytes = 3;
-
-interface SizedInput {
-  index: number;
-  spend: BitcoinApprovalSpend;
-  sighash: number;
-  reading: PsbtApprovalInputReading;
-}
 
 function compactSizeBytes(length: number) {
   return length < smallCompactSizeLimit ? 1 : mediumCompactSizeBytes;
@@ -55,7 +49,7 @@ function getLeafWitnessBytes(match: PsbtApprovalAccountMatch) {
   );
 }
 
-function getPlannedWeight({ spend, sighash, reading }: SizedInput) {
+function getPlannedWeight({ spend, sighash, reading }: PsbtApprovalSizedInput) {
   if (spend.kind === 'native-segwit') {
     const isNativeProven = reading.prevout?.source === 'previous-transaction';
     return maxNativeSegwitWitnessBytes + (isNativeProven ? 0 : wrappedScriptSigWeight);
@@ -63,14 +57,14 @@ function getPlannedWeight({ spend, sighash, reading }: SizedInput) {
   const keyPathBytes =
     spend.keyPath === 'none'
       ? []
-      : [taprootKeyPathWitnessBytes + (sighash === defaultTaprootSighash ? 0 : sighashSuffixBytes)];
+      : [taprootKeyPathWitnessBytes + (sighash === sighashDefault ? 0 : sighashSuffixBytes)];
   const leafBytes = getLeafWitnessBytes(reading.accountMatch);
   const knownLeafBytes = leafBytes.filter(isNumber);
   if (knownLeafBytes.length !== leafBytes.length) return null;
   return Math.max(0, ...keyPathBytes, ...knownLeafBytes);
 }
 
-function getPlannedMinimumWeight({ spend }: SizedInput) {
+function getPlannedMinimumWeight({ spend }: PsbtApprovalSizedInput) {
   if (spend.kind === 'native-segwit') return minNativeSegwitWitnessBytes;
   return spend.keyPath === 'standard'
     ? taprootKeyPathWitnessBytes
@@ -124,7 +118,7 @@ function toCeilingSatsPerVbyte(fee: bigint, weight: number) {
 
 interface EstimateFeeRateArgs {
   reading: PsbtApprovalReading;
-  planned: SizedInput[];
+  planned: PsbtApprovalSizedInput[];
   fee: bigint | null;
 }
 
@@ -132,7 +126,7 @@ export function estimateFeeRate({
   reading,
   planned,
   fee,
-}: EstimateFeeRateArgs): BitcoinApprovalFeeRate {
+}: EstimateFeeRateArgs): PsbtApprovalFeeRate {
   if (fee === null || fee < 0n) return { status: 'unknown' };
   const plannedByIndex = new Map(planned.map(input => [input.index, input]));
   const inputWeights = reading.inputs.map((input, index) => {

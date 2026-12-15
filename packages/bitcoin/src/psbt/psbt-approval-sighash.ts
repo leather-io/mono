@@ -1,14 +1,18 @@
-import type { ApprovalBlockReason, ApprovalWarningReason } from './approval.types';
-import type { BitcoinApprovalSighash } from './bitcoin-psbt-approval.types';
+import type {
+  PsbtApprovalSighashCaution,
+  PsbtApprovalSighashName,
+  PsbtApprovalSighashRefusal,
+} from './psbt-approval-reading.types';
+import { isDisallowedSighash } from './psbt-inputs';
 
-const sighashDefault = 0x00;
+export const sighashDefault = 0x00;
 const sighashAll = 0x01;
 const sighashNone = 0x02;
 const sighashSingle = 0x03;
 const sighashAnyoneCanPay = 0x80;
 const outputModeMask = 0x03;
 
-const sighashNames: Partial<Record<number, BitcoinApprovalSighash>> = {
+const sighashNames: Partial<Record<number, PsbtApprovalSighashName>> = {
   0x00: 'default',
   0x01: 'all',
   0x02: 'none',
@@ -17,8 +21,6 @@ const sighashNames: Partial<Record<number, BitcoinApprovalSighash>> = {
   0x82: 'none-anyone-can-pay',
   0x83: 'single-anyone-can-pay',
 };
-
-const defaultSigningSighashTypes = [sighashDefault, sighashAll];
 
 export function getEffectiveSighash(sighashType: number | null, isTaproot: boolean) {
   if (sighashType !== null && sighashType !== sighashDefault) return sighashType;
@@ -60,7 +62,7 @@ export function getSighashBlockReasons({
   outputCount,
   allowedSighash,
 }: CheckSighashArgs) {
-  const reasons: ApprovalBlockReason[] = [];
+  const reasons: PsbtApprovalSighashRefusal[] = [];
   const isKnown = getSighashName(sighash) !== null && (isTaproot || sighash !== sighashDefault);
   if (!isKnown) {
     reasons.push('invalid-sighash');
@@ -69,13 +71,12 @@ export function getSighashBlockReasons({
   if (getOutputMode(sighash) === sighashNone) reasons.push('sighash-none');
   if (commitsToSameIndexOutput(sighash) && inputIndex >= outputCount)
     reasons.push('invalid-sighash');
-  const isPermitted = [...defaultSigningSighashTypes, ...allowedSighash].includes(sighash);
-  if (!isPermitted) reasons.push('disallowed-sighash');
+  if (isDisallowedSighash(sighash, allowedSighash)) reasons.push('disallowed-sighash');
   return reasons;
 }
 
 export function getSighashWarningReasons(sighash: number) {
-  const reasons: ApprovalWarningReason[] = [];
+  const reasons: PsbtApprovalSighashCaution[] = [];
   if (commitsToSameIndexOutput(sighash)) reasons.push('sighash-single');
   if (isAnyoneCanPay(sighash)) reasons.push('sighash-anyone-can-pay');
   return reasons;
