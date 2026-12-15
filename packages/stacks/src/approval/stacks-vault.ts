@@ -21,6 +21,7 @@ import type {
   StacksVaultFinding,
   StacksVaultPolicy,
   StacksVaultSignatures,
+  StacksVaultSigner,
 } from './stacks-transaction-reading.types';
 
 const publicKeyHex = /^(0[23][0-9a-f]{64}|04[0-9a-f]{128})$/;
@@ -32,6 +33,11 @@ interface VaultAnalysis {
   signatures: StacksVaultSignatures | null;
   findings: StacksVaultFinding[];
   hasRepeatedKey: boolean;
+}
+
+interface VaultSignerReading {
+  analysis: VaultAnalysis;
+  signers: StacksVaultSigner[] | null;
 }
 
 type RecoveredField =
@@ -191,7 +197,14 @@ function countSignatures({ condition, fields, keys, signerKey }: CountSignatures
     !isNonSequential &&
     signerSlots.length > 0 &&
     !signerSlots.some(slot => !signedSlots.has(slot) && slot > lastSignedSlot);
-  return { hasForeignKey, hasForeignSignature, signatures, isSignerOutOfOrder };
+  const signers = keys.map(
+    (publicKey, slot): StacksVaultSigner => ({
+      publicKey,
+      isAccount: publicKey === signerKey,
+      hasSigned: signedSlots.has(slot),
+    })
+  );
+  return { hasForeignKey, hasForeignSignature, signatures, isSignerOutOfOrder, signers };
 }
 
 const membershipFindings: Partial<Record<StacksSignerMembership, StacksVaultFinding>> = {
@@ -220,44 +233,48 @@ function resolveMembership(
   }
 }
 
+function unlisted(analysis: VaultAnalysis): VaultSignerReading {
+  return { analysis, signers: null };
+}
+
 interface AnalyseVaultSignerArgs {
   transaction: StacksTransactionWire;
   expectedSender: StacksExpectedSender;
   sender: string;
 }
 
-export function analyseVaultSigner({
+export function readVaultSigner({
   transaction,
   expectedSender,
   sender,
-}: AnalyseVaultSignerArgs): VaultAnalysis {
+}: AnalyseVaultSignerArgs): VaultSignerReading {
   if (expectedSender.kind !== 'vault')
-    return {
+    return unlisted({
       membership: 'not-applicable',
       signatures: null,
       findings: [],
       hasRepeatedKey: false,
-    };
+    });
   const condition = transaction.auth.spendingCondition;
   if (!('fields' in condition))
-    return {
+    return unlisted({
       membership: 'unverified',
       signatures: null,
       findings: [],
       hasRepeatedKey: false,
-    };
+    });
   const unknownSignatures: StacksVaultSignatures = {
     status: 'unknown',
     required: condition.signaturesRequired,
   };
   const signerKey = parsePublicKeyHex(expectedSender.signerPublicKey);
   if (!signerKey)
-    return {
+    return unlisted({
       membership: 'invalid-key',
       signatures: unknownSignatures,
       findings: ['invalid-vault-key'],
       hasRepeatedKey: false,
-    };
+    });
 
   const fields = recoverFields(transaction, condition);
   const vaultKeys = expectedSender.savedPolicy
@@ -285,10 +302,20 @@ export function analyseVaultSigner({
       field => field.kind === 'signature' && field.key === signerKey
     );
     if (hasSignerSignature) findings.push('signer-already-signed');
-    return { membership, signatures: unknownSignatures, findings, hasRepeatedKey: repeated };
+    return unlisted({
+      membership,
+      signatures: unknownSignatures,
+      findings,
+      hasRepeatedKey: repeated,
+    });
   }
   if (counted.hasForeignKey)
-    return { membership, signatures: unknownSignatures, findings, hasRepeatedKey: repeated };
+    return unlisted({
+      membership,
+      signatures: unknownSignatures,
+      findings,
+      hasRepeatedKey: repeated,
+    });
 
   const { signatures, isSignerOutOfOrder, hasForeignSignature } = counted;
   if (hasForeignSignature) findings.push('signature-outside-vault');
@@ -297,5 +324,12 @@ export function analyseVaultSigner({
   if (hasEnoughSignatures) findings.push('enough-signatures');
   if (isSignerOutOfOrder && !signatures.signerHasSigned && !hasEnoughSignatures)
     findings.push('signer-out-of-order');
-  return { membership, signatures, findings, hasRepeatedKey: repeated };
+  return {
+    analysis: { membership, signatures, findings, hasRepeatedKey: repeated },
+    signers: counted.signers,
+  };
+}
+
+export function analyseVaultSigner(args: AnalyseVaultSignerArgs): VaultAnalysis {
+  return readVaultSigner(args).analysis;
 }

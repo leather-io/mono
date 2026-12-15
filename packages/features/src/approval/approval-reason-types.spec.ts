@@ -29,6 +29,7 @@ describe('approval reason types', () => {
   test('a stacks-only reason is not a bitcoin reason', () => {
     expectTypeOf<'sender-mismatch'>().not.toMatchTypeOf<BitcoinApprovalBlockReason>();
     expectTypeOf<'signer-out-of-order'>().not.toMatchTypeOf<BitcoinApprovalBlockReason>();
+    expectTypeOf<'insufficient-balance'>().not.toMatchTypeOf<BitcoinApprovalBlockReason>();
     expectTypeOf<'unprotected-staking'>().not.toMatchTypeOf<BitcoinApprovalWarningReason>();
   });
 

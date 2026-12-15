@@ -9,14 +9,14 @@ import type {
 export function toApprovalRequesterView(requester: ApprovalRequester): ApprovalRequesterView {
   if (requester.source === 'internal') return { source: 'internal' };
   const { origin, frameOrigin, connection } = requester;
-  if (frameOrigin === undefined)
-    return { source: 'external', origin: displayOrigin(origin), connection };
-  return {
+  const view: ApprovalRequesterView = {
     source: 'external',
     origin: displayOrigin(origin),
-    frameOrigin: displayOrigin(frameOrigin),
     connection,
   };
+  if (frameOrigin !== undefined) view.frameOrigin = displayOrigin(frameOrigin);
+  if (requester.flagged === true) view.flagged = true;
+  return view;
 }
 
 export function getRequesterBlockReasons(requester: ApprovalRequesterView) {
@@ -24,6 +24,7 @@ export function getRequesterBlockReasons(requester: ApprovalRequesterView) {
   if (requester.source === 'internal') return reasons;
   const hasInvalidOrigin = !requester.origin.ok || requester.frameOrigin?.ok === false;
   if (hasInvalidOrigin) reasons.push('invalid-requester-origin');
+  if (requester.flagged) reasons.push('flagged-requester');
   if (requester.connection !== 'connected') reasons.push('requester-not-connected');
   return reasons;
 }

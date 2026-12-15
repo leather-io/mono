@@ -1946,6 +1946,9 @@ importers:
       '@leather.io/test-config':
         specifier: workspace:*
         version: link:../test-config
+      fast-check:
+        specifier: 4.11.0
+        version: 4.11.0
       prettier:
         specifier: 3.5.1
         version: 3.5.1

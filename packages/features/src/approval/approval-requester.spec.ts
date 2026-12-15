@@ -112,3 +112,30 @@ describe(getRequesterWarningReasons.name, () => {
     ).toEqual([]);
   });
 });
+
+describe('a flagged requester', () => {
+  test('is blocked ahead of the connection check', () => {
+    const requester = toApprovalRequesterView({
+      source: 'external',
+      origin: 'https://app.example.com',
+      connection: 'not-connected',
+      flagged: true,
+    });
+    expect(requester).toMatchObject({ flagged: true });
+    expect(getRequesterBlockReasons(requester)).toEqual([
+      'flagged-requester',
+      'requester-not-connected',
+    ]);
+  });
+
+  test('is not blocked when the wallet says it is not flagged', () => {
+    const requester = toApprovalRequesterView({
+      source: 'external',
+      origin: 'https://app.example.com',
+      connection: 'connected',
+      flagged: false,
+    });
+    expect('flagged' in requester).toEqual(false);
+    expect(getRequesterBlockReasons(requester)).toEqual([]);
+  });
+});

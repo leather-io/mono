@@ -13,6 +13,7 @@ import type {
   StacksTransactionCaution,
   StacksTransactionRefusal,
   StacksVaultSignatures,
+  StacksVaultSigner,
 } from '@leather.io/stacks';
 
 import type {
@@ -23,7 +24,10 @@ import type {
   ApprovalResult,
 } from './approval.types';
 
-export type StacksApprovalBlockReason = StacksTransactionRefusal | ApprovalRequesterBlockReason;
+export type StacksApprovalBlockReason =
+  | StacksTransactionRefusal
+  | 'insufficient-balance'
+  | ApprovalRequesterBlockReason;
 
 export type StacksApprovalWarningReason =
   | StacksTransactionCaution
@@ -33,6 +37,7 @@ export type StacksApprovalWarningReason =
 export interface StacksTransactionApprovalContext extends ApprovalContextBase {
   expectedSender: StacksExpectedSender;
   chainId: number;
+  availableStxBalance?: bigint;
 }
 
 export interface StacksTransactionApproval
@@ -42,6 +47,8 @@ export interface StacksTransactionApproval
   sender: string;
   signerMembership: StacksSignerMembership;
   vaultSignatures: StacksVaultSignatures | null;
+  vaultSigners: StacksVaultSigner[] | null;
+  availableStxBalance: bigint | null;
   payload: StacksApprovalPayload;
   transfers: StacksApprovalTransfer[];
   postConditionMode: StacksPostConditionLevel;

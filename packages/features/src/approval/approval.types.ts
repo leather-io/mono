@@ -6,7 +6,13 @@ export type ApprovalConnection = 'connected' | 'not-connected';
 
 export type ApprovalRequester =
   | { source: 'internal' }
-  | { source: 'external'; origin: string; frameOrigin?: string; connection: ApprovalConnection };
+  | {
+      source: 'external';
+      origin: string;
+      frameOrigin?: string;
+      connection: ApprovalConnection;
+      flagged?: boolean;
+    };
 
 export type ApprovalRequesterView =
   | { source: 'internal' }
@@ -15,6 +21,7 @@ export type ApprovalRequesterView =
       origin: ApprovalOriginDisplay;
       frameOrigin?: ApprovalOriginDisplay;
       connection: ApprovalConnection;
+      flagged?: true;
     };
 
 export type ApprovalSigner = 'software' | 'ledger';
@@ -74,6 +81,7 @@ export type ApprovalBlockReason =
   | 'disallowed-sighash'
   | 'outputs-exceed-inputs'
   | 'self-transfer'
+  | 'insufficient-balance'
   | 'invalid-vault-key'
   | 'vault-keys-mismatch'
   | 'signer-not-in-vault'
@@ -89,6 +97,7 @@ export type ApprovalBlockReason =
   | 'ledger-unsupported-spend'
   | 'broadcast-incomplete'
   | 'invalid-requester-origin'
+  | 'flagged-requester'
   | 'requester-not-connected';
 
 export type ApprovalReason = ApprovalWarningReason | ApprovalBlockReason;
@@ -97,7 +106,7 @@ export type ApprovalRequesterWarningReason = Extract<ApprovalWarningReason, 'emb
 
 export type ApprovalRequesterBlockReason = Extract<
   ApprovalBlockReason,
-  'invalid-requester-origin' | 'requester-not-connected'
+  'invalid-requester-origin' | 'flagged-requester' | 'requester-not-connected'
 >;
 
 export type ApprovalReasonTarget =

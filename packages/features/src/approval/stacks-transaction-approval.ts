@@ -24,6 +24,17 @@ function getTransactionWarningReasons({ cautions, fee }: StacksTransactionReadin
   return reasons;
 }
 
+function getStxOwed({ transfers, fee }: StacksTransactionReading) {
+  const transferred = transfers.reduce((total, transfer) => total + transfer.amount, 0n);
+  return fee.payer === 'sender' ? transferred + fee.senderFee : transferred;
+}
+
+function getTransactionBlockReasons(reading: StacksTransactionReading, balance: bigint | null) {
+  const reasons: StacksApprovalBlockReason[] = [...reading.refusals];
+  if (balance !== null && getStxOwed(reading) > balance) reasons.push('insufficient-balance');
+  return reasons;
+}
+
 function copyExpectedSender(expectedSender: StacksExpectedSender): StacksExpectedSender {
   if (expectedSender.kind === 'single-sig') return { kind: 'single-sig' };
   const { address, signerPublicKey, savedPolicy } = expectedSender;
@@ -40,6 +51,7 @@ function copyExpectedSender(expectedSender: StacksExpectedSender): StacksExpecte
 interface StacksApprovalExtras {
   expectedSender: StacksExpectedSender;
   chainId: number;
+  availableStxBalance: bigint | null;
 }
 
 interface StacksApprovalModel {
@@ -55,8 +67,13 @@ interface StacksApprovalModel {
 function copyStacksExtras({
   expectedSender,
   chainId,
+  availableStxBalance,
 }: StacksTransactionApprovalContext): StacksApprovalExtras {
-  return { expectedSender: copyExpectedSender(expectedSender), chainId };
+  return {
+    expectedSender: copyExpectedSender(expectedSender),
+    chainId,
+    availableStxBalance: typeof availableStxBalance === 'bigint' ? availableStxBalance : null,
+  };
 }
 
 export function createStacksTransactionApproval(
@@ -70,7 +87,7 @@ export function createStacksTransactionApproval(
     return {
       ok: true,
       findings: {
-        blockReasons: reading.refusals,
+        blockReasons: getTransactionBlockReasons(reading, shown.availableStxBalance),
         warningReasons: getTransactionWarningReasons(reading),
         signable: reading.signable,
         toApproval(base) {
@@ -81,6 +98,8 @@ export function createStacksTransactionApproval(
             sender: reading.sender,
             signerMembership: reading.signerMembership,
             vaultSignatures: reading.vaultSignatures,
+            vaultSigners: reading.vaultSigners,
+            availableStxBalance: shown.availableStxBalance,
             payload: reading.payload,
             transfers: reading.transfers,
             postConditionMode: reading.postConditionMode,

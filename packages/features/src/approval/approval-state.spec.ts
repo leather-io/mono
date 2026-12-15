@@ -112,6 +112,11 @@ describe(resolveApprovalState.name, () => {
 });
 
 describe('approvalReasonTargets', () => {
+  test('points the flagged requester at the requester and the short balance at the sender', () => {
+    expect(approvalReasonTargets['flagged-requester']).toEqual('requester');
+    expect(approvalReasonTargets['insufficient-balance']).toEqual('sender');
+  });
+
   test('points both unrestricted staking warnings at the same place', () => {
     expect(approvalReasonTargets['unrestricted-post-condition-mode']).toEqual(
       approvalReasonTargets['unprotected-staking']

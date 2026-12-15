@@ -53,8 +53,10 @@ type ApprovalDerivation<TModel extends ApprovalModelTypes> =
 function copyRequester(requester: ApprovalRequester): ApprovalRequester {
   if (requester.source === 'internal') return { source: 'internal' };
   const { origin, frameOrigin, connection } = requester;
-  if (frameOrigin === undefined) return { source: 'external', origin, connection };
-  return { source: 'external', origin, frameOrigin, connection };
+  const copy: ApprovalRequester = { source: 'external', origin, connection };
+  if (frameOrigin !== undefined) copy.frameOrigin = frameOrigin;
+  if (requester.flagged === true) copy.flagged = true;
+  return copy;
 }
 
 function copyContext({

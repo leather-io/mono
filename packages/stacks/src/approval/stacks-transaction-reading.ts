@@ -46,7 +46,7 @@ import type {
   StacksTransactionReadingResult,
   StacksTransactionRefusal,
 } from './stacks-transaction-reading.types';
-import { analyseVaultSigner } from './stacks-vault';
+import { readVaultSigner } from './stacks-vault';
 
 const maxTransactionBytes = 2 * 1024 * 1024;
 const memoByteLength = 34;
@@ -380,7 +380,7 @@ function deriveReading(
   const transfers = getTransfers(transaction, bytes, sender);
   if (!transfers.ok) return transfers;
 
-  const vault = analyseVaultSigner({
+  const { analysis: vault, signers: vaultSigners } = readVaultSigner({
     transaction,
     expectedSender: context.expectedSender,
     sender,
@@ -401,6 +401,7 @@ function deriveReading(
       isMultiSigSender,
       signerMembership: vault.membership,
       vaultSignatures: vault.signatures,
+      vaultSigners,
       payload: payload.value,
       transfers: transfers.value.transfers,
       postConditionMode: toStacksPostConditionLevel(transaction.postConditionMode),
