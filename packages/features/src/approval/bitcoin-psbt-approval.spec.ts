@@ -1,5 +1,6 @@
 import * as btc from '@scure/btc-signer';
 import { tapLeafHash } from '@scure/btc-signer/payment';
+import { RawPSBTV0 } from '@scure/btc-signer/psbt';
 import { bytesToHex, hexToBytes } from '@stacks/common';
 import { describe, expect, test } from 'vitest';
 
@@ -33,6 +34,7 @@ const context: BitcoinPsbtApprovalContext = {
   network: { id: 'testnet', name: 'Testnet', mode: 'testnet' },
   bitcoinNetwork: 'testnet',
   accountKeys: { nativeSegwit: accountNativeSegwitKey, taproot: accountTaprootKey },
+  walletUtxos: [],
 };
 
 type InputUpdate = Parameters<btc.Transaction['addInput']>[0];
@@ -119,6 +121,12 @@ function walletUtxo(txid: string, script: Uint8Array, sats: bigint) {
   return { txid, vout: 0, sats, script: bytesToHex(script) };
 }
 
+function withWitnessUtxo(hex: string, script: Uint8Array, amount: bigint) {
+  const decoded = RawPSBTV0.decode(hexToBytes(hex));
+  const inputs = decoded.inputs.map(input => ({ ...input, witnessUtxo: { script, amount } }));
+  return bytesToHex(RawPSBTV0.encode({ ...decoded, inputs }));
+}
+
 const simplePayment = makePsbt({
   inputs: [nonWitnessInput(accountWpkh.script, 100_000n)],
   outputs: [payment(otherWpkh.script, 60_000n), payment(accountWpkh.script, 39_000n)],
@@ -188,173 +196,75 @@ describe('a verified payment', () => {
 });
 
 describe('amount trust', () => {
-  test('trusts a single bare witness utxo through its own signature', () => {
-    const approval = approve({
-      hex: makePsbt({
-        inputs: [witnessInput(firstTxid, accountWpkh.script, 50_000n)],
-        outputs: [payment(otherWpkh.script, 49_000n)],
-      }),
-    });
-    expect(approval.inputs[0]?.prevout?.amount).toEqual({
-      status: 'known',
-      sats: 50_000n,
-      source: 'own-signature',
-    });
-    expect(approval.totals.fee).toEqual({ status: 'known', sats: 1_000n });
-    expect(approval.state.status).toEqual('ready');
-  });
-
-  test('reports totals as unknown when two segwit amounts rest only on their own signatures', () => {
-    const approval = approve({
-      hex: makePsbt({
-        inputs: [
-          witnessInput(firstTxid, accountWpkh.script, 50_000n),
-          witnessInput(secondTxid, accountWpkh.script, 50_000n),
-        ],
-        outputs: [payment(otherWpkh.script, 99_000n)],
-      }),
-    });
-    expect(approval.totals.accountSpend).toEqual({ status: 'unknown' });
-    expect(approval.totals.accountOutflow).toEqual({ status: 'unknown' });
-    expect(approval.totals.fee).toEqual({ status: 'unknown' });
-    expect(approval.totals.feeRate).toEqual({ status: 'unknown' });
-    expect(warningReasons(approval)).toEqual(['unverified-amount']);
-  });
-
   test('trusts every amount when every signature is taproot without anyone-can-pay', () => {
-    const approval = approve({
-      hex: makePsbt({
-        inputs: [
-          {
-            ...witnessInput(firstTxid, accountTaproot.script, 50_000n),
-            tapInternalKey: accountTaprootXOnly,
-          },
-          witnessInput(secondTxid, otherWpkh.script, 10_000n),
-        ],
-        outputs: [payment(otherWpkh.script, 59_000n)],
-      }),
-    });
+    const approval = approve(
+      {
+        hex: makePsbt({
+          inputs: [
+            {
+              ...witnessInput(firstTxid, accountTaproot.script, 50_000n),
+              tapInternalKey: accountTaprootXOnly,
+            },
+            witnessInput(secondTxid, otherWpkh.script, 10_000n),
+          ],
+          outputs: [payment(otherWpkh.script, 59_000n)],
+        }),
+      },
+      { ...context, walletUtxos: [walletUtxo(firstTxid, accountTaproot.script, 50_000n)] }
+    );
     expect(approval.inputs.map(input => input.prevout?.amount)).toEqual([
-      { status: 'known', sats: 50_000n, source: 'own-signature' },
+      { status: 'known', sats: 50_000n, source: 'wallet-utxo' },
       { status: 'known', sats: 10_000n, source: 'taproot-commitment' },
     ]);
     expect(approval.totals.fee).toEqual({ status: 'known', sats: 1_000n });
     expect(approval.state.status).toEqual('ready');
   });
 
-  test('does not let a taproot signature vouch for segwit signatures it does not bind', () => {
-    const approval = approve({
-      hex: makePsbt({
-        inputs: [
-          {
-            ...nonWitnessInput(accountTaproot.script, 10_000n),
-            tapInternalKey: accountTaprootXOnly,
-          },
-          witnessInput(firstTxid, accountWpkh.script, 50_000n),
-          witnessInput(secondTxid, accountWpkh.script, 10_000n),
-        ],
-        outputs: [payment(otherWpkh.script, 60_000n), payment(accountWpkh.script, 5_000n)],
-      }),
-    });
-    expect(approval.inputs.map(input => input.prevout?.amount)).toEqual([
-      { status: 'known', sats: 10_000n, source: 'previous-transaction' },
-      { status: 'known', sats: 50_000n, source: 'own-signature' },
-      { status: 'known', sats: 10_000n, source: 'own-signature' },
-    ]);
-    expect(approval.totals.accountSpend).toEqual({ status: 'unknown' });
-    expect(approval.totals.fee).toEqual({ status: 'unknown' });
-    expect(warningReasons(approval)).toEqual(['unverified-amount']);
-  });
-
-  test('labels amounts bound by their own signatures while totals stay unknown', () => {
-    const approval = approve({
-      hex: makePsbt({
-        inputs: [
-          {
-            ...witnessInput(firstTxid, accountTaproot.script, 10_000n),
-            tapInternalKey: accountTaprootXOnly,
-          },
-          witnessInput(secondTxid, accountWpkh.script, 50_000n),
-        ],
-        outputs: [payment(otherWpkh.script, 59_000n)],
-      }),
-    });
-    expect(approval.inputs.map(input => input.prevout?.amount)).toEqual([
-      { status: 'known', sats: 10_000n, source: 'own-signature' },
-      { status: 'known', sats: 50_000n, source: 'own-signature' },
-    ]);
-    expect(approval.totals.accountSpend).toEqual({ status: 'unknown' });
-    expect(warningReasons(approval)).toEqual(['unverified-amount']);
-  });
-
-  test('does not let a fabricated taproot input vouch for anyone-can-pay segwit signatures', () => {
-    function segwitInput(txid: string, amount: bigint): InputUpdate {
-      return { ...witnessInput(txid, accountWpkh.script, amount), sighashType: 0x81 };
-    }
-    const approval = approve({
-      hex: makePsbt({
-        inputs: [
-          segwitInput(firstTxid, 50_000_000n),
-          segwitInput(secondTxid, 5_000n),
-          {
-            ...nonWitnessInput(accountTaproot.script, 10_000n),
-            tapInternalKey: accountTaprootXOnly,
-          },
-        ],
-        outputs: [payment(accountWpkh.script, 50_000_000n), payment(otherWpkh.script, 10_000n)],
-      }),
-      allowedSighash: [0x81],
-    });
-    expect(approval.inputs.map(input => input.prevout?.amount)).toEqual([
-      { status: 'known', sats: 50_000_000n, source: 'own-signature' },
-      { status: 'known', sats: 5_000n, source: 'own-signature' },
-      { status: 'known', sats: 10_000n, source: 'previous-transaction' },
-    ]);
-    expect(approval.totals.accountSpend).toEqual({ status: 'unknown' });
-    expect(approval.totals.accountOutflow).toEqual({ status: 'unknown' });
-    expect(warningReasons(approval)).toEqual(['sighash-anyone-can-pay', 'unverified-amount']);
-  });
-
   test('reports account totals as unknown when an anyone-can-pay signature joins others', () => {
-    const approval = approve({
-      hex: makePsbt({
-        inputs: [
-          { ...witnessInput(firstTxid, accountWpkh.script, 100_000_000n), sighashType: 0x83 },
-          nonWitnessInput(accountWpkh.script, 10_000n),
-        ],
-        outputs: [payment(otherWpkh.script, 99_999_000n), payment(accountWpkh.script, 99_000_000n)],
-      }),
-      allowedSighash: [0x83],
-    });
+    const approval = approve(
+      {
+        hex: makePsbt({
+          inputs: [
+            { ...witnessInput(firstTxid, accountWpkh.script, 100_000_000n), sighashType: 0x83 },
+            nonWitnessInput(accountWpkh.script, 10_000n),
+          ],
+          outputs: [
+            payment(otherWpkh.script, 99_999_000n),
+            payment(accountWpkh.script, 99_000_000n),
+          ],
+        }),
+        allowedSighash: [0x83],
+      },
+      { ...context, walletUtxos: [walletUtxo(firstTxid, accountWpkh.script, 100_000_000n)] }
+    );
     expect(approval.outputs.map(output => output.commitment)).toEqual([
       'all-signatures',
       'some-signatures',
     ]);
     expect(approval.totals.accountReturn).toEqual({ status: 'unknown' });
     expect(approval.totals.accountOutflow).toEqual({ status: 'unknown' });
-    expect(warningReasons(approval)).toEqual([
-      'sighash-single',
-      'sighash-anyone-can-pay',
-      'unverified-amount',
-    ]);
+    expect(warningReasons(approval)).toEqual(['sighash-single', 'sighash-anyone-can-pay']);
   });
 
   test('shows what a single anyone-can-pay listing binds', () => {
-    const approval = approve({
-      hex: makePsbt({
-        inputs: [
-          witnessInput(firstTxid, otherWpkh.script, 1_000n),
-          { ...witnessInput(secondTxid, accountTaproot.script, 546n), sighashType: 0x83 },
-        ],
-        outputs: [payment(otherTaproot.script, 546n), payment(accountWpkh.script, 100_000n)],
-      }),
-      signAtIndex: 1,
-      allowedSighash: [0x83],
-    });
+    const approval = approve(
+      {
+        hex: makePsbt({
+          inputs: [
+            witnessInput(firstTxid, otherWpkh.script, 1_000n),
+            { ...witnessInput(secondTxid, accountTaproot.script, 546n), sighashType: 0x83 },
+          ],
+          outputs: [payment(otherTaproot.script, 546n), payment(accountWpkh.script, 100_000n)],
+        }),
+        signAtIndex: 1,
+        allowedSighash: [0x83],
+      },
+      { ...context, walletUtxos: [walletUtxo(secondTxid, accountTaproot.script, 546n)] }
+    );
     expect(approval.inputs[1]?.prevout?.amount).toEqual({
       status: 'known',
       sats: 546n,
-      source: 'own-signature',
+      source: 'wallet-utxo',
     });
     expect(approval.outputs.map(output => output.commitment)).toEqual(['none', 'all-signatures']);
     expect(approval.totals).toMatchObject({
@@ -375,17 +285,27 @@ describe('amount trust', () => {
     function item(txid: string): InputUpdate {
       return { ...witnessInput(txid, accountTaproot.script, 546n), sighashType: 0x83 };
     }
-    const approval = approve({
-      hex: makePsbt({
-        inputs: [item(firstTxid), item(secondTxid)],
-        outputs: [payment(accountWpkh.script, 50_000n), payment(accountWpkh.script, 60_000n)],
-      }),
-      allowedSighash: [0x83],
-    });
+    const approval = approve(
+      {
+        hex: makePsbt({
+          inputs: [item(firstTxid), item(secondTxid)],
+          outputs: [payment(accountWpkh.script, 50_000n), payment(accountWpkh.script, 60_000n)],
+        }),
+        allowedSighash: [0x83],
+      },
+      {
+        ...context,
+        walletUtxos: [
+          walletUtxo(firstTxid, accountTaproot.script, 546n),
+          walletUtxo(secondTxid, accountTaproot.script, 546n),
+        ],
+      }
+    );
     expect(approval.inputs.map(input => input.prevout?.amount)).toEqual([
-      { status: 'known', sats: 546n, source: 'own-signature' },
-      { status: 'known', sats: 546n, source: 'own-signature' },
+      { status: 'known', sats: 546n, source: 'wallet-utxo' },
+      { status: 'known', sats: 546n, source: 'wallet-utxo' },
     ]);
+    expect(approval.state.status).toEqual('warned');
     expect(approval.outputs.map(output => output.commitment)).toEqual([
       'some-signatures',
       'some-signatures',
@@ -422,16 +342,19 @@ describe('amount trust', () => {
   });
 
   test('does not treat an anyone-can-pay taproot signature as committing to other amounts', () => {
-    const approval = approve({
-      hex: makePsbt({
-        inputs: [
-          { ...witnessInput(firstTxid, accountTaproot.script, 50_000n), sighashType: 0x81 },
-          witnessInput(secondTxid, otherWpkh.script, 10_000n),
-        ],
-        outputs: [payment(otherWpkh.script, 59_000n)],
-      }),
-      allowedSighash: [0x81],
-    });
+    const approval = approve(
+      {
+        hex: makePsbt({
+          inputs: [
+            { ...witnessInput(firstTxid, accountTaproot.script, 50_000n), sighashType: 0x81 },
+            witnessInput(secondTxid, otherWpkh.script, 10_000n),
+          ],
+          outputs: [payment(otherWpkh.script, 59_000n)],
+        }),
+        allowedSighash: [0x81],
+      },
+      { ...context, walletUtxos: [walletUtxo(firstTxid, accountTaproot.script, 50_000n)] }
+    );
     expect(approval.inputs[1]?.prevout?.amount).toEqual({ status: 'unknown' });
     expect(approval.totals.fee).toEqual({ status: 'unknown' });
     expect(approval.totals.accountReturn).toEqual({ status: 'known', sats: 0n });
@@ -455,7 +378,7 @@ describe('amount trust', () => {
     const approval = approve({
       hex: makePsbt({
         inputs: [
-          witnessInput(firstTxid, accountWpkh.script, 50_000n),
+          nonWitnessInput(accountWpkh.script, 50_000n),
           witnessInput(secondTxid, otherWpkh.script, 10_000n),
         ],
         outputs: [payment(otherWpkh.script, 59_000n)],
@@ -467,23 +390,22 @@ describe('amount trust', () => {
   });
 
   test('never treats absence from wallet utxos as proof an input is not the account', () => {
-    [[], [walletUtxo(firstTxid, accountWpkh.script, 50_000n)]].forEach(walletUtxos => {
-      const approval = approve(
-        {
-          hex: makePsbt({
-            inputs: [
-              witnessInput(firstTxid, accountWpkh.script, 50_000n),
-              witnessInput(secondTxid, otherWpkh.script, 5_000n),
-            ],
-            outputs: [payment(accountWpkh.script, 40_000n), payment(otherWpkh.script, 14_000n)],
-          }),
-          signAtIndex: 0,
-        },
-        { ...context, walletUtxos }
-      );
-      expect(approval.totals.accountOutflow).toEqual({ status: 'unknown' });
-      expect(warningReasons(approval)).toEqual(['unverified-amount']);
-    });
+    const approval = approve(
+      {
+        hex: makePsbt({
+          inputs: [
+            witnessInput(firstTxid, accountWpkh.script, 50_000n),
+            witnessInput(secondTxid, otherWpkh.script, 5_000n),
+          ],
+          outputs: [payment(accountWpkh.script, 40_000n), payment(otherWpkh.script, 14_000n)],
+        }),
+        signAtIndex: 0,
+      },
+      { ...context, walletUtxos: [walletUtxo(firstTxid, accountWpkh.script, 50_000n)] }
+    );
+    expect(approval.inputs.map(input => input.owner)).toEqual(['account', 'unknown']);
+    expect(approval.totals.accountOutflow).toEqual({ status: 'unknown' });
+    expect(warningReasons(approval)).toEqual(['unverified-amount']);
   });
 
   test('proves another party input with a supplied previous transaction', () => {
@@ -618,6 +540,20 @@ describe('amount trust', () => {
     expect(blockReasons(approval)).toEqual(['invalid-previous-transaction']);
   });
 
+  test('blocks a witness utxo that disagrees with the previous transaction beside it', () => {
+    const hex = makePsbt({
+      inputs: [nonWitnessInput(accountWpkh.script, 100_000n)],
+      outputs: [payment(otherWpkh.script, 99_000n)],
+    });
+    const otherAmount = approve({ hex: withWitnessUtxo(hex, accountWpkh.script, 90_000n) });
+    expect(otherAmount.inputs[0]?.prevout?.amount).toEqual({ status: 'unknown' });
+    expect(blockReasons(otherAmount)).toEqual(['invalid-previous-transaction']);
+    const otherScript = approve({ hex: withWitnessUtxo(hex, otherWpkh.script, 100_000n) });
+    expect(blockReasons(otherScript)).toEqual(['invalid-previous-transaction']);
+    const same = approve({ hex: withWitnessUtxo(hex, accountWpkh.script, 100_000n) });
+    expect(same.state.status).toEqual('ready');
+  });
+
   test('blocks when verified outputs exceed verified inputs', () => {
     const approval = approve({
       hex: makePsbt({
@@ -626,6 +562,99 @@ describe('amount trust', () => {
       }),
     });
     expect(blockReasons(approval)).toEqual(['outputs-exceed-inputs']);
+  });
+});
+
+describe('unproven account inputs', () => {
+  const accountWrapped = btc.p2sh(accountWpkh, network);
+  const accountScripts: [string, Uint8Array][] = [
+    ['native segwit', accountWpkh.script],
+    ['taproot key path', accountTaproot.script],
+  ];
+
+  function spendOf(txid: string, script: Uint8Array) {
+    return makePsbt({
+      inputs: [witnessInput(txid, script, 50_000n)],
+      outputs: [payment(otherWpkh.script, 49_000n)],
+    });
+  }
+
+  function besideProvenInput(input: InputUpdate) {
+    return makePsbt({
+      inputs: [nonWitnessInput(accountWpkh.script, 50_000n), input],
+      outputs: [payment(otherWpkh.script, 59_000n)],
+    });
+  }
+
+  test.each(accountScripts)('blocks a %s input that only a witness utxo describes', (_, script) => {
+    const approval = approve({ hex: spendOf(firstTxid, script) });
+    expect(approval.state).toEqual({ status: 'blocked', reasons: ['unproven-account-input'] });
+  });
+
+  test.each(accountScripts)('accepts a %s input that the wallet holds as a coin', (_, script) => {
+    const approval = approve(
+      { hex: spendOf(firstTxid, script) },
+      { ...context, walletUtxos: [walletUtxo(firstTxid, script, 50_000n)] }
+    );
+    expect(approval.inputs[0]?.prevout?.amount).toEqual({
+      status: 'known',
+      sats: 50_000n,
+      source: 'wallet-utxo',
+    });
+    expect(approval.totals.fee).toEqual({ status: 'known', sats: 1_000n });
+    expect(approval.state.status).toEqual('ready');
+  });
+
+  test.each(accountScripts)(
+    'accepts a %s input whose previous transaction is supplied',
+    (_, script) => {
+      const previous = previousTransaction(script, 50_000n, 9);
+      const approval = approve(
+        { hex: spendOf(previous.txid, script) },
+        { ...context, previousTransactions: [bytesToHex(previous.raw)] }
+      );
+      expect(approval.inputs[0]?.prevout?.amount).toEqual({
+        status: 'known',
+        sats: 50_000n,
+        source: 'previous-transaction',
+      });
+      expect(approval.state.status).toEqual('ready');
+    }
+  );
+
+  test('only warns about an unproven input of another party', () => {
+    const approval = approve({
+      hex: besideProvenInput(witnessInput(firstTxid, otherWpkh.script, 10_000n)),
+    });
+    expect(approval.inputs[1]?.prevout?.amount).toEqual({ status: 'unknown' });
+    expect(approval.state.status).toEqual('warned');
+    expect(warningReasons(approval)).toEqual(['unverified-amount']);
+  });
+
+  test('blocks an unproven account input the request does not ask to sign', () => {
+    const approval = approve({
+      hex: besideProvenInput(witnessInput(firstTxid, accountTaproot.script, 10_000n)),
+      signAtIndex: 0,
+    });
+    expect(blockReasons(approval)).toEqual(['unproven-account-input']);
+  });
+
+  test('blocks an unproven account input that is already finalized', () => {
+    const approval = approve({
+      hex: besideProvenInput({
+        ...witnessInput(firstTxid, accountWpkh.script, 10_000n),
+        finalScriptWitness: [new Uint8Array([1])],
+      }),
+    });
+    expect(approval.inputs[1]?.status).toEqual('finalized');
+    expect(blockReasons(approval)).toEqual(['unproven-account-input']);
+  });
+
+  test('blocks an unproven nested segwit input of the account key', () => {
+    const approval = approve({
+      hex: besideProvenInput(witnessInput(firstTxid, accountWrapped.script, 10_000n)),
+    });
+    expect(blockReasons(approval)).toEqual(['unproven-account-input']);
   });
 });
 
@@ -679,17 +708,20 @@ describe('ownership', () => {
   });
 
   test('blocks a redeem script on a native segwit input', () => {
-    const approval = approve({
-      hex: makePsbt({
-        inputs: [
-          {
-            ...witnessInput(firstTxid, accountWpkh.script, 10_000n),
-            redeemScript: otherWpkh.script,
-          },
-        ],
-        outputs: [payment(otherWpkh.script, 9_000n)],
-      }),
-    });
+    const approval = approve(
+      {
+        hex: makePsbt({
+          inputs: [
+            {
+              ...witnessInput(firstTxid, accountWpkh.script, 10_000n),
+              redeemScript: otherWpkh.script,
+            },
+          ],
+          outputs: [payment(otherWpkh.script, 9_000n)],
+        }),
+      },
+      { ...context, walletUtxos: [walletUtxo(firstTxid, accountWpkh.script, 10_000n)] }
+    );
     expect(blockReasons(approval)).toEqual(['inconsistent-input-scripts']);
   });
 });
@@ -706,9 +738,16 @@ describe('sign index requests', () => {
     ],
     outputs: [payment(otherWpkh.script, 29_000n)],
   });
+  const twoInputsContext: BitcoinPsbtApprovalContext = {
+    ...context,
+    walletUtxos: [
+      walletUtxo(firstTxid, accountWpkh.script, 10_000n),
+      walletUtxo(thirdTxid, accountWpkh.script, 10_000n),
+    ],
+  };
 
   test('signs only the requested account input', () => {
-    const approval = approve({ hex: twoInputs, signAtIndex: [0] });
+    const approval = approve({ hex: twoInputs, signAtIndex: [0] }, twoInputsContext);
     expect(approval.inputs.map(input => input.signing.status)).toEqual([
       'will-sign',
       'not-signed',
@@ -717,7 +756,7 @@ describe('sign index requests', () => {
   });
 
   test('signs every unfinalized account input without a request', () => {
-    const approval = approve({ hex: twoInputs });
+    const approval = approve({ hex: twoInputs }, twoInputsContext);
     expect(approval.inputs.map(input => input.signing.status)).toEqual([
       'will-sign',
       'not-signed',
@@ -732,14 +771,17 @@ describe('sign index requests', () => {
     [[2], ['sign-index-finalized', 'nothing-to-sign']],
     [[], ['nothing-to-sign']],
   ])('blocks a request for %j', (signAtIndex, reasons) => {
-    const approval = approve({ hex: twoInputs, signAtIndex });
+    const approval = approve({ hex: twoInputs, signAtIndex }, twoInputsContext);
     expect(blockReasons(approval)).toEqual(
       signAtIndex[0] === 5 ? ['sign-index-out-of-range', 'nothing-to-sign'] : reasons
     );
   });
 
   test('blocks broadcasting when another input is left unsigned', () => {
-    const approval = approve({ hex: twoInputs, signAtIndex: [0], broadcast: true });
+    const approval = approve(
+      { hex: twoInputs, signAtIndex: [0], broadcast: true },
+      twoInputsContext
+    );
     expect(blockReasons(approval)).toEqual(['broadcast-incomplete']);
   });
 });
@@ -801,7 +843,7 @@ describe('taproot', () => {
 
   function taprootInput(output: ReturnType<typeof btc.p2tr>, script = output.script): InputUpdate {
     return {
-      ...witnessInput(firstTxid, script, 20_000n),
+      ...nonWitnessInput(script, 20_000n),
       tapInternalKey: output.tapInternalKey,
       tapMerkleRoot: output.tapMerkleRoot,
       tapLeafScript: output.tapLeafScript,
@@ -809,12 +851,15 @@ describe('taproot', () => {
   }
 
   test('signs the standard key path', () => {
-    const approval = approve({
-      hex: makePsbt({
-        inputs: [witnessInput(firstTxid, accountTaproot.script, 20_000n)],
-        outputs: [payment(otherTaproot.script, 19_000n)],
-      }),
-    });
+    const approval = approve(
+      {
+        hex: makePsbt({
+          inputs: [witnessInput(firstTxid, accountTaproot.script, 20_000n)],
+          outputs: [payment(otherTaproot.script, 19_000n)],
+        }),
+      },
+      { ...context, walletUtxos: [walletUtxo(firstTxid, accountTaproot.script, 20_000n)] }
+    );
     expect(approval.inputs[0]?.spend).toEqual({ kind: 'taproot', keyPath: 'standard', leaves: [] });
     expect(approval.state.status).toEqual('ready');
   });
@@ -873,7 +918,7 @@ describe('taproot', () => {
       hex: makePsbt({
         inputs: [
           {
-            ...witnessInput(firstTxid, tweakedOutput.script, 20_000n),
+            ...nonWitnessInput(tweakedOutput.script, 20_000n),
             tapMerkleRoot: tweakedOutput.tapMerkleRoot,
           },
         ],
@@ -1022,16 +1067,6 @@ describe('transaction facts', () => {
     });
   });
 
-  test('omits the transaction id when a segwit signature does not fix the script', () => {
-    const approval = approve({
-      hex: makePsbt({
-        inputs: [witnessInput(firstTxid, accountWpkh.script, 100_000n)],
-        outputs: [payment(otherWpkh.script, 99_000n)],
-      }),
-    });
-    expect(approval.transaction.transactionId).toEqual(null);
-  });
-
   test('treats the transaction version as unsigned for relative locks', () => {
     const hex = makePsbt({
       inputs: [{ ...nonWitnessInput(accountWpkh.script, 100_000n), sequence: 10 }],
@@ -1060,36 +1095,45 @@ describe('transaction facts', () => {
   });
 
   test('blocks a message signing transaction of any version', () => {
-    const approval = approve({
-      hex: makePsbt({
-        version: 2,
-        inputs: [witnessInput(firstTxid, accountWpkh.script, 0n)],
-        outputs: [payment(new Uint8Array([0x6a]), 0n)],
-      }),
-    });
+    const approval = approve(
+      {
+        hex: makePsbt({
+          version: 2,
+          inputs: [witnessInput(firstTxid, accountWpkh.script, 0n)],
+          outputs: [payment(new Uint8Array([0x6a]), 0n)],
+        }),
+      },
+      { ...context, walletUtxos: [walletUtxo(firstTxid, accountWpkh.script, 0n)] }
+    );
     expect(blockReasons(approval)).toEqual(['message-signing-transaction']);
   });
 
   test('blocks a message signing transaction', () => {
-    const approval = approve({
-      hex: makePsbt({
-        version: 0,
-        inputs: [witnessInput(firstTxid, accountWpkh.script, 0n)],
-        outputs: [payment(new Uint8Array([0x6a]), 0n)],
-      }),
-    });
+    const approval = approve(
+      {
+        hex: makePsbt({
+          version: 0,
+          inputs: [witnessInput(firstTxid, accountWpkh.script, 0n)],
+          outputs: [payment(new Uint8Array([0x6a]), 0n)],
+        }),
+      },
+      { ...context, walletUtxos: [walletUtxo(firstTxid, accountWpkh.script, 0n)] }
+    );
     expect(blockReasons(approval)).toEqual(['message-signing-transaction']);
   });
 
   test('blocks a message signing output committed alone by single', () => {
-    const approval = approve({
-      hex: makePsbt({
-        version: 0,
-        inputs: [{ ...witnessInput(firstTxid, accountWpkh.script, 0n), sighashType: 0x03 }],
-        outputs: [payment(new Uint8Array([0x6a]), 0n), payment(otherWpkh.script, 0n)],
-      }),
-      allowedSighash: [0x03],
-    });
+    const approval = approve(
+      {
+        hex: makePsbt({
+          version: 0,
+          inputs: [{ ...witnessInput(firstTxid, accountWpkh.script, 0n), sighashType: 0x03 }],
+          outputs: [payment(new Uint8Array([0x6a]), 0n), payment(otherWpkh.script, 0n)],
+        }),
+        allowedSighash: [0x03],
+      },
+      { ...context, walletUtxos: [walletUtxo(firstTxid, accountWpkh.script, 0n)] }
+    );
     expect(blockReasons(approval)).toEqual(['message-signing-transaction']);
   });
 
@@ -1359,6 +1403,23 @@ describe('context and requester', () => {
     expect(blockReasons(approval)).toEqual(['invalid-requester-origin', 'requester-not-connected']);
   });
 
+  test('warns about a request from a frame on another origin', () => {
+    const approval = approve(
+      { hex: simplePayment },
+      {
+        ...context,
+        requester: {
+          source: 'external',
+          origin: 'https://app.example',
+          frameOrigin: 'https://embed.example',
+          connection: 'connected',
+        },
+      }
+    );
+    expect(warningReasons(approval)).toEqual(['embedded-requester']);
+    expect(approval.state.status).toEqual('warned');
+  });
+
   test('copies the context instead of holding it', () => {
     const approval = approve({ hex: simplePayment });
     expect(approval.signingAccount).toEqual(context.signingAccount);
@@ -1397,6 +1458,30 @@ describe('failures', () => {
     [{ hex: '00'.repeat(4 * 1024 * 1024 + 1) }, 'psbt-too-large'],
   ])('rejects %#', (request, reason) => {
     expect(failure(request)).toEqual(reason);
+  });
+
+  test('rejects more than 4,000 inputs', () => {
+    function inputsAt(count: number) {
+      return Array.from({ length: count }, (_, index) =>
+        witnessInput(firstTxid, otherWpkh.script, 1_000n, index)
+      );
+    }
+    const outputs = [payment(otherWpkh.script, 1n)];
+    expect(failure({ hex: makePsbt({ inputs: inputsAt(4_001), outputs }) })).toEqual(
+      'psbt-too-complex'
+    );
+    expect(failure({ hex: makePsbt({ inputs: inputsAt(4_000), outputs }) })).toBeNull();
+  });
+
+  test('rejects more than 4,000 outputs', () => {
+    const inputs = [witnessInput(firstTxid, otherWpkh.script, 100_000n)];
+    function outputsAt(count: number) {
+      return Array.from({ length: count }, () => payment(otherWpkh.script, 1n));
+    }
+    expect(failure({ hex: makePsbt({ inputs, outputs: outputsAt(4_001) }) })).toEqual(
+      'psbt-too-complex'
+    );
+    expect(failure({ hex: makePsbt({ inputs, outputs: outputsAt(4_000) }) })).toBeNull();
   });
 
   test('rejects an impossible amount', () => {
@@ -1474,11 +1559,11 @@ describe('claims the request cannot prove', () => {
   ]);
   const sharedOutput = btc.p2tr(otherXOnly, { script: jointLeaf }, network, true);
 
-  test('does not label an unproven input shared from its claimed script', () => {
+  test('blocks an unproven input whose claimed script holds the account key in a leaf', () => {
     const approval = approve({
       hex: makePsbt({
         inputs: [
-          witnessInput(firstTxid, accountWpkh.script, 50_000_000n),
+          nonWitnessInput(accountWpkh.script, 50_000_000n),
           {
             ...witnessInput(secondTxid, sharedOutput.script, 5_000n),
             tapInternalKey: sharedOutput.tapInternalKey,
@@ -1490,9 +1575,7 @@ describe('claims the request cannot prove', () => {
       signAtIndex: [0],
     });
     expect(approval.inputs.map(input => input.owner)).toEqual(['account', 'unknown']);
-    expect(approval.totals.accountSpend).toEqual({ status: 'unknown' });
-    expect(approval.totals.accountOutflow).toEqual({ status: 'unknown' });
-    expect(warningReasons(approval)).toContain('unverified-amount');
+    expect(blockReasons(approval)).toEqual(['unproven-account-input']);
   });
 
   test('hides spend when the account signs a leaf it may satisfy alone', () => {
@@ -1690,7 +1773,7 @@ describe('signature invariant', () => {
     | 'none'
     | 'substitute'
     | 'finalized';
-  type WalletMode = 'none' | 'complete' | 'incomplete' | 'empty';
+  type WalletMode = 'complete' | 'incomplete' | 'empty';
 
   const soleLeaf = btc.p2tr_pk(accountTaprootXOnly).script;
   const jointLeaf = btc.Script.encode([
@@ -1732,6 +1815,11 @@ describe('signature invariant', () => {
     'accountVerifyLeaf',
   ]);
   const signingKinds = new Set<Kind>([...accountKinds, 'shared']);
+  const lockedScripts = new Set(
+    [accountWpkh, accountTaproot, accountWrapped, soleTree, verifyTree, jointTree].map(output =>
+      bytesToHex(output.script)
+    )
+  );
   const segwitSpendable = new Set([
     bytesToHex(accountWpkh.script),
     bytesToHex(accountWrapped.script),
@@ -1821,19 +1909,45 @@ describe('signature invariant', () => {
   const noSighash = -1;
   const sighashChoices = [noSighash, noSighash, 0x00, 0x01, 0x03, 0x81, 0x83];
 
+  const otherClaims: Claim[] = [
+    'finalized',
+    'proven',
+    'supplied',
+    'true',
+    'true',
+    'true',
+    'lie-amount',
+    'lie-script',
+    'none',
+    'substitute',
+  ];
+  const signingClaims: Claim[] = [
+    'proven',
+    'proven',
+    'proven',
+    'proven',
+    'proven',
+    'proven',
+    'supplied',
+    'supplied',
+    'supplied',
+    'supplied',
+    'supplied',
+    'supplied',
+    'true',
+    'true',
+    'lie-amount',
+    'lie-script',
+    'none',
+    'substitute',
+  ];
+
+  function usesPreviousTransaction(input: TrueInput, claimed: ClaimedInput) {
+    return claimed.claim === 'proven' || input.kind === 'otherLegacy';
+  }
+
   function claimFor(input: TrueInput, choices: number[]): ClaimedInput {
-    const claim = pick<Claim>([
-      'finalized',
-      'proven',
-      'supplied',
-      'true',
-      'true',
-      'true',
-      'lie-amount',
-      'lie-script',
-      'none',
-      'substitute',
-    ]);
+    const claim = pick(signingKinds.has(input.kind) ? signingClaims : otherClaims);
     const chosen = pick(choices);
     const sighashType = signingKinds.has(input.kind) && chosen !== noSighash ? chosen : null;
     const isLegacy = input.kind === 'otherLegacy';
@@ -1867,9 +1981,8 @@ describe('signature invariant', () => {
     const sighash = claimed.sighashType === null ? {} : { sighashType: claimed.sighashType };
     if (!claimed.script) return { ...base, ...sighash };
     const isLegacy = input.kind === 'otherLegacy';
-    const usesPreviousTransaction = claimed.claim === 'proven' || isLegacy;
     const utxo =
-      usesPreviousTransaction && input.raw
+      usesPreviousTransaction(input, claimed) && input.raw
         ? { nonWitnessUtxo: input.raw }
         : { witnessUtxo: { script: claimed.script, amount: claimed.amount } };
     if (claimed.claim === 'finalized')
@@ -1988,7 +2101,7 @@ describe('signature invariant', () => {
   ): View | null {
     const claims = truth.map(input => ({ input, claimed: claimFor(input, choices) }));
     const inputs = truth;
-    const walletMode = pick<WalletMode>(['none', 'complete', 'incomplete', 'empty']);
+    const walletMode = pick<WalletMode>(['complete', 'incomplete', 'empty']);
     const walletUtxos = inputs
       .filter(input => input.kind === 'accountWpkh' || input.kind === 'accountTaproot')
       .filter(() => walletMode === 'complete' || (walletMode === 'incomplete' && random(2) === 0))
@@ -2015,14 +2128,20 @@ describe('signature invariant', () => {
         allowedSighash: [0x81, 0x03, 0x83],
         ...(signAtIndex.length > 0 ? { signAtIndex } : {}),
       },
-      {
-        ...context,
-        ...(walletMode === 'none' ? {} : { walletUtxos }),
-        previousTransactions,
-      }
+      { ...context, walletUtxos, previousTransactions }
     );
     if (!result.ok) return null;
     const { approval } = result;
+    const walletIds = new Set(walletUtxos.map(utxo => utxo.txid));
+    const hasUnprovenClaim = claims.some(
+      ({ input, claimed }) =>
+        claimed.script !== null &&
+        lockedScripts.has(bytesToHex(claimed.script)) &&
+        claimed.claim !== 'supplied' &&
+        !usesPreviousTransaction(input, claimed) &&
+        !walletIds.has(input.id)
+    );
+    expect(blockReasons(approval).includes('unproven-account-input')).toEqual(hasUnprovenClaim);
     if (approval.state.status === 'blocked') return null;
     const claimedRows = claims.map(({ input, claimed }) => ({
       id: input.id,
@@ -2145,14 +2264,12 @@ describe('signature invariant', () => {
   ) {
     const valid = validSignatures(view, candidate);
     if (valid.length === 0) return [];
-    const validIds = new Set(valid.map(signature => signature.id));
     const found: string[] = [];
     const { approval } = view;
     approval.inputs.forEach((shown, index) => {
       const amount = shown.prevout?.amount;
       const input = view.inputs[index];
       if (amount?.status !== 'known' || !input) return;
-      if (amount.source === 'own-signature' && !validIds.has(input.id)) return;
       const actual = candidate.inputs.find(candidateInput => candidateInput.id === input.id);
       if (actual && actual.amount !== amount.sats) found.push(`input-amount:${amount.source}`);
     });
@@ -2342,7 +2459,7 @@ describe('signature invariant', () => {
     const found = new Map<string, number>();
     const counts = { merged: 0, views: 0 };
     const anyoneCanPay = [0x81, 0x83];
-    Array.from({ length: 1_000 }).forEach(() => {
+    Array.from({ length: 1_500 }).forEach(() => {
       const left = generateTruth();
       const right = generateTruth();
       const first = makeView(left.inputs, left.outputs, 0, anyoneCanPay);

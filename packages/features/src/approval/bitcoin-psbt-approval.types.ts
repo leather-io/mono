@@ -26,7 +26,7 @@ export interface BitcoinPsbtApprovalContext {
   network: ApprovalNetwork;
   bitcoinNetwork: BitcoinNetworkModes;
   accountKeys: BitcoinAccountKeys;
-  walletUtxos?: BitcoinWalletUtxo[];
+  walletUtxos: BitcoinWalletUtxo[];
   previousTransactions?: string[];
   referenceFeeRate?: number;
 }
@@ -62,8 +62,7 @@ export type BitcoinApprovalScript =
 export type BitcoinApprovalAmountSource =
   | 'previous-transaction'
   | 'wallet-utxo'
-  | 'taproot-commitment'
-  | 'own-signature';
+  | 'taproot-commitment';
 
 export type BitcoinApprovalAmount =
   | { status: 'known'; sats: bigint; source: BitcoinApprovalAmountSource }

@@ -13,6 +13,8 @@ const runestoneTag = 0x5d;
 const compressedPublicKeyLength = 33;
 const xOnlyPublicKeyLength = 32;
 const maxVerifiedLeaves = 256;
+const maxInputs = 4000;
+const maxOutputs = 4000;
 const tapscriptLeafVersion = 0xc0;
 const witnessVersionOne = 0x51;
 const witnessVersionSixteen = 0x60;
@@ -329,7 +331,15 @@ function getRawPrevout(
     const script: unknown = output.script;
     const amount: unknown = output.amount;
     if (!(script instanceof Uint8Array) || typeof amount !== 'bigint') return null;
-    return { script, amount, source: 'previous-transaction', matchesOutpoint };
+    const claimed = input.witnessUtxo;
+    const matchesClaim =
+      !claimed || (equalBytes(claimed.script, script) && claimed.amount === amount);
+    return {
+      script,
+      amount,
+      source: 'previous-transaction',
+      matchesOutpoint: matchesOutpoint && matchesClaim,
+    };
   }
   if (input.witnessUtxo)
     return {
@@ -647,6 +657,8 @@ export function readPsbtForApproval({
   if (!suppliedTransactions) return { ok: false, reason: 'invalid-previous-transactions' };
   const transaction = decodeTransaction(psbt);
   if (!transaction) return { ok: false, reason: 'undecodable-psbt' };
+  if (transaction.inputsLength > maxInputs || transaction.outputsLength > maxOutputs)
+    return { ok: false, reason: 'psbt-too-complex' };
   if (hasConflictingLockTimes(transaction)) return { ok: false, reason: 'conflicting-lock-time' };
   const inputReads = readInputs(transaction, btcNetwork, accountScripts, suppliedTransactions);
   if (typeof inputReads === 'string') return { ok: false, reason: inputReads };

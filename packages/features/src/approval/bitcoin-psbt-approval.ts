@@ -13,7 +13,11 @@ import {
   MAX_FEE_RATE_MULTIPLIER,
 } from '@leather.io/constants';
 
-import { getRequesterBlockReasons, toApprovalRequesterView } from './approval-requester';
+import {
+  getRequesterBlockReasons,
+  getRequesterWarningReasons,
+  toApprovalRequesterView,
+} from './approval-requester';
 import { resolveApprovalState } from './approval-state';
 import type { ApprovalBlockReason, ApprovalWarningReason } from './approval.types';
 import type {
@@ -126,9 +130,8 @@ function isValidWalletUtxo(utxo: BitcoinWalletUtxo) {
   );
 }
 
-function parseWalletUtxos(utxos: BitcoinWalletUtxo[] | undefined): Checked<WalletUtxos | null> {
-  if (utxos === undefined) return { ok: true, value: null };
-  const invalid: Checked<WalletUtxos | null> = { ok: false, reason: 'invalid-wallet-utxos' };
+function parseWalletUtxos(utxos: BitcoinWalletUtxo[]): Checked<WalletUtxos> {
+  const invalid: Checked<WalletUtxos> = { ok: false, reason: 'invalid-wallet-utxos' };
   if (utxos.length > maxWalletUtxos || !utxos.every(isValidWalletUtxo)) return invalid;
   const byOutpoint: WalletUtxos = new Map();
   const isConsistent = utxos.every(utxo => {
@@ -181,11 +184,8 @@ function toSpend(match: PsbtApprovalAccountMatch): BitcoinApprovalSpend | null {
 
 type WalletMatch = { kind: 'none' } | { kind: 'match'; utxo: WalletUtxo } | { kind: 'mismatch' };
 
-function getWalletMatch(
-  input: PsbtApprovalInputReading,
-  walletUtxos: WalletUtxos | null
-): WalletMatch {
-  const utxo = walletUtxos?.get(toOutpointKey(input.txid, input.vout));
+function getWalletMatch(input: PsbtApprovalInputReading, walletUtxos: WalletUtxos): WalletMatch {
+  const utxo = walletUtxos.get(toOutpointKey(input.txid, input.vout));
   if (!utxo) return { kind: 'none' };
   if (!input.prevout) return { kind: 'match', utxo };
   const isSame = input.prevout.scriptHex === utxo.scriptHex && input.prevout.amount === utxo.sats;
@@ -269,24 +269,17 @@ function bindsEveryInput(input: PlannedInput) {
 
 interface Binding {
   planned: PlannedInput[];
-  plannedIndexes: Set<number>;
   allBindEveryInput: boolean;
-  unboundCommitterIndexes: number[];
   bindsInputSet: boolean;
   bindsAllOutputs: boolean;
   bindsSequences: boolean;
 }
 
 function getBinding(planned: PlannedInput[]): Binding {
-  const nonBinding = planned.filter(input => !bindsEveryInput(input));
   const hasPlan = planned.length > 0;
   return {
     planned,
-    plannedIndexes: new Set(planned.map(input => input.index)),
-    allBindEveryInput: hasPlan && nonBinding.length === 0,
-    unboundCommitterIndexes: nonBinding
-      .filter(input => !isAnyoneCanPay(input.sighash))
-      .map(input => input.index),
+    allBindEveryInput: hasPlan && planned.every(bindsEveryInput),
     bindsInputSet: hasPlan && planned.every(input => !isAnyoneCanPay(input.sighash)),
     bindsAllOutputs: hasPlan && planned.every(input => commitsToAllOutputs(input.sighash)),
     bindsSequences:
@@ -299,19 +292,6 @@ function getBinding(planned: PlannedInput[]): Binding {
   };
 }
 
-function isScriptBoundByEverySignature(binding: Binding, index: number) {
-  if (binding.allBindEveryInput) return true;
-  if (!binding.plannedIndexes.has(index)) return false;
-  return binding.planned.every(input => input.index === index || bindsEveryInput(input));
-}
-
-function isBoundByEverySignature(binding: Binding, index: number) {
-  if (binding.allBindEveryInput) return true;
-  if (!binding.plannedIndexes.has(index)) return false;
-  const [onlyCommitter, ...otherCommitters] = binding.unboundCommitterIndexes;
-  return onlyCommitter === undefined || (otherCommitters.length === 0 && onlyCommitter === index);
-}
-
 interface InputFacts {
   reading: PsbtApprovalInputReading;
   walletMatch: WalletMatch;
@@ -319,6 +299,7 @@ interface InputFacts {
   amount: BitcoinApprovalAmount;
   totalAmount: bigint | null;
   isScriptFinal: boolean;
+  isProven: boolean;
 }
 
 function isProvenByData(input: PsbtApprovalInputReading, walletMatch: WalletMatch) {
@@ -330,8 +311,7 @@ function isProvenByData(input: PsbtApprovalInputReading, walletMatch: WalletMatc
 function getAmount(
   input: PsbtApprovalInputReading,
   walletMatch: WalletMatch,
-  binding: Binding,
-  index: number
+  binding: Binding
 ): BitcoinApprovalAmount {
   const { prevout } = input;
   if (walletMatch.kind === 'mismatch') return { status: 'unknown' };
@@ -341,42 +321,30 @@ function getAmount(
   if (walletMatch.kind === 'match')
     return { status: 'known', sats: walletMatch.utxo.sats, source: 'wallet-utxo' };
   if (!prevout) return { status: 'unknown' };
-  if (binding.plannedIndexes.has(index))
-    return { status: 'known', sats: prevout.amount, source: 'own-signature' };
   if (binding.allBindEveryInput)
     return { status: 'known', sats: prevout.amount, source: 'taproot-commitment' };
   return { status: 'unknown' };
 }
 
-function getTotalAmount(
-  amount: BitcoinApprovalAmount,
-  binding: Binding,
-  index: number
-): bigint | null {
-  if (amount.status !== 'known') return null;
-  if (amount.source !== 'own-signature') return amount.sats;
-  return isBoundByEverySignature(binding, index) ? amount.sats : null;
-}
-
 function getInputFacts(
   reading: PsbtApprovalReading,
   binding: Binding,
-  walletUtxos: WalletUtxos | null
+  walletUtxos: WalletUtxos
 ): InputFacts[] {
-  return reading.inputs.map((input, index) => {
+  return reading.inputs.map(input => {
     const walletMatch = getWalletMatch(input, walletUtxos);
-    const amount = getAmount(input, walletMatch, binding, index);
+    const amount = getAmount(input, walletMatch, binding);
     const isProven = isProvenByData(input, walletMatch);
     const isCommittedByTaproot = input.prevout !== null && binding.allBindEveryInput;
-    const isScriptKnown =
-      isProven || (input.prevout !== null && isScriptBoundByEverySignature(binding, index));
+    const isScriptFinal = isProven || isCommittedByTaproot;
     return {
       reading: input,
       walletMatch,
-      owner: getInputOwner(input, walletMatch, isScriptKnown),
+      owner: getInputOwner(input, walletMatch, isScriptFinal),
       amount,
-      totalAmount: getTotalAmount(amount, binding, index),
-      isScriptFinal: isProven || isCommittedByTaproot,
+      totalAmount: amount.status === 'known' ? amount.sats : null,
+      isScriptFinal,
+      isProven,
     };
   });
 }
@@ -384,6 +352,14 @@ function getInputFacts(
 function hasDuplicateOutpoint(inputs: PsbtApprovalInputReading[]) {
   const outpoints = new Set(inputs.map(input => toOutpointKey(input.txid, input.vout)));
   return outpoints.size !== inputs.length;
+}
+
+function isUnprovenAccountInput({ reading, walletMatch, isProven }: InputFacts) {
+  if (isProven || walletMatch.kind === 'mismatch') return false;
+  if (reading.prevout?.matchesOutpoint === false) return false;
+  return (
+    toSpend(reading.accountMatch) !== null || reading.prevout?.accountScript === 'nested-segwit'
+  );
 }
 
 function getInputBlockReasons(facts: InputFacts[]) {
@@ -394,6 +370,7 @@ function getInputBlockReasons(facts: InputFacts[]) {
     reasons.push('wallet-utxo-mismatch');
   if (inputs.some(input => input.prevout?.matchesOutpoint === false))
     reasons.push('invalid-previous-transaction');
+  if (facts.some(isUnprovenAccountInput)) reasons.push('unproven-account-input');
   if (inputs.some(input => !input.hasConsistentScripts)) reasons.push('inconsistent-input-scripts');
   if (inputs.some(input => input.accountMatch.kind === 'inconsistent'))
     reasons.push('inconsistent-taproot-data');
@@ -471,8 +448,6 @@ function getTotals({
   binding,
   referenceFeeRate,
 }: TotalsArgs): TotalsResult {
-  const accountInputs = facts.filter(fact => fact.owner === 'account' || fact.owner === 'shared');
-  const isAccountAmountUnknown = accountInputs.some(fact => fact.totalAmount === null);
   const isOwnershipUnknown = facts.some(fact => fact.owner === 'unknown');
   const hasSharedPlan = binding.planned.some(input => facts[input.index]?.owner === 'shared');
   const hasSharedInput = facts.some(fact => fact.owner === 'shared');
@@ -491,7 +466,7 @@ function getTotals({
   const fee = isFullyBound && inputTotal !== null ? inputTotal - outputTotal : null;
   const feeRate = estimateFeeRate({ reading, planned: binding.planned, fee });
   return {
-    isAccountUnknown: isAccountAmountUnknown || isOwnershipUnknown || hasSharedInput,
+    isAccountUnknown: isOwnershipUnknown || hasSharedInput,
     signedFee: fee,
     hasSharedPlan,
     isHighFee: isHighFee(fee, feeRate, referenceFeeRate),
@@ -803,14 +778,17 @@ function deriveApproval(
       broadcast: request.broadcast,
       state: resolveApprovalState({
         blockReasons,
-        warningReasons: getWarningReasons({
-          planned: plan.planned,
-          inputs,
-          outputs,
-          isAccountUnknown,
-          hasSharedPlan,
-          isHighFee,
-        }),
+        warningReasons: [
+          ...getRequesterWarningReasons(requester),
+          ...getWarningReasons({
+            planned: plan.planned,
+            inputs,
+            outputs,
+            isAccountUnknown,
+            hasSharedPlan,
+            isHighFee,
+          }),
+        ],
         noteReasons: [],
         signable: {
           psbtHex: request.psbtHex,

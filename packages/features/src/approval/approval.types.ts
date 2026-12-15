@@ -67,6 +67,7 @@ export type ApprovalBlockReason =
   | 'duplicate-input'
   | 'wallet-utxo-mismatch'
   | 'invalid-previous-transaction'
+  | 'unproven-account-input'
   | 'inconsistent-input-scripts'
   | 'inconsistent-taproot-data'
   | 'sighash-none'
