@@ -7,7 +7,12 @@ import {
 import { readStacksMessageSigner } from '@leather.io/stacks';
 
 import { type ApprovalShownContext, createApproval } from './approval-model';
-import { readOptionalString, readRequestField, toRequestObject } from './approval-request';
+import {
+  readOptionalIndex,
+  readOptionalString,
+  readRequestField,
+  toRequestObject,
+} from './approval-request';
 import { parseBitcoinAccountKeys } from './bitcoin-account-keys';
 import type {
   ConnectAddress,
@@ -40,6 +45,7 @@ type Shown = ApprovalShownContext<ConnectModel>;
 
 interface ConnectRequest {
   network: string | null;
+  account: number | null;
   allowPolicyAccounts: boolean;
   chains: ConnectChain[];
 }
@@ -59,17 +65,19 @@ function parseChains(value: unknown): ConnectChain[] | null {
 }
 
 function parseRequest(method: ConnectMethod, input: unknown): ConnectRequest | null {
-  if (input === undefined) return { network: null, allowPolicyAccounts: true, chains: allChains };
+  if (input === undefined)
+    return { network: null, account: null, allowPolicyAccounts: true, chains: allChains };
   const fields = toRequestObject(input);
   if (!fields) return null;
   const network = readOptionalString(readRequestField(fields, 'network'));
+  const account = readOptionalIndex(readRequestField(fields, 'account'));
   const allowPolicyAccounts = readRequestField(fields, 'allowPolicyAccounts');
   const chains =
     method === 'getAddresses' ? parseChains(readRequestField(fields, 'chains')) : allChains;
   const isAllowValid =
     allowPolicyAccounts === undefined || typeof allowPolicyAccounts === 'boolean';
-  if (network === undefined || !isAllowValid || !chains) return null;
-  return { network, allowPolicyAccounts: allowPolicyAccounts !== false, chains };
+  if (network === undefined || account === undefined || !isAllowValid || !chains) return null;
+  return { network, account, allowPolicyAccounts: allowPolicyAccounts !== false, chains };
 }
 
 function copyBitcoinKey(key: ConnectBitcoinKey | undefined): ConnectBitcoinKey | undefined {
@@ -81,11 +89,11 @@ function copyBitcoinKey(key: ConnectBitcoinKey | undefined): ConnectBitcoinKey |
 function copyPolicy(policy: ConnectPolicyAccount | undefined): ConnectPolicyAccount | undefined {
   if (policy === undefined) return undefined;
   if (policy.chain === 'bitcoin') {
-    const { chain, address, descriptor } = policy;
-    return { chain, address, descriptor };
+    const { id, chain, address, descriptor } = policy;
+    return { id, chain, address, descriptor };
   }
-  const { chain, address, threshold, publicKeys } = policy;
-  return { chain, address, threshold, publicKeys: [...publicKeys] };
+  const { id, chain, address, threshold, publicKeys } = policy;
+  return { id, chain, address, threshold, publicKeys: [...publicKeys] };
 }
 
 function copyConnectExtras(context: ConnectApprovalContext): ConnectExtras {
@@ -143,6 +151,12 @@ function toPolicyAddress(policy: ConnectPolicyAccount): ConnectAddress {
   return { symbol: 'STX', kind: 'multisig', address, threshold, publicKeys };
 }
 
+function copyAddress(address: ConnectAddress): ConnectAddress {
+  if (address.symbol === 'STX' && address.kind === 'multisig')
+    return { ...address, publicKeys: [...address.publicKeys] };
+  return { ...address };
+}
+
 function chainOf(address: ConnectAddress): ConnectChain {
   return address.symbol === 'BTC' ? 'bitcoin' : 'stacks';
 }
@@ -150,7 +164,7 @@ function chainOf(address: ConnectAddress): ConnectChain {
 function getBlockReasons(
   request: ConnectRequest,
   shown: Shown,
-  accountAddresses: ConnectAddress[],
+  walletAddresses: ConnectAddress[],
   returned: ConnectAddress[]
 ) {
   const reasons: ConnectBlockReason[] = [];
@@ -159,9 +173,11 @@ function getBlockReasons(
     request.network !== null && request.network !== shown.network.id;
   if (accountNetworkMode !== shown.network.mode || isRequestedNetworkDifferent)
     reasons.push('network-mismatch');
-  if (!accountAddresses.some(({ address }) => address === shown.signingAccount.address))
+  const { address, index } = shown.signingAccount;
+  const isRequestedAccountDifferent = request.account !== null && request.account !== index;
+  if (isRequestedAccountDifferent || !walletAddresses.some(wallet => wallet.address === address))
     reasons.push('account-mismatch');
-  if (returned.length === 0) reasons.push('missing-payment-key');
+  if (returned.length === 0) reasons.push('no-account-for-chains');
   return reasons;
 }
 
@@ -187,15 +203,22 @@ export function createConnectApproval(
       return {
         ok: true,
         findings: {
-          blockReasons: getBlockReasons(request, shown, accountAddresses, addresses),
+          blockReasons: getBlockReasons(request, shown, walletAddresses, addresses),
           warningReasons: [],
-          signable: addresses.length > 0 ? { addresses } : null,
+          signable:
+            addresses.length > 0
+              ? { addresses: addresses.map(copyAddress), policyId: policy?.id ?? null }
+              : null,
           toApproval(base) {
+            const { signingAccount } = base;
             return {
               ...base,
+              signingAccount: policy
+                ? { ...signingAccount, address: policy.address }
+                : signingAccount,
               method,
               account: policy ? 'policy' : 'wallet',
-              chains: request.chains,
+              chains: [...request.chains],
               missingChains: request.chains.filter(chain => !returnedChains.includes(chain)),
               addresses,
             };

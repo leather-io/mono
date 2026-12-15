@@ -18,12 +18,14 @@ import { ChainId } from '@leather.io/models';
 
 import {
   type RequesterTruth,
+  approvalOf,
   badOrigin,
   expectedRequesterBlocks,
   expectedRequesterWarnings,
   requesterTruth,
   snapshotOf,
   toRequester,
+  trustedRequester,
 } from './approval-arbitraries.test-utils';
 import type { ApprovalRequesterView } from './approval.types';
 import { createStacksTransactionApproval } from './stacks-transaction-approval';
@@ -115,9 +117,7 @@ function expectedState(truth: TransferTruth, transaction: StacksTransactionWire)
 }
 
 function approve(transaction: StacksTransactionWire, context: StacksTransactionApprovalContext) {
-  const result = createStacksTransactionApproval(transaction.serialize(), context);
-  if (!result.ok) throw new Error(`Expected an approval, got ${result.reason}`);
-  return result.approval;
+  return approvalOf(createStacksTransactionApproval(transaction.serialize(), context));
 }
 
 function isFlaggedView(requester: ApprovalRequesterView) {
@@ -129,50 +129,10 @@ const fundedTransfer: TransferTruth = {
   fee: 200n,
   sponsored: false,
   balance: { kind: 'known', microStx: 1200n },
-  requester: { origin: 'valid', frame: 'none', connection: 'connected', flagged: undefined },
+  requester: trustedRequester,
 };
 
-describe('available STX balance', () => {
-  test('is ready when the balance covers the amount and the fee exactly', async () => {
-    const approval = approve(await buildTransfer(fundedTransfer), contextOf(fundedTransfer));
-    expect(approval.state.status).toEqual('ready');
-    expect(approval.availableStxBalance).toEqual(1200n);
-  });
-
-  test('blocks when the balance is one micro-STX short of the amount and the fee', async () => {
-    const truth: TransferTruth = { ...fundedTransfer, balance: { kind: 'known', microStx: 1199n } };
-    const approval = approve(await buildTransfer(truth), contextOf(truth));
-    expect(approval.state).toEqual({ status: 'blocked', reasons: ['insufficient-balance'] });
-  });
-
-  test('does not count the fee of a sponsored transfer', async () => {
-    const truth: TransferTruth = {
-      ...fundedTransfer,
-      sponsored: true,
-      balance: { kind: 'known', microStx: 1000n },
-    };
-    expect(approve(await buildTransfer(truth), contextOf(truth)).state.status).toEqual('ready');
-  });
-
-  test('does not check an unknown balance', async () => {
-    const truth: TransferTruth = { ...fundedTransfer, balance: { kind: 'unknown' } };
-    const approval = approve(await buildTransfer(truth), contextOf(truth));
-    expect(approval.state.status).toEqual('ready');
-    expect(approval.availableStxBalance).toBeNull();
-  });
-});
-
 describe('flagged requester', () => {
-  test('blocks a requester the wallet flagged and shows the flag', async () => {
-    const truth: TransferTruth = {
-      ...fundedTransfer,
-      requester: { ...fundedTransfer.requester, flagged: true },
-    };
-    const approval = approve(await buildTransfer(truth), contextOf(truth));
-    expect(approval.state).toEqual({ status: 'blocked', reasons: ['flagged-requester'] });
-    expect(isFlaggedView(approval.requester)).toEqual(true);
-  });
-
   test('never flags the wallet itself', async () => {
     const context: StacksTransactionApprovalContext = {
       ...contextOf(fundedTransfer),

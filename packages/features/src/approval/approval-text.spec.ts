@@ -3,6 +3,7 @@ import { describe, expect, test } from 'vitest';
 
 import { expectedTextOf, rawTextOf, textSegments } from './approval-arbitraries.test-utils';
 import { isSignInMessageForAnotherOrigin, toApprovalText } from './approval-text';
+import type { ApprovalRequester } from './approval.types';
 
 const noLimit = 1_000_000;
 const firstLine = 'Sign in to Leather';
@@ -86,6 +87,10 @@ describe(isSignInMessageForAnotherOrigin.name, () => {
       true,
     ],
   ])('%s', (_name, message, requesterOrigin, expected) => {
-    expect(isSignInMessageForAnotherOrigin(message, firstLine, requesterOrigin)).toEqual(expected);
+    const requester: ApprovalRequester =
+      requesterOrigin === null
+        ? { source: 'internal' }
+        : { source: 'external', origin: requesterOrigin, connection: 'connected' };
+    expect(isSignInMessageForAnotherOrigin(message, requester)).toEqual(expected);
   });
 });

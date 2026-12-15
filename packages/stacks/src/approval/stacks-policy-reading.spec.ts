@@ -185,9 +185,9 @@ describe(readStacksPolicyForApproval.name, () => {
         expect(reading.signers).toEqual(
           hasBadKey
             ? []
-            : keys.map(publicKey => ({
-                publicKey,
-                isAccount: publicKey.toLowerCase() === accountKey,
+            : keys.map(key => ({
+                publicKey: key.toLowerCase(),
+                isAccount: key.toLowerCase() === accountKey,
               }))
         );
       }),

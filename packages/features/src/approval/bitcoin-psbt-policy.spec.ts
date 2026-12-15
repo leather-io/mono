@@ -495,6 +495,18 @@ describe('a bond policy', () => {
 });
 
 describe('other miniscript', () => {
+  test.each([
+    ['multi', 20, 'multisig'],
+    ['sortedmulti', 20, 'multisig'],
+    ['multi', 21, 'miniscript'],
+    ['sortedmulti', 21, 'miniscript'],
+  ])('reads a %s of %i keys as %s', (template, keyCount, kind) => {
+    const otherKeys = Array.from({ length: keyCount - 1 }, (_, index) => publicKeyHex(index + 20));
+    const descriptor = `wsh(${template}(2,${[accountKey, ...otherKeys].join(',')}))`;
+    const approval = approve({ hex: hexOf(spendOf(descriptor)), descriptor }, unsavedContext);
+    expect(approval.policy?.script.kind).toEqual(kind);
+  });
+
   test('is signed as miniscript with the keys listed, without a completion promise', () => {
     const transaction = spendOf(andPolicy, [secondSeed]);
     const approval = approve(

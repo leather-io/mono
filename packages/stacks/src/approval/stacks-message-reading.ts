@@ -39,14 +39,13 @@ export function readStacksMessageSigner(
 }
 
 export type StacksPlainMessageReading =
-  | { status: 'read'; byteLength: number; messageHash: string }
+  | { status: 'read'; messageHash: string }
   | { status: 'too-large' };
 
 export function readStacksPlainMessage(message: string): StacksPlainMessageReading {
   if (message.length > maxStacksMessageBytes) return { status: 'too-large' };
-  const byteLength = utf8ToBytes(message).length;
-  if (byteLength > maxStacksMessageBytes) return { status: 'too-large' };
-  return { status: 'read', byteLength, messageHash: bytesToHex(hashMessage(message)) };
+  if (utf8ToBytes(message).length > maxStacksMessageBytes) return { status: 'too-large' };
+  return { status: 'read', messageHash: bytesToHex(hashMessage(message)) };
 }
 
 export interface StacksMessageDomainFields {
@@ -77,22 +76,22 @@ export type StacksStructuredMessageResult =
 
 type DecodedValue =
   | { ok: true; value: ClarityValue; hex: string }
-  | {
-      ok: false;
-      reason: 'undecodable' | 'message-too-large' | 'invalid-name' | 'invalid-clarity-value';
-    };
+  | { ok: false; reason: StacksStructuredMessageFailure };
 
-function decodeClarityValue(input: unknown): DecodedValue {
+function decodeClarityValue(
+  input: unknown,
+  undecodable: 'undecodable-message' | 'undecodable-domain'
+): DecodedValue {
   const read = readHexInput(input, maxStacksMessageBytes);
   if (!read.ok)
-    return { ok: false, reason: read.reason === 'too-large' ? 'message-too-large' : 'undecodable' };
+    return { ok: false, reason: read.reason === 'too-large' ? 'message-too-large' : undecodable };
   try {
     const value = deserializeCV(read.hex);
-    if (serializeCV(value) !== read.hex) return { ok: false, reason: 'undecodable' };
+    if (serializeCV(value) !== read.hex) return { ok: false, reason: undecodable };
     const problem = findClarityValueProblem(value);
     return problem ? { ok: false, reason: problem } : { ok: true, value, hex: read.hex };
   } catch {
-    return { ok: false, reason: 'undecodable' };
+    return { ok: false, reason: undecodable };
   }
 }
 
@@ -116,19 +115,10 @@ export function readStacksStructuredMessage(
   message: unknown,
   domain: unknown
 ): StacksStructuredMessageResult {
-  const decodedMessage = decodeClarityValue(message);
-  if (!decodedMessage.ok)
-    return {
-      ok: false,
-      reason:
-        decodedMessage.reason === 'undecodable' ? 'undecodable-message' : decodedMessage.reason,
-    };
-  const decodedDomain = decodeClarityValue(domain);
-  if (!decodedDomain.ok)
-    return {
-      ok: false,
-      reason: decodedDomain.reason === 'undecodable' ? 'undecodable-domain' : decodedDomain.reason,
-    };
+  const decodedMessage = decodeClarityValue(message, 'undecodable-message');
+  if (!decodedMessage.ok) return decodedMessage;
+  const decodedDomain = decodeClarityValue(domain, 'undecodable-domain');
+  if (!decodedDomain.ok) return decodedDomain;
   const domainFields = readDomainFields(decodedDomain.value);
   return {
     ok: true,

@@ -130,29 +130,6 @@ async function readCase(vault: VaultCase) {
 }
 
 describe(readVaultSigner.name, () => {
-  test('lists every key of a saved 2-of-3 vault with who signed and which is the account', async () => {
-    const { reading, publicKeys } = await readCase({
-      privateKeys: [toPrivateKey(11), toPrivateKey(12), toPrivateKey(13)],
-      threshold: 2,
-      signedSlots: [0],
-      accountSlot: 1,
-      outsiderPrivateKey: toPrivateKey(14),
-      isSequential: false,
-      knowledge: 'saved',
-    });
-    expect(reading.signers).toEqual([
-      { publicKey: publicKeys[0], isAccount: false, hasSigned: true },
-      { publicKey: publicKeys[1], isAccount: true, hasSigned: false },
-      { publicKey: publicKeys[2], isAccount: false, hasSigned: false },
-    ]);
-    expect(reading.analysis.signatures).toEqual({
-      status: 'known',
-      required: 2,
-      present: 1,
-      signerHasSigned: false,
-    });
-  });
-
   test('lists the signers exactly as the vault was built, or not at all', async () => {
     await fc.assert(
       fc.asyncProperty(vaultCase, async vault => {

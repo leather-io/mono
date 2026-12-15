@@ -15,9 +15,12 @@ import type { NetworkModes } from '@leather.io/models';
 import {
   type RequesterTruth,
   anyInput,
+  approvalOf,
   badOrigin,
   expectedRequesterBlocks,
   expectedRequesterWarnings,
+  failureOrOpenState,
+  openSignableOf,
   requesterTruth,
   snapshotOf,
   toRequester,
@@ -413,9 +416,7 @@ function expectedSpend(truth: ProposalTruth) {
 }
 
 function approveCase(truth: ProposalTruth) {
-  const result = createBitcoinProposalApproval(requestOf(truth), contextOf(truth));
-  if (!result.ok) throw new Error(`Expected an approval, got ${result.reason}`);
-  return result.approval;
+  return approvalOf(createBitcoinProposalApproval(requestOf(truth), contextOf(truth)));
 }
 
 const bondInput: InputTruth = {
@@ -447,9 +448,7 @@ function approveEdited(edit: (transaction: btc.Transaction) => void, truth = exi
     hex: bytesToHex(transaction.toPSBT()),
     descriptor: descriptors[truth.descriptor],
   };
-  const result = createBitcoinProposalApproval(request, contextOf(truth));
-  if (!result.ok) throw new Error(`Expected an approval, got ${result.reason}`);
-  return result.approval;
+  return approvalOf(createBitcoinProposalApproval(request, contextOf(truth)));
 }
 
 function updateFirstInput(update: InputUpdate) {
@@ -674,14 +673,9 @@ describe('any bond proposal', () => {
           spend === null ? { status: 'unknown' } : { status: 'known', sats: truth.fee }
         );
         expect(totals.feeRate.status).toEqual(spend === null ? 'unknown' : 'bounded');
-        if (state.status === 'blocked') {
-          expect(state).toEqual({ status: 'blocked', reasons: blocks });
-          return;
-        }
-        expect(blocks).toEqual([]);
-        expect(state.status).toEqual(warnings.length > 0 ? 'warned' : 'ready');
-        expect(state.status === 'warned' ? state.reasons : []).toEqual(warnings);
-        expect(state.signable).toEqual({ policyAddress, psbtHex: psbtHexOf(truth) });
+        const signable = openSignableOf(state, blocks, warnings);
+        if (!signable) return;
+        expect(signable).toEqual({ policyAddress, psbtHex: psbtHexOf(truth) });
       }),
       { numRuns: 150 }
     );
@@ -719,12 +713,7 @@ describe('any bond proposal', () => {
         ),
         request => {
           const result = createBitcoinProposalApproval(request, contextOf(exitCase));
-          if (!result.ok) {
-            expect(typeof result.reason).toEqual('string');
-            return;
-          }
-          const { state } = result.approval;
-          expect('signable' in state).toEqual(state.status !== 'blocked');
+          expect(typeof failureOrOpenState(result)).toEqual('string');
         }
       ),
       { numRuns: 300 }

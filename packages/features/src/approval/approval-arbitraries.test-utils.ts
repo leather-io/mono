@@ -1,11 +1,18 @@
+import * as btc from '@scure/btc-signer';
 import fc from 'fast-check';
 import { createHash } from 'node:crypto';
 import { keys } from 'remeda';
+import { expect } from 'vitest';
+
+import type { BitcoinNetworkModes, NetworkModes } from '@leather.io/models';
 
 import type {
+  ApprovalBase,
   ApprovalBlockReason,
   ApprovalConnection,
   ApprovalRequester,
+  ApprovalResult,
+  ApprovalState,
   ApprovalWarningReason,
 } from './approval.types';
 
@@ -176,4 +183,75 @@ export function withMutatedField(request: object) {
       else mutated[key] = value;
       return mutated;
     });
+}
+
+export function failureOrOpenState(result: ApprovalResult<ApprovalBase<unknown>, string>) {
+  if (!result.ok) return result.reason;
+  const { state } = result.approval;
+  expect('signable' in state).toEqual(state.status !== 'blocked');
+  return 'approved';
+}
+
+export function approvalOf<TApproval>(result: ApprovalResult<TApproval, string>) {
+  if (!result.ok) throw new Error(`Expected an approval, got ${result.reason}`);
+  return result.approval;
+}
+
+export function openSignableOf<TSignable>(
+  state: ApprovalState<TSignable>,
+  blocks: string[],
+  warnings: string[]
+) {
+  if (state.status === 'blocked') {
+    expect(state).toEqual({ status: 'blocked', reasons: blocks });
+    return null;
+  }
+  expect(blocks).toEqual([]);
+  expect(state.status).toEqual(warnings.length > 0 ? 'warned' : 'ready');
+  expect(state.status === 'warned' ? state.reasons : []).toEqual(warnings);
+  return state.signable;
+}
+
+export const btcNetworks: Record<BitcoinNetworkModes, typeof btc.NETWORK> = {
+  mainnet: btc.NETWORK,
+  testnet: btc.TEST_NETWORK,
+  regtest: { ...btc.TEST_NETWORK, bech32: 'bcrt' },
+  signet: btc.TEST_NETWORK,
+};
+
+export function bitcoinAddressOf(
+  type: 'wpkh' | 'tr',
+  privateKey: Uint8Array,
+  network: BitcoinNetworkModes
+) {
+  const address = btc.getAddress(type, privateKey, btcNetworks[network]);
+  if (!address) throw new Error('Expected an address');
+  return address;
+}
+
+export function walletModeOf(
+  network: BitcoinNetworkModes,
+  walletMode: 'matching' | 'other'
+): NetworkModes {
+  const mode = network === 'mainnet' ? 'mainnet' : 'testnet';
+  if (walletMode === 'matching') return mode;
+  return mode === 'mainnet' ? 'testnet' : 'mainnet';
+}
+
+export const signInFirstLine = 'Sign in to Leather';
+
+export type SignInTruth = 'none' | 'this-origin' | 'other-origin';
+
+export function signInMessageOf(truth: RequesterTruth, signIn: SignInTruth, body: string) {
+  if (signIn === 'none') return body;
+  const origin = truth.origin === 'valid' ? pageOrigin : badOrigin;
+  const domain = signIn === 'this-origin' ? origin : 'https://evil.example';
+  return `${signInFirstLine}\nDomain: ${domain}\n${body}`;
+}
+
+export function isSignInRefused(truth: RequesterTruth, signIn: SignInTruth) {
+  if (signIn === 'none') return false;
+  const isFrameOfAnotherOrigin =
+    truth.frame === 'other' || truth.frame === (truth.origin === 'valid' ? 'invalid' : 'same');
+  return signIn === 'other-origin' || isFrameOfAnotherOrigin;
 }

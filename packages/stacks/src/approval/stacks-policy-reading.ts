@@ -1,13 +1,6 @@
-import {
-  AddressHashMode,
-  AddressVersion,
-  addressFromPublicKeys,
-  addressToString,
-  createStacksPublicKey,
-} from '@stacks/transactions';
+import { ChainId, type NetworkModes } from '@leather.io/models';
 
-import type { NetworkModes } from '@leather.io/models';
-
+import { deriveStxMultisigAddress } from '../addresses';
 import { parsePublicKeyHex } from './stacks-vault';
 
 export const minStacksPolicyKeys = 2;
@@ -42,18 +35,10 @@ function toCompressedKey(publicKey: string) {
   return isCompressed ? key : null;
 }
 
-function deriveAddress(keys: string[], threshold: number, mode: NetworkModes) {
-  const version =
-    mode === 'mainnet' ? AddressVersion.MainnetMultiSig : AddressVersion.TestnetMultiSig;
+function deriveAddress(publicKeys: string[], threshold: number, mode: NetworkModes) {
+  const chainId = mode === 'mainnet' ? ChainId.Mainnet : ChainId.Testnet;
   try {
-    return addressToString(
-      addressFromPublicKeys(
-        version,
-        AddressHashMode.P2SHNonSequential,
-        threshold,
-        keys.map(createStacksPublicKey)
-      )
-    );
+    return deriveStxMultisigAddress({ publicKeys, threshold, chainId });
   } catch {
     return null;
   }
@@ -79,10 +64,7 @@ export function readStacksPolicyForApproval({
     address: isReadable ? deriveAddress(keys, threshold, mode) : null,
     signers: hasInvalidKey
       ? []
-      : publicKeys.map((publicKey, index) => ({
-          publicKey,
-          isAccount: keys[index] === accountKey,
-        })),
+      : keys.map(publicKey => ({ publicKey, isAccount: publicKey === accountKey })),
     isAccountSigner: accountKey !== null && keys.includes(accountKey),
     problems,
   };

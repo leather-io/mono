@@ -1,9 +1,11 @@
+import type { Bip322ApprovalPaymentType } from '@leather.io/bitcoin';
 import type { BitcoinNetworkModes } from '@leather.io/models';
 
 import type { ApprovalText } from './approval-text';
 import type {
   ApprovalBase,
   ApprovalContextBase,
+  ApprovalRequestFailure,
   ApprovalRequesterBlockReason,
   ApprovalRequesterWarningReason,
   ApprovalResult,
@@ -31,7 +33,7 @@ export interface BitcoinMessageApprovalContext extends ApprovalContextBase {
   accountKeys: BitcoinAccountKeys;
 }
 
-export type BitcoinMessagePaymentType = 'p2wpkh' | 'p2tr';
+export type BitcoinMessagePaymentType = Bip322ApprovalPaymentType;
 
 export interface BitcoinMessageSignable {
   message: string;
@@ -58,7 +60,7 @@ export interface BitcoinMessageApproval
   messageHash: string | null;
 }
 
-export type BitcoinMessageApprovalFailure = 'invalid-request' | 'invalid-account-key';
+export type BitcoinMessageApprovalFailure = ApprovalRequestFailure;
 
 export type BitcoinMessageApprovalResult = ApprovalResult<
   BitcoinMessageApproval,

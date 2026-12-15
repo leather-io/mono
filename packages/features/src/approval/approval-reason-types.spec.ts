@@ -17,6 +17,7 @@ import type {
   BitcoinApprovalWarningReason,
   BitcoinPsbtApproval,
 } from './bitcoin-psbt-approval.types';
+import type { ConnectBlockReason } from './connect-approval.types';
 import type {
   StacksMessageBlockReason,
   StacksMessageWarningReason,
@@ -66,6 +67,7 @@ describe('approval reason types', () => {
       | StacksMessageBlockReason
       | AddAccountBlockReason
       | BitcoinProposalBlockReason
+      | ConnectBlockReason
     >().toEqualTypeOf<ApprovalBlockReason>();
     expectTypeOf<
       | BitcoinApprovalWarningReason

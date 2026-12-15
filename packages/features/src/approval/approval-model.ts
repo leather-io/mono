@@ -46,7 +46,7 @@ export interface ApprovalFindings<TModel extends ApprovalModelTypes> {
   ): TModel['approval'];
 }
 
-type ApprovalDerivation<TModel extends ApprovalModelTypes> =
+export type ApprovalDerivation<TModel extends ApprovalModelTypes> =
   | { ok: true; findings: ApprovalFindings<TModel> }
   | { ok: false; reason: TModel['failure'] };
 

@@ -161,7 +161,6 @@ describe(readBip322MessageForApproval.name, () => {
         expect(reading.signer?.address).toEqual(addressOf(testCase));
         expect(message.psbtHex).toEqual(signed.psbtHex);
         expect(message.messageHash).toEqual(taggedMessageHash(testCase.message));
-        expect(message.byteLength).toEqual(utf8ToBytes(testCase.message).length);
         expect(message.sighashType).toEqual(testCase.paymentType === 'p2wpkh' ? 1 : 0);
         expect(isSignatureOverHash(testCase, signed.witness, message.signatureHash)).toEqual(true);
         if (testCase.paymentType === 'p2wpkh')
@@ -243,7 +242,7 @@ describe(readBip322MessageForApproval.name, () => {
       network: 'mainnet',
       message: 'a'.repeat(maxBip322MessageBytes),
     };
-    expect(readCase(base)).toMatchObject({ isTooLarge: false, signing: { byteLength: 16384 } });
+    expect(readCase(base)).toMatchObject({ isTooLarge: false, signing: { sighashType: 0 } });
     expect(readCase({ ...base, message: `${base.message}a` })).toMatchObject({
       isTooLarge: true,
       signing: null,

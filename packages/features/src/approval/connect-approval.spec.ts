@@ -1,22 +1,26 @@
-import * as btc from '@scure/btc-signer';
 import { pubECDSA } from '@scure/btc-signer/utils';
 import { bytesToHex, hexToBytes } from '@stacks/common';
 import { compressPublicKey, privateKeyToAddress, privateKeyToPublic } from '@stacks/transactions';
 import fc from 'fast-check';
 import { describe, expect, test } from 'vitest';
 
-import type { BitcoinNetworkModes, NetworkModes } from '@leather.io/models';
+import type { BitcoinNetworkModes } from '@leather.io/models';
 
 import {
   type RequesterTruth,
   anyInput,
+  approvalOf,
   badOrigin,
+  bitcoinAddressOf,
   expectedRequesterBlocks,
   expectedRequesterWarnings,
+  failureOrOpenState,
+  openSignableOf,
   requesterTruth,
   snapshotOf,
   toRequester,
   trustedRequester,
+  walletModeOf,
   withMutatedField,
 } from './approval-arbitraries.test-utils';
 import { describeApprovalContract } from './approval-contract.test-utils';
@@ -44,29 +48,14 @@ const nativeSegwitDescriptor = 'wpkh(xpub-native-segwit)';
 const taprootDescriptor = 'tr(xpub-taproot)';
 const accountIndex = 2;
 
-const btcNetworks: Record<BitcoinNetworkModes, typeof btc.NETWORK> = {
-  mainnet: btc.NETWORK,
-  testnet: btc.TEST_NETWORK,
-  regtest: { ...btc.TEST_NETWORK, bech32: 'bcrt' },
-  signet: btc.TEST_NETWORK,
-};
-
-function bitcoinAddressOf(
-  type: 'wpkh' | 'tr',
-  privateKey: Uint8Array,
-  network: BitcoinNetworkModes
-) {
-  const address = btc.getAddress(type, privateKey, btcNetworks[network]);
-  if (!address) throw new Error('Expected an address');
-  return address;
-}
-
 const bitcoinPolicy: ConnectPolicyAccount = {
+  id: 'deadbeef/2/bc1qpolicyaddress/mainnet',
   chain: 'bitcoin',
   address: 'bc1qpolicyaddress',
   descriptor: 'wsh(sortedmulti(2,xpub-a,xpub-b))',
 };
 const stacksPolicy: ConnectPolicyAccount = {
+  id: 'deadbeef/2/SM-policy-address/mainnet',
   chain: 'stacks',
   address: 'SM-policy-address',
   threshold: 2,
@@ -99,13 +88,14 @@ const chainsAsked: Record<ChainsTruth, ConnectChain[]> = {
   repeated: ['stacks'],
 };
 
-type ShownAccount = 'native-segwit' | 'taproot' | 'stacks' | 'policy' | 'other';
+type ShownAccount = 'native-segwit' | 'taproot' | 'stacks' | 'other';
 
 interface CaseTruth {
   method: ConnectMethod;
   params: boolean;
   chains: ChainsTruth;
   networkParam: 'none' | 'same' | 'other';
+  accountParam: 'none' | 'same' | 'other';
   allowPolicy: boolean | undefined;
   hasNativeSegwit: boolean;
   hasTaproot: boolean;
@@ -131,6 +121,7 @@ const caseTruth: fc.Arbitrary<CaseTruth> = fc.record({
     'repeated'
   ),
   networkParam: fc.constantFrom<CaseTruth['networkParam']>('none', 'same', 'same', 'other'),
+  accountParam: fc.constantFrom<CaseTruth['accountParam']>('none', 'none', 'same', 'other'),
   allowPolicy: fc.constantFrom(undefined, true, false),
   hasNativeSegwit: mostlyTrue,
   hasTaproot: mostlyTrue,
@@ -138,21 +129,15 @@ const caseTruth: fc.Arbitrary<CaseTruth> = fc.record({
   policy: fc.constantFrom<CaseTruth['policy']>('none', 'none', 'bitcoin', 'stacks'),
   shownAccount: fc.constantFrom<ShownAccount>(
     'native-segwit',
+    'native-segwit',
     'taproot',
     'stacks',
-    'policy',
     'other'
   ),
   bitcoinNetwork: fc.constantFrom<BitcoinNetworkModes>('mainnet', 'testnet', 'signet', 'regtest'),
   walletMode: fc.constantFrom<CaseTruth['walletMode']>('matching', 'matching', 'matching', 'other'),
   requester: requesterTruth,
 });
-
-function walletModeOf(truth: CaseTruth): NetworkModes {
-  const mode = truth.bitcoinNetwork === 'mainnet' ? 'mainnet' : 'testnet';
-  if (truth.walletMode === 'matching') return mode;
-  return mode === 'mainnet' ? 'testnet' : 'mainnet';
-}
 
 function policyOf(truth: CaseTruth) {
   if (truth.policy === 'none') return undefined;
@@ -173,10 +158,13 @@ function taprootAddressOf(truth: CaseTruth) {
 }
 
 function stacksAddressOf(truth: CaseTruth) {
-  return privateKeyToAddress(stacksPrivateKey, walletModeOf(truth));
+  return privateKeyToAddress(
+    stacksPrivateKey,
+    walletModeOf(truth.bitcoinNetwork, truth.walletMode)
+  );
 }
 
-function shownAddressOf(truth: CaseTruth) {
+function walletAddressOf(truth: CaseTruth) {
   switch (truth.shownAccount) {
     case 'native-segwit':
       return nativeSegwitAddressOf(truth);
@@ -184,8 +172,6 @@ function shownAddressOf(truth: CaseTruth) {
       return taprootAddressOf(truth);
     case 'stacks':
       return stacksAddressOf(truth);
-    case 'policy':
-      return policyOf(truth)?.address ?? 'no-policy';
     default:
       return bitcoinAddressOf('wpkh', otherPrivateKey, truth.bitcoinNetwork);
   }
@@ -194,8 +180,12 @@ function shownAddressOf(truth: CaseTruth) {
 function contextOf(truth: CaseTruth): ConnectApprovalContext {
   return {
     requester: toRequester(truth.requester),
-    signingAccount: { address: shownAddressOf(truth), index: accountIndex, signer: 'software' },
-    network: { id: truth.bitcoinNetwork, name: truth.bitcoinNetwork, mode: walletModeOf(truth) },
+    signingAccount: { address: walletAddressOf(truth), index: accountIndex, signer: 'software' },
+    network: {
+      id: truth.bitcoinNetwork,
+      name: truth.bitcoinNetwork,
+      mode: walletModeOf(truth.bitcoinNetwork, truth.walletMode),
+    },
     bitcoinNetwork: truth.bitcoinNetwork,
     fingerprint,
     nativeSegwit: truth.hasNativeSegwit
@@ -218,6 +208,8 @@ function requestOf(truth: CaseTruth) {
   const request: Record<string, unknown> = {};
   if (truth.networkParam !== 'none')
     request.network = truth.networkParam === 'same' ? truth.bitcoinNetwork : 'another-network';
+  if (truth.accountParam !== 'none')
+    request.account = truth.accountParam === 'same' ? accountIndex : accountIndex + 1;
   if (truth.allowPolicy !== undefined) request.allowPolicyAccounts = truth.allowPolicy;
   const chains = chainsParams[truth.chains];
   if (chains) request.chains = chains;
@@ -289,9 +281,7 @@ function expectedMissingChains(truth: CaseTruth) {
   return chainsOf(truth).filter(chain => !symbols.includes(chain === 'bitcoin' ? 'BTC' : 'STX'));
 }
 
-function isShownAccountReturnable(truth: CaseTruth) {
-  const policy = usedPolicyOf(truth);
-  if (policy) return truth.shownAccount === 'policy';
+function isWalletAccountKnown(truth: CaseTruth) {
   if (truth.shownAccount === 'native-segwit') return truth.hasNativeSegwit;
   if (truth.shownAccount === 'taproot') return truth.hasTaproot;
   return truth.shownAccount === 'stacks' && truth.hasStacks;
@@ -302,7 +292,7 @@ const blockOrder: ConnectBlockReason[] = [
   'flagged-requester',
   'network-mismatch',
   'account-mismatch',
-  'missing-payment-key',
+  'no-account-for-chains',
 ];
 
 function expectedBlocks(truth: CaseTruth) {
@@ -311,15 +301,14 @@ function expectedBlocks(truth: CaseTruth) {
   );
   const isOtherNetworkAsked = truth.params && truth.networkParam === 'other';
   if (truth.walletMode === 'other' || isOtherNetworkAsked) blocks.add('network-mismatch');
-  if (!isShownAccountReturnable(truth)) blocks.add('account-mismatch');
-  if (expectedAddresses(truth).length === 0) blocks.add('missing-payment-key');
+  const isOtherAccountAsked = truth.params && truth.accountParam === 'other';
+  if (!isWalletAccountKnown(truth) || isOtherAccountAsked) blocks.add('account-mismatch');
+  if (expectedAddresses(truth).length === 0) blocks.add('no-account-for-chains');
   return blockOrder.filter(reason => blocks.has(reason));
 }
 
 function approveCase(truth: CaseTruth) {
-  const result = createConnectApproval(truth.method, requestOf(truth), contextOf(truth));
-  if (!result.ok) throw new Error(`Expected an approval, got ${result.reason}`);
-  return result.approval;
+  return approvalOf(createConnectApproval(truth.method, requestOf(truth), contextOf(truth)));
 }
 
 const walletCase: CaseTruth = {
@@ -327,6 +316,7 @@ const walletCase: CaseTruth = {
   params: false,
   chains: 'default',
   networkParam: 'none',
+  accountParam: 'none',
   allowPolicy: undefined,
   hasNativeSegwit: true,
   hasTaproot: true,
@@ -373,51 +363,7 @@ describe('a connect request', () => {
       chains: ['bitcoin', 'stacks'],
       missingChains: [],
       addresses,
-      state: { status: 'ready', signable: { addresses } },
-    });
-  });
-
-  test('returns the legacy method the same payload', () => {
-    const legacy = approveCase({ ...walletCase, method: 'stx_getAddresses' });
-    expect(legacy.state).toEqual(approveCase(walletCase).state);
-  });
-
-  test('returns only the policy address while a policy account is active', () => {
-    const approval = approveCase({ ...walletCase, policy: 'bitcoin', shownAccount: 'policy' });
-    const addresses = [
-      {
-        symbol: 'BTC',
-        type: 'p2wsh',
-        address: bitcoinPolicy.address,
-        descriptor: bitcoinPolicy.descriptor,
-      },
-    ];
-    expect(approval.account).toEqual('policy');
-    expect(approval.missingChains).toEqual(['stacks']);
-    expect(approval.state).toEqual({ status: 'ready', notes: [], signable: { addresses } });
-  });
-
-  test('blocks when the account has nothing on the chain asked for', () => {
-    const approval = approveCase({
-      ...walletCase,
-      params: true,
-      chains: 'stacks',
-      hasStacks: false,
-    });
-    expect(approval.addresses).toEqual([]);
-    expect(approval.missingChains).toEqual(['stacks']);
-    expect(approval.state).toEqual({ status: 'blocked', reasons: ['missing-payment-key'] });
-  });
-
-  test('blocks a network the wallet is not on', () => {
-    const result = createConnectApproval(
-      'getAddresses',
-      { network: 'unknown-network' },
-      contextOf(walletCase)
-    );
-    expect(result.ok && result.approval.state).toEqual({
-      status: 'blocked',
-      reasons: ['network-mismatch'],
+      state: { status: 'ready', signable: { addresses, policyId: null } },
     });
   });
 
@@ -426,6 +372,7 @@ describe('a connect request', () => {
     ['params that are a list', []],
     ['params that are text', 'bitcoin'],
     ['a network that is not text', { network: 1 }],
+    ['an account that is not an index', { account: -1 }],
     ['a policy switch that is not a boolean', { allowPolicyAccounts: 'no' }],
     ['chains that are not a list', { chains: 'bitcoin' }],
     ['an empty chain list', { chains: [] }],
@@ -435,6 +382,58 @@ describe('a connect request', () => {
       ok: false,
       reason: 'invalid-request',
     });
+  });
+
+  test('shows and returns the active policy, and binds the connection to it', () => {
+    const approval = approveCase({ ...walletCase, policy: 'bitcoin' });
+    const addresses = [
+      {
+        symbol: 'BTC',
+        type: 'p2wsh',
+        address: 'bc1qpolicyaddress',
+        descriptor: 'wsh(sortedmulti(2,xpub-a,xpub-b))',
+      },
+    ];
+    expect(approval).toMatchObject({
+      account: 'policy',
+      signingAccount: { address: 'bc1qpolicyaddress', index: accountIndex },
+      missingChains: ['stacks'],
+      addresses,
+      state: {
+        status: 'ready',
+        signable: { addresses, policyId: 'deadbeef/2/bc1qpolicyaddress/mainnet' },
+      },
+    });
+  });
+
+  test('returns the wallet account when the app opts out of policy accounts', () => {
+    const approval = approveCase({
+      ...walletCase,
+      params: true,
+      allowPolicy: false,
+      policy: 'bitcoin',
+    });
+    expect(approval).toMatchObject({
+      account: 'wallet',
+      signingAccount: { address: 'bc1ql3e9pgs3mmwuwrh95fecme0s0qtn2880lsvsd5' },
+      state: { status: 'ready', signable: { policyId: null } },
+    });
+    expect(approval.addresses).toHaveLength(3);
+  });
+
+  test('blocks when the account has nothing for the chains asked', () => {
+    const approval = approveCase({
+      ...walletCase,
+      params: true,
+      chains: 'stacks',
+      hasStacks: false,
+    });
+    expect(approval.state).toEqual({ status: 'blocked', reasons: ['no-account-for-chains'] });
+  });
+
+  test('blocks a request for another account', () => {
+    const approval = approveCase({ ...walletCase, params: true, accountParam: 'other' });
+    expect(approval.state).toEqual({ status: 'blocked', reasons: ['account-mismatch'] });
   });
 
   test('ignores chains on the legacy method, as the wallet does', () => {
@@ -497,15 +496,11 @@ describe('any connect request', () => {
         expect(approval.chains).toEqual(chainsOf(truth));
         expect(approval.missingChains).toEqual(expectedMissingChains(truth));
         expect(approval.addresses).toEqual(addresses);
-        expect(approval.signingAccount.address).toEqual(shownAddressOf(truth));
-        if (state.status === 'blocked') {
-          expect(state).toEqual({ status: 'blocked', reasons: blocks });
-          return;
-        }
-        expect(blocks).toEqual([]);
-        expect(state.status).toEqual(warnings.length > 0 ? 'warned' : 'ready');
-        expect(state.status === 'warned' ? state.reasons : []).toEqual(warnings);
-        expect(state.signable).toEqual({ addresses });
+        const policy = usedPolicyOf(truth);
+        expect(approval.signingAccount.address).toEqual(policy?.address ?? walletAddressOf(truth));
+        const signable = openSignableOf(state, blocks, warnings);
+        if (!signable) return;
+        expect(signable).toEqual({ addresses, policyId: policy?.id ?? null });
       }),
       { numRuns: 1000 }
     );
@@ -533,6 +528,40 @@ describe('any connect request', () => {
     );
   });
 
+  test('hands out lists that no later change can reach', () => {
+    fc.assert(
+      fc.property(caseTruth, truth => {
+        const context = contextOf(truth);
+        const request = requestOf(truth);
+        const first = createConnectApproval(truth.method, request, context);
+        if (!first.ok) throw new Error(`Expected an approval, got ${first.reason}`);
+        const { approval } = first;
+        const signableBefore = snapshotOf('signable' in approval.state && approval.state.signable);
+        const before = snapshotOf(first);
+        approval.chains.length = 0;
+        approval.missingChains.push('bitcoin');
+        approval.addresses.forEach(address => {
+          address.address = 'changed';
+          if (address.symbol === 'STX' && address.kind === 'multisig') address.publicKeys.push('x');
+        });
+        approval.addresses.push({
+          symbol: 'STX',
+          kind: 'single-sig',
+          address: 'a',
+          publicKey: 'b',
+        });
+        expect(snapshotOf('signable' in approval.state && approval.state.signable)).toEqual(
+          signableBefore
+        );
+        expect(snapshotOf(createConnectApproval(truth.method, request, context))).toEqual(before);
+        expect(snapshotOf(createConnectApproval('getAddresses', undefined, context))).toEqual(
+          snapshotOf(createConnectApproval('getAddresses', undefined, contextOf(truth)))
+        );
+      }),
+      { numRuns: 200 }
+    );
+  });
+
   test('never throws and never gives a blocked approval a response', () => {
     fc.assert(
       fc.property(
@@ -544,12 +573,7 @@ describe('any connect request', () => {
         caseTruth,
         (method, request, truth) => {
           const result = createConnectApproval(method, request, contextOf(truth));
-          if (!result.ok) {
-            expect(result.reason).toEqual('invalid-request');
-            return;
-          }
-          const { state } = result.approval;
-          expect('signable' in state).toEqual(state.status !== 'blocked');
+          expect(['approved', 'invalid-request']).toContain(failureOrOpenState(result));
         }
       ),
       { numRuns: 1000 }

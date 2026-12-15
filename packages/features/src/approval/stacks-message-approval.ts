@@ -1,4 +1,3 @@
-import { SIGN_IN_MESSAGE_FIRST_LINE } from '@leather.io/constants';
 import {
   maxStacksMessageBytes,
   readStacksMessageSigner,
@@ -6,7 +5,11 @@ import {
   readStacksStructuredMessage,
 } from '@leather.io/stacks';
 
-import { type ApprovalFindings, type ApprovalShownContext, createApproval } from './approval-model';
+import {
+  type ApprovalDerivation,
+  type ApprovalShownContext,
+  createApproval,
+} from './approval-model';
 import { readOptionalString, readRequestField, toRequestObject } from './approval-request';
 import { isSignInMessageForAnotherOrigin, toApprovalText } from './approval-text';
 import type {
@@ -37,25 +40,16 @@ interface StacksMessageModel {
 
 type Shown = ApprovalShownContext<StacksMessageModel>;
 
-type Derivation =
-  | { ok: true; findings: ApprovalFindings<StacksMessageModel> }
-  | { ok: false; reason: StacksMessageApprovalFailure };
-
 type StacksMessageRequest =
   | { kind: 'plain'; message: string; network: string | null }
   | { kind: 'structured'; message: string; domain: string; network: string | null };
 
 type StacksMessageMethod = 'stx_signMessage' | 'stx_signStructuredMessage';
 
-const messageTypes: Partial<Record<string, StacksMessageRequest['kind']>> = {
-  utf8: 'plain',
-  structured: 'structured',
-};
-
 function parseMessageKind(method: StacksMessageMethod, messageType: unknown) {
   if (method === 'stx_signStructuredMessage') return 'structured';
-  if (messageType === undefined) return 'plain';
-  return typeof messageType === 'string' ? (messageTypes[messageType] ?? null) : null;
+  if (messageType === undefined || messageType === 'utf8') return 'plain';
+  return messageType === 'structured' ? 'structured' : null;
 }
 
 function parseRequest(method: StacksMessageMethod, input: unknown): StacksMessageRequest | null {
@@ -83,10 +77,6 @@ function getContextBlockReasons(
   return reasons;
 }
 
-function getRequesterOrigin({ requester }: Shown) {
-  return requester.source === 'external' ? requester.origin : null;
-}
-
 function copyMessageExtras({
   chainId,
   publicKey,
@@ -98,7 +88,6 @@ interface MessageFindings {
   blockReasons: StacksMessageBlockReason[];
   warningReasons: StacksMessageWarningReason[];
   message: StacksApprovalMessage;
-  messageHash: string | null;
   signable: StacksMessageSignable | null;
 }
 
@@ -110,9 +99,7 @@ function derivePlainMessage(message: string, shown: Shown, publicKey: string): M
   const reading = readStacksPlainMessage(message);
   const text = toApprovalText(message, maxStacksMessageBytes);
   const blockReasons: StacksMessageBlockReason[] = [];
-  if (
-    isSignInMessageForAnotherOrigin(message, SIGN_IN_MESSAGE_FIRST_LINE, getRequesterOrigin(shown))
-  )
+  if (isSignInMessageForAnotherOrigin(message, shown.requester))
     blockReasons.push('sign-in-domain-mismatch');
   if (reading.status === 'too-large') blockReasons.push('message-too-large');
   const messageHash = reading.status === 'read' ? reading.messageHash : null;
@@ -122,7 +109,6 @@ function derivePlainMessage(message: string, shown: Shown, publicKey: string): M
       blockReasons,
       warningReasons: text.escaped ? ['hidden-message-characters'] : [],
       message: { kind: 'plain', text },
-      messageHash,
       signable: messageHash === null ? null : { kind: 'plain', message, messageHash, publicKey },
     },
   };
@@ -140,7 +126,8 @@ function deriveStructuredMessage(
   const { domainFields, messageHash } = reading;
   const blockReasons: StacksMessageBlockReason[] = [];
   if (!domainFields) blockReasons.push('invalid-message-domain');
-  if (domainFields && domainFields.chainId !== BigInt(shown.chainId))
+  const walletChainId = Number.isSafeInteger(shown.chainId) ? BigInt(shown.chainId) : null;
+  if (domainFields && domainFields.chainId !== walletChainId)
     blockReasons.push('chain-id-mismatch');
   return {
     ok: true,
@@ -157,7 +144,6 @@ function deriveStructuredMessage(
           chainId: domainFields?.chainId ?? null,
         },
       },
-      messageHash,
       signable:
         messageHash === null
           ? null
@@ -176,7 +162,7 @@ function deriveMessageApproval(
   method: StacksMessageMethod,
   rawRequest: unknown,
   shown: Shown
-): Derivation {
+): ApprovalDerivation<StacksMessageModel> {
   const request = parseRequest(method, rawRequest);
   if (!request) return { ok: false, reason: 'invalid-request' };
   const signer = readStacksMessageSigner(shown.publicKey, shown.network.mode);
@@ -186,7 +172,7 @@ function deriveMessageApproval(
       ? derivePlainMessage(request.message, shown, signer.publicKey)
       : deriveStructuredMessage(request.message, request.domain, shown, signer.publicKey);
   if (!derived.ok) return derived;
-  const { blockReasons, warningReasons, message, messageHash, signable } = derived.findings;
+  const { blockReasons, warningReasons, message, signable } = derived.findings;
   return {
     ok: true,
     findings: {
@@ -194,6 +180,7 @@ function deriveMessageApproval(
       warningReasons,
       signable,
       toApproval(base) {
+        const messageHash = signable?.messageHash ?? null;
         return { ...base, publicKey: signer.publicKey, message, messageHash };
       },
     },

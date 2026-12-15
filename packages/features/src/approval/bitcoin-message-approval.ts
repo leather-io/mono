@@ -4,7 +4,6 @@ import {
   maxBip322MessageBytes,
   readBip322MessageForApproval,
 } from '@leather.io/bitcoin';
-import { SIGN_IN_MESSAGE_FIRST_LINE } from '@leather.io/constants';
 
 import { type ApprovalShownContext, createApproval } from './approval-model';
 import {
@@ -84,8 +83,7 @@ function getBlockReasons(
   reading: Bip322ApprovalReading
 ) {
   const reasons: BitcoinMessageBlockReason[] = [];
-  const origin = shown.requester.source === 'external' ? shown.requester.origin : null;
-  if (isSignInMessageForAnotherOrigin(request.message, SIGN_IN_MESSAGE_FIRST_LINE, origin))
+  if (isSignInMessageForAnotherOrigin(request.message, shown.requester))
     reasons.push('sign-in-domain-mismatch');
   const accountNetworkMode = bitcoinNetworkModeToCoreNetworkMode(shown.bitcoinNetwork);
   const isRequestedNetworkDifferent =

@@ -1,4 +1,4 @@
-import { type KeyInfo, type OutputInstance } from '@bitcoinerlab/descriptors-core';
+import { type KeyInfo, type OutputInstance, checksum } from '@bitcoinerlab/descriptors-core';
 import ecc from '@bitcoinerlab/secp256k1';
 import { ripemd160 } from '@noble/hashes/ripemd160';
 import { sha256 } from '@noble/hashes/sha256';
@@ -54,6 +54,8 @@ const maxSignatureChecks = 400;
 const maxSignerCombinations = 500;
 const maxLedgerKeyDerivations = 64;
 const compressedPublicKeyLength = 33;
+const maxMultisigKeys = 20;
+const checksumSeparator = '#';
 const sighashAll = 0x01;
 const sighashAnyoneCanPay = 0x80;
 const sighashNone = 0x02;
@@ -116,13 +118,10 @@ function readMultisig(witnessScript: Uint8Array) {
   const keyCount = toScriptNumber(ops.at(-2));
   const keys = ops.slice(1, -2);
   if (threshold === null || keyCount === null || keys.length !== keyCount) return null;
+  if (keyCount > maxMultisigKeys) return null;
   if (threshold < 1 || threshold > keyCount || !keys.every(isCompressedKey)) return null;
   const publicKeys = keys.flatMap(key => (key instanceof Uint8Array ? [bytesToHex(key)] : []));
   return { threshold, publicKeys };
-}
-
-function readMultisigThreshold(witnessScript: Uint8Array) {
-  return readMultisig(witnessScript)?.threshold ?? null;
 }
 
 function toPublicKeys(keys: KeyInfo[]) {
@@ -140,7 +139,7 @@ function readPolicyScript(witnessScript: Uint8Array, keyCount: number): PsbtAppr
       hash: bond.hashHex,
       counterpartyKey: bond.covenantPubkey,
     };
-  const threshold = readMultisigThreshold(witnessScript);
+  const threshold = readMultisig(witnessScript)?.threshold ?? null;
   return threshold === null ? { kind: 'miniscript' } : { kind: 'multisig', threshold, keyCount };
 }
 
@@ -179,7 +178,7 @@ function compileSavedPolicy(
   if (!compiled) return null;
   const compiledAddress = tryOrNull(() => getAddressFromOutScript(compiled.scriptPubKey, network));
   if (!compiledAddress || compiledAddress !== address) return null;
-  const threshold = readMultisigThreshold(compiled.witnessScript);
+  const threshold = readMultisig(compiled.witnessScript)?.threshold ?? null;
   return {
     address,
     scriptHex: bytesToHex(compiled.scriptPubKey),
@@ -448,6 +447,13 @@ function readPreimages(transaction: btc.Transaction, inputIndexes: number[]) {
 
 type AccountKey = NonNullable<ReturnType<typeof readAccountKey>>;
 
+function hasValidChecksumTail(descriptor: string) {
+  const separatorIndex = descriptor.indexOf(checksumSeparator);
+  if (separatorIndex === -1) return true;
+  const body = descriptor.slice(0, separatorIndex);
+  return tryOrNull(() => checksum(body)) === descriptor.slice(separatorIndex + 1);
+}
+
 function readDescriptor(descriptor: string, network: BitcoinNetworkModes, account: AccountKey) {
   if (!isReadableDescriptor(descriptor)) return 'descriptor-signing-unsupported';
   const compiled = tryOrNull(() => compileWshDescriptor(descriptor));
@@ -580,7 +586,7 @@ function describePolicy({
     return { status: 'refused', accountAddress, reason: described };
   const { compiled, accountKey, address } = described;
   const multisig = readMultisig(compiled.witnessScript);
-  if (!multisig || !address)
+  if (!multisig || !address || !hasValidChecksumTail(descriptor))
     return { status: 'refused', accountAddress, reason: 'descriptor-signing-unsupported' };
   const { threshold, publicKeys } = multisig;
   return {

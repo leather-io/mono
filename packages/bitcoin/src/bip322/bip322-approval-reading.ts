@@ -29,7 +29,6 @@ export interface Bip322ApprovalSigner {
 }
 
 export interface Bip322ApprovalSigning {
-  byteLength: number;
   messageHash: string;
   psbtHex: string;
   sighashType: number;
@@ -47,20 +46,15 @@ function readSignerScript(
   accountKeys: PsbtApprovalAccountKeys
 ): SignerScript | null {
   const btcNetwork = getBtcSignerLibNetworkConfigByMode(network);
-  if (paymentType === 'p2wpkh') {
-    const key = accountKeys.nativeSegwit;
-    const payment = key && tryOrNull(() => btc.p2wpkh(key, btcNetwork));
-    if (!key || !payment?.address) return null;
-    return {
-      paymentType,
-      address: payment.address,
-      publicKey: bytesToHex(key),
-      script: payment.script,
-      key,
-    };
-  }
-  const key = accountKeys.taproot && toXOnlyAccountKey(accountKeys.taproot);
-  const payment = key && tryOrNull(() => btc.p2tr(key, undefined, btcNetwork));
+  const isTaproot = paymentType === 'p2tr';
+  const key = isTaproot
+    ? accountKeys.taproot && toXOnlyAccountKey(accountKeys.taproot)
+    : accountKeys.nativeSegwit;
+  const payment =
+    key &&
+    tryOrNull(() =>
+      isTaproot ? btc.p2tr(key, undefined, btcNetwork) : btc.p2wpkh(key, btcNetwork)
+    );
   if (!key || !payment?.address) return null;
   return {
     paymentType,
@@ -73,7 +67,6 @@ function readSignerScript(
 
 function readSigning(
   message: string,
-  byteLength: number,
   signer: SignerScript,
   network: BitcoinNetworkModes
 ): Bip322ApprovalSigning {
@@ -90,7 +83,6 @@ function readSigning(
     ? toSign.hashForWitnessV1(0, [script], [0n], sighashDefault)
     : toSign.hashForWitnessV0(0, btc.p2pkh(signer.key).script, 0n, sighashAll);
   return {
-    byteLength,
     messageHash: bytesToHex(hashBip322Message(message)),
     psbtHex: psbt.toHex(),
     sighashType: isTaproot ? sighashDefault : sighashAll,
@@ -125,14 +117,14 @@ export function readBip322MessageForApproval({
     taproot: taproot?.address ?? null,
   };
   const signerScript = paymentType === 'p2wpkh' ? nativeSegwit : taproot;
-  const byteLength = message.length > maxBip322MessageBytes ? null : utf8ToBytes(message).length;
-  const isTooLarge = byteLength === null || byteLength > maxBip322MessageBytes;
+  const isTooLarge =
+    message.length > maxBip322MessageBytes || utf8ToBytes(message).length > maxBip322MessageBytes;
   if (!signerScript) return { accountAddresses, signer: null, isTooLarge, signing: null };
   const { address, publicKey } = signerScript;
   return {
     accountAddresses,
     signer: { paymentType, address, publicKey },
     isTooLarge,
-    signing: isTooLarge ? null : readSigning(message, byteLength, signerScript, network),
+    signing: isTooLarge ? null : readSigning(message, signerScript, network),
   };
 }

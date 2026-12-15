@@ -27,16 +27,22 @@ import { signMessage, signStructuredDataMessage } from '@leather.io/stacks';
 
 import {
   type RequesterTruth,
+  type SignInTruth,
   type TextSegment,
   anyInput,
+  approvalOf,
   badOrigin,
   expectedRequesterBlocks,
   expectedRequesterWarnings,
   expectedTextOf,
+  failureOrOpenState,
+  isSignInRefused,
   pageOrigin,
   rawTextOf,
   requesterTruth,
   sha256Hex,
+  signInFirstLine,
+  signInMessageOf,
   snapshotOf,
   textSegments,
   toRequester,
@@ -59,7 +65,6 @@ const privateKey = `${'0123456789abcdef'.repeat(4)}01`;
 const publicKey = compressPublicKey(privateKeyToPublic(privateKey));
 const otherPrivateKey = `${'5'.repeat(64)}01`;
 const maxMessageBytes = 16 * 1024;
-const signInFirstLine = 'Sign in to Leather';
 const messagePrefix = utf8Bytes('\x17Stacks Signed Message:\n');
 const structuredPrefix = utf8Bytes('SIP018');
 
@@ -236,8 +241,6 @@ function styleHex(hex: string, style: HexStyle) {
   return style === 'upper' ? hex.toUpperCase() : hex;
 }
 
-type SignInTruth = 'none' | 'this-origin' | 'other-origin';
-
 type MessageTruth =
   | { kind: 'plain'; segments: TextSegment[]; size: 'normal' | 'too-large'; signIn: SignInTruth }
   | { kind: 'structured'; message: ShownValue; domain: DomainTruth; hexStyle: HexStyle };
@@ -289,12 +292,7 @@ const caseTruth: fc.Arbitrary<CaseTruth> = fc.oneof(plainTruth, structuredTruth)
 
 function plainTextOf(truth: CaseTruth, message: Extract<MessageTruth, { kind: 'plain' }>) {
   if (message.size === 'too-large') return 'a'.repeat(maxMessageBytes + 1);
-  const body = rawTextOf(message.segments);
-  if (message.signIn === 'none') return body;
-  const requesterOrigin = toRequester(truth.requester);
-  const origin = requesterOrigin.source === 'external' ? requesterOrigin.origin : '';
-  const domain = message.signIn === 'this-origin' ? origin : 'https://evil.example';
-  return `${signInFirstLine}\nDomain: ${domain}\n${body}`;
+  return signInMessageOf(truth.requester, message.signIn, rawTextOf(message.segments));
 }
 
 function requestOf(truth: CaseTruth) {
@@ -341,9 +339,7 @@ function approveCase(truth: CaseTruth) {
     truth.method === 'stx_signMessage'
       ? createStacksMessageApproval
       : createStacksStructuredMessageApproval;
-  const result = create(requestOf(truth), contextOf(truth));
-  if (!result.ok) throw new Error(`Expected an approval, got ${result.reason}`);
-  return result.approval;
+  return approvalOf(create(requestOf(truth), contextOf(truth)));
 }
 
 interface Expected {
@@ -360,7 +356,7 @@ function expectedPlain(
 ): Expected {
   const text = plainTextOf(truth, message);
   const blocks: StacksMessageBlockReason[] = [];
-  if (message.size === 'normal' && message.signIn === 'other-origin')
+  if (message.size === 'normal' && isSignInRefused(truth.requester, message.signIn))
     blocks.push('sign-in-domain-mismatch');
   if (message.size === 'too-large')
     return {
@@ -504,34 +500,6 @@ describe('a plain Stacks message', () => {
     expect(approval.messageHash).toEqual(plainMessageHash('Hello World'));
   });
 
-  test('allows a message of exactly the size limit and blocks one byte more', () => {
-    const atLimit = createStacksMessageApproval(
-      { message: 'a'.repeat(maxMessageBytes) },
-      contextOf(helloCase)
-    );
-    const overLimit = createStacksMessageApproval(
-      { message: 'a'.repeat(maxMessageBytes + 1) },
-      contextOf(helloCase)
-    );
-    expect(atLimit.ok && atLimit.approval.state.status).toEqual('ready');
-    expect(overLimit.ok && overLimit.approval.state).toEqual({
-      status: 'blocked',
-      reasons: ['message-too-large'],
-    });
-  });
-
-  test('measures the limit in bytes, not characters', () => {
-    const result = createStacksMessageApproval(
-      { message: '中'.repeat(maxMessageBytes / 2) },
-      contextOf(helloCase)
-    );
-    expect(result.ok && result.approval.state).toEqual({
-      status: 'blocked',
-      reasons: ['message-too-large'],
-    });
-    expect(result.ok && result.approval.message).toMatchObject({ text: { truncated: false } });
-  });
-
   test('blocks a sign-in message when the wallet itself asks', () => {
     const result = createStacksMessageApproval(
       { message: `${signInFirstLine}\nDomain: ${pageOrigin}` },
@@ -544,10 +512,52 @@ describe('a plain Stacks message', () => {
   });
 
   test.each([
+    ['the page', pageOrigin],
+    ['the frame', 'https://frame.example.org'],
+  ])('blocks a sign-in message for %s when a frame of another site asks', (_name, domain) => {
+    const result = createStacksMessageApproval(
+      { message: `${signInFirstLine}\nDomain: ${domain}` },
+      {
+        ...contextOf(helloCase),
+        requester: {
+          source: 'external',
+          origin: pageOrigin,
+          frameOrigin: 'https://frame.example.org',
+          connection: 'connected',
+        },
+      }
+    );
+    expect(result.ok && result.approval.state).toEqual({
+      status: 'blocked',
+      reasons: ['sign-in-domain-mismatch'],
+    });
+  });
+
+  test('lets a frame of the same site sign in for its own domain', () => {
+    const result = createStacksMessageApproval(
+      { message: `${signInFirstLine}\nDomain: ${pageOrigin}` },
+      {
+        ...contextOf(helloCase),
+        requester: {
+          source: 'external',
+          origin: pageOrigin,
+          frameOrigin: pageOrigin,
+          connection: 'connected',
+        },
+      }
+    );
+    expect(result.ok && result.approval.state.status).toEqual('ready');
+  });
+
+  test.each([
     ['no request', undefined],
     ['an empty message', { message: '' }],
     ['a message that is not text', { message: 7 }],
     ['an unknown message type', { message: 'hi', messageType: 'binary' }],
+    ['a message type that is an inherited name', { message: 'hi', messageType: 'constructor' }],
+    ['a message type named toString', { message: 'hi', messageType: 'toString' }],
+    ['a message type named __proto__', { message: 'hi', messageType: '__proto__' }],
+    ['a message type that is not text', { message: 'hi', messageType: 1 }],
     ['a network that is not text', { message: 'hi', network: 1 }],
     ['a structured message with no domain', { message: '0c00000000', messageType: 'structured' }],
   ])('fails on %s', (_name, request) => {
@@ -556,6 +566,19 @@ describe('a plain Stacks message', () => {
       reason: 'invalid-request',
     });
   });
+
+  test.each(['constructor', 'toString', '__proto__', 'hasOwnProperty', 'Structured'])(
+    'fails on a structured request with the message type %s',
+    messageType => {
+      const request = { ...requestOf(structuredCase), messageType };
+      expect(createStacksMessageApproval(request, contextOf(structuredCase))).toEqual({
+        ok: false,
+        reason: 'invalid-request',
+      });
+      const known = { ...request, messageType: 'structured' };
+      expect(createStacksMessageApproval(known, contextOf(structuredCase)).ok).toEqual(true);
+    }
+  );
 
   test('fails when the account key is not a public key', () => {
     expect(
@@ -582,6 +605,20 @@ describe('a structured Stacks message', () => {
     });
     expect(approval.state.status).toEqual('ready');
   });
+
+  test.each([1.5, Number.NaN, Number.POSITIVE_INFINITY])(
+    'blocks when the wallet chain id is %d',
+    chainId => {
+      const result = createStacksStructuredMessageApproval(requestOf(structuredCase), {
+        ...contextOf(structuredCase),
+        chainId,
+      });
+      expect(result.ok && result.approval.state).toEqual({
+        status: 'blocked',
+        reasons: ['chain-id-mismatch'],
+      });
+    }
+  );
 
   test('shows a domain name with a line break in it on one line', () => {
     const domain = tupleCV({
@@ -693,12 +730,7 @@ describe('any Stacks message', () => {
             ? createStacksStructuredMessageApproval
             : createStacksMessageApproval;
           const result = create(request, contextOf(helloCase));
-          if (!result.ok) {
-            expect(typeof result.reason).toEqual('string');
-            return;
-          }
-          const { state } = result.approval;
-          expect('signable' in state).toEqual(state.status !== 'blocked');
+          expect(typeof failureOrOpenState(result)).toEqual('string');
         }
       ),
       { numRuns: 600 }

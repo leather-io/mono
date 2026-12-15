@@ -33,20 +33,29 @@ import type {
 import {
   type RequesterTruth,
   anyInput,
+  approvalOf,
   badOrigin,
+  bitcoinAddressOf,
+  btcNetworks,
   expectedRequesterBlocks,
   expectedRequesterWarnings,
+  failureOrOpenState,
+  openSignableOf,
   requesterTruth,
   snapshotOf,
   toRequester,
   trustedRequester,
+  walletModeOf,
   withMutatedField,
 } from './approval-arbitraries.test-utils';
 import { describeApprovalContract } from './approval-contract.test-utils';
+import type { ApprovalState } from './approval.types';
 
 const parentAccountId = 'deadbeef/3';
 const accountIndex = 3;
 const maxNameLength = 35;
+const maxSavedPolicyIds = 1000;
+const maxMultisigKeys = 20;
 const privateKeyHexLength = 64;
 
 const blockOrder: AddAccountBlockReason[] = [
@@ -118,7 +127,9 @@ function savedIdsOf(truth: SharedTruth, address: string | null, networkId: strin
 }
 
 function sharedBlocks(truth: SharedTruth, address: string | null) {
-  const blocks = new Set<AddAccountBlockReason>(expectedRequesterBlocks(truth.requester));
+  const blocks = new Set<AddAccountBlockReason>(
+    expectedRequesterBlocks(truth.requester, { needsConnection: false })
+  );
   if (truth.networkParam === 'other') blocks.add('network-mismatch');
   if (truth.shownAccount === 'other') blocks.add('account-mismatch');
   if (truth.canAdd && truth.saved === 'this' && address !== null) blocks.add('vault-already-saved');
@@ -135,24 +146,17 @@ function sharedWarnings(truth: SharedTruth) {
 interface ApprovalLike {
   mode: string;
   name: unknown;
-  state: { status: string; reasons?: string[]; signable?: unknown };
+  state: ApprovalState<unknown>;
 }
 
 function expectSharedFields(approval: ApprovalLike, truth: SharedTruth, blocks: string[]) {
-  const warnings = sharedWarnings(truth);
   expect(approval.mode).toEqual(truth.canAdd ? 'add' : 'verify');
   expect(approval.name).toEqual({
     text: shownNames[truth.name],
     escaped: truth.name === 'hidden',
     truncated: truth.name === 'too-long',
   });
-  if (blocks.length > 0) {
-    expect(approval.state).toEqual({ status: 'blocked', reasons: blocks });
-    return false;
-  }
-  expect(approval.state.status).toEqual(warnings.length > 0 ? 'warned' : 'ready');
-  expect(approval.state.reasons ?? []).toEqual(warnings);
-  return true;
+  return openSignableOf(approval.state, blocks, sharedWarnings(truth)) !== null;
 }
 
 function stacksKeyOf(seed: number) {
@@ -293,9 +297,7 @@ const stacksCase: StacksTruth = {
 };
 
 function approveStacks(truth: StacksTruth) {
-  const result = createStacksAddAccountApproval(stacksRequestOf(truth), stacksContextOf(truth));
-  if (!result.ok) throw new Error(`Expected an approval, got ${result.reason}`);
-  return result.approval;
+  return approvalOf(createStacksAddAccountApproval(stacksRequestOf(truth), stacksContextOf(truth)));
 }
 
 describe('a stacks add-account request', () => {
@@ -401,6 +403,40 @@ describe('a stacks add-account request', () => {
     });
   });
 
+  test('stores and shows keys in lower case whatever case the app sent', () => {
+    const approval = approveStacks({ ...stacksCase, upperCaseKeys: true });
+    const publicKeys = stacksKeysOf(stacksCase);
+    expect(approval.signers.map(signer => signer.publicKey)).toEqual(publicKeys);
+    expect(approval.state).toMatchObject({
+      status: 'ready',
+      signable: { policy: { publicKeys }, response: { publicKeys } },
+    });
+  });
+
+  test('does not need a connected app, in add and in verify mode', () => {
+    const requester: RequesterTruth = { ...trustedRequester, connection: 'not-connected' };
+    expect(approveStacks({ ...stacksCase, requester }).state.status).toEqual('ready');
+    expect(approveStacks({ ...stacksCase, requester, canAdd: false }).state.status).toEqual(
+      'ready'
+    );
+  });
+
+  test('fails when the wallet passes more saved policies than the limit', () => {
+    const context = stacksContextOf(stacksCase);
+    const savedPolicyIds = Array.from({ length: maxSavedPolicyIds }, (_, index) => `id-${index}`);
+    const atLimit = createStacksAddAccountApproval(stacksRequestOf(stacksCase), {
+      ...context,
+      savedPolicyIds,
+    });
+    expect(atLimit.ok && atLimit.approval.state.status).toEqual('ready');
+    expect(
+      createStacksAddAccountApproval(stacksRequestOf(stacksCase), {
+        ...context,
+        savedPolicyIds: [...savedPolicyIds, 'one-more'],
+      })
+    ).toEqual({ ok: false, reason: 'invalid-saved-policy' });
+  });
+
   test('never stores a name cut in the middle of a character', () => {
     const name = `${'n'.repeat(maxNameLength - 1)}😀 tail`;
     const result = createStacksAddAccountApproval(
@@ -428,7 +464,7 @@ describe('a stacks add-account request', () => {
       fc.property(stacksTruth, truth => {
         const approval = approveStacks(truth);
         const address = stacksPolicyAddressOf(truth);
-        const publicKeys = stacksKeysOf(truth);
+        const publicKeys = stacksKeysOf(truth).map(key => key.toLowerCase());
         const threshold = stacksThresholdOf(truth);
         const accountKey = stacksKeyOf(stacksAccountSeed);
         expect(approval.address).toEqual(address);
@@ -437,10 +473,7 @@ describe('a stacks add-account request', () => {
         expect(approval.signers).toEqual(
           truth.hasInvalidKey
             ? []
-            : publicKeys.map(publicKey => ({
-                publicKey,
-                isAccount: publicKey.toLowerCase() === accountKey,
-              }))
+            : publicKeys.map(publicKey => ({ publicKey, isAccount: publicKey === accountKey }))
         );
         if (!expectSharedFields(approval, truth, stacksBlocksOf(truth))) return;
         const response = { address, publicKeys, threshold, role: 'signer' };
@@ -497,12 +530,7 @@ describe('a stacks add-account request', () => {
         ),
         request => {
           const result = createStacksAddAccountApproval(request, stacksContextOf(stacksCase));
-          if (!result.ok) {
-            expect(result.reason).toEqual('invalid-request');
-            return;
-          }
-          const { state } = result.approval;
-          expect('signable' in state).toEqual(state.status !== 'blocked');
+          expect(['approved', 'invalid-request']).toContain(failureOrOpenState(result));
         }
       ),
       { numRuns: 500 }
@@ -530,10 +558,16 @@ describeApprovalContract({
 const bitcoinAccountSeed = 1;
 const bitcoinOtherSeed = 40;
 
+function bitcoinKeyPairOf(seed: number) {
+  const { publicKey, privateKey } = makeNativeSegwitAccountKeychain(seed)
+    .deriveChild(0)
+    .deriveChild(0);
+  if (!publicKey || !privateKey) throw new Error('Expected a key pair');
+  return { publicKey, privateKey };
+}
+
 function bitcoinKeyOf(seed: number) {
-  const { publicKey } = makeNativeSegwitAccountKeychain(seed).deriveChild(0).deriveChild(0);
-  if (!publicKey) throw new Error('Expected a public key');
-  return publicKey;
+  return bitcoinKeyPairOf(seed).publicKey;
 }
 
 function byHex(left: Uint8Array, right: Uint8Array) {
@@ -639,19 +673,13 @@ function scriptKeysOf(truth: BitcoinTruth) {
   return truth.template === 'sortedmulti' ? [...keys].sort(byHex) : keys;
 }
 
-function btcNetworkOf(truth: BitcoinTruth) {
-  return truth.network === 'mainnet' ? btc.NETWORK : btc.TEST_NETWORK;
-}
-
 function bitcoinPolicyAddressOf(truth: BitcoinTruth) {
   if (!isReadable(truth)) return null;
-  const payment = btc.p2wsh(btc.p2ms(truth.threshold, scriptKeysOf(truth)), btcNetworkOf(truth));
+  const payment = btc.p2wsh(
+    btc.p2ms(truth.threshold, scriptKeysOf(truth)),
+    btcNetworks[truth.network]
+  );
   return payment.address ?? null;
-}
-
-function bitcoinWalletModeOf(truth: BitcoinTruth): NetworkModes {
-  if (truth.walletMode === 'matching') return truth.network;
-  return truth.network === 'mainnet' ? 'testnet' : 'mainnet';
 }
 
 function bitcoinRequestOf(truth: BitcoinTruth) {
@@ -669,23 +697,21 @@ function bitcoinContextOf(truth: BitcoinTruth): BitcoinAddAccountContext {
   return {
     requester: toRequester(truth.requester),
     signingAccount: {
-      address: btc.getAddress('wpkh', addressPrivateKeyOf(shownSeed), btcNetworkOf(truth)) ?? '',
+      address: bitcoinAddressOf('wpkh', bitcoinKeyPairOf(shownSeed).privateKey, truth.network),
       index: accountIndex,
       signer: 'software',
     },
-    network: { id: truth.network, name: truth.network, mode: bitcoinWalletModeOf(truth) },
+    network: {
+      id: truth.network,
+      name: truth.network,
+      mode: walletModeOf(truth.network, truth.walletMode),
+    },
     bitcoinNetwork: truth.network,
     accountExtendedKey: xpubOf(bitcoinAccountSeed),
     canAddAccounts: truth.canAdd,
     parentAccountId,
     savedPolicyIds: savedIdsOf(truth, bitcoinPolicyAddressOf(truth), truth.network),
   };
-}
-
-function addressPrivateKeyOf(seed: number) {
-  const { privateKey } = makeNativeSegwitAccountKeychain(seed).deriveChild(0).deriveChild(0);
-  if (!privateKey) throw new Error('Expected a private key');
-  return privateKey;
 }
 
 function bitcoinBlocksOf(truth: BitcoinTruth) {
@@ -715,9 +741,9 @@ const bitcoinCase: BitcoinTruth = {
 };
 
 function approveBitcoin(truth: BitcoinTruth) {
-  const result = createBitcoinAddAccountApproval(bitcoinRequestOf(truth), bitcoinContextOf(truth));
-  if (!result.ok) throw new Error(`Expected an approval, got ${result.reason}`);
-  return result.approval;
+  return approvalOf(
+    createBitcoinAddAccountApproval(bitcoinRequestOf(truth), bitcoinContextOf(truth))
+  );
 }
 
 describe('a bitcoin add-account request', () => {
@@ -775,6 +801,79 @@ describe('a bitcoin add-account request', () => {
     expect(createBitcoinAddAccountApproval(bitcoinRequestOf(bitcoinCase), context)).toEqual({
       ok: false,
       reason: 'invalid-account-key',
+    });
+  });
+
+  test('does not need a connected app, in add and in verify mode', () => {
+    const requester: RequesterTruth = { ...trustedRequester, connection: 'not-connected' };
+    expect(approveBitcoin({ ...bitcoinCase, requester }).state.status).toEqual('ready');
+    expect(approveBitcoin({ ...bitcoinCase, requester, canAdd: false }).state.status).toEqual(
+      'ready'
+    );
+  });
+
+  test('fails when the wallet passes more saved policies than the limit', () => {
+    const context = bitcoinContextOf(bitcoinCase);
+    const savedPolicyIds = Array.from({ length: maxSavedPolicyIds }, (_, index) => `id-${index}`);
+    const atLimit = createBitcoinAddAccountApproval(bitcoinRequestOf(bitcoinCase), {
+      ...context,
+      savedPolicyIds,
+    });
+    expect(atLimit.ok && atLimit.approval.state.status).toEqual('ready');
+    expect(
+      createBitcoinAddAccountApproval(bitcoinRequestOf(bitcoinCase), {
+        ...context,
+        savedPolicyIds: [...savedPolicyIds, 'one-more'],
+      })
+    ).toEqual({ ok: false, reason: 'invalid-saved-policy' });
+  });
+
+  test.each<[Template, number, string]>([
+    ['multi', maxMultisigKeys, 'ready'],
+    ['sortedmulti', maxMultisigKeys, 'ready'],
+    ['multi', maxMultisigKeys + 1, 'blocked'],
+    ['sortedmulti', maxMultisigKeys + 1, 'blocked'],
+  ])('reads a %s of %i keys as %s', (template, keyCount, status) => {
+    const seeds = Array.from({ length: keyCount }, (_, index) => index + 1);
+    const keys = seeds.map(seed => bytesToHex(bitcoinKeyOf(seed)));
+    const approval = approvalOf(
+      createBitcoinAddAccountApproval(
+        { descriptor: `wsh(${template}(2,${keys.join(',')}))`, name: 'a' },
+        bitcoinContextOf(bitcoinCase)
+      )
+    );
+    expect(approval.state.status).toEqual(status);
+    expect(approval.signers).toHaveLength(status === 'ready' ? keyCount : 0);
+    expect(approval.state.status === 'blocked' ? approval.state.reasons : []).toEqual(
+      status === 'ready' ? [] : ['descriptor-signing-unsupported']
+    );
+  });
+
+  test.each<[Template, string]>([
+    ['sortedmulti', 'zxesy4l3'],
+    ['multi', 'dzn6pzku'],
+  ])('takes a %s descriptor with its checksum and refuses any other tail', (template, checksum) => {
+    const truth = { ...bitcoinCase, template };
+    const body = descriptorOf(truth);
+    const context = bitcoinContextOf(truth);
+    const good = createBitcoinAddAccountApproval(
+      { descriptor: `${body}#${checksum}`, name: 'a' },
+      context
+    );
+    expect(good.ok && good.approval.state).toMatchObject({
+      status: 'ready',
+      signable: { policy: { descriptor: `${body}#${checksum}` } },
+    });
+    const tails = ['', 'zzzzzzzz', `${checksum}x`, `${checksum}#${checksum}`, `) ${body}`];
+    tails.forEach(tail => {
+      const result = createBitcoinAddAccountApproval(
+        { descriptor: `${body}#${tail}`, name: 'a' },
+        context
+      );
+      expect(result.ok && result.approval.state).toEqual({
+        status: 'blocked',
+        reasons: ['descriptor-signing-unsupported'],
+      });
     });
   });
 
@@ -874,12 +973,7 @@ describe('a bitcoin add-account request', () => {
         ),
         request => {
           const result = createBitcoinAddAccountApproval(request, bitcoinContextOf(bitcoinCase));
-          if (!result.ok) {
-            expect(result.reason).toEqual('invalid-request');
-            return;
-          }
-          const { state } = result.approval;
-          expect('signable' in state).toEqual(state.status !== 'blocked');
+          expect(['approved', 'invalid-request']).toContain(failureOrOpenState(result));
         }
       ),
       { numRuns: 300 }

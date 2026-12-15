@@ -1,3 +1,7 @@
+import { SIGN_IN_MESSAGE_FIRST_LINE } from '@leather.io/constants';
+
+import type { ApprovalRequester } from './approval.types';
+
 const lineBreak = '\n';
 const backslash = '\\';
 const hiddenCharacter =
@@ -35,12 +39,11 @@ export function toApprovalText(value: string, maxLength: number): ApprovalText {
   return { text: characters.map(escapeCharacter).join(''), escaped: true, truncated };
 }
 
-export function isSignInMessageForAnotherOrigin(
-  message: string,
-  firstLine: string,
-  origin: string | null
-) {
+export function isSignInMessageForAnotherOrigin(message: string, requester: ApprovalRequester) {
   const lines = message.slice(0, maxSignInHeaderLength).split(/\r?\n/);
-  if (lines[0] !== firstLine) return false;
-  return origin === null || lines[1] !== `Domain: ${origin}`;
+  if (lines[0] !== SIGN_IN_MESSAGE_FIRST_LINE) return false;
+  if (requester.source === 'internal') return true;
+  const { origin, frameOrigin } = requester;
+  const isFromAnotherFrame = frameOrigin !== undefined && frameOrigin !== origin;
+  return isFromAnotherFrame || lines[1] !== `Domain: ${origin}`;
 }

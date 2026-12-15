@@ -3,6 +3,7 @@ import type { BitcoinNetworkModes } from '@leather.io/models';
 import type {
   ApprovalBase,
   ApprovalContextBase,
+  ApprovalRequestFailure,
   ApprovalRequesterBlockReason,
   ApprovalRequesterWarningReason,
   ApprovalResult,
@@ -16,7 +17,7 @@ export type ConnectBlockReason =
   | ApprovalRequesterBlockReason
   | 'network-mismatch'
   | 'account-mismatch'
-  | 'missing-payment-key';
+  | 'no-account-for-chains';
 
 export type ConnectWarningReason = ApprovalRequesterWarningReason;
 
@@ -27,8 +28,14 @@ export interface ConnectBitcoinKey {
 }
 
 export type ConnectPolicyAccount =
-  | { chain: 'bitcoin'; address: string; descriptor: string }
-  | { chain: 'stacks'; address: string; threshold: number; publicKeys: string[] };
+  | { id: string; chain: 'bitcoin'; address: string; descriptor: string }
+  | {
+      id: string;
+      chain: 'stacks';
+      address: string;
+      threshold: number;
+      publicKeys: string[];
+    };
 
 export interface ConnectApprovalContext extends ApprovalContextBase {
   bitcoinNetwork: BitcoinNetworkModes;
@@ -57,6 +64,7 @@ export type ConnectAddress =
 
 export interface ConnectSignable {
   addresses: ConnectAddress[];
+  policyId: string | null;
 }
 
 export interface ConnectApproval
@@ -68,6 +76,6 @@ export interface ConnectApproval
   addresses: ConnectAddress[];
 }
 
-export type ConnectApprovalFailure = 'invalid-request' | 'invalid-account-key';
+export type ConnectApprovalFailure = ApprovalRequestFailure;
 
 export type ConnectApprovalResult = ApprovalResult<ConnectApproval, ConnectApprovalFailure>;

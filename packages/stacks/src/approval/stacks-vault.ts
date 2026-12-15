@@ -329,7 +329,3 @@ export function readVaultSigner({
     signers: counted.signers,
   };
 }
-
-export function analyseVaultSigner(args: AnalyseVaultSignerArgs): VaultAnalysis {
-  return readVaultSigner(args).analysis;
-}

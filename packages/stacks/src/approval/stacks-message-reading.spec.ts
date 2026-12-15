@@ -61,7 +61,6 @@ describe(readStacksPlainMessage.name, () => {
     const prefixed = utf8ToBytes('\x17Stacks Signed Message:\n\x0bHello World');
     expect(readStacksPlainMessage('Hello World')).toEqual({
       status: 'read',
-      byteLength: 11,
       messageHash: bytesToHex(sha256(prefixed)),
     });
   });
@@ -84,7 +83,6 @@ describe(readStacksPlainMessage.name, () => {
         expect(reading.status).toEqual('read');
         expect(publicKey).toEqual(accountKey);
         if (reading.status !== 'read') return;
-        expect(reading.byteLength).toEqual(new TextEncoder().encode(message).length);
         expect(publicKeyFromSignatureRsv(reading.messageHash, signature)).toEqual(accountKey);
       }),
       { numRuns: 100 }

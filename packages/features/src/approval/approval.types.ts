@@ -67,6 +67,7 @@ export type ApprovalBlockReason =
   | 'sender-kind-mismatch'
   | 'network-mismatch'
   | 'account-mismatch'
+  | 'no-account-for-chains'
   | 'missing-payment-key'
   | 'chain-id-mismatch'
   | 'recipient-network-mismatch'
@@ -163,6 +164,8 @@ export interface ApprovalBase<
   network: ApprovalNetwork;
   state: ApprovalState<TSignable, TBlockReason, TWarningReason>;
 }
+
+export type ApprovalRequestFailure = 'invalid-request' | 'invalid-account-key';
 
 export type ApprovalResult<TApproval, TFailure> =
   | { ok: true; approval: TApproval }

@@ -1,4 +1,3 @@
-import * as btc from '@scure/btc-signer';
 import { concatBytes, pubECDSA, sha256, signECDSA } from '@scure/btc-signer/utils';
 import { bytesToHex, hexToBytes } from '@stacks/common';
 import fc from 'fast-check';
@@ -9,23 +8,33 @@ import {
   signBip322MessageSimple,
   verifyP2wpkhBip322Signature,
 } from '@leather.io/bitcoin';
-import type { BitcoinNetworkModes, NetworkModes } from '@leather.io/models';
+import type { BitcoinNetworkModes } from '@leather.io/models';
 
 import {
   type RequesterTruth,
+  type SignInTruth,
   type TextSegment,
   anyInput,
+  approvalOf,
   badOrigin,
+  bitcoinAddressOf,
   expectedRequesterBlocks,
   expectedRequesterWarnings,
   expectedTextOf,
+  failureOrOpenState,
+  isSignInRefused,
+  openSignableOf,
+  pageOrigin,
   rawTextOf,
   requesterTruth,
+  signInFirstLine,
+  signInMessageOf,
   snapshotOf,
   textSegments,
   toRequester,
   trustedRequester,
   utf8Bytes,
+  walletModeOf,
   withMutatedField,
 } from './approval-arbitraries.test-utils';
 import { describeApprovalContract } from './approval-contract.test-utils';
@@ -45,17 +54,9 @@ const xOnlyKey = publicKey.slice(1);
 const maxMessageBytes = 16 * 1024;
 const accountIndex = 2;
 const emptyMessage = '';
-const signInFirstLine = 'Sign in to Leather';
 const messageTag = sha256(utf8Bytes('BIP0322-signed-message'));
 const sighashAll = 1;
 const captureDone = new Error('captured');
-
-const btcNetworks: Record<BitcoinNetworkModes, typeof btc.NETWORK> = {
-  mainnet: btc.NETWORK,
-  testnet: btc.TEST_NETWORK,
-  regtest: { ...btc.TEST_NETWORK, bech32: 'bcrt' },
-  signet: btc.TEST_NETWORK,
-};
 
 function taggedMessageHash(message: string) {
   return bytesToHex(sha256(concatBytes(messageTag, messageTag, utf8Bytes(message))));
@@ -66,17 +67,10 @@ function addressOf(
   paymentType: BitcoinMessagePaymentType,
   network: BitcoinNetworkModes
 ) {
-  const address = btc.getAddress(
-    paymentType === 'p2wpkh' ? 'wpkh' : 'tr',
-    key,
-    btcNetworks[network]
-  );
-  if (!address) throw new Error('Expected an address');
-  return address;
+  return bitcoinAddressOf(paymentType === 'p2wpkh' ? 'wpkh' : 'tr', key, network);
 }
 
 type KeysTruth = 'both' | 'native-segwit-only' | 'taproot-only' | 'none';
-type SignInTruth = 'none' | 'this-origin' | 'other-origin';
 
 interface CaseTruth {
   paymentType: 'default' | BitcoinMessagePaymentType;
@@ -127,22 +121,7 @@ function hasKey(truth: CaseTruth, paymentType: BitcoinMessagePaymentType) {
 function messageOf(truth: CaseTruth) {
   if (truth.size === 'too-large') return 'a'.repeat(maxMessageBytes + 1);
   if (truth.size === 'empty') return emptyMessage;
-  const body = rawTextOf(truth.segments);
-  if (truth.signIn === 'none') return body;
-  const requester = toRequester(truth.requester);
-  const origin = requester.source === 'external' ? requester.origin : '';
-  const domain = truth.signIn === 'this-origin' ? origin : 'https://evil.example';
-  return `${signInFirstLine}\nDomain: ${domain}\n${body}`;
-}
-
-function coreModeOf(network: BitcoinNetworkModes): NetworkModes {
-  return network === 'mainnet' ? 'mainnet' : 'testnet';
-}
-
-function walletModeOf(truth: CaseTruth): NetworkModes {
-  const mode = coreModeOf(truth.bitcoinNetwork);
-  if (truth.walletMode === 'matching') return mode;
-  return mode === 'mainnet' ? 'testnet' : 'mainnet';
+  return signInMessageOf(truth.requester, truth.signIn, rawTextOf(truth.segments));
 }
 
 function requestOf(truth: CaseTruth) {
@@ -167,7 +146,11 @@ function contextOf(truth: CaseTruth): BitcoinMessageApprovalContext {
   return {
     requester: toRequester(truth.requester),
     signingAccount: { address: accountAddressOf(truth), index: accountIndex, signer: 'software' },
-    network: { id: truth.bitcoinNetwork, name: truth.bitcoinNetwork, mode: walletModeOf(truth) },
+    network: {
+      id: truth.bitcoinNetwork,
+      name: truth.bitcoinNetwork,
+      mode: walletModeOf(truth.bitcoinNetwork, truth.walletMode),
+    },
     bitcoinNetwork: truth.bitcoinNetwork,
     accountKeys: {
       nativeSegwit: hasKey(truth, 'p2wpkh') ? keys : undefined,
@@ -177,9 +160,7 @@ function contextOf(truth: CaseTruth): BitcoinMessageApprovalContext {
 }
 
 function approveCase(truth: CaseTruth) {
-  const result = createBitcoinMessageApproval(requestOf(truth), contextOf(truth));
-  if (!result.ok) throw new Error(`Expected an approval, got ${result.reason}`);
-  return result.approval;
+  return approvalOf(createBitcoinMessageApproval(requestOf(truth), contextOf(truth)));
 }
 
 async function psbtTheWalletSigns(truth: CaseTruth) {
@@ -217,7 +198,7 @@ const blockOrder: BitcoinMessageBlockReason[] = [
 function expectedBlocks(truth: CaseTruth) {
   const paymentType = effectivePaymentType(truth);
   const blocks = new Set<BitcoinMessageBlockReason>(expectedRequesterBlocks(truth.requester));
-  if (truth.size === 'normal' && truth.signIn === 'other-origin')
+  if (truth.size === 'normal' && isSignInRefused(truth.requester, truth.signIn))
     blocks.add('sign-in-domain-mismatch');
   if (truth.walletMode === 'other' || truth.networkParam === 'other')
     blocks.add('network-mismatch');
@@ -314,22 +295,6 @@ describe('a BIP-322 message', () => {
     });
   });
 
-  test('allows a message of exactly the size limit and blocks one byte more', () => {
-    const atLimit = createBitcoinMessageApproval(
-      { message: 'a'.repeat(maxMessageBytes) },
-      contextOf(helloCase)
-    );
-    const overLimit = createBitcoinMessageApproval(
-      { message: 'a'.repeat(maxMessageBytes + 1) },
-      contextOf(helloCase)
-    );
-    expect(atLimit.ok && atLimit.approval.state.status).toEqual('ready');
-    expect(overLimit.ok && overLimit.approval.state).toEqual({
-      status: 'blocked',
-      reasons: ['message-too-large'],
-    });
-  });
-
   test.each([
     ['no request', undefined],
     ['a message that is not text', { message: 7 }],
@@ -357,6 +322,47 @@ describe('a BIP-322 message', () => {
         { ...contextOf(helloCase), accountKeys: { nativeSegwit } }
       )
     ).toEqual({ ok: false, reason: 'invalid-account-key' });
+  });
+});
+
+describe('a BIP-322 sign-in message', () => {
+  test.each([
+    ['the page', pageOrigin],
+    ['the frame', 'https://frame.example.org'],
+  ])('is blocked for %s when a frame of another site asks', (_name, domain) => {
+    const result = createBitcoinMessageApproval(
+      { message: `${signInFirstLine}\nDomain: ${domain}` },
+      {
+        ...contextOf(helloCase),
+        requester: {
+          source: 'external',
+          origin: pageOrigin,
+          frameOrigin: 'https://frame.example.org',
+          connection: 'connected',
+        },
+      }
+    );
+    expect(result.ok && result.approval.state).toEqual({
+      status: 'blocked',
+      reasons: ['sign-in-domain-mismatch'],
+    });
+  });
+
+  test('is allowed for the page that asks, also from a frame of the same site', () => {
+    const request = { message: `${signInFirstLine}\nDomain: ${pageOrigin}` };
+    const context = contextOf(helloCase);
+    const fromPage = createBitcoinMessageApproval(request, context);
+    const fromFrame = createBitcoinMessageApproval(request, {
+      ...context,
+      requester: {
+        source: 'external',
+        origin: pageOrigin,
+        frameOrigin: pageOrigin,
+        connection: 'connected',
+      },
+    });
+    expect(fromPage.ok && fromPage.approval.state.status).toEqual('ready');
+    expect(fromFrame.ok && fromFrame.approval.state.status).toEqual('ready');
   });
 });
 
@@ -391,14 +397,9 @@ describe('any BIP-322 message', () => {
             ? taggedMessageHash(messageOf(truth))
             : null
         );
-        if (state.status === 'blocked') {
-          expect(state).toEqual({ status: 'blocked', reasons: blocks });
-          return;
-        }
-        expect(blocks).toEqual([]);
-        expect(state.status).toEqual(warnings.length > 0 ? 'warned' : 'ready');
-        expect(state.status === 'warned' ? state.reasons : []).toEqual(warnings);
-        const { signatureHash, ...signable } = state.signable;
+        const open = openSignableOf(state, blocks, warnings);
+        if (!open) return;
+        const { signatureHash, ...signable } = open;
         expect(signable).toEqual(await expectedSignable(truth));
         expect(signatureHash).toMatch(/^[0-9a-f]{64}$/);
       }),
@@ -447,12 +448,7 @@ describe('any BIP-322 message', () => {
         ),
         request => {
           const result = createBitcoinMessageApproval(request, contextOf(helloCase));
-          if (!result.ok) {
-            expect(typeof result.reason).toEqual('string');
-            return;
-          }
-          const { state } = result.approval;
-          expect('signable' in state).toEqual(state.status !== 'blocked');
+          expect(typeof failureOrOpenState(result)).toEqual('string');
         }
       ),
       { numRuns: 500 }

@@ -1,9 +1,11 @@
 import type { BitcoinNetworkModes } from '@leather.io/models';
+import type { StacksPolicySigner } from '@leather.io/stacks';
 
 import type { ApprovalText } from './approval-text';
 import type {
   ApprovalBase,
   ApprovalContextBase,
+  ApprovalRequestFailure,
   ApprovalRequesterBlockReason,
   ApprovalRequesterWarningReason,
   ApprovalResult,
@@ -39,10 +41,7 @@ export interface StacksAddAccountContext extends AddAccountContextBase {
   publicKey: string;
 }
 
-export interface AddAccountSigner {
-  publicKey: string;
-  isAccount: boolean;
-}
+export type AddAccountSigner = StacksPolicySigner;
 
 interface PolicyRecordBase {
   id: string;
@@ -108,7 +107,7 @@ export interface BitcoinAddAccountApproval extends AddAccountApproval<BitcoinAdd
 
 export type StacksAddAccountApproval = AddAccountApproval<StacksAddAccountSignable>;
 
-export type AddAccountApprovalFailure = 'invalid-request' | 'invalid-account-key';
+export type AddAccountApprovalFailure = ApprovalRequestFailure | 'invalid-saved-policy';
 
 export type BitcoinAddAccountApprovalResult = ApprovalResult<
   BitcoinAddAccountApproval,
