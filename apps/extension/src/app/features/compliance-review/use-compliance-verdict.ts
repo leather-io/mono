@@ -4,6 +4,7 @@ import type { ComplianceScreeningPoint } from '@leather.io/analytics';
 
 import { analytics } from '@shared/utils/analytics';
 
+import { useFlags } from '@app/features/feature-flags';
 import { useCheckAddressComplianceQueries } from '@app/query/common/compliance-checker/compliance-checker.query';
 
 export type ComplianceVerdict = 'screening' | 'refused' | 'clear';
@@ -18,8 +19,9 @@ export function useComplianceVerdict(
   addresses: string[],
   screeningPoint: ComplianceScreeningPoint
 ): ComplianceVerdict {
+  const { complianceScreening } = useFlags();
   const trackedChecks = useRef(new Set<string>());
-  const checks = useCheckAddressComplianceQueries(addresses);
+  const checks = useCheckAddressComplianceQueries(complianceScreening ? addresses : []);
 
   useEffect(() => {
     checks.forEach(({ address, check }) => {
