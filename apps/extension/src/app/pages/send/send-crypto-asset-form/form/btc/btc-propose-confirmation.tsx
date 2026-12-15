@@ -100,7 +100,7 @@ export function BtcProposeConfirmation({ state }: BtcProposeConfirmationProps) {
           >
             {recipientVerdict === 'unavailable' && <CheckUnavailableCallout />}
             {recipientVerdict === 'refused' ? (
-              <RecipientRefusedCallout />
+              <RecipientRefusedCallout action="propose" />
             ) : (
               <InfoCardAssetValue
                 data-testid={SendCryptoAssetSelectors.ConfirmationDetailsAssetValue}

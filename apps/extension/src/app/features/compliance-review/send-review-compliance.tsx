@@ -12,8 +12,20 @@ import { getSupportMailto } from '@app/features/compliance-lockout/compliance-lo
 import type { ComplianceVerdict } from './use-compliance-verdict';
 
 const recipientRefusedCopy = {
-  title: 'Leather can’t send this',
-  sentences: ['This recipient is restricted, so nothing was sent.', 'Your wallet isn’t affected.'],
+  send: {
+    title: 'Leather can’t send this',
+    sentences: [
+      'This recipient is restricted, so nothing was sent.',
+      'Your wallet isn’t affected.',
+    ],
+  },
+  propose: {
+    title: 'Leather can’t propose this',
+    sentences: [
+      'This recipient is restricted, so nothing was proposed.',
+      'Your wallet isn’t affected.',
+    ],
+  },
 };
 
 const checkUnavailableCopy = {
@@ -28,11 +40,15 @@ const closeCta = 'Close';
 const cancelCta = 'Cancel';
 const tryAgainCta = 'Try again';
 
-export function RecipientRefusedCallout() {
+interface RecipientRefusedCalloutProps {
+  action: keyof typeof recipientRefusedCopy;
+}
+export function RecipientRefusedCallout({ action }: RecipientRefusedCalloutProps) {
+  const { title, sentences } = recipientRefusedCopy[action];
   return (
     <Box pt="space.02" pb="space.05" animation="fadein 240ms ease-out">
-      <Callout variant="error" title={recipientRefusedCopy.title} pl="space.02">
-        {recipientRefusedCopy.sentences.map(sentence => (
+      <Callout variant="error" title={title} pl="space.02">
+        {sentences.map(sentence => (
           <styled.span key={sentence} display="block">
             {sentence}
           </styled.span>

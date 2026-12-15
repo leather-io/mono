@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import type { ComplianceScreeningPoint } from '@leather.io/analytics';
 
@@ -10,12 +10,31 @@ import { useCheckAddressComplianceQueries } from '@app/query/common/compliance-c
 export type ComplianceVerdict = 'screening' | 'refused' | 'unavailable' | 'clear';
 
 const reviewCheckWait = { timeoutMs: 8000, retries: 1 };
+const minimumScreeningMs = 500;
 
 function combineComplianceVerdicts(...verdicts: ComplianceVerdict[]): ComplianceVerdict {
   if (verdicts.includes('refused')) return 'refused';
   if (verdicts.includes('screening')) return 'screening';
   if (verdicts.includes('unavailable')) return 'unavailable';
   return 'clear';
+}
+
+function useMinimumScreeningTime(isScreening: boolean) {
+  const [wasScreening, setWasScreening] = useState(false);
+  const [isHolding, setIsHolding] = useState(false);
+
+  if (isScreening !== wasScreening) {
+    setWasScreening(isScreening);
+    if (isScreening) setIsHolding(true);
+  }
+
+  useEffect(() => {
+    if (!isHolding) return;
+    const timeout = setTimeout(() => setIsHolding(false), minimumScreeningMs);
+    return () => clearTimeout(timeout);
+  }, [isHolding]);
+
+  return isScreening || isHolding;
 }
 
 export function useComplianceVerdict(
@@ -44,7 +63,7 @@ export function useComplianceVerdict(
     });
   });
 
-  const verdict = combineComplianceVerdicts(
+  const checkedVerdict = combineComplianceVerdicts(
     ...checks.map(({ check, isChecking }) => {
       if (!check) return 'screening';
       if (check.status === 'non_compliant') return 'refused';
@@ -52,6 +71,9 @@ export function useComplianceVerdict(
       return isChecking ? 'screening' : 'unavailable';
     })
   );
+
+  const isScreening = useMinimumScreeningTime(checkedVerdict === 'screening');
+  const verdict: ComplianceVerdict = isScreening ? 'screening' : checkedVerdict;
 
   return {
     verdict,

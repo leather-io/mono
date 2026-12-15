@@ -184,7 +184,7 @@ function BtcBroadcastConfirmation({ state }: BtcBroadcastConfirmationProps) {
 
             {recipientVerdict === 'unavailable' && <CheckUnavailableCallout />}
             {recipientVerdict === 'refused' ? (
-              <RecipientRefusedCallout />
+              <RecipientRefusedCallout action="send" />
             ) : (
               <InfoCardAssetValue
                 data-testid={SendCryptoAssetSelectors.ConfirmationDetailsAssetValue}
