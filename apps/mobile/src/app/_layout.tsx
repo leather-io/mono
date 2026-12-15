@@ -3,18 +3,18 @@ import { KeyboardProvider } from 'react-native-keyboard-controller';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { Provider as ReduxProvider } from 'react-redux';
 
-import { AppUpdateRequiredSheet } from '@/components/app-update-required';
+import { AppUpdateRequiredSheet } from '@/components/app-update-required/app-update-required-sheet';
 import { ErrorBoundary } from '@/components/error/error-boundary';
 import { SplashScreenGuard } from '@/components/splash-screen-guard/splash-screen-guard';
 import { StatusBar } from '@/components/status-bar';
-import { ToastWrapper } from '@/components/toast/toast-context';
 import { VersionGuard } from '@/components/version-guard/version-guard';
 import { GlobalSheetProvider } from '@/core/global-sheet-provider';
 import { HapticsProvider } from '@/core/haptics-provider';
+import { I18nProvider } from '@/core/i18n-provider';
 import { LeatherQueryProvider } from '@/core/leather-query-provider';
 import { ThemeProvider } from '@/core/theme-provider';
+import { ToastWrapper } from '@/core/toast/toast-context';
 import { AddAccountSheet } from '@/features/account/sheets/add-account-sheet';
-import { featureFlagClient, setupFeatureFlags } from '@/features/feature-flags';
 import { RampSheet } from '@/features/ramp/ramp-sheet';
 import { ReceiveSheet } from '@/features/receive/receive-sheet';
 import { SendSheet } from '@/features/send/send-sheet';
@@ -23,9 +23,10 @@ import { SwapSheet } from '@/features/swap/swap-sheet';
 import { AddWalletSheet } from '@/features/wallet-manager/add-wallet/add-wallet-sheet';
 import { usePageViewTracking } from '@/hooks/use-page-view-tracking';
 import { useUpdateAnalyticsPlugin } from '@/hooks/use-update-analytics-plugin';
-import { I18nProvider } from '@/i18n/i18n';
 import { queryClient } from '@/queries/query';
 import { initAppServices } from '@/services/init-app-services';
+import { getSentryDsn, isE2eMocksEnabled } from '@/shared/environment';
+import { featureFlagClient, setupFeatureFlags } from '@/shared/feature-flags';
 import { useSettings } from '@/store/settings/settings';
 import { persistor, store } from '@/store/store';
 import { trackFirstAppOpen } from '@/utils/analytics';
@@ -40,10 +41,12 @@ import { PersistGate } from 'redux-persist/integration/react';
 
 import { Box, SheetModalProvider, useOnMount } from '@leather.io/ui/native';
 
+import { e2eOverlay } from '../../e2e/register';
+
 dayjs.extend(relativeTime);
 
 Sentry.init({
-  dsn: process.env.EXPO_PUBLIC_SENTRY_DSN,
+  dsn: getSentryDsn(),
   debug: false,
   tracesSampleRate: 1.0,
   enabled: !__DEV__,
@@ -54,6 +57,8 @@ export { ErrorBoundary } from 'expo-router';
 
 // Ensure that reloading on `/modal` keeps a back button present
 export const unstable_settings = { anchor: '(tabs)' };
+
+if (__DEV__ && isE2eMocksEnabled()) require('../../e2e/wallet-seeder');
 
 initAppServices();
 void SplashScreen.preventAutoHideAsync();
@@ -89,6 +94,7 @@ function App() {
         <AddWalletSheet />
         <AppUpdateRequiredSheet />
         <DescriptionSheet />
+        {e2eOverlay.Component && <e2eOverlay.Component />}
       </ErrorBoundary>
     </Box>
   );

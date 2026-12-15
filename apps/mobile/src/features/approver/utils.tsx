@@ -16,21 +16,16 @@ import {
 
 import { FeeTypes } from '@leather.io/models';
 import { type StacksSigner, createTransferSip10TxHex } from '@leather.io/stacks';
-import {
-  AnimalChameleonIcon,
-  AnimalEagleIcon,
-  AnimalRabbitIcon,
-  AnimalSnailIcon,
-} from '@leather.io/ui/native';
+import { FeeSpeedIcon } from '@leather.io/ui/native';
 import { convertToMoneyTypeWithDefaultOfZero, createMoneyFromDecimal } from '@leather.io/utils';
 
 function getBaseFeeData(feeType: FeeTypes) {
   const icon = {
-    [FeeTypes.Low]: <AnimalSnailIcon />,
-    [FeeTypes.Middle]: <AnimalRabbitIcon />,
-    [FeeTypes.High]: <AnimalEagleIcon />,
-    [FeeTypes.Custom]: <AnimalChameleonIcon />,
-    [FeeTypes.Unknown]: <AnimalChameleonIcon />,
+    [FeeTypes.Low]: <FeeSpeedIcon speed="slow" />,
+    [FeeTypes.Middle]: <FeeSpeedIcon speed="standard" />,
+    [FeeTypes.High]: <FeeSpeedIcon speed="fast" />,
+    [FeeTypes.Custom]: <FeeSpeedIcon speed="custom" />,
+    [FeeTypes.Unknown]: <FeeSpeedIcon speed="custom" />,
   }[feeType];
 
   const title = {

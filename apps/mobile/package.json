@@ -1,6 +1,6 @@
 {
   "name": "@leather.io/mobile",
-  "version": "2.117.0",
+  "version": "2.119.0",
   "type": "module",
   "scripts": {
     "1password:env:dev": "op read \"op://leather-cli/env-content/dev\" > .env",
@@ -36,7 +36,7 @@
     "@formatjs/intl-locale": "4.2.11",
     "@formatjs/intl-numberformat": "8.15.4",
     "@formatjs/intl-pluralrules": "5.4.4",
-    "@gorhom/bottom-sheet": "5.2.10",
+    "@gorhom/bottom-sheet": "5.2.14",
     "@hookform/resolvers": "5.2.1",
     "@launchdarkly/react-native-client-sdk": "10.20.2",
     "@leather.io/analytics": "workspace:*",
@@ -151,6 +151,7 @@
     "concurrently": "8.2.2",
     "happy-dom": "20.0.11",
     "knip": "5.50.5",
+    "msw": "2.12.7",
     "redux-devtools-expo-dev-plugin": "2.0.0",
     "tslib": "2.6.2",
     "typescript": "5.9.3",

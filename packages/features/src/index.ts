@@ -35,7 +35,7 @@ export type {
   BlockchainActivityTranslate,
   BlockchainActivityView,
 } from './activity/blockchain-activity-view.types';
-export type { CollectibleView } from './collectibles/collectible-view';
+export type { CollectibleKind, CollectibleView } from './collectibles/collectible-view';
 export { createCollectibleView, createCollectibleViews } from './collectibles/collectible-view';
 export type { Sip9MediaInfo, Sip9SupportedContentType } from './collectibles/sip9-media';
 export { getSip9ContentTypeList, getSip9MediaInfo } from './collectibles/sip9-media';
@@ -82,3 +82,26 @@ export {
   isAddressQuotedStxBalance,
   isSip10Balance,
 } from './balance/balance-types';
+export type {
+  ApprovalBlockReason,
+  ApprovalConnection,
+  ApprovalNetwork,
+  ApprovalNoteReason,
+  ApprovalReason,
+  ApprovalReasonTarget,
+  ApprovalRequester,
+  ApprovalRequesterView,
+  ApprovalSigner,
+  ApprovalSigningAccount,
+  ApprovalState,
+  ApprovalWarningReason,
+} from './approval/approval.types';
+export { approvalReasonTargets } from './approval/approval-state';
+export type { ApprovalOriginDisplay } from './approval/approval-format';
+export { displayOrigin, splitTrailingZeros } from './approval/approval-format';
+export type {
+  StacksTransactionApproval,
+  StacksTransactionApprovalContext,
+  StacksTransactionApprovalResult,
+} from './approval/stacks-transaction-approval.types';
+export { createStacksTransactionApproval } from './approval/stacks-transaction-approval';

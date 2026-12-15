@@ -71,7 +71,8 @@ function AddressText({ addr, full, wide, compact, underlined }: AddressTextProps
     <styled.span
       textStyle="code"
       lineHeight={compact ? compactLineHeight : defaultLineHeight}
-      flexShrink={0}
+      flexShrink={full ? 1 : 0}
+      minWidth={0}
       whiteSpace={full ? 'normal' : 'nowrap'}
       wordBreak={full ? 'break-all' : 'normal'}
       className={underlined ? underlineClass : undefined}

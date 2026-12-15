@@ -2,7 +2,7 @@
   "name": "@leather.io/stacks",
   "author": "leather.io",
   "description": "Stacks package for Leather",
-  "version": "1.22.10",
+  "version": "1.23.0",
   "license": "MIT",
   "type": "module",
   "scripts": {
@@ -31,9 +31,11 @@
     "@stacks/common": "7.0.2",
     "@stacks/encryption": "7.0.2",
     "@stacks/network": "7.0.2",
+    "@stacks/stacking": "7.0.5",
     "@stacks/transactions": "7.5.0",
     "bignumber.js": "9.1.2",
     "c32check": "2.0.0",
+    "remeda": "2.21.2",
     "zod": "4.6.7"
   },
   "devDependencies": {
