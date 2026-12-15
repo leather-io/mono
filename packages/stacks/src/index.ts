@@ -1,3 +1,4 @@
+export * from './approval/stacks-message-reading';
 export * from './approval/stacks-transaction-reading.types';
 export * from './approval/stacks-transaction-reading';
 export * from './message-signing';

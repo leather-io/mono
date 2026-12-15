@@ -3,6 +3,12 @@ import { hexToBytes } from '@stacks/common';
 import { getSighashName, maxPsbtApprovalBytes } from '@leather.io/bitcoin';
 import { isNumber, readHexInput } from '@leather.io/utils';
 
+import {
+  readOptionalIndex,
+  readOptionalString,
+  readRequestField,
+  toRequestObject,
+} from './approval-request';
 import type { BitcoinPsbtApprovalFailure } from './bitcoin-psbt-approval.types';
 
 const maxSignIndexes = 10_000;
@@ -21,10 +27,6 @@ export interface BitcoinPsbtRequest {
 type ParsedBitcoinPsbtRequest =
   | { ok: true; request: BitcoinPsbtRequest }
   | { ok: false; reason: BitcoinPsbtApprovalFailure };
-
-function readField(input: object, key: string): unknown {
-  return Object.hasOwn(input, key) ? Reflect.get(input, key) : undefined;
-}
 
 function toIndex(value: unknown) {
   return typeof value === 'number' && Number.isSafeInteger(value) && value >= 0 ? value : null;
@@ -51,25 +53,15 @@ function parseAllowedSighash(value: unknown): number[] | undefined {
   return sighashTypes.length === items.length ? [...new Set(sighashTypes)] : undefined;
 }
 
-function parseOptionalString(value: unknown): string | null | undefined {
-  if (value === undefined) return null;
-  return typeof value === 'string' ? value : undefined;
-}
-
-function parseAccount(value: unknown): number | null | undefined {
-  if (value === undefined) return null;
-  return toIndex(value) ?? undefined;
-}
-
 function parseBroadcast(value: unknown): boolean | undefined {
   if (value === undefined) return false;
   return typeof value === 'boolean' ? value : undefined;
 }
 
 export function parseBitcoinPsbtRequest(input: unknown): ParsedBitcoinPsbtRequest {
-  if (typeof input !== 'object' || input === null || Array.isArray(input))
-    return { ok: false, reason: 'invalid-request' };
-  const rawHex = readField(input, 'hex');
+  const fields = toRequestObject(input);
+  if (!fields) return { ok: false, reason: 'invalid-request' };
+  const rawHex = readRequestField(fields, 'hex');
   if (typeof rawHex !== 'string') return { ok: false, reason: 'invalid-request' };
   const hex = readHexInput(rawHex, maxPsbtApprovalBytes);
   if (!hex.ok)
@@ -77,12 +69,12 @@ export function parseBitcoinPsbtRequest(input: unknown): ParsedBitcoinPsbtReques
       ok: false,
       reason: hex.reason === 'too-large' ? 'psbt-too-large' : 'undecodable-psbt',
     };
-  const signAtIndex = parseSignAtIndex(readField(input, 'signAtIndex'));
-  const allowedSighash = parseAllowedSighash(readField(input, 'allowedSighash'));
-  const broadcast = parseBroadcast(readField(input, 'broadcast'));
-  const descriptor = parseOptionalString(readField(input, 'descriptor'));
-  const network = parseOptionalString(readField(input, 'network'));
-  const account = parseAccount(readField(input, 'account'));
+  const signAtIndex = parseSignAtIndex(readRequestField(fields, 'signAtIndex'));
+  const allowedSighash = parseAllowedSighash(readRequestField(fields, 'allowedSighash'));
+  const broadcast = parseBroadcast(readRequestField(fields, 'broadcast'));
+  const descriptor = readOptionalString(readRequestField(fields, 'descriptor'));
+  const network = readOptionalString(readRequestField(fields, 'network'));
+  const account = readOptionalIndex(readRequestField(fields, 'account'));
   if (
     account === undefined ||
     signAtIndex === undefined ||

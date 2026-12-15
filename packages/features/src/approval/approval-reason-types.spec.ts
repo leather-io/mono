@@ -7,10 +7,18 @@ import type {
   ApprovalWarningReason,
 } from './approval.types';
 import type {
+  BitcoinMessageBlockReason,
+  BitcoinMessageWarningReason,
+} from './bitcoin-message-approval.types';
+import type {
   BitcoinApprovalBlockReason,
   BitcoinApprovalWarningReason,
   BitcoinPsbtApproval,
 } from './bitcoin-psbt-approval.types';
+import type {
+  StacksMessageBlockReason,
+  StacksMessageWarningReason,
+} from './stacks-message-approval.types';
 import type {
   StacksApprovalBlockReason,
   StacksApprovalWarningReason,
@@ -48,13 +56,26 @@ describe('approval reason types', () => {
     expectTypeOf<SharedWarningReason>().toMatchTypeOf<StacksApprovalWarningReason>();
   });
 
-  test('the two chains together use every ranked reason', () => {
+  test('the models together use every ranked reason', () => {
     expectTypeOf<
-      BitcoinApprovalBlockReason | StacksApprovalBlockReason
+      | BitcoinApprovalBlockReason
+      | StacksApprovalBlockReason
+      | BitcoinMessageBlockReason
+      | StacksMessageBlockReason
     >().toEqualTypeOf<ApprovalBlockReason>();
     expectTypeOf<
-      BitcoinApprovalWarningReason | StacksApprovalWarningReason
+      | BitcoinApprovalWarningReason
+      | StacksApprovalWarningReason
+      | BitcoinMessageWarningReason
+      | StacksMessageWarningReason
     >().toEqualTypeOf<ApprovalWarningReason>();
+  });
+
+  test('a message reason is not a transaction reason', () => {
+    expectTypeOf<'message-too-large'>().not.toMatchTypeOf<BitcoinApprovalBlockReason>();
+    expectTypeOf<'invalid-message-domain'>().not.toMatchTypeOf<StacksApprovalBlockReason>();
+    expectTypeOf<'invalid-message-domain'>().not.toMatchTypeOf<BitcoinMessageBlockReason>();
+    expectTypeOf<'missing-payment-key'>().not.toMatchTypeOf<StacksMessageBlockReason>();
   });
 
   test('an approval lists only the reasons of its chain', () => {

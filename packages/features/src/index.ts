@@ -164,3 +164,30 @@ export type {
   BitcoinSigningKey,
 } from './approval/bitcoin-psbt-approval.types';
 export { createBitcoinPsbtApproval } from './approval/bitcoin-psbt-approval';
+export type { ApprovalText } from './approval/approval-text';
+export type {
+  StacksApprovalMessage,
+  StacksApprovalMessageDomain,
+  StacksMessageApproval,
+  StacksMessageApprovalContext,
+  StacksMessageApprovalFailure,
+  StacksMessageApprovalResult,
+  StacksMessageBlockReason,
+  StacksMessageSignable,
+  StacksMessageWarningReason,
+} from './approval/stacks-message-approval.types';
+export {
+  createStacksMessageApproval,
+  createStacksStructuredMessageApproval,
+} from './approval/stacks-message-approval';
+export type {
+  BitcoinMessageApproval,
+  BitcoinMessageApprovalContext,
+  BitcoinMessageApprovalFailure,
+  BitcoinMessageApprovalResult,
+  BitcoinMessageBlockReason,
+  BitcoinMessagePaymentType,
+  BitcoinMessageSignable,
+  BitcoinMessageWarningReason,
+} from './approval/bitcoin-message-approval.types';
+export { createBitcoinMessageApproval } from './approval/bitcoin-message-approval';

@@ -30,6 +30,7 @@ import {
 import { isEvenLengthHex } from '@leather.io/utils';
 
 import { type ApprovalShownContext, createApproval } from './approval-model';
+import { copyBitcoinAccountKeys, parseBitcoinAccountKeys } from './bitcoin-account-keys';
 import type {
   BitcoinAccountKeys,
   BitcoinApprovalAmount,
@@ -95,20 +96,6 @@ function fail<T>(reason: BitcoinPsbtApprovalFailure): Checked<T> {
 
 function pass<T>(value: T): Checked<T> {
   return { ok: true, value };
-}
-
-function parseAccountKey(key: string | undefined): Checked<Uint8Array | null> {
-  if (key === undefined) return pass(null);
-  if (!isEvenLengthHex(key)) return fail('invalid-account-key');
-  return pass(hexToBytes(key.toLowerCase()));
-}
-
-function parseAccountKeys(accountKeys: BitcoinAccountKeys): Checked<PsbtApprovalAccountKeys> {
-  const nativeSegwit = parseAccountKey(accountKeys.nativeSegwit);
-  if (!nativeSegwit.ok) return nativeSegwit;
-  const taproot = parseAccountKey(accountKeys.taproot);
-  if (!taproot.ok) return taproot;
-  return pass({ nativeSegwit: nativeSegwit.value, taproot: taproot.value });
 }
 
 type SigningKeys = Record<BitcoinSigningKey, string | null>;
@@ -932,10 +919,9 @@ function copyBitcoinExtras({
   previousTransactions,
   referenceFeeRate,
 }: BitcoinPsbtApprovalContext): BitcoinApprovalExtras {
-  const { nativeSegwit, taproot } = accountKeys;
   return {
     bitcoinNetwork,
-    accountKeys: { nativeSegwit, taproot },
+    accountKeys: copyBitcoinAccountKeys(accountKeys),
     accountExtendedKey,
     savedPolicies: (savedPolicies ?? [])
       .slice(0, maxSavedPolicies + 1)
@@ -956,10 +942,10 @@ export function createBitcoinPsbtApproval(
     const parsed = parseBitcoinPsbtRequest(rawRequest);
     if (!parsed.ok) return parsed;
     const { request } = parsed;
-    const accountKeys = parseAccountKeys(shown.accountKeys);
-    if (!accountKeys.ok) return accountKeys;
+    const accountKeys = parseBitcoinAccountKeys(shown.accountKeys);
+    if (!accountKeys) return { ok: false, reason: 'invalid-account-key' };
     const { accountExtendedKey } = shown;
-    const { nativeSegwit } = accountKeys.value;
+    const { nativeSegwit } = accountKeys;
     const isExtendedKeyUsed = nativeSegwit !== null || request.descriptor !== null;
     const hasOtherExtendedKey =
       accountExtendedKey !== undefined &&
@@ -973,7 +959,7 @@ export function createBitcoinPsbtApproval(
     const read = readPsbtForApproval({
       psbt: request.psbt,
       network: shown.bitcoinNetwork,
-      accountKeys: accountKeys.value,
+      accountKeys,
       previousTransactions: previousTransactions.value,
     });
     if (!read.ok) return read;
@@ -1012,7 +998,7 @@ export function createBitcoinPsbtApproval(
             reading.inputs,
             request.signAtIndex,
             walletUtxos.value,
-            toSigningKeys(accountKeys.value)
+            toSigningKeys(accountKeys)
           )
         : getPolicySigningPlan(reading.inputs, policyState, policyRead.blockReasons);
     const binding = getBinding(plan.planned);

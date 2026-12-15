@@ -16,11 +16,16 @@ import { describe, expect, test } from 'vitest';
 
 import { ChainId } from '@leather.io/models';
 
-import type {
-  ApprovalConnection,
-  ApprovalRequester,
-  ApprovalRequesterView,
-} from './approval.types';
+import {
+  type RequesterTruth,
+  badOrigin,
+  expectedRequesterBlocks,
+  expectedRequesterWarnings,
+  requesterTruth,
+  snapshotOf,
+  toRequester,
+} from './approval-arbitraries.test-utils';
+import type { ApprovalRequesterView } from './approval.types';
 import { createStacksTransactionApproval } from './stacks-transaction-approval';
 import type {
   StacksApprovalBlockReason,
@@ -34,61 +39,6 @@ const sender = privateKeyToAddress(privateKey, 'testnet');
 const recipient = 'ST3TB3AJ0XMZ9S6CGY2CQ6R06H1Z6DJQ1SK5QGMWP';
 const highFeeMicroStx = 5_000_000n;
 const maxMicroStx = 10n ** 13n;
-
-const pageOrigin = 'https://app.example.com';
-const otherOrigin = 'https://frame.example.org';
-const badOrigin = 'data:text/html,hi';
-
-type OriginTruth = 'valid' | 'invalid';
-type FrameTruth = 'none' | 'same' | 'other' | 'invalid';
-
-interface RequesterTruth {
-  origin: OriginTruth;
-  frame: FrameTruth;
-  connection: ApprovalConnection;
-  flagged: boolean | undefined;
-}
-
-const requesterTruth: fc.Arbitrary<RequesterTruth> = fc.record({
-  origin: fc.constantFrom<OriginTruth>('valid', 'valid', 'invalid'),
-  frame: fc.constantFrom<FrameTruth>('none', 'same', 'other', 'invalid'),
-  connection: fc.constantFrom<ApprovalConnection>('connected', 'connected', 'not-connected'),
-  flagged: fc.constantFrom(undefined, false, true),
-});
-
-const frameOrigins: Record<FrameTruth, string | undefined> = {
-  none: undefined,
-  same: pageOrigin,
-  other: otherOrigin,
-  invalid: badOrigin,
-};
-
-function toRequester(truth: RequesterTruth): ApprovalRequester {
-  const requester: ApprovalRequester = {
-    source: 'external',
-    origin: truth.origin === 'valid' ? pageOrigin : badOrigin,
-    connection: truth.connection,
-  };
-  const frameOrigin = frameOrigins[truth.frame];
-  if (frameOrigin !== undefined) requester.frameOrigin = frameOrigin;
-  if (truth.flagged !== undefined) requester.flagged = truth.flagged;
-  return requester;
-}
-
-function expectedRequesterBlocks(truth: RequesterTruth) {
-  const reasons: StacksApprovalBlockReason[] = [];
-  if (truth.origin === 'invalid' || truth.frame === 'invalid')
-    reasons.push('invalid-requester-origin');
-  if (truth.flagged === true) reasons.push('flagged-requester');
-  if (truth.connection === 'not-connected') reasons.push('requester-not-connected');
-  return reasons;
-}
-
-function expectedRequesterWarnings(truth: RequesterTruth) {
-  const reasons: StacksApprovalWarningReason[] = [];
-  if (truth.origin === 'valid' && truth.frame === 'other') reasons.push('embedded-requester');
-  return reasons;
-}
 
 type BalanceTruth = { kind: 'unknown' } | { kind: 'known'; microStx: bigint };
 
@@ -153,11 +103,11 @@ function contextOf(truth: TransferTruth): StacksTransactionApprovalContext {
 }
 
 function expectedState(truth: TransferTruth, transaction: StacksTransactionWire) {
-  const blocks = expectedRequesterBlocks(truth.requester);
+  const blocks: StacksApprovalBlockReason[] = expectedRequesterBlocks(truth.requester);
   const isShort = truth.balance.kind === 'known' && owedBy(truth) > truth.balance.microStx;
   if (isShort) blocks.push('insufficient-balance');
   if (blocks.length > 0) return { status: 'blocked', reasons: blocks };
-  const warnings = expectedRequesterWarnings(truth.requester);
+  const warnings: StacksApprovalWarningReason[] = expectedRequesterWarnings(truth.requester);
   if (!truth.sponsored && truth.fee > highFeeMicroStx) warnings.push('high-fee');
   const signable = { serializedTransaction: transaction.serialize(), txid: transaction.txid() };
   if (warnings.length > 0) return { status: 'warned', reasons: warnings, notes: [], signable };
@@ -307,18 +257,14 @@ describe('requester and balance together', () => {
         const transaction = await buildTransfer(truth);
         const context = contextOf(truth);
         const approval = approve(transaction, context);
-        const before = JSON.stringify(approval, toJsonValue);
+        const before = snapshotOf(approval);
         context.availableStxBalance = 0n;
         context.requester = { source: 'external', origin: badOrigin, connection: 'not-connected' };
         context.signingAccount.address = recipient;
         context.network.mode = 'mainnet';
-        expect(JSON.stringify(approval, toJsonValue)).toEqual(before);
+        expect(snapshotOf(approval)).toEqual(before);
       }),
       { numRuns: 50 }
     );
   });
 });
-
-function toJsonValue(_key: string, value: unknown) {
-  return typeof value === 'bigint' ? `${value}n` : value;
-}
