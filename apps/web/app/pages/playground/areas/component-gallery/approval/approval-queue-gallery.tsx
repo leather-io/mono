@@ -19,7 +19,6 @@ import { galleryAddress } from '../gallery-addresses';
 import { Section, Slot } from '../gallery-layout';
 import {
   footerTotal,
-  hostileOrigin,
   longUnbroken,
   shellHeights,
   shellMainnet,
@@ -76,18 +75,29 @@ const queueHostileFeeOptions: QueueFeeOptions = [
   },
 ];
 
-const queueOrigins = [
-  'https://app.bitflow.finance',
-  'https://app.bitflow.finance',
-  'https://gamma.io',
-];
+type QueueRequester = Extract<
+  ComponentProps<typeof ApprovalHeader>['requester'],
+  { origin: string }
+>;
 
-function readQueueSiteChange(index: number) {
-  const current = queueOrigins[index - 1];
-  const earlier = queueOrigins.slice(0, index - 1);
-  if (index < 2 || current === undefined || earlier.includes(current)) return undefined;
-  return { earlierCount: earlier.length, earlierOrigin: earlier[0] };
-}
+const connectedSite: QueueRequester = {
+  origin: 'https://app.bitflow.finance',
+  connection: 'connected',
+};
+const queueRequesters: QueueRequester[] = [
+  connectedSite,
+  connectedSite,
+  {
+    origin: 'https://gamma.io',
+    connection: 'not-connected',
+    context: {
+      status: 'caution',
+      kind: 'new-site',
+      label: 'New site',
+      description: 'You haven’t used this site with Leather before.',
+    },
+  },
+];
 
 export function ApprovalQueueGallery() {
   const [width, setWidth] = useState(shellWidths[0]);
@@ -100,13 +110,13 @@ export function ApprovalQueueGallery() {
   const feeTriggerRef = useRef<HTMLButtonElement>(null);
   const options = isHostile ? queueHostileFeeOptions : queueFeeOptions;
   const shownFee = queueFeeOptions.find(option => option.id === fee) ?? queueFeeOptions[1];
-  const origin = queueOrigins[index - 1] ?? '';
+  const requester = queueRequesters[index - 1] ?? connectedSite;
   const requestKey = `queue:${index}:${fee}`;
 
   return (
     <Section
       title="Approval fee picker and queue"
-      note="A shell with a queue bar above its header and a fee picker tray. Moving through the queue and applying a fee both change the footer's requestKey. The Fast option is unavailable. Beside it: queue bars at the ends, with a new site, with unreadable sites and with a bad position."
+      note="Use the arrows to switch requests. The header shows the current site and marks the site on the third request as new. Changing requests or applying a fee resets the footer’s review time."
     >
       <SizeToolbar
         width={width}
@@ -147,15 +157,16 @@ export function ApprovalQueueGallery() {
                   <>
                     <ApprovalQueueBar
                       index={index}
-                      total={queueOrigins.length}
-                      origin={origin}
-                      siteChange={readQueueSiteChange(index)}
+                      total={queueRequesters.length}
+                      origin={requester.origin}
                       onPrevious={() => setIndex(current => Math.max(1, current - 1))}
-                      onNext={() => setIndex(current => Math.min(queueOrigins.length, current + 1))}
+                      onNext={() =>
+                        setIndex(current => Math.min(queueRequesters.length, current + 1))
+                      }
                       onRejectAll={() => undefined}
                     />
                     <ApprovalHeader
-                      requester={{ origin, connection: 'connected' }}
+                      requester={requester}
                       account={{ ...softwareAccount, name: 'Account 1', address: galleryAddress }}
                       network={shellMainnet}
                     />
@@ -192,39 +203,30 @@ export function ApprovalQueueGallery() {
               </ApprovalShell>
             </Box>
           </Slot>
-          <Slot label="Queue bars: ends, new site, unreadable sites, bad position" width={width}>
+          <Slot label="Queue bars at the first, middle and last request" width={width}>
             <Flex direction="column" gap="space.03">
               <ApprovalQueueBar
                 index={1}
-                total={1}
-                origin={queueOrigins[0] ?? ''}
+                total={3}
+                origin={connectedSite.origin}
                 onPrevious={() => undefined}
                 onNext={() => undefined}
+              />
+              <ApprovalQueueBar
+                index={2}
+                total={3}
+                origin={connectedSite.origin}
+                onPrevious={() => undefined}
+                onNext={() => undefined}
+                onRejectAll={() => undefined}
               />
               <ApprovalQueueBar
                 index={12}
                 total={12}
                 origin="https://gamma.io"
-                siteChange={{ earlierCount: 11 }}
                 onPrevious={() => undefined}
                 onNext={() => undefined}
                 onRejectAll={() => undefined}
-              />
-              <ApprovalQueueBar
-                index={2}
-                total={3}
-                origin={hostileOrigin}
-                siteChange={{ earlierCount: 1, earlierOrigin: `https://${longUnbroken}.example` }}
-                onPrevious={() => undefined}
-                onNext={() => undefined}
-                onRejectAll={() => undefined}
-              />
-              <ApprovalQueueBar
-                index={4}
-                total={3}
-                origin={queueOrigins[0] ?? ''}
-                onPrevious={() => undefined}
-                onNext={() => undefined}
               />
             </Flex>
           </Slot>

@@ -70,8 +70,9 @@ const shellNewSite: ShellRequester = {
   connection: 'not-connected',
   context: {
     status: 'caution',
+    kind: 'new-site',
     label: 'New site',
-    description: 'You have not used this site with Leather before.',
+    description: 'You haven’t used this site with Leather before.',
   },
 };
 
@@ -81,7 +82,7 @@ const shellFlaggedSite: ShellRequester = {
   context: {
     status: 'blocked',
     label: 'Reported site',
-    description: 'This example site is reported for stealing funds.',
+    description: 'This site has been reported for stealing funds.',
   },
 };
 
@@ -90,7 +91,7 @@ const shellInternal: ShellRequester = {
   context: {
     status: 'neutral',
     label: 'Started in Leather',
-    description: 'This is a send you started in Leather, rather than a request from another site.',
+    description: 'You started this transfer in Leather.',
   },
 };
 
@@ -106,6 +107,7 @@ const shellLongHost: ShellRequester = {
   connection: 'not-connected',
   context: {
     status: 'caution',
+    kind: 'new-site',
     label: `New site \u202E${longUnbroken}`,
     description: `\u202E${longUnbroken}`,
   },

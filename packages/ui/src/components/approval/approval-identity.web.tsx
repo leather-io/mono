@@ -11,10 +11,10 @@ import { LedgerIcon } from '../../icons/ledger-icon.web';
 import { UserIcon } from '../../icons/user-icon.web';
 import { VaultIcon } from '../../icons/vault-icon.web';
 import { Avatar } from '../avatar/avatar.web';
-import { Badge } from '../badge/badge.web';
 import { Favicon } from '../favicon/favicon.web';
 import { Pressable } from '../pressable/pressable.web';
 import { ApprovalAccountIcon } from './approval-account-icon.web';
+import { ApprovalBadge } from './approval-badge.web';
 import {
   type RequesterOrigin,
   hasVisibleCharacter,
@@ -22,6 +22,7 @@ import {
   noAddressLabel,
   parseRequesterOrigin,
 } from './approval-format.web';
+import { ApprovalOriginDisclosure } from './approval-origin-disclosure.web';
 import {
   ApprovalActionCue,
   ApprovalLabelRow,
@@ -159,34 +160,47 @@ function joinOriginPrefix({ scheme, subdomainLabels }: OriginPrefixParts) {
 }
 
 interface ApprovalOriginNameProps {
+  renderName?(name: ReactNode, address?: string): ReactNode;
   origin: string;
 }
 
-export function ApprovalOriginName({ origin }: ApprovalOriginNameProps) {
+export function ApprovalOriginName({ origin, renderName }: ApprovalOriginNameProps) {
   const site = parseRequesterOrigin(origin);
-  return (
-    <styled.span
-      display="flex"
-      width="100%"
-      minWidth={0}
-      textStyle="label.02"
-      color="ink.text-primary"
-    >
-      <styled.span flexShrink={1} minWidth={0} maxWidth="100%" textAlign="left">
-        {site.isKnown ? (
-          <>
-            <styled.span fontWeight={400} color="ink.text-subdued" overflowWrap="anywhere">
-              {joinOriginPrefix(site)}
-            </styled.span>
-            <styled.span overflowWrap="anywhere">{site.registrable}</styled.span>
-          </>
-        ) : (
-          <styled.span fontWeight={400} color="ink.text-subdued">
-            {unknownSiteLabel}
-          </styled.span>
-        )}
+  if (!site.isKnown) {
+    const unknown = (
+      <styled.span textStyle="label.02" fontWeight={400} color="ink.text-subdued">
+        {unknownSiteLabel}
       </styled.span>
-    </styled.span>
+    );
+    return renderName ? renderName(unknown) : unknown;
+  }
+  const name = (
+    <>
+      <styled.span fontWeight={400} color="ink.text-subdued" overflowWrap="anywhere">
+        {joinOriginPrefix(site)}
+      </styled.span>
+      <styled.span overflowWrap="anywhere">{site.registrable}</styled.span>
+    </>
+  );
+  if (!site.subdomainLabels.length) {
+    const host = (
+      <styled.span textStyle="label.02" color="ink.text-primary">
+        {name}
+      </styled.span>
+    );
+    return renderName ? renderName(host) : host;
+  }
+  return (
+    <ApprovalOriginDisclosure
+      renderName={renderName}
+      key={site.origin}
+      origin={site.origin}
+      subdomain={site.subdomainLabels.map(label => `${label}.`).join('')}
+      scheme={site.scheme}
+      registrable={site.registrable}
+    >
+      {name}
+    </ApprovalOriginDisclosure>
   );
 }
 
@@ -252,7 +266,7 @@ export function ApprovalRequesterIcon({ origin }: ApprovalRequesterIconProps) {
   );
 }
 
-const identityPairOffset = css({ ml: '-10px', p: '2px', borderRadius: '15px' });
+const identityPairOffset = css({ ml: '-space.04', p: '2px', borderRadius: '15px' });
 
 interface ApprovalRequesterAccountPairProps {
   origin: string;
@@ -336,29 +350,31 @@ interface ApprovalNetworkChipProps {
 
 export function ApprovalNetworkChip({ network }: ApprovalNetworkChipProps) {
   const word = networkWords.get(network.id) ?? unknownNetworkLabel;
-  const hasOwnName = hasVisibleCharacter(network.name) && network.name !== word;
   return (
-    <Flex
-      alignItems="center"
-      justifyContent="flex-end"
-      flexWrap="wrap"
-      gap="space.01"
-      minWidth={0}
+    <>
+      <styled.span srOnly>{networkLabel}</styled.span>
+      <ApprovalBadge
+        transparent={network.id === mainnetId}
+        label={word}
+        variant={network.id === mainnetId ? 'default' : 'warning'}
+      />
+    </>
+  );
+}
+
+export function ApprovalNetworkName({ network }: ApprovalNetworkChipProps) {
+  const word = networkWords.get(network.id) ?? unknownNetworkLabel;
+  if (!hasVisibleCharacter(network.name) || network.name === word) return null;
+  return (
+    <styled.span
       textStyle="caption.01"
       color="ink.text-subdued"
+      minWidth={0}
+      overflowWrap="anywhere"
+      unicodeBidi="isolate"
     >
-      <styled.span srOnly>{networkLabel}</styled.span>
-      {network.id === mainnetId ? (
-        <styled.span>{word}</styled.span>
-      ) : (
-        <Badge label={word} variant="warning" />
-      )}
-      {hasOwnName && (
-        <styled.span minWidth={0} overflowWrap="anywhere" unicodeBidi="isolate">
-          {network.name}
-        </styled.span>
-      )}
-    </Flex>
+      {network.name}
+    </styled.span>
   );
 }
 
@@ -477,7 +493,7 @@ export function ApprovalAccountPicker({
       <ApprovalAccountSummary
         account={account}
         bitcoinAddress={bitcoinAddress}
-        badge={isConnected && <Badge label="Connected" variant="success" flexShrink={0} />}
+        badge={isConnected && <ApprovalBadge label="Connected" variant="success" />}
         detailId={detailId}
       />
     </ApprovalLabeledRow>

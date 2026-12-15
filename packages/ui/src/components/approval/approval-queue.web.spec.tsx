@@ -46,10 +46,17 @@ afterEach(() => {
 });
 
 describe(ApprovalQueueBar.name, () => {
-  test('draws the position, the count and the site from typed props', () => {
+  test('announces the queue position without duplicating site details', () => {
     const { container } = render(bar());
-    expect(container.textContent).toContain('2 of 3 from app.bitflow.finance');
-    expect(screen.getByText('app.bitflow.finance').className).toContain('unicode-bidi_isolate');
+    expect(container.textContent).toBe('2 of 3');
+    expect(screen.getByText('2 of 3').getAttribute('aria-live')).toBe('polite');
+  });
+
+  test('hides the bar when only one request remains', () => {
+    const view = render(bar({ onRejectAll: vi.fn() }));
+    expect(next()).toBeTruthy();
+    view.rerender(bar({ index: 1, total: 1, onRejectAll: vi.fn() }));
+    expect(view.container.innerHTML).toBe('');
   });
 
   test.each([
@@ -71,7 +78,6 @@ describe(ApprovalQueueBar.name, () => {
     [1, 3, 'true', 'false'],
     [2, 3, 'false', 'false'],
     [3, 3, 'false', 'true'],
-    [1, 1, 'true', 'true'],
   ])('at %i of %i previous is off %s and next is off %s', (index, total, first, last) => {
     const onPrevious = vi.fn();
     const onNext = vi.fn();
@@ -153,49 +159,17 @@ describe(ApprovalQueueBar.name, () => {
     expect(fireEvent.keyDown(reject, { key: 'Enter' })).toBe(true);
   });
 
-  test('no site change: no badge and no note', () => {
-    render(bar());
-    expect(screen.queryByText('New site')).toBeNull();
+  test.each([otherOrigin, hostileOrigin])('keeps site changes out of the bar for %s', current => {
+    const { container } = render(bar({ origin: current }));
+    expect(container.textContent).toBe('2 of 3');
   });
 
-  test.each([
-    [1, 2, 'The first request came from gamma.io'],
-    [2, 3, 'The first 2 came from gamma.io'],
-  ])('a site change after %i earlier requests says so', (earlierCount, index, text) => {
-    const { container } = render(
-      bar({ index, siteChange: { earlierCount, earlierOrigin: otherOrigin } })
-    );
-    expect(screen.getByText('New site')).toBeTruthy();
-    expect(container.textContent).toContain(text);
-  });
-
-  test.each([
-    ['no earlier site', { earlierCount: 1 }],
-    ['a count of 0', { earlierCount: 0, earlierOrigin: otherOrigin }],
-    ['a count as large as the position', { earlierCount: 2, earlierOrigin: otherOrigin }],
-    ['a fraction', { earlierCount: 0.5, earlierOrigin: otherOrigin }],
-  ])('a site change with %s draws the general note, never a count', (_, siteChange) => {
-    const { container } = render(bar({ index: 2, siteChange }));
-    expect(container.textContent).toContain('Earlier requests came from other sites');
-    expect(container.textContent).not.toContain('The first');
-  });
-
-  test('a site change at the first request is ignored: nothing came before it', () => {
-    const { container } = render(
-      bar({ index: 1, siteChange: { earlierCount: 1, earlierOrigin: otherOrigin } })
-    );
-    expect(screen.queryByText('New site')).toBeNull();
-    expect(container.textContent).not.toContain('Earlier requests');
-    expect(container.textContent).not.toContain('The first');
-    expect(container.textContent).toContain('1 of 3 from app.bitflow.finance');
-  });
-
-  test('a site that cannot be read is not drawn as text', () => {
-    const { container } = render(
-      bar({ origin: hostileOrigin, siteChange: { earlierCount: 1, earlierOrigin: 'not a site' } })
-    );
-    expect(container.textContent).toContain('2 of 3 from Unknown site');
-    expect(container.textContent).toContain('The first request came from Unknown site');
-    expect(container.textContent).not.toContain('moc.live');
+  test('changing the site at the same position resets the review time', () => {
+    const onRejectAll = vi.fn();
+    const view = render(bar({ onRejectAll }));
+    advanceTime(reviewTimeMs);
+    view.rerender(bar({ origin: otherOrigin, onRejectAll }));
+    fireEvent.click(screen.getByRole('button', { name: 'Reject all' }));
+    expect(onRejectAll).not.toHaveBeenCalled();
   });
 });

@@ -11,6 +11,7 @@ export interface ApprovalIdentityContext {
 }
 
 export interface ApprovalRequesterContext extends ApprovalIdentityContext {
+  kind?: 'new-site';
   description: string;
 }
 
@@ -27,19 +28,41 @@ const contextTone = {
 
 interface IdentityContextIconProps {
   status: ApprovalIdentityContext['status'];
+  size?: number;
 }
 
-export function IdentityContextIcon({ status }: IdentityContextIconProps) {
+export function IdentityContextIcon({ status, size = 16 }: IdentityContextIconProps) {
   if (status === 'clear') {
-    return <CheckmarkCircleIcon variant="small" color="green.action-primary-default" />;
+    return (
+      <CheckmarkCircleIcon
+        variant="small"
+        width={size}
+        height={size}
+        color="green.action-primary-default"
+      />
+    );
   }
   if (status === 'caution') {
-    return <ErrorTriangleIcon variant="small" color="yellow.action-primary-default" />;
+    return (
+      <ErrorTriangleIcon
+        variant="small"
+        width={size}
+        height={size}
+        color="yellow.action-primary-default"
+      />
+    );
   }
   if (status === 'blocked') {
-    return <ErrorTriangleIcon variant="small" color="red.action-primary-default" />;
+    return (
+      <ErrorTriangleIcon
+        variant="small"
+        width={size}
+        height={size}
+        color="red.action-primary-default"
+      />
+    );
   }
-  return <InfoCircleIcon variant="small" color="ink.text-subdued" />;
+  return <InfoCircleIcon variant="small" width={size} height={size} color="ink.text-subdued" />;
 }
 
 export function ApprovalIdentityContextLabel({ context }: ApprovalIdentityContextProps) {
@@ -52,7 +75,7 @@ export function ApprovalIdentityContextLabel({ context }: ApprovalIdentityContex
 }
 
 interface ApprovalIdentityContextMarkProps {
-  context: ApprovalRequesterContext;
+  context?: ApprovalRequesterContext;
 }
 
 export function ApprovalIdentityContextMark({ context }: ApprovalIdentityContextMarkProps) {
@@ -62,10 +85,10 @@ export function ApprovalIdentityContextMark({ context }: ApprovalIdentityContext
       alignItems="center"
       flexShrink={0}
       lineHeight={0}
-      role="img"
-      aria-label={`${context.label}. ${context.description}`}
+      mt="space.01"
+      aria-hidden
     >
-      <IdentityContextIcon status={context.status} />
+      <IdentityContextIcon status={context?.status ?? 'neutral'} size={12} />
     </styled.span>
   );
 }

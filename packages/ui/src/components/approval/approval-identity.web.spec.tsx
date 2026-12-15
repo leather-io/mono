@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 
 import {
@@ -6,6 +6,7 @@ import {
   ApprovalOriginName,
   ApprovalRequesterIcon,
 } from './approval-identity.web';
+import { ResizeObserverStub, resizeCallbacks } from './approval.test-utils.web';
 
 const unknownSite = 'Unknown site';
 const quietColor = 'ink.text-subdued';
@@ -140,7 +141,7 @@ describe(ApprovalOriginName.name, () => {
     expect(screen.getByText(host).className).not.toContain(quietColor);
   });
 
-  test('lets both parts wrap and never shortens the name', () => {
+  test('keeps both parts of a fitting name visible', () => {
     const { container } = render(<ApprovalOriginName origin="https://app.bitflow.finance" />);
 
     expect(screen.getByText('app.').className).toContain(wrapStyle);
@@ -151,6 +152,33 @@ describe(ApprovalOriginName.name, () => {
     expect(container.innerHTML).not.toContain('tov_');
     expect(container.innerHTML).not.toContain('ov_hidden');
     expect(container.innerHTML).not.toContain('title=');
+  });
+
+  test('reveals only overflowing origins and keeps the scheme, domain and port visible', () => {
+    vi.stubGlobal('ResizeObserver', ResizeObserverStub);
+    resizeCallbacks.length = 0;
+    const origin = 'http://sub.example.co.uk:8443';
+    render(<ApprovalOriginName origin={origin} />);
+    const fullName = screen.getByText('http://sub.').parentElement;
+    if (!fullName) throw new Error('Missing origin');
+    const width = vi
+      .spyOn(fullName, 'getBoundingClientRect')
+      .mockReturnValue(new DOMRect(0, 0, 320, 20));
+    act(() => resizeCallbacks.forEach(callback => callback()));
+    const reveal = screen.getByRole('button', { name: `Full site address: ${origin}` });
+    expect(reveal.textContent).toBe('http://sub.example.co.uk:8443');
+    expect(screen.getByText('sub.').parentElement?.className).toContain('tov_ellipsis');
+    fireEvent.focus(reveal);
+    expect(screen.getByRole('tooltip').textContent).toBe(origin);
+    fireEvent.click(reveal);
+    fireEvent.blur(reveal);
+    expect(screen.getByRole('tooltip').textContent).toBe(origin);
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(screen.queryByRole('tooltip')).toBeNull();
+    width.mockRestore();
+    act(() => resizeCallbacks.forEach(callback => callback()));
+    expect(screen.queryByRole('button')).toBeNull();
+    resizeCallbacks.length = 0;
   });
 
   test.each([

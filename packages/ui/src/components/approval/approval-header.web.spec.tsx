@@ -1,6 +1,6 @@
 import type { ComponentProps } from 'react';
 
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, expectTypeOf, test, vi } from 'vitest';
 
 import { ApprovalHeader } from './approval-header.web';
@@ -44,7 +44,18 @@ function header(props: Partial<HeaderProps> = {}) {
 }
 
 function detailsButton() {
-  return screen.queryByRole('button', { name: /^Connection details/ });
+  return screen.queryByRole('button', {
+    name: /Connection details|Reported site|Started in Leather|Lookalike/,
+  });
+}
+
+function showDetails() {
+  fireEvent.click(
+    screen.getByRole('button', {
+      name: /Connection details|Reported site|Started in Leather|Lookalike/,
+    })
+  );
+  return screen.getByRole('tooltip');
 }
 
 afterEach(cleanup);
@@ -75,9 +86,7 @@ describe('ApprovalHeader requester', () => {
     });
     expect(view.container.textContent).toContain('app.velar.com');
     expect(view.container.textContent).not.toContain('asigna');
-    expect(detailsButton()?.getAttribute('aria-label')).toBe(
-      'Connection details · Inside stx.asigna.io'
-    );
+    expect(showDetails().textContent).toBe('This request came from a frame inside stx.asigna.io.');
   });
 
   test('a page around the frame that cannot be shown is named Unknown site', () => {
@@ -88,9 +97,7 @@ describe('ApprovalHeader requester', () => {
         connection: 'connected',
       },
     });
-    expect(detailsButton()?.getAttribute('aria-label')).toBe(
-      'Connection details · Inside Unknown site'
-    );
+    expect(showDetails().textContent).toBe('This request came from a frame inside Unknown site.');
   });
 
   test.each<[string, Partial<HeaderProps>, string | undefined]>([
@@ -98,12 +105,12 @@ describe('ApprovalHeader requester', () => {
     [
       'not connected',
       { requester: { ...site, connection: 'not-connected' } },
-      'Connection details · Not connected to this site',
+      'You’re not connected to this site.',
     ],
     [
       'WalletConnect',
       { requester: { ...site, connection: 'not-connected', transport: 'walletconnect' } },
-      'Connection details · Through WalletConnect',
+      'This request came through WalletConnect.',
     ],
     [
       'connecting',
@@ -116,32 +123,68 @@ describe('ApprovalHeader requester', () => {
         requester: { ...site, connection: 'not-connected', transport: 'walletconnect' },
         connecting: account,
       },
-      'Connection details · Through WalletConnect',
+      'This request came through WalletConnect.',
     ],
   ])('names the connection when %s', (_, props, label) => {
     header(props);
-    expect(detailsButton()?.getAttribute('aria-label')).toBe(label);
+    if (label === undefined) {
+      expect(detailsButton()).toBeNull();
+    } else {
+      expect(showDetails().textContent).toBe(label);
+    }
   });
 
-  test('the context alone is a named mark with no details button', () => {
-    header({ requester: { ...site, context } });
-    const mark = screen.getByRole('img', {
-      name: 'Reported site. This example site is reported for stealing funds.',
+  test('a new site groups its warning and connection details under one chip', () => {
+    header({
+      requester: {
+        ...site,
+        connection: 'not-connected',
+        context: {
+          kind: 'new-site',
+          status: 'caution',
+          label: 'New site',
+          description: 'First request from this site.',
+        },
+      },
     });
-    expect(mark.hasAttribute('title')).toBe(false);
+
+    const chip = screen.getByRole('button', { name: 'New' });
     expect(detailsButton()).toBeNull();
+    expect(screen.queryByRole('img', { name: /^New site/ })).toBeNull();
+    fireEvent.focus(chip);
+    const tooltip = screen.getByRole('tooltip');
+    expect(tooltip.textContent).toBe(
+      'First request from this site. You’re not connected to this site.'
+    );
+    expect(chip.getAttribute('aria-describedby')).toBe(tooltip.id);
+  });
+
+  test('other cautions retain their own warning mark', () => {
+    header({
+      requester: {
+        ...site,
+        context: { status: 'caution', label: 'Lookalike', description: 'Check the address.' },
+      },
+    });
+    expect(showDetails().textContent).toBe('Check the address.');
+    expect(screen.queryByRole('button', { name: 'New' })).toBeNull();
+  });
+
+  test('a reported site groups the name and warning into one trigger', () => {
+    header({ requester: { ...site, context } });
+    const trigger = screen.getByRole('button', { name: 'app.bitflow.finance, Reported site' });
+    expect(trigger.contains(screen.getByText('bitflow.finance'))).toBe(true);
+    expect(trigger.hasAttribute('data-reported')).toBe(true);
+    expect(trigger.querySelector('button')).toBeNull();
+    expect(showDetails().textContent).toBe(context.description);
   });
 
   test('the context description can be opened when there is a connection note', () => {
     header({ requester: { ...site, connection: 'not-connected', context } });
-    expect(screen.getByRole('img', { name: /^Reported site/ })).not.toBeNull();
-    const button = detailsButton();
-    expect(button).not.toBeNull();
-    if (button) fireEvent.click(button);
-    const dialog = screen.getByRole('dialog', { name: 'Connection details' });
-    expect(dialog.textContent).toContain('Reported site');
-    expect(dialog.textContent).toContain('This example site is reported for stealing funds.');
-    expect(screen.getByRole('button', { name: 'Close' })).not.toBeNull();
+    expect(screen.getAllByRole('button')).toHaveLength(1);
+    expect(showDetails().textContent).toContain(
+      'This example site is reported for stealing funds.'
+    );
   });
 
   test('a neutral context draws no second info mark and is named by the details button', () => {
@@ -152,9 +195,7 @@ describe('ApprovalHeader requester', () => {
       },
     });
     expect(screen.queryByRole('img')).toBeNull();
-    expect(detailsButton()?.getAttribute('aria-label')).toBe(
-      'Connection details · Started in Leather · You started it.'
-    );
+    expect(showDetails().textContent).toBe('You started it.');
   });
 
   test('the details are shown as text, never as markup', () => {
@@ -162,10 +203,8 @@ describe('ApprovalHeader requester', () => {
     header({
       requester: { ...site, connection: 'not-connected', context: { ...context, description } },
     });
-    const button = detailsButton();
-    if (button) fireEvent.click(button);
-    const dialog = screen.getByRole('dialog', { name: 'Connection details' });
-    expect(dialog.querySelector('b')).toBeNull();
+    showDetails();
+    expect(screen.getByText(description).querySelector('b')).toBeNull();
     expect(screen.getByText(description).className).toContain('isolate');
   });
 });
@@ -280,52 +319,34 @@ describe('ApprovalHeader requester icon', () => {
 });
 
 describe('ApprovalHeader details', () => {
-  function open() {
-    header({ requester: { ...site, connection: 'not-connected', context } });
-    const button = detailsButton();
-    if (button) fireEvent.click(button);
-    return screen.getByRole('dialog', { name: 'Connection details' });
-  }
-
   test('a header with nothing to list draws no details button', () => {
     header({ requester: site });
     expect(detailsButton()).toBeNull();
     expect(screen.queryByRole('button')).toBeNull();
   });
 
-  test('lists the context, then the connection, in a named block', () => {
-    const dialog = open();
-    const lines = screen.getByRole('group', { name: 'Connection details' });
-    expect(Array.from(lines.children).map(line => line.textContent)).toEqual([
-      'Reported site',
-      'This example site is reported for stealing funds.',
-      'Not connected to this site',
-    ]);
-    expect(lines.getAttribute('tabindex')).toBeNull();
-    expect(dialog.contains(screen.getByRole('button', { name: 'Close' }))).toBe(true);
-    expect(lines.contains(screen.getByRole('button', { name: 'Close' }))).toBe(false);
-  });
+  test('describes the focused trigger with context followed by connection details', () => {
+    header({ requester: { ...site, connection: 'not-connected', context } });
+    const trigger = screen.getByRole('button', {
+      name: /Connection details|Reported site|Started in Leather|Lookalike/,
+    });
+    act(() => trigger.focus());
 
-  test('the lines are a tab stop only when they do not fit', () => {
-    vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(96);
-    const scrollHeight = vi.spyOn(Element.prototype, 'scrollHeight', 'get').mockReturnValue(96);
-    open();
-    const fitting = screen.getByRole('group', { name: 'Connection details' });
-    expect(fitting.getAttribute('tabindex')).toBeNull();
-    cleanup();
-    scrollHeight.mockReturnValue(97);
-    open();
-    const overflowing = screen.getByRole('group', { name: 'Connection details' });
-    expect(overflowing.getAttribute('tabindex')).toBe('0');
-    vi.restoreAllMocks();
+    const tooltip = screen.getByRole('tooltip');
+    expect(tooltip.textContent).toBe(
+      'This example site is reported for stealing funds. You’re not connected to this site.'
+    );
+    expect(trigger.getAttribute('aria-describedby')).toBe(tooltip.id);
+    expect(screen.queryByRole('button', { name: 'Close' })).toBeNull();
   });
 
   test('Escape closes the details and does not reach the page', () => {
     const onPageKeyDown = vi.fn();
     document.body.addEventListener('keydown', onPageKeyDown);
-    const dialog = open();
-    fireEvent.keyDown(dialog, { key: 'Escape' });
-    expect(screen.queryByRole('dialog')).toBeNull();
+    header({ requester: { ...site, connection: 'not-connected', context } });
+    const tooltip = showDetails();
+    fireEvent.keyDown(tooltip, { key: 'Escape' });
+    expect(screen.queryByRole('tooltip')).toBeNull();
     expect(onPageKeyDown).not.toHaveBeenCalled();
     fireEvent.keyDown(document.body, { key: 'Escape' });
     expect(onPageKeyDown).toHaveBeenCalledOnce();
@@ -341,21 +362,28 @@ describe('ApprovalHeader network', () => {
     expect(screen.getByText('Network').className).toContain('sr_true');
   });
 
-  test('mainnet is plain text', () => {
+  test('mainnet is a transparent neutral badge', () => {
     header();
-    expect(screen.getByText('Mainnet').className).not.toContain('yellow');
+    expect(screen.getByText('Mainnet').parentElement?.className).toContain('transparent');
+    expect(screen.getByText('Mainnet').parentElement?.getAttribute('data-approval-badge')).toBe(
+      'default'
+    );
   });
 
   test.each(networkWords.slice(1))('%s is a warning badge', (id, word) => {
     header({ network: { id, name: word } });
-    expect(screen.getByText(word).className).toContain('yellow');
+    expect(screen.getByText(word).parentElement?.getAttribute('data-approval-badge')).toBe(
+      'warning'
+    );
   });
 
   test('a name cannot stand in for the word: a testnet named Mainnet still reads Testnet', () => {
     const view = header({ network: { id: 'testnet', name: 'Mainnet' } });
     expect(view.container.textContent).toContain('NetworkTestnetMainnet');
-    expect(screen.getByText('Testnet').className).toContain('yellow');
-    expect(screen.getByText('Mainnet').className).not.toContain('yellow');
+    expect(screen.getByText('Testnet').parentElement?.getAttribute('data-approval-badge')).toBe(
+      'warning'
+    );
+    expect(screen.getByText('Mainnet').closest('[data-approval-badge]')).toBeNull();
   });
 
   test.each([
@@ -376,8 +404,10 @@ describe('ApprovalHeader network', () => {
     const network: HeaderProps['network'] = { id: 'mainnet', name: 'Mainnet' };
     Object.assign(network, { id: 'regtest' });
     header({ network });
-    expect(screen.getByText('Unknown network').className).toContain('yellow');
-    expect(screen.getByText('Mainnet').className).not.toContain('yellow');
+    expect(
+      screen.getByText('Unknown network').parentElement?.getAttribute('data-approval-badge')
+    ).toBe('warning');
+    expect(screen.getByText('Mainnet').closest('[data-approval-badge]')).toBeNull();
   });
 
   test('a long name is shown in full and isolated', () => {
