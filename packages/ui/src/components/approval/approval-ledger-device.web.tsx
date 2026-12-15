@@ -3,12 +3,12 @@ import { Component, type ComponentType, type ReactNode, useEffect, useState } fr
 import { Box, Flex, Stack, styled } from 'leather-styles/jsx';
 import { entries } from 'remeda';
 
-import { ConnectLedgerErr } from '../../illustrations/ledger/connect-ledger-error.web';
-import { ConnectLedgerSuccess } from '../../illustrations/ledger/connect-ledger-success.web';
-import { LedgerDevicePlain } from '../../illustrations/ledger/ledger-device-plain.web';
-import { LedgerIlluDisconnected } from '../../illustrations/ledger/ledger-disconnected.web';
-import { LedgerTxRejected } from '../../illustrations/ledger/ledger-transaction-rejected.web';
-import { SignLedgerTransaction } from '../../illustrations/ledger/sign-ledger-transaction.web';
+import ConnectLedgerErr from '../../assets/ledger/connect-ledger-error.svg';
+import ConnectLedgerSuccess from '../../assets/ledger/connect-ledger-success.svg';
+import LedgerDevicePlain from '../../assets/ledger/ledger-device-plain.svg';
+import LedgerIlluDisconnected from '../../assets/ledger/ledger-disconnected.svg';
+import LedgerTxRejected from '../../assets/ledger/ledger-transaction-rejected.svg';
+import SignLedgerTransaction from '../../assets/ledger/sign-ledger-transaction.svg';
 import { useApprovalOptions } from './approval-options.web';
 
 type ApprovalLedgerStage =

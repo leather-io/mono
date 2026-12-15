@@ -48,7 +48,9 @@ const connectionStages: Stage[] = [
   'checking',
   'chooser-canceled',
 ];
-const errorMarkColour = '#FF5863';
+const ledgerPicture = '/assets/ledger/';
+const plainPicture = 'ledger-device-plain';
+const errorPicture = 'connect-ledger-error';
 const waitingLabel = 'Waiting for confirmation on your Ledger';
 
 const stillStages: Stage[] = ['policy', 'device', 'signed', 'rejected', 'disconnected', 'busy'];
@@ -90,12 +92,10 @@ describe(ApprovalLedgerDevice.name, () => {
     const { container } = render(device(stage));
     expect(screen.getByText(title)).toBeTruthy();
     const picture = container.querySelector('[aria-hidden="true"]');
-    expect(picture?.querySelector('svg')).toBeTruthy();
+    expect(picture?.innerHTML).toContain(ledgerPicture);
     expect(picture?.contains(screen.getByText(title))).toBe(false);
-    const shown = Array.from(container.querySelectorAll('svg')).filter(
-      svg => !svg.closest('[aria-hidden="true"]')
-    );
-    expect(shown).toHaveLength(0);
+    picture?.remove();
+    expect(container.innerHTML).not.toContain(ledgerPicture);
   });
 
   test.each(['review', 'broadcast', 'Connect', '', '__proto__', 'toString'])(
@@ -150,7 +150,7 @@ describe(ApprovalLedgerDevice.name, () => {
   test('a connection stage draws the still picture until the animation has loaded', async () => {
     const { container } = render(device('connect'));
     expect(screen.queryByTestId('animation')).toBeNull();
-    expect(container.querySelector('[aria-hidden="true"] svg')).toBeTruthy();
+    expect(container.querySelector('[aria-hidden="true"]')?.innerHTML).toContain(plainPicture);
     expect(await screen.findByTestId('animation')).toBeTruthy();
     expect(
       container.querySelector('[aria-hidden="true"]')?.contains(screen.getByTestId('animation'))
@@ -160,12 +160,12 @@ describe(ApprovalLedgerDevice.name, () => {
   test.each(connectionStages)('the fallback picture for %s carries no error mark', stage => {
     const view = render(device(stage));
     const fallback = view.container.querySelector('[aria-hidden="true"]')?.innerHTML;
-    expect(fallback).toContain('<svg');
-    expect(fallback).not.toContain(errorMarkColour);
+    expect(fallback).toContain(plainPicture);
+    expect(fallback).not.toContain(errorPicture);
     view.unmount();
     const failing = render(device('busy'));
     expect(failing.container.querySelector('[aria-hidden="true"]')?.innerHTML).toContain(
-      errorMarkColour
+      errorPicture
     );
   });
 
@@ -194,8 +194,8 @@ describe(ApprovalLedgerDevice.name, () => {
     await screen.findByText('Connect your Ledger');
     await vi.waitFor(() => expect(logged).toHaveBeenCalled());
     expect(screen.queryByTestId('animation')).toBeNull();
-    expect(container.querySelector('[aria-hidden="true"] svg')).toBeTruthy();
-    expect(container.innerHTML).not.toContain(errorMarkColour);
+    expect(container.querySelector('[aria-hidden="true"]')?.innerHTML).toContain(plainPicture);
+    expect(container.innerHTML).not.toContain(errorPicture);
     expect(screen.getByText('Connect your Ledger')).toBeTruthy();
   });
 });
