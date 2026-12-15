@@ -1,4 +1,4 @@
-import { hexToBytes } from '@stacks/common';
+import { bytesToHex, hexToBytes } from '@stacks/common';
 
 import {
   type PsbtApprovalAccountKeys,
@@ -15,22 +15,20 @@ import {
   getSighashWarningReasons,
   isAnyoneCanPay,
   readPsbtForApproval,
+  toXOnlyAccountKey,
 } from '@leather.io/bitcoin';
 import {
   DEFAULT_MAX_RAW_TX_FEE_RATE_SATS_PER_VBYTE,
   DEFAULT_TRANSACTION_MAXFEE_SATS,
   MAX_FEE_RATE_MULTIPLIER,
 } from '@leather.io/constants';
+import { isEvenLengthHex } from '@leather.io/utils';
 
-import { createApproval } from './approval-model';
-import type {
-  ApprovalBlockReason,
-  ApprovalContextBase,
-  ApprovalWarningReason,
-} from './approval.types';
+import { type ApprovalShownContext, createApproval } from './approval-model';
 import type {
   BitcoinAccountKeys,
   BitcoinApprovalAmount,
+  BitcoinApprovalBlockReason,
   BitcoinApprovalFeeRate,
   BitcoinApprovalInput,
   BitcoinApprovalLockTime,
@@ -44,6 +42,7 @@ import type {
   BitcoinApprovalTotal,
   BitcoinApprovalTotals,
   BitcoinApprovalTransaction,
+  BitcoinApprovalWarningReason,
   BitcoinPsbtApproval,
   BitcoinPsbtApprovalContext,
   BitcoinPsbtApprovalFailure,
@@ -58,11 +57,7 @@ import {
   toBitcoinApprovalHex,
   toBitcoinApprovalScript,
 } from './bitcoin-psbt-display';
-import {
-  type BitcoinPsbtRequest,
-  isEvenLengthHex,
-  parseBitcoinPsbtRequest,
-} from './bitcoin-psbt-request';
+import { type BitcoinPsbtRequest, parseBitcoinPsbtRequest } from './bitcoin-psbt-request';
 
 const maxMoneySats = 21_000_000n * 100_000_000n;
 const finalSequence = 0xffffffff;
@@ -70,8 +65,6 @@ const replaceableSequenceLimit = 0xfffffffe;
 const lockTimeThreshold = 500_000_000;
 const transactionIdHex = /^[0-9a-f]{64}$/;
 const emptyOpReturnScript = '6a';
-const compressedKeyHexLength = 66;
-const keyPrefixHexLength = 2;
 const relativeLockMinVersion = 2;
 const relativeLockDisableFlag = 0x80000000;
 const relativeLockTimeFlag = 0x00400000;
@@ -103,15 +96,35 @@ function parseAccountKeys(accountKeys: BitcoinAccountKeys): Checked<PsbtApproval
   return pass({ nativeSegwit: nativeSegwit.value, taproot: taproot.value });
 }
 
-type SigningKeys = Record<BitcoinSigningKey, string>;
+type SigningKeys = Record<BitcoinSigningKey, string | null>;
 
-function toSigningKeys(accountKeys: BitcoinAccountKeys): SigningKeys {
-  const taproot = accountKeys.taproot?.toLowerCase() ?? '';
+function toKeyHex(key: Uint8Array | null) {
+  return key ? bytesToHex(key) : null;
+}
+
+function toSigningKeys({ nativeSegwit, taproot }: PsbtApprovalAccountKeys): SigningKeys {
   return {
-    'native-segwit': accountKeys.nativeSegwit?.toLowerCase() ?? '',
-    taproot:
-      taproot.length === compressedKeyHexLength ? taproot.slice(keyPrefixHexLength) : taproot,
+    'native-segwit': toKeyHex(nativeSegwit),
+    taproot: toKeyHex(taproot && toXOnlyAccountKey(taproot)),
   };
+}
+
+interface BitcoinApprovalExtras {
+  bitcoinNetwork: BitcoinPsbtApprovalContext['bitcoinNetwork'];
+  accountKeys: BitcoinAccountKeys;
+  walletUtxos: BitcoinWalletUtxo[];
+  previousTransactions: string[];
+  referenceFeeRate: number;
+}
+
+interface BitcoinApprovalModel {
+  context: BitcoinPsbtApprovalContext;
+  extras: BitcoinApprovalExtras;
+  signable: BitcoinPsbtSignable;
+  approval: BitcoinPsbtApproval;
+  failure: BitcoinPsbtApprovalFailure;
+  blockReason: BitcoinApprovalBlockReason;
+  warningReason: BitcoinApprovalWarningReason;
 }
 
 interface WalletUtxo {
@@ -150,8 +163,7 @@ function parseWalletUtxos(utxos: BitcoinWalletUtxo[]): Checked<WalletUtxos> {
   return isConsistent ? pass(byOutpoint) : fail('invalid-wallet-utxos');
 }
 
-function parsePreviousTransactions(transactions: string[] | undefined): Checked<Uint8Array[]> {
-  if (transactions === undefined) return pass([]);
+function parsePreviousTransactions(transactions: string[]): Checked<Uint8Array[]> {
   if (!transactions.every(transaction => isEvenLengthHex(transaction)))
     return fail('invalid-previous-transactions');
   return pass(transactions.map(transaction => hexToBytes(transaction.toLowerCase())));
@@ -203,7 +215,7 @@ function getInputOwner(
 ): BitcoinApprovalOwner {
   if (walletMatch.kind === 'match') return 'account';
   if (!isScriptKnown) return 'unknown';
-  if ((input.prevout?.accountScript ?? null) !== null) return 'account';
+  if (input.prevout?.accountScript) return 'account';
   return getTaprootOwner(input.accountMatch) ?? 'other';
 }
 
@@ -211,36 +223,54 @@ interface PlannedInput {
   index: number;
   reading: PsbtApprovalInputReading;
   spend: BitcoinApprovalSpend;
+  publicKey: string;
   sighash: number;
   hasInternalKey: boolean;
 }
 
 interface SigningPlan {
   planned: PlannedInput[];
-  blockReasons: ApprovalBlockReason[];
+  blockReasons: BitcoinApprovalBlockReason[];
 }
 
-function planInput(reading: PsbtApprovalInputReading, index: number): PlannedInput | null {
+function planInput(
+  reading: PsbtApprovalInputReading,
+  index: number,
+  signingKeys: SigningKeys
+): PlannedInput | null {
   const spend = toSpend(reading.accountMatch);
-  if (!spend || reading.status === 'finalized') return null;
+  const publicKey = spend && signingKeys[spend.kind];
+  if (!spend || !publicKey || reading.status === 'finalized') return null;
   return {
     index,
     reading,
     spend,
+    publicKey,
     sighash: getEffectiveSighash(reading.sighashType, spend.kind === 'taproot'),
     hasInternalKey: reading.accountMatch.kind === 'taproot' && reading.accountMatch.hasInternalKey,
   };
 }
 
+function isWalletCoinWithoutData(reading: PsbtApprovalInputReading, walletUtxos: WalletUtxos) {
+  return reading.prevout === null && walletUtxos.has(toOutpointKey(reading.txid, reading.vout));
+}
+
 function getSigningPlan(
   inputs: PsbtApprovalInputReading[],
-  signAtIndex: number[] | null
+  signAtIndex: number[] | null,
+  walletUtxos: WalletUtxos,
+  signingKeys: SigningKeys
 ): SigningPlan {
   if (signAtIndex === null) {
-    const planned = inputs.flatMap((reading, index) => planInput(reading, index) ?? []);
-    return { planned, blockReasons: [] };
+    const planned = inputs.flatMap(
+      (reading, index) => planInput(reading, index, signingKeys) ?? []
+    );
+    const hasCoinWithoutData = inputs.some(
+      reading => reading.status !== 'finalized' && isWalletCoinWithoutData(reading, walletUtxos)
+    );
+    return { planned, blockReasons: hasCoinWithoutData ? ['input-data-missing'] : [] };
   }
-  const blockReasons: ApprovalBlockReason[] = [];
+  const blockReasons: BitcoinApprovalBlockReason[] = [];
   const planned = signAtIndex.flatMap(index => {
     const reading = inputs[index];
     if (!reading) {
@@ -248,7 +278,8 @@ function getSigningPlan(
       return [];
     }
     if (reading.accountMatch.kind === 'inconsistent') return [];
-    if (reading.accountMatch.kind === 'none') {
+    const isCoinWithoutData = isWalletCoinWithoutData(reading, walletUtxos);
+    if (reading.accountMatch.kind === 'none' && !isCoinWithoutData) {
       blockReasons.push('sign-index-not-owned');
       return [];
     }
@@ -256,7 +287,11 @@ function getSigningPlan(
       blockReasons.push('sign-index-finalized');
       return [];
     }
-    return planInput(reading, index) ?? [];
+    if (isCoinWithoutData) {
+      blockReasons.push('input-data-missing');
+      return [];
+    }
+    return planInput(reading, index, signingKeys) ?? [];
   });
   return { planned: [...planned].sort((left, right) => left.index - right.index), blockReasons };
 }
@@ -295,7 +330,6 @@ interface InputFacts {
   walletMatch: WalletMatch;
   owner: BitcoinApprovalOwner;
   amount: BitcoinApprovalAmount;
-  totalAmount: bigint | null;
   isScriptFinal: boolean;
   isProven: boolean;
 }
@@ -340,7 +374,6 @@ function getInputFacts(
       walletMatch,
       owner: getInputOwner(input, walletMatch, isScriptFinal),
       amount,
-      totalAmount: amount.status === 'known' ? amount.sats : null,
       isScriptFinal,
       isProven,
     };
@@ -362,7 +395,7 @@ function isUnprovenAccountInput({ reading, walletMatch, isProven }: InputFacts) 
 
 function getInputBlockReasons(facts: InputFacts[]) {
   const inputs = facts.map(fact => fact.reading);
-  const reasons: ApprovalBlockReason[] = [];
+  const reasons: BitcoinApprovalBlockReason[] = [];
   if (hasDuplicateOutpoint(inputs)) reasons.push('duplicate-input');
   if (facts.some(fact => fact.walletMatch.kind === 'mismatch'))
     reasons.push('wallet-utxo-mismatch');
@@ -433,8 +466,8 @@ function toOutflow(spend: bigint | null, returned: bigint | null): BitcoinApprov
 
 function sumTotals(facts: InputFacts[]) {
   return facts.reduce<bigint | null>(
-    (total, fact) =>
-      total === null || fact.totalAmount === null ? null : total + fact.totalAmount,
+    (total, { amount }) =>
+      total === null || amount.status !== 'known' ? null : total + amount.sats,
     0n
   );
 }
@@ -563,7 +596,7 @@ function getWarningReasons({
   hasSharedPlan,
   isHighFee,
 }: WarningArgs) {
-  const reasons = new Set<ApprovalWarningReason>();
+  const reasons = new Set<BitcoinApprovalWarningReason>();
   planned.forEach(input =>
     getSighashWarningReasons(input.sighash).forEach(reason => reasons.add(reason))
   );
@@ -593,16 +626,18 @@ function getWarningReasons({
 interface BlockArgs {
   reading: PsbtApprovalReading;
   request: BitcoinPsbtRequest;
-  shown: ApprovalContextBase;
-  bitcoinNetwork: BitcoinPsbtApprovalContext['bitcoinNetwork'];
+  shown: ApprovalShownContext<BitcoinApprovalModel>;
   plan: SigningPlan;
   facts: InputFacts[];
   fee: bigint | null;
 }
 
-function getBlockReasons({ reading, request, shown, bitcoinNetwork, plan, facts, fee }: BlockArgs) {
-  const reasons: ApprovalBlockReason[] = [...plan.blockReasons, ...getInputBlockReasons(facts)];
-  const accountNetworkMode = bitcoinNetworkModeToCoreNetworkMode(bitcoinNetwork);
+function getBlockReasons({ reading, request, shown, plan, facts, fee }: BlockArgs) {
+  const reasons: BitcoinApprovalBlockReason[] = [
+    ...plan.blockReasons,
+    ...getInputBlockReasons(facts),
+  ];
+  const accountNetworkMode = bitcoinNetworkModeToCoreNetworkMode(shown.bitcoinNetwork);
   const isRequestedNetworkDifferent =
     request.network !== null && request.network !== shown.network.id;
   if (accountNetworkMode !== shown.network.mode || isRequestedNetworkDifferent)
@@ -626,7 +661,8 @@ function getBlockReasons({ reading, request, shown, bitcoinNetwork, plan, facts,
       })
     )
   );
-  if (plan.planned.length === 0) reasons.push('nothing-to-sign');
+  const lacksCoinData = plan.blockReasons.includes('input-data-missing');
+  if (plan.planned.length === 0 && !lacksCoinData) reasons.push('nothing-to-sign');
   const hasPlannedTaproot = plan.planned.some(input => input.spend.kind === 'taproot');
   const isTaprootDataMissing =
     hasPlannedTaproot && reading.inputs.some(input => !input.hasUtxoData);
@@ -648,12 +684,12 @@ function getBlockReasons({ reading, request, shown, bitcoinNetwork, plan, facts,
   return reasons;
 }
 
-function toSigningInput(input: PlannedInput, signingKeys: SigningKeys): BitcoinSigningInput {
+function toSigningInput(input: PlannedInput): BitcoinSigningInput {
   if (input.spend.kind === 'native-segwit')
     return {
       index: input.index,
       key: 'native-segwit',
-      publicKey: signingKeys['native-segwit'],
+      publicKey: input.publicKey,
       supplyInternalKey: false,
       sighashType: input.sighash,
       taprootKeyPath: false,
@@ -662,7 +698,7 @@ function toSigningInput(input: PlannedInput, signingKeys: SigningKeys): BitcoinS
   return {
     index: input.index,
     key: 'taproot',
-    publicKey: signingKeys.taproot,
+    publicKey: input.publicKey,
     supplyInternalKey: input.spend.keyPath !== 'none' && !input.hasInternalKey,
     sighashType: input.sighash,
     taprootKeyPath: input.spend.keyPath !== 'none',
@@ -670,14 +706,12 @@ function toSigningInput(input: PlannedInput, signingKeys: SigningKeys): BitcoinS
   };
 }
 
-function toSignable(
-  request: BitcoinPsbtRequest,
-  planned: PlannedInput[],
-  signingKeys: SigningKeys
-): BitcoinPsbtSignable | null {
-  const inputsToSign = planned.map(input => toSigningInput(input, signingKeys));
-  if (inputsToSign.some(input => input.publicKey === '')) return null;
-  return { psbtHex: request.psbtHex, inputsToSign, broadcast: request.broadcast };
+function toSignable(request: BitcoinPsbtRequest, planned: PlannedInput[]): BitcoinPsbtSignable {
+  return {
+    psbtHex: request.psbtHex,
+    inputsToSign: planned.map(toSigningInput),
+    broadcast: request.broadcast,
+  };
 }
 
 function toApprovalInputs(reading: PsbtApprovalReading, binding: Binding, facts: InputFacts[]) {
@@ -685,7 +719,6 @@ function toApprovalInputs(reading: PsbtApprovalReading, binding: Binding, facts:
   return facts.map((fact, index): BitcoinApprovalInput => {
     const input = fact.reading;
     const plannedInput = plannedByIndex.get(index);
-    const sighash = plannedInput ? getSighashName(plannedInput.sighash) : null;
     return {
       index,
       txid: input.txid,
@@ -704,8 +737,10 @@ function toApprovalInputs(reading: PsbtApprovalReading, binding: Binding, facts:
         : null,
       owner: fact.owner,
       spend: toSpend(input.accountMatch),
-      signing: sighash ? { status: 'will-sign', sighash } : { status: 'not-signed' },
-      status: input.status,
+      signing: plannedInput
+        ? { status: 'will-sign', sighash: getSighashName(plannedInput.sighash) }
+        : { status: 'will-not-sign' },
+      psbtStatus: input.status,
     };
   });
 }
@@ -726,87 +761,98 @@ function toApprovalOutputs(reading: PsbtApprovalReading, binding: Binding) {
   );
 }
 
-function toReferenceFeeRate(value: number | undefined) {
-  return value !== undefined && Number.isFinite(value) && value > 0 ? value : null;
+function toReferenceFeeRate(value: number) {
+  return Number.isFinite(value) && value > 0 ? value : null;
+}
+
+function copyBitcoinExtras({
+  bitcoinNetwork,
+  accountKeys,
+  walletUtxos,
+  previousTransactions,
+  referenceFeeRate,
+}: BitcoinPsbtApprovalContext): BitcoinApprovalExtras {
+  const { nativeSegwit, taproot } = accountKeys;
+  return {
+    bitcoinNetwork,
+    accountKeys: { nativeSegwit, taproot },
+    walletUtxos: walletUtxos
+      .slice(0, maxWalletUtxos + 1)
+      .map(({ txid, vout, sats, script }) => ({ txid, vout, sats, script })),
+    previousTransactions: [...(previousTransactions ?? [])],
+    referenceFeeRate,
+  };
 }
 
 export function createBitcoinPsbtApproval(
   rawRequest: unknown,
   context: BitcoinPsbtApprovalContext
 ): BitcoinPsbtApprovalResult {
-  return createApproval<BitcoinPsbtSignable, BitcoinPsbtApproval, BitcoinPsbtApprovalFailure>(
-    context,
-    shown => {
-      const parsed = parseBitcoinPsbtRequest(rawRequest);
-      if (!parsed.ok) return parsed;
-      const { request } = parsed;
-      const { bitcoinNetwork } = context;
-      const accountKeys = parseAccountKeys(context.accountKeys);
-      if (!accountKeys.ok) return accountKeys;
-      const walletUtxos = parseWalletUtxos(context.walletUtxos);
-      if (!walletUtxos.ok) return walletUtxos;
-      const previousTransactions = parsePreviousTransactions(context.previousTransactions);
-      if (!previousTransactions.ok) return previousTransactions;
-      const read = readPsbtForApproval({
-        psbt: request.psbt,
-        network: bitcoinNetwork,
-        accountKeys: accountKeys.value,
-        previousTransactions: previousTransactions.value,
-      });
-      if (!read.ok) return read;
-      const { reading } = read;
-      if (reading.inputs.length === 0 || reading.outputs.length === 0)
-        return { ok: false, reason: 'empty-transaction' };
-      if (!hasValidAmounts(reading)) return { ok: false, reason: 'invalid-amount' };
+  return createApproval<BitcoinApprovalModel>(context, copyBitcoinExtras, shown => {
+    const parsed = parseBitcoinPsbtRequest(rawRequest);
+    if (!parsed.ok) return parsed;
+    const { request } = parsed;
+    const accountKeys = parseAccountKeys(shown.accountKeys);
+    if (!accountKeys.ok) return accountKeys;
+    const walletUtxos = parseWalletUtxos(shown.walletUtxos);
+    if (!walletUtxos.ok) return walletUtxos;
+    const previousTransactions = parsePreviousTransactions(shown.previousTransactions);
+    if (!previousTransactions.ok) return previousTransactions;
+    const read = readPsbtForApproval({
+      psbt: request.psbt,
+      network: shown.bitcoinNetwork,
+      accountKeys: accountKeys.value,
+      previousTransactions: previousTransactions.value,
+    });
+    if (!read.ok) return read;
+    const { reading } = read;
+    if (reading.inputs.length === 0 || reading.outputs.length === 0)
+      return { ok: false, reason: 'empty-transaction' };
+    if (!hasValidAmounts(reading)) return { ok: false, reason: 'invalid-amount' };
 
-      const plan = getSigningPlan(reading.inputs, request.signAtIndex);
-      const binding = getBinding(plan.planned);
-      const facts = getInputFacts(reading, binding, walletUtxos.value);
-      const inputs = toApprovalInputs(reading, binding, facts);
-      const outputs = toApprovalOutputs(reading, binding);
-      const { totals, isAccountUnknown, hasSharedPlan, isHighFee, signedFee } = getTotals({
-        reading,
-        facts,
-        outputs,
-        binding,
-        referenceFeeRate: toReferenceFeeRate(context.referenceFeeRate),
-      });
-      const signingKeys = toSigningKeys(context.accountKeys);
-      return {
-        ok: true,
-        findings: {
-          blockReasons: getBlockReasons({
-            reading,
-            request,
-            shown,
-            bitcoinNetwork,
-            plan,
-            facts,
-            fee: signedFee,
-          }),
-          warningReasons: getWarningReasons({
-            planned: plan.planned,
+    const plan = getSigningPlan(
+      reading.inputs,
+      request.signAtIndex,
+      walletUtxos.value,
+      toSigningKeys(accountKeys.value)
+    );
+    const binding = getBinding(plan.planned);
+    const facts = getInputFacts(reading, binding, walletUtxos.value);
+    const inputs = toApprovalInputs(reading, binding, facts);
+    const outputs = toApprovalOutputs(reading, binding);
+    const { totals, isAccountUnknown, hasSharedPlan, isHighFee, signedFee } = getTotals({
+      reading,
+      facts,
+      outputs,
+      binding,
+      referenceFeeRate: toReferenceFeeRate(shown.referenceFeeRate),
+    });
+    return {
+      ok: true,
+      findings: {
+        blockReasons: getBlockReasons({ reading, request, shown, plan, facts, fee: signedFee }),
+        warningReasons: getWarningReasons({
+          planned: plan.planned,
+          inputs,
+          outputs,
+          isAccountUnknown,
+          hasSharedPlan,
+          isHighFee,
+        }),
+        signable: toSignable(request, plan.planned),
+        toApproval(base) {
+          return {
+            ...base,
+            bitcoinNetwork: shown.bitcoinNetwork,
+            accountAddresses: reading.accountAddresses,
+            transaction: getTransaction(reading, binding, facts),
             inputs,
             outputs,
-            isAccountUnknown,
-            hasSharedPlan,
-            isHighFee,
-          }),
-          signable: toSignable(request, plan.planned, signingKeys),
-          toApproval(base) {
-            return {
-              ...base,
-              bitcoinNetwork,
-              accountAddresses: reading.accountAddresses,
-              transaction: getTransaction(reading, binding, facts),
-              inputs,
-              outputs,
-              totals,
-              broadcast: request.broadcast,
-            };
-          },
+            totals,
+            broadcast: request.broadcast,
+          };
         },
-      };
-    }
-  );
+      },
+    };
+  });
 }

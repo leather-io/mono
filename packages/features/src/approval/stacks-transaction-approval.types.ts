@@ -10,17 +10,33 @@ import type {
   StacksSignable,
   StacksSignerMembership,
   StacksTransactionApprovalFailure,
+  StacksTransactionCaution,
+  StacksTransactionRefusal,
   StacksVaultSignatures,
 } from '@leather.io/stacks';
 
-import type { ApprovalBase, ApprovalContextBase, ApprovalResult } from './approval.types';
+import type {
+  ApprovalBase,
+  ApprovalContextBase,
+  ApprovalRequesterBlockReason,
+  ApprovalRequesterWarningReason,
+  ApprovalResult,
+} from './approval.types';
+
+export type StacksApprovalBlockReason = StacksTransactionRefusal | ApprovalRequesterBlockReason;
+
+export type StacksApprovalWarningReason =
+  | StacksTransactionCaution
+  | 'high-fee'
+  | ApprovalRequesterWarningReason;
 
 export interface StacksTransactionApprovalContext extends ApprovalContextBase {
   expectedSender: StacksExpectedSender;
   chainId: number;
 }
 
-export interface StacksTransactionApproval extends ApprovalBase<StacksSignable> {
+export interface StacksTransactionApproval
+  extends ApprovalBase<StacksSignable, StacksApprovalBlockReason, StacksApprovalWarningReason> {
   expectedSender: StacksExpectedSender;
   transactionNetwork: StacksApprovalTransactionNetwork;
   sender: string;

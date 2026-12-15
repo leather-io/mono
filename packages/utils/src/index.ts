@@ -213,5 +213,4 @@ export function isNumberOrNumberList(value: unknown) {
 
 export { sanitizeContent } from './sanitize-content';
 export { toColumnMajorRows } from './to-column-major-rows';
-export type { HexInputResult } from './read-hex-input';
-export { readHexInput } from './read-hex-input';
+export { isEvenLengthHex, readHexInput } from './read-hex-input';

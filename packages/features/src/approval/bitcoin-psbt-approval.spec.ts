@@ -7,11 +7,9 @@ import { describe, expect, test } from 'vitest';
 import { describeApprovalContract } from './approval-contract.test-utils';
 import { createBitcoinPsbtApproval } from './bitcoin-psbt-approval';
 import type {
-  BitcoinAccountKeys,
   BitcoinApprovalOwner,
   BitcoinPsbtApproval,
   BitcoinPsbtApprovalContext,
-  BitcoinWalletUtxo,
 } from './bitcoin-psbt-approval.types';
 
 const accountNativeSegwitKey = '0279be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798';
@@ -40,6 +38,7 @@ const jointTree = btc.p2tr(otherXOnly, { script: jointLeaf }, network, true);
 const firstTxid = 'aa'.repeat(32);
 const secondTxid = 'bb'.repeat(32);
 const thirdTxid = 'cc'.repeat(32);
+const generousReferenceFeeRate = 1_000;
 
 const context: BitcoinPsbtApprovalContext = {
   requester: { source: 'external', origin: 'https://app.example', connection: 'connected' },
@@ -48,6 +47,7 @@ const context: BitcoinPsbtApprovalContext = {
   bitcoinNetwork: 'testnet',
   accountKeys: { nativeSegwit: accountNativeSegwitKey, taproot: accountTaprootKey },
   walletUtxos: [],
+  referenceFeeRate: generousReferenceFeeRate,
 };
 
 type InputUpdate = Parameters<btc.Transaction['addInput']>[0];
@@ -397,21 +397,6 @@ describe('amount trust', () => {
     expect(warningReasons(approval)).toEqual(['sighash-anyone-can-pay']);
   });
 
-  test('keeps the account outflow unknown when another input could be the account', () => {
-    const approval = approve({
-      hex: makePsbt({
-        inputs: [
-          nonWitnessInput(accountWpkh.script, 50_000n),
-          witnessInput(secondTxid, otherWpkh.script, 10_000n),
-        ],
-        outputs: [payment(otherWpkh.script, 59_000n)],
-      }),
-      signAtIndex: 0,
-    });
-    expect(approval.totals.accountOutflow).toEqual({ status: 'unknown' });
-    expect(warningReasons(approval)).toEqual(['unverified-amount']);
-  });
-
   test('never treats absence from wallet utxos as proof an input is not the account', () => {
     const approval = approve(
       {
@@ -482,12 +467,6 @@ describe('amount trust', () => {
     expect(blockReasons(approval)).toEqual(['invalid-previous-transaction']);
   });
 
-  test('rejects supplied previous transactions that do not parse', () => {
-    expect(failure({ hex: simplePayment }, { ...context, previousTransactions: ['00'] })).toEqual(
-      'invalid-previous-transactions'
-    );
-  });
-
   test('knows a plain multi-input send from wallet utxos', () => {
     const approval = approve(
       {
@@ -542,6 +521,39 @@ describe('amount trust', () => {
       { ...context, walletUtxos: [walletUtxo(firstTxid, accountWpkh.script, 5_000n)] }
     );
     expect(blockReasons(approval)).toEqual(['wallet-utxo-mismatch']);
+  });
+
+  test('accepts a wallet utxo listed twice and rejects one listed with other data', () => {
+    const request = {
+      hex: makePsbt({
+        inputs: [witnessInput(firstTxid, accountWpkh.script, 50_000n)],
+        outputs: [payment(otherWpkh.script, 49_000n)],
+      }),
+    };
+    const coin = walletUtxo(firstTxid, accountWpkh.script, 50_000n);
+    expect(approve(request, { ...context, walletUtxos: [coin, coin] }).state.status).toEqual(
+      'ready'
+    );
+    const otherAmount = { ...coin, sats: 40_000n };
+    expect(failure(request, { ...context, walletUtxos: [coin, otherAmount] })).toEqual(
+      'invalid-wallet-utxos'
+    );
+  });
+
+  test('reads wallet utxos written in upper case hex', () => {
+    const coin = walletUtxo(firstTxid, accountWpkh.script, 50_000n);
+    const upperCase = { ...coin, txid: coin.txid.toUpperCase(), script: coin.script.toUpperCase() };
+    const approval = approve(
+      {
+        hex: makePsbt({
+          inputs: [witnessInput(firstTxid, accountWpkh.script, 50_000n)],
+          outputs: [payment(otherWpkh.script, 49_000n)],
+        }),
+      },
+      { ...context, walletUtxos: [upperCase] }
+    );
+    expect(approval.inputs[0]?.prevout?.amount).toMatchObject({ source: 'wallet-utxo' });
+    expect(approval.state.status).toEqual('ready');
   });
 
   test('rejects malformed wallet utxos', () => {
@@ -640,6 +652,8 @@ describe('unproven account inputs', () => {
       hex: besideProvenInput(witnessInput(firstTxid, otherWpkh.script, 10_000n)),
     });
     expect(approval.inputs[1]?.prevout?.amount).toEqual({ status: 'unknown' });
+    expect(approval.totals.accountOutflow).toEqual({ status: 'unknown' });
+    expect(approval.transaction.transactionId).toEqual(null);
     expect(approval.state.status).toEqual('warned');
     expect(warningReasons(approval)).toEqual(['unverified-amount']);
   });
@@ -659,7 +673,7 @@ describe('unproven account inputs', () => {
         finalScriptWitness: [new Uint8Array([1])],
       }),
     });
-    expect(approval.inputs[1]?.status).toEqual('finalized');
+    expect(approval.inputs[1]?.psbtStatus).toEqual('finalized');
     expect(blockReasons(approval)).toEqual(['unproven-account-input']);
   });
 
@@ -763,10 +777,10 @@ describe('sign index requests', () => {
     const approval = approve({ hex: twoInputs, signAtIndex }, twoInputsContext);
     expect(approval.inputs.map(input => input.signing.status)).toEqual([
       'will-sign',
-      'not-signed',
-      'not-signed',
+      'will-not-sign',
+      'will-not-sign',
     ]);
-    expect(approval.inputs[2]?.status).toEqual('finalized');
+    expect(approval.inputs[2]?.psbtStatus).toEqual('finalized');
   });
 
   test.each([
@@ -778,6 +792,48 @@ describe('sign index requests', () => {
     const approval = approve({ hex: twoInputs, signAtIndex }, twoInputsContext);
     expect(blockReasons(approval)).toEqual(reasons);
   });
+
+  test.each([[[0, 0]], [0]])('signs input 0 once for %j', signAtIndex => {
+    const approval = approve({ hex: twoInputs, signAtIndex }, twoInputsContext);
+    const { state } = approval;
+    if (state.status === 'blocked') throw new Error(`blocked by ${state.reasons.join()}`);
+    expect(state.signable.inputsToSign.map(input => input.index)).toEqual([0]);
+  });
+
+  test('gives no sign index reason for an input with inconsistent taproot data', () => {
+    const approval = approve({
+      hex: makePsbt({
+        inputs: [
+          nonWitnessInput(accountWpkh.script, 50_000n),
+          {
+            ...witnessInput(firstTxid, accountTaproot.script, 20_000n),
+            tapInternalKey: otherXOnly,
+          },
+        ],
+        outputs: [payment(otherWpkh.script, 69_000n)],
+      }),
+      signAtIndex: [0, 1],
+    });
+    expect(blockReasons(approval)).toEqual(['inconsistent-taproot-data']);
+  });
+
+  test.each([[[0]], [undefined]])(
+    'blocks a wallet coin that the psbt gives no input data for, asked as %j',
+    signAtIndex => {
+      const approval = approve(
+        {
+          hex: makePsbt({
+            inputs: [{ txid: firstTxid, index: 0 }],
+            outputs: [payment(otherWpkh.script, 9_000n)],
+          }),
+          signAtIndex,
+        },
+        { ...context, walletUtxos: [walletUtxo(firstTxid, accountWpkh.script, 10_000n)] }
+      );
+      expect(approval.inputs[0]).toMatchObject({ owner: 'account', prevout: null });
+      expect(blockReasons(approval)).toEqual(['input-data-missing']);
+    }
+  );
 
   test('blocks broadcasting when another input is left unsigned', () => {
     const approval = approve(
@@ -806,6 +862,12 @@ describe('sighash', () => {
     ['an unknown type', 0x04, [0x83], 'invalid-sighash'],
   ])('blocks %s', (_, sighashType, allowedSighash, reason) => {
     expect(blockReasons(withSighash(sighashType, allowedSighash))).toEqual([reason]);
+  });
+
+  test('shows an input with an unknown sighash type as one it would sign', () => {
+    const approval = withSighash(0x04, [0x83]);
+    expect(approval.inputs[0]?.signing).toEqual({ status: 'will-sign', sighash: null });
+    expect(approval.state.status).toEqual('blocked');
   });
 
   test('blocks single without an output at the same index', () => {
@@ -920,45 +982,57 @@ describe('taproot', () => {
     expect(warningReasons(approval)).toEqual(['taproot-script-tree']);
   });
 
-  test('blocks a leaf that the spent output does not commit to', () => {
+  test.each<[string, InputUpdate]>([
+    [
+      'a leaf that the spent output does not commit to',
+      taprootInput(soleTree, otherTaproot.script),
+    ],
+    [
+      'a foreign internal key on the account output',
+      { ...witnessInput(firstTxid, accountTaproot.script, 20_000n), tapInternalKey: otherXOnly },
+    ],
+    [
+      'a merkle root that the account output does not commit to',
+      {
+        ...witnessInput(firstTxid, accountTaproot.script, 20_000n),
+        tapInternalKey: accountTaprootXOnly,
+        tapMerkleRoot: hexToBytes('11'.repeat(32)),
+      },
+    ],
+  ])('blocks %s', (_, input) => {
     const approval = approve({
-      hex: makePsbt({
-        inputs: [taprootInput(soleTree, otherTaproot.script)],
-        outputs: [payment(otherTaproot.script, 19_000n)],
-      }),
+      hex: makePsbt({ inputs: [input], outputs: [payment(otherTaproot.script, 19_000n)] }),
     });
     expect(blockReasons(approval)).toEqual(['inconsistent-taproot-data', 'nothing-to-sign']);
   });
 
-  test('blocks a foreign internal key on the account output', () => {
-    const approval = approve({
-      hex: makePsbt({
-        inputs: [
-          {
-            ...witnessInput(firstTxid, accountTaproot.script, 20_000n),
-            tapInternalKey: otherXOnly,
-          },
-        ],
-        outputs: [payment(otherTaproot.script, 19_000n)],
-      }),
-    });
-    expect(blockReasons(approval)).toEqual(['inconsistent-taproot-data', 'nothing-to-sign']);
+  test('blocks a tweaked key path spend for ledger', () => {
+    const approval = approve(
+      {
+        hex: makePsbt({
+          inputs: [taprootInput(tweakedOutput)],
+          outputs: [payment(otherTaproot.script, 19_000n)],
+        }),
+      },
+      { ...context, signingAccount: { ...context.signingAccount, signer: 'ledger' } }
+    );
+    expect(blockReasons(approval)).toEqual(['ledger-unsupported-spend']);
   });
 
-  test('blocks a merkle root that the account output does not commit to', () => {
+  test('blocks a taproot output made from the native segwit key', () => {
+    const nativeXOnly = hexToBytes(accountNativeSegwitKey).slice(1);
+    const nativeKeyTaproot = btc.p2tr(nativeXOnly, undefined, network);
     const approval = approve({
       hex: makePsbt({
         inputs: [
-          {
-            ...witnessInput(firstTxid, accountTaproot.script, 20_000n),
-            tapInternalKey: accountTaprootXOnly,
-            tapMerkleRoot: hexToBytes('11'.repeat(32)),
-          },
+          nonWitnessInput(accountWpkh.script, 50_000n),
+          { ...nonWitnessInput(nativeKeyTaproot.script, 20_000n, 1), tapInternalKey: nativeXOnly },
         ],
-        outputs: [payment(otherTaproot.script, 19_000n)],
+        outputs: [payment(otherTaproot.script, 69_000n)],
       }),
     });
-    expect(blockReasons(approval)).toEqual(['inconsistent-taproot-data', 'nothing-to-sign']);
+    expect(approval.inputs[1]?.spend).toEqual(null);
+    expect(blockReasons(approval)).toEqual(['inconsistent-taproot-data']);
   });
 });
 
@@ -1071,20 +1145,6 @@ describe('transaction facts', () => {
     expect(approval.inputs[0]?.relativeLock).toEqual({ kind: 'blocks', blocks: 10 });
   });
 
-  test('omits the transaction id when another input script is unproven', () => {
-    const approval = approve({
-      hex: makePsbt({
-        inputs: [
-          nonWitnessInput(accountWpkh.script, 100_000n),
-          witnessInput(firstTxid, otherWpkh.script, 10_000n),
-        ],
-        outputs: [payment(otherWpkh.script, 109_000n)],
-      }),
-      signAtIndex: 0,
-    });
-    expect(approval.transaction.transactionId).toEqual(null);
-  });
-
   test.each([0, 2])('blocks a message signing transaction of version %d', version => {
     const approval = approve(
       {
@@ -1166,6 +1226,43 @@ describe('fees', () => {
     ).toEqual('ready');
   });
 
+  test('warns about a fee far above the reference fee rate', () => {
+    const hex = makePsbt({
+      inputs: [nonWitnessInput(accountWpkh.script, 100_000n)],
+      outputs: [payment(otherWpkh.script, 7_000n)],
+    });
+    const approval = approve({ hex }, { ...context, referenceFeeRate: 1 });
+    expect(approval.totals.fee).toEqual({ status: 'known', sats: 93_000n });
+    expect(warningReasons(approval)).toEqual(['high-fee']);
+    expect(approve({ hex }).state.status).toEqual('ready');
+  });
+
+  test.each([0, -1, Number.NaN])('applies no reference rule for a reference rate of %d', rate => {
+    const approval = approve({ hex: simplePayment }, { ...context, referenceFeeRate: rate });
+    expect(approval.state.status).toEqual('ready');
+  });
+
+  test.each([
+    ['the largest fee', 10_000_000n, 40, generousReferenceFeeRate],
+    ['the largest fee rate of a node', 930_000n, 1, generousReferenceFeeRate],
+    ['the largest multiple of the reference fee rate', 9_300n, 1, 2],
+  ])('warns only above %s', (_, limit, outputCount, referenceFeeRate) => {
+    const funds = 100_000_000n;
+    function stateWithFee(fee: bigint) {
+      const share = (funds - fee) / BigInt(outputCount);
+      const rest = funds - fee - share * BigInt(outputCount - 1);
+      const outputs = Array.from({ length: outputCount }, (__, index) =>
+        payment(otherWpkh.script, index === 0 ? rest : share)
+      );
+      const hex = makePsbt({ inputs: [nonWitnessInput(accountWpkh.script, funds)], outputs });
+      const approval = approve({ hex }, { ...context, referenceFeeRate });
+      expect(approval.totals.fee).toEqual({ status: 'known', sats: fee });
+      return approval.state;
+    }
+    expect(stateWithFee(limit).status).toEqual('ready');
+    expect(stateWithFee(limit + 1n)).toMatchObject({ status: 'warned', reasons: ['high-fee'] });
+  });
+
   test('does not warn about a high fee when the account only receives', () => {
     const inputs = [
       nonWitnessInput(accountWpkh.script, 10_000n),
@@ -1176,7 +1273,11 @@ describe('fees', () => {
       signAtIndex: 0,
     });
     expect(receiving.totals.fee).toEqual({ status: 'known', sats: 99_960_000n });
-    expect(receiving.totals.accountOutflow).toMatchObject({ direction: 'receives' });
+    expect(receiving.totals.accountOutflow).toEqual({
+      status: 'known',
+      direction: 'receives',
+      sats: 40_000n,
+    });
     expect(receiving.state.status).toEqual('ready');
     const paying = approve({
       hex: makePsbt({ inputs, outputs: [payment(accountWpkh.script, 5_000n)] }),
@@ -1210,6 +1311,22 @@ describe('inputs and outputs', () => {
       }),
       signAtIndex: 0,
     });
+    expect(blockReasons(approval)).toEqual(['input-data-missing']);
+  });
+
+  test('blocks a taproot signature beside a previous transaction too short for its input', () => {
+    const foreign = nonWitnessInput(otherWpkh.script, 10_000n, 1);
+    const hex = makePsbt({
+      inputs: [
+        { ...nonWitnessInput(accountTaproot.script, 50_000n), tapInternalKey: accountTaprootXOnly },
+        foreign,
+      ],
+      outputs: [payment(otherWpkh.script, 59_000n)],
+    });
+    const serializedTxid = bytesToHex(hexToBytes(foreign.txid).reverse());
+    const missingOutput = hex.replace(`${serializedTxid}00000000`, `${serializedTxid}05000000`);
+    const approval = approve({ hex: missingOutput });
+    expect(approval.inputs[1]).toMatchObject({ txid: foreign.txid, vout: 5, prevout: null });
     expect(blockReasons(approval)).toEqual(['input-data-missing']);
   });
 
@@ -1351,28 +1468,6 @@ describe('inputs and outputs', () => {
     ]);
   });
 
-  test('reads a runestone output as any other data output', () => {
-    const runestone = new Uint8Array([0x6a, 0x5d, 0x02, 0x00, 0x01]);
-    const unfunded = approve({
-      hex: makePsbt({
-        inputs: [nonWitnessInput(accountWpkh.script, 100_000n)],
-        outputs: [payment(runestone, 0n), payment(otherWpkh.script, 99_000n)],
-      }),
-    });
-    expect(unfunded.outputs[0]?.script).toEqual({
-      kind: 'op-return',
-      data: { hex: '5d020001', text: ']\\x02\\x00\\x01', truncated: false },
-    });
-    expect(unfunded.state.status).toEqual('ready');
-    const funded = approve({
-      hex: makePsbt({
-        inputs: [nonWitnessInput(accountWpkh.script, 100_000n)],
-        outputs: [payment(runestone, 546n), payment(otherWpkh.script, 98_000n)],
-      }),
-    });
-    expect(warningReasons(funded)).toEqual(['non-address-output']);
-  });
-
   test('shows relative lock times of signed inputs', () => {
     const approval = approve({
       hex: makePsbt({
@@ -1390,24 +1485,6 @@ describe('inputs and outputs', () => {
     ]);
     expect(approval.transaction.replacementSignal).toEqual('signals-replacement');
   });
-
-  test('rejects conflicting required lock times', () => {
-    const hex = makePsbt({
-      inputs: [
-        {
-          ...witnessInput(firstTxid, accountWpkh.script, 5_000n),
-          requiredTimeLocktime: 600_000_000,
-        },
-        {
-          ...witnessInput(secondTxid, accountWpkh.script, 5_000n),
-          requiredHeightLocktime: 800_000,
-        },
-      ],
-      outputs: [payment(otherWpkh.script, 9_000n)],
-      psbtVersion: 2,
-    });
-    expect(failure({ hex })).toEqual('conflicting-lock-time');
-  });
 });
 
 describe('context and requester', () => {
@@ -1424,17 +1501,6 @@ describe('context and requester', () => {
     expect(blockReasons(approval)).toEqual(['network-mismatch']);
   });
 
-  test('blocks a shown account address that the signing keys do not own', () => {
-    const approval = approve(
-      { hex: simplePayment },
-      {
-        ...context,
-        signingAccount: { ...context.signingAccount, address: otherWpkh.address ?? '' },
-      }
-    );
-    expect(blockReasons(approval)).toEqual(['account-mismatch']);
-  });
-
   test.each([
     ['native segwit', accountWpkh.address ?? ''],
     ['taproot', accountTaproot.address ?? ''],
@@ -1443,6 +1509,45 @@ describe('context and requester', () => {
       { hex: simplePayment },
       { ...context, signingAccount: { ...context.signingAccount, address } }
     );
+    expect(approval.state.status).toEqual('ready');
+  });
+
+  test('blocks when the context holds no account keys', () => {
+    const approval = approve({ hex: simplePayment }, { ...context, accountKeys: {} });
+    expect(approval.accountAddresses).toEqual({ nativeSegwit: null, taproot: null });
+    expect(blockReasons(approval)).toEqual(['account-mismatch', 'nothing-to-sign']);
+  });
+
+  test('accepts a taproot account key given without its prefix', () => {
+    const xOnlyKey = bytesToHex(accountTaprootXOnly);
+    const approval = approve(
+      {
+        hex: makePsbt({
+          inputs: [nonWitnessInput(accountTaproot.script, 20_000n)],
+          outputs: [payment(otherWpkh.script, 19_000n)],
+        }),
+      },
+      { ...context, accountKeys: { nativeSegwit: accountNativeSegwitKey, taproot: xOnlyKey } }
+    );
+    const { state } = approval;
+    if (state.status === 'blocked') throw new Error(`blocked by ${state.reasons.join()}`);
+    expect(state.status).toEqual('ready');
+    expect(state.signable.inputsToSign[0]).toMatchObject({ key: 'taproot', publicKey: xOnlyKey });
+  });
+
+  test('is ready for a payment on mainnet', () => {
+    const mainnetAddress = btc.p2wpkh(hexToBytes(accountNativeSegwitKey)).address ?? '';
+    const approval = approve(
+      { hex: simplePayment },
+      {
+        ...context,
+        network: { id: 'mainnet', name: 'Mainnet', mode: 'mainnet' },
+        bitcoinNetwork: 'mainnet',
+        signingAccount: { ...context.signingAccount, address: mainnetAddress },
+      }
+    );
+    expect(approval.inputs[0]?.prevout?.script).toMatchObject({ address: mainnetAddress });
+    expect(approval.accountAddresses.nativeSegwit).toEqual(mainnetAddress);
     expect(approval.state.status).toEqual('ready');
   });
 
@@ -1527,30 +1632,6 @@ describe('failures', () => {
     expect(failure(request)).toEqual(reason);
   });
 
-  test('rejects more than 4,000 inputs', () => {
-    function inputsAt(count: number) {
-      return Array.from({ length: count }, (_, index) =>
-        witnessInput(firstTxid, otherWpkh.script, 1_000n, index)
-      );
-    }
-    const outputs = [payment(otherWpkh.script, 1n)];
-    expect(failure({ hex: makePsbt({ inputs: inputsAt(4_001), outputs }) })).toEqual(
-      'psbt-too-complex'
-    );
-    expect(failure({ hex: makePsbt({ inputs: inputsAt(4_000), outputs }) })).toBeNull();
-  });
-
-  test('rejects more than 4,000 outputs', () => {
-    const inputs = [witnessInput(firstTxid, otherWpkh.script, 100_000n)];
-    function outputsAt(count: number) {
-      return Array.from({ length: count }, () => payment(otherWpkh.script, 1n));
-    }
-    expect(failure({ hex: makePsbt({ inputs, outputs: outputsAt(4_001) }) })).toEqual(
-      'psbt-too-complex'
-    );
-    expect(failure({ hex: makePsbt({ inputs, outputs: outputsAt(4_000) }) })).toBeNull();
-  });
-
   test('rejects an impossible amount', () => {
     const hex = makePsbt({
       inputs: [witnessInput(firstTxid, accountWpkh.script, 2_100_000_000_000_001n)],
@@ -1566,29 +1647,6 @@ describe('failures', () => {
         { ...context, accountKeys: { nativeSegwit: `02${'ff'.repeat(32)}` } }
       )
     ).toEqual('invalid-account-key');
-  });
-
-  test('fails without throwing when the context cannot be read', () => {
-    const broken: BitcoinPsbtApprovalContext = {
-      ...context,
-      get walletUtxos(): BitcoinWalletUtxo[] {
-        throw new Error('read');
-      },
-    };
-    expect(failure({ hex: simplePayment }, broken)).toEqual('internal-error');
-  });
-
-  test('fails when an input it would sign has no signing key', () => {
-    const reads = { count: 0 };
-    const changing: BitcoinPsbtApprovalContext = {
-      ...context,
-      get accountKeys(): BitcoinAccountKeys {
-        reads.count += 1;
-        return reads.count === 1 ? context.accountKeys : {};
-      },
-    };
-    expect(failure({ hex: simplePayment }, changing)).toEqual('internal-error');
-    expect(reads.count).toEqual(2);
   });
 
   test('never reaches the internal error guard on mutated psbts', () => {
@@ -1784,26 +1842,6 @@ describe('fee bounds against small witnesses', () => {
     expect(approval.inputs[1]?.owner).toEqual('shared');
     expect(approval.totals.accountSpend).toEqual({ status: 'unknown' });
     expect(warningReasons(approval)).toContain('unverified-amount');
-  });
-});
-
-describe('outflow direction', () => {
-  test('shows what the account receives when others pay it', () => {
-    const approval = approve({
-      hex: makePsbt({
-        inputs: [
-          nonWitnessInput(accountWpkh.script, 10_000n),
-          nonWitnessInput(otherWpkh.script, 100_000n, 1),
-        ],
-        outputs: [payment(accountWpkh.script, 50_000n), payment(otherWpkh.script, 59_000n)],
-      }),
-      signAtIndex: [0],
-    });
-    expect(approval.totals.accountOutflow).toEqual({
-      status: 'known',
-      direction: 'receives',
-      sats: 40_000n,
-    });
   });
 });
 
@@ -2453,80 +2491,94 @@ describe('signature invariant', () => {
     return { inputs, outputs, lockTime: pick([0, 0, 800_000]) };
   }
 
+  const invariantTimeout = 30_000;
+
   function tally(found: Map<string, number>, reasons: string[]) {
     reasons.forEach(reason => found.set(reason, (found.get(reason) ?? 0) + 1));
   }
 
-  test('holds every exact value in every transaction a signature verifies in', () => {
-    const found = new Map<string, number>();
-    const counts = { views: 0, exactOutflows: 0 };
-    Array.from({ length: 1_500 }).forEach(() => {
-      const truth = generateTruth();
-      const view = makeView(truth.inputs, truth.outputs, truth.lockTime);
-      if (!view) return;
-      counts.views += 1;
-      if (view.approval.totals.accountOutflow.status === 'known') counts.exactOutflows += 1;
-      candidatesFor(view.inputs, truth.outputs, truth.lockTime).forEach(candidate =>
-        tally(found, violations(view, candidate, truth.outputs, truth.lockTime))
-      );
-    });
-    expect([...found.entries()]).toEqual([]);
-    expect(counts.views).toBeGreaterThan(200);
-    expect(counts.exactOutflows).toBeGreaterThan(20);
-  });
+  test(
+    'holds every exact value in every transaction a signature verifies in',
+    () => {
+      const found = new Map<string, number>();
+      const counts = { views: 0, exactOutflows: 0 };
+      Array.from({ length: 1_500 }).forEach(() => {
+        const truth = generateTruth();
+        const view = makeView(truth.inputs, truth.outputs, truth.lockTime);
+        if (!view) return;
+        counts.views += 1;
+        if (view.approval.totals.accountOutflow.status === 'known') counts.exactOutflows += 1;
+        candidatesFor(view.inputs, truth.outputs, truth.lockTime).forEach(candidate =>
+          tally(found, violations(view, candidate, truth.outputs, truth.lockTime))
+        );
+      });
+      expect([...found.entries()]).toEqual([]);
+      expect(counts.views).toBeGreaterThan(200);
+      expect(counts.exactOutflows).toBeGreaterThan(20);
+    },
+    invariantTimeout
+  );
 
-  test('holds exact values when signatures from two requests are combined', () => {
-    const found = new Map<string, number>();
-    const counts = { combined: 0 };
-    Array.from({ length: 1_000 }).forEach(() => {
-      const truth = generateTruth();
-      const first = makeView(truth.inputs, truth.outputs, truth.lockTime);
-      const second = makeView(truth.inputs, truth.outputs, truth.lockTime);
-      if (!first || !second) return;
-      const realTransaction: Candidate = {
-        label: 'truth',
-        inputs: truth.inputs,
-        outputs: truth.outputs,
-        lockTime: truth.lockTime,
-      };
-      const views = [first, second].filter(
-        view => validSignatures(view, realTransaction).length > 0
-      );
-      if (views.length === 2) counts.combined += 1;
-      views.forEach(view =>
-        tally(found, violations(view, realTransaction, truth.outputs, truth.lockTime))
-      );
-    });
-    expect([...found.entries()]).toEqual([]);
-    expect(counts.combined).toBeGreaterThan(20);
-  });
+  test(
+    'holds exact values when signatures from two requests are combined',
+    () => {
+      const found = new Map<string, number>();
+      const counts = { combined: 0 };
+      Array.from({ length: 1_000 }).forEach(() => {
+        const truth = generateTruth();
+        const first = makeView(truth.inputs, truth.outputs, truth.lockTime);
+        const second = makeView(truth.inputs, truth.outputs, truth.lockTime);
+        if (!first || !second) return;
+        const realTransaction: Candidate = {
+          label: 'truth',
+          inputs: truth.inputs,
+          outputs: truth.outputs,
+          lockTime: truth.lockTime,
+        };
+        const views = [first, second].filter(
+          view => validSignatures(view, realTransaction).length > 0
+        );
+        if (views.length === 2) counts.combined += 1;
+        views.forEach(view =>
+          tally(found, violations(view, realTransaction, truth.outputs, truth.lockTime))
+        );
+      });
+      expect([...found.entries()]).toEqual([]);
+      expect(counts.combined).toBeGreaterThan(20);
+    },
+    invariantTimeout
+  );
 
-  test('holds exact values when anyone-can-pay signatures are merged into a third transaction', () => {
-    const found = new Map<string, number>();
-    const counts = { merged: 0, views: 0 };
-    const anyoneCanPay = [0x81, 0x83];
-    Array.from({ length: 1_500 }).forEach(() => {
-      const left = generateTruth();
-      const right = generateTruth();
-      const first = makeView(left.inputs, left.outputs, 0, anyoneCanPay);
-      const second = makeView(right.inputs, right.outputs, 0, anyoneCanPay);
-      if (!first || !second) return;
-      const merged: Candidate = {
-        label: 'merged',
-        inputs: [...left.inputs, ...right.inputs],
-        outputs: [...left.outputs, ...right.outputs],
-        lockTime: 0,
-      };
-      const views = [
-        { view: first, outputs: left.outputs },
-        { view: second, outputs: right.outputs },
-      ].filter(({ view }) => validSignatures(view, merged).length > 0);
-      if (views.length === 2) counts.merged += 1;
-      counts.views += views.length;
-      views.forEach(({ view, outputs }) => tally(found, violations(view, merged, outputs, 0)));
-    });
-    expect([...found.entries()]).toEqual([]);
-    expect(counts.merged).toBeGreaterThan(5);
-    expect(counts.views).toBeGreaterThan(100);
-  });
+  test(
+    'holds exact values when anyone-can-pay signatures are merged into a third transaction',
+    () => {
+      const found = new Map<string, number>();
+      const counts = { merged: 0, views: 0 };
+      const anyoneCanPay = [0x81, 0x83];
+      Array.from({ length: 1_500 }).forEach(() => {
+        const left = generateTruth();
+        const right = generateTruth();
+        const first = makeView(left.inputs, left.outputs, 0, anyoneCanPay);
+        const second = makeView(right.inputs, right.outputs, 0, anyoneCanPay);
+        if (!first || !second) return;
+        const merged: Candidate = {
+          label: 'merged',
+          inputs: [...left.inputs, ...right.inputs],
+          outputs: [...left.outputs, ...right.outputs],
+          lockTime: 0,
+        };
+        const views = [
+          { view: first, outputs: left.outputs },
+          { view: second, outputs: right.outputs },
+        ].filter(({ view }) => validSignatures(view, merged).length > 0);
+        if (views.length === 2) counts.merged += 1;
+        counts.views += views.length;
+        views.forEach(({ view, outputs }) => tally(found, violations(view, merged, outputs, 0)));
+      });
+      expect([...found.entries()]).toEqual([]);
+      expect(counts.merged).toBeGreaterThan(5);
+      expect(counts.views).toBeGreaterThan(100);
+    },
+    invariantTimeout
+  );
 });

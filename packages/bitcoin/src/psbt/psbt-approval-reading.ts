@@ -22,7 +22,7 @@ import type {
   PsbtApprovalTaprootKeyPath,
   ReadPsbtForApprovalArgs,
 } from './psbt-approval-reading.types';
-import { getRawPsbt } from './utils';
+import { scanPsbtMaps } from './psbt-approval-scan';
 
 export const maxPsbtApprovalBytes = 4 * 1024 * 1024;
 const opReturn = 0x6a;
@@ -33,6 +33,7 @@ const oddKeyPrefix = 0x03;
 const maxVerifiedLeaves = 256;
 const maxInputs = 4000;
 const maxOutputs = 4000;
+const maxPublicKeyEntries = 2_000;
 const maxPreviousTransactions = 1_000;
 const maxPreviousTransactionBytes = 4_000_000;
 const maxPreviousTransactionsBytes = 8_000_000;
@@ -48,6 +49,7 @@ interface AccountScripts {
     address: string;
     nestedScript: Uint8Array;
     xOnly: Uint8Array;
+    keyPathScript: Uint8Array;
   } | null;
   taproot: { script: Uint8Array; address: string; xOnly: Uint8Array } | null;
 }
@@ -58,7 +60,7 @@ function toTransactionId(bytes: Uint8Array) {
   return bytesToHex(sha256x2(bytes).reverse());
 }
 
-function toXOnlyKey(publicKey: Uint8Array) {
+export function toXOnlyAccountKey(publicKey: Uint8Array) {
   if (publicKey.length === xOnlyPublicKeyLength) return publicKey;
   const [prefix] = publicKey;
   const hasKeyPrefix = prefix === evenKeyPrefix || prefix === oddKeyPrefix;
@@ -81,16 +83,20 @@ function getNativeSegwitScript(publicKey: Uint8Array, network: BtcNetwork) {
   if (!payment?.address) return null;
   const nested = tryOrNull(() => btc.p2sh(payment, network));
   if (!nested) return null;
+  const xOnly = publicKey.slice(1);
+  const keyPath = tryOrNull(() => btc.p2tr(xOnly, undefined, network));
+  if (!keyPath) return null;
   return {
     script: payment.script,
     address: payment.address,
     nestedScript: nested.script,
-    xOnly: publicKey.slice(1),
+    xOnly,
+    keyPathScript: keyPath.script,
   };
 }
 
 function getTaprootScript(publicKey: Uint8Array, network: BtcNetwork) {
-  const xOnly = toXOnlyKey(publicKey);
+  const xOnly = toXOnlyAccountKey(publicKey);
   if (!xOnly) return null;
   const payment = tryOrNull(() => btc.p2tr(xOnly, undefined, network));
   if (!payment?.address) return null;
@@ -282,10 +288,13 @@ function hasConsistentScripts(input: TransactionInput, prevoutScript: Uint8Array
   return true;
 }
 
+function hasFinalScriptSig(input: TransactionInput) {
+  return (input.finalScriptSig?.length ?? 0) > 0;
+}
+
 function getInputStatus(input: TransactionInput): PsbtApprovalInputStatus {
-  const hasFinalScriptSig = (input.finalScriptSig?.length ?? 0) > 0;
   const hasFinalWitness = (input.finalScriptWitness?.length ?? 0) > 0;
-  if (hasFinalScriptSig || hasFinalWitness) return 'finalized';
+  if (hasFinalScriptSig(input) || hasFinalWitness) return 'finalized';
   const hasSignature =
     (input.partialSig?.length ?? 0) > 0 ||
     input.tapKeySig !== undefined ||
@@ -378,6 +387,23 @@ interface MatchTaprootArgs {
   budget: { leaves: number };
 }
 
+function isKeyPathOf(input: TransactionInput, xOnly: Uint8Array, outputKey: Uint8Array) {
+  const tweaked = tweakKey(xOnly, input.tapMerkleRoot ?? emptyBytes);
+  return tweaked !== null && equalBytes(tweaked[0], outputKey);
+}
+
+function isNativeSegwitKeyPath(
+  input: TransactionInput,
+  nativeSegwit: NonNullable<AccountScripts['nativeSegwit']>,
+  prevoutScript: Uint8Array,
+  outputKey: Uint8Array
+) {
+  if (!input.tapMerkleRoot) return equalBytes(prevoutScript, nativeSegwit.keyPathScript);
+  const isInternalKey =
+    input.tapInternalKey !== undefined && equalBytes(input.tapInternalKey, nativeSegwit.xOnly);
+  return isInternalKey && isKeyPathOf(input, nativeSegwit.xOnly, outputKey);
+}
+
 function getKeyPath(
   input: TransactionInput,
   xOnly: Uint8Array,
@@ -388,9 +414,7 @@ function getKeyPath(
   const hasInternalKey = input.tapInternalKey !== undefined;
   if (input.tapInternalKey && !equalBytes(input.tapInternalKey, xOnly))
     return isAccountScript ? null : 'none';
-  const tweaked = tweakKey(xOnly, merkleRoot);
-  const isTweakedToOutput = tweaked !== null && equalBytes(tweaked[0], outputKey);
-  if (!isTweakedToOutput) return hasInternalKey ? null : 'none';
+  if (!isKeyPathOf(input, xOnly, outputKey)) return hasInternalKey ? null : 'none';
   return merkleRoot.length === 0 ? 'standard' : 'tweaked';
 }
 
@@ -410,6 +434,9 @@ function matchTaproot({
   if (budget.leaves < 0) return null;
   const checks = entries.map(entry => checkLeaf(entry, keys, decoded.pubkey));
   if (checks.some(check => check.kind === 'bad')) return { kind: 'inconsistent' };
+  const nativeSegwit = keys.nativeSegwit ? accountScripts.nativeSegwit : null;
+  if (nativeSegwit && isNativeSegwitKeyPath(input, nativeSegwit, prevoutScript, decoded.pubkey))
+    return { kind: 'inconsistent' };
   if (!taproot) return { kind: 'none' };
   const isAccountScript = equalBytes(prevoutScript, taproot.script);
   const keyPath = getKeyPath(input, taproot.xOnly, decoded.pubkey, isAccountScript);
@@ -424,8 +451,6 @@ interface InputRead {
   reading: PsbtApprovalInputReading;
   isWitnessOnly: boolean;
 }
-
-const noMatch: PsbtApprovalAccountMatch = { kind: 'none' };
 
 interface ReadContext {
   network: BtcNetwork;
@@ -448,16 +473,16 @@ function readInput(input: TransactionInput, context: ReadContext): InputRead | n
         matchesOutpoint: rawPrevout.matchesOutpoint,
       }
     : null;
-  const taprootMatch = rawPrevout
+  const taprootMatch: PsbtApprovalAccountMatch | null = rawPrevout
     ? matchTaproot({ input, prevoutScript: rawPrevout.script, accountScripts, budget })
-    : noMatch;
+    : { kind: 'none' };
   if (taprootMatch === null) return null;
   const accountMatch: PsbtApprovalAccountMatch =
     prevout?.accountScript === 'native-segwit' ? { kind: 'native-segwit' } : taprootMatch;
-  const hasFinalScriptSig = (input.finalScriptSig?.length ?? 0) > 0;
+  const hasPsbtUtxo = input.witnessUtxo !== undefined || input.nonWitnessUtxo !== undefined;
   return {
     isWitnessOnly:
-      !hasFinalScriptSig && rawPrevout !== null && isNativeWitnessProgram(rawPrevout.script),
+      !hasFinalScriptSig(input) && rawPrevout !== null && isNativeWitnessProgram(rawPrevout.script),
     reading: {
       txid: bytesToHex(input.txid),
       vout: input.index,
@@ -466,7 +491,7 @@ function readInput(input: TransactionInput, context: ReadContext): InputRead | n
       sighashType: input.sighashType ?? null,
       hasConsistentScripts: hasConsistentScripts(input, rawPrevout?.script ?? null),
       status: getInputStatus(input),
-      hasUtxoData: input.witnessUtxo !== undefined || input.nonWitnessUtxo !== undefined,
+      hasUtxoData: rawPrevout !== null && hasPsbtUtxo,
       accountMatch,
     },
   };
@@ -507,37 +532,6 @@ function readInputs(
   return reads;
 }
 
-function lengthOf(value: unknown) {
-  return Array.isArray(value) ? value.length : null;
-}
-
-function getDeclaredCounts(global: {
-  unsignedTx?: unknown;
-  inputCount?: number;
-  outputCount?: number;
-  version?: number;
-}) {
-  if ((global.version ?? 0) !== 0)
-    return { inputs: global.inputCount ?? null, outputs: global.outputCount ?? null };
-  const { unsignedTx } = global;
-  if (typeof unsignedTx !== 'object' || unsignedTx === null) return null;
-  return {
-    inputs: 'inputs' in unsignedTx ? lengthOf(unsignedTx.inputs) : null,
-    outputs: 'outputs' in unsignedTx ? lengthOf(unsignedTx.outputs) : null,
-  };
-}
-
-function hasExactMapCounts(psbt: Uint8Array) {
-  const parsed = tryOrNull(() => getRawPsbt(psbt));
-  if (!parsed) return false;
-  const declared = getDeclaredCounts(parsed.global);
-  return (
-    declared !== null &&
-    parsed.inputs.length === declared.inputs &&
-    parsed.outputs.length === declared.outputs
-  );
-}
-
 function hasConflictingLockTimes(transaction: btc.Transaction) {
   const requirements = Array.from({ length: transaction.inputsLength }, (_, index) => {
     const input = transaction.getInput(index);
@@ -549,11 +543,6 @@ function hasConflictingLockTimes(transaction: btc.Transaction) {
   const needsTimeOnly = requirements.some(input => input.time && !input.height);
   const needsHeightOnly = requirements.some(input => input.height && !input.time);
   return needsTimeOnly && needsHeightOnly;
-}
-
-function decodeTransaction(psbt: Uint8Array) {
-  if (!hasExactMapCounts(psbt)) return null;
-  return tryOrNull(() => btc.Transaction.fromPSBT(psbt));
 }
 
 function deriveReading({
@@ -568,8 +557,14 @@ function deriveReading({
   if (!accountScripts) return { ok: false, reason: 'invalid-account-key' };
   const suppliedTransactions = parsePreviousTransactions(previousTransactions);
   if (!suppliedTransactions) return { ok: false, reason: 'invalid-previous-transactions' };
-  const transaction = decodeTransaction(psbt);
-  if (!transaction) return { ok: false, reason: 'undecodable-psbt' };
+  const scan = scanPsbtMaps(psbt);
+  if (!scan) return { ok: false, reason: 'undecodable-psbt' };
+  const transactionMaps = scan.maps - 1;
+  if (scan.publicKeyEntries > maxPublicKeyEntries || transactionMaps > maxInputs + maxOutputs)
+    return { ok: false, reason: 'psbt-too-complex' };
+  const transaction = tryOrNull(() => btc.Transaction.fromPSBT(psbt));
+  if (!transaction || transaction.inputsLength + transaction.outputsLength !== transactionMaps)
+    return { ok: false, reason: 'undecodable-psbt' };
   if (transaction.inputsLength > maxInputs || transaction.outputsLength > maxOutputs)
     return { ok: false, reason: 'psbt-too-complex' };
   if (hasConflictingLockTimes(transaction)) return { ok: false, reason: 'conflicting-lock-time' };

@@ -6,7 +6,6 @@ import { isNumber, readHexInput } from '@leather.io/utils';
 import type { BitcoinPsbtApprovalFailure } from './bitcoin-psbt-approval.types';
 
 const maxSignIndexes = 10_000;
-const hexDigits = /^[0-9a-fA-F]*$/;
 
 export interface BitcoinPsbtRequest {
   psbt: Uint8Array;
@@ -17,10 +16,6 @@ export interface BitcoinPsbtRequest {
   descriptor: string | null;
   network: string | null;
   account: number | null;
-}
-
-export function isEvenLengthHex(text: string) {
-  return text.length % 2 === 0 && hexDigits.test(text);
 }
 
 type ParsedBitcoinPsbtRequest =

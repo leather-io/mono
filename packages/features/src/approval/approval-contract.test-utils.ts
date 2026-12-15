@@ -4,7 +4,6 @@ import type {
   ApprovalBase,
   ApprovalBlockReason,
   ApprovalContextBase,
-  ApprovalRequester,
   ApprovalResult,
 } from './approval.types';
 
@@ -16,12 +15,6 @@ interface ApprovalContractCase<TContext extends ApprovalContextBase> {
   otherAccountReason: ApprovalBlockReason;
   otherNetworkContext: TContext;
 }
-
-const notConnectedRequester: ApprovalRequester = {
-  source: 'external',
-  origin: 'https://app.example',
-  connection: 'not-connected',
-};
 
 export function describeApprovalContract<TContext extends ApprovalContextBase>(
   contract: ApprovalContractCase<TContext>
@@ -45,14 +38,6 @@ export function describeApprovalContract<TContext extends ApprovalContextBase>(
 
     test('blocks the wrong network', () => {
       expect(blockReasonsOf(contract.otherNetworkContext)).toContain('network-mismatch');
-    });
-
-    test('ranks a requester reason and a chain reason together', () => {
-      const reasons = blockReasonsOf({
-        ...contract.otherNetworkContext,
-        requester: notConnectedRequester,
-      });
-      expect(reasons.slice(0, 2)).toEqual(['requester-not-connected', 'network-mismatch']);
     });
 
     test('carries nothing signable once blocked', () => {

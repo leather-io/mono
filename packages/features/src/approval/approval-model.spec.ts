@@ -1,11 +1,13 @@
 import { describe, expect, test } from 'vitest';
 
-import { type ApprovalFindings, createApproval } from './approval-model';
+import { type ApprovalFindings, type ApprovalShownContext, createApproval } from './approval-model';
 import type {
   ApprovalBase,
+  ApprovalBlockReason,
   ApprovalContextBase,
   ApprovalRequester,
   ApprovalSigningAccount,
+  ApprovalWarningReason,
 } from './approval.types';
 
 interface FakeSignable {
@@ -16,7 +18,26 @@ interface FakeApproval extends ApprovalBase<FakeSignable> {
   detail: string;
 }
 
-type FakeFindings = ApprovalFindings<FakeSignable, FakeApproval>;
+interface FakeContext extends ApprovalContextBase {
+  label: string;
+}
+
+interface FakeExtras {
+  label: string;
+}
+
+interface FakeModel {
+  context: FakeContext;
+  extras: FakeExtras;
+  signable: FakeSignable;
+  approval: FakeApproval;
+  failure: 'fake-failure';
+  blockReason: ApprovalBlockReason;
+  warningReason: ApprovalWarningReason;
+}
+
+type FakeFindings = ApprovalFindings<FakeModel>;
+type FakeShown = ApprovalShownContext<FakeModel>;
 
 const signable: FakeSignable = { payload: 'ab' };
 
@@ -26,11 +47,16 @@ const connected: ApprovalRequester = {
   connection: 'connected',
 };
 
-const context: ApprovalContextBase = {
+const context: FakeContext = {
   requester: connected,
   signingAccount: { address: 'address', index: 0, signer: 'software' },
   network: { id: 'testnet', name: 'Testnet', mode: 'testnet' },
+  label: 'label',
 };
+
+function copyExtras({ label }: FakeContext): FakeExtras {
+  return { label };
+}
 
 function findingsWith(change: Partial<FakeFindings> = {}): FakeFindings {
   return {
@@ -44,20 +70,31 @@ function findingsWith(change: Partial<FakeFindings> = {}): FakeFindings {
   };
 }
 
-function create(approvalContext: ApprovalContextBase, change: Partial<FakeFindings> = {}) {
-  return createApproval<FakeSignable, FakeApproval, 'fake-failure'>(approvalContext, () => ({
+function create(approvalContext: FakeContext, change: Partial<FakeFindings> = {}) {
+  return createApproval<FakeModel>(approvalContext, copyExtras, () => ({
     ok: true,
     findings: findingsWith(change),
   }));
 }
 
-function approve(approvalContext: ApprovalContextBase, change: Partial<FakeFindings> = {}) {
+function createSeeing(approvalContext: FakeContext) {
+  const seen: FakeShown[] = [];
+  const result = createApproval<FakeModel>(approvalContext, copyExtras, shown => {
+    seen.push(shown);
+    return { ok: true, findings: findingsWith() };
+  });
+  const [shown] = seen;
+  if (!result.ok || !shown) throw new Error('expected an approval');
+  return { approval: result.approval, shown };
+}
+
+function approve(approvalContext: FakeContext, change: Partial<FakeFindings> = {}) {
   const result = create(approvalContext, change);
   if (!result.ok) throw new Error(`expected an approval, got ${result.reason}`);
   return result.approval;
 }
 
-function withRequester(requester: ApprovalRequester): ApprovalContextBase {
+function withRequester(requester: ApprovalRequester): FakeContext {
   return { ...context, requester };
 }
 
@@ -77,24 +114,31 @@ describe(createApproval.name, () => {
   });
 
   test('fails without throwing when the derivation throws', () => {
-    const result = createApproval<FakeSignable, FakeApproval, 'fake-failure'>(context, () => {
+    const result = createApproval<FakeModel>(context, copyExtras, () => {
       throw new Error('derive');
     });
     expect(result).toEqual({ ok: false, reason: 'internal-error' });
   });
 
   test('fails without throwing when the context cannot be read', () => {
-    const broken: ApprovalContextBase = {
+    const broken: FakeContext = {
       ...context,
       get signingAccount(): ApprovalSigningAccount {
         throw new Error('read');
       },
     };
     expect(create(broken)).toEqual({ ok: false, reason: 'internal-error' });
+    const brokenExtras: FakeContext = {
+      ...context,
+      get label(): string {
+        throw new Error('read');
+      },
+    };
+    expect(create(brokenExtras)).toEqual({ ok: false, reason: 'internal-error' });
   });
 
   test('passes the reason of a failed derivation through', () => {
-    const result = createApproval<FakeSignable, FakeApproval, 'fake-failure'>(context, () => ({
+    const result = createApproval<FakeModel>(context, copyExtras, () => ({
       ok: false,
       reason: 'fake-failure',
     }));
@@ -188,22 +232,40 @@ describe(createApproval.name, () => {
   });
 
   test('shows copies of the account and network, the same ones the chain checks', () => {
-    const seen: ApprovalContextBase[] = [];
-    const result = createApproval<FakeSignable, FakeApproval, 'fake-failure'>(context, shown => {
-      seen.push(shown);
-      return { ok: true, findings: findingsWith() };
-    });
-    const [shown] = seen;
-    expect(result.ok && result.approval.signingAccount).toEqual(context.signingAccount);
-    expect(result.ok && result.approval.signingAccount).not.toBe(context.signingAccount);
-    expect(result.ok && result.approval.network).not.toBe(context.network);
-    expect(result.ok && result.approval.signingAccount).toBe(shown?.signingAccount);
-    expect(result.ok && result.approval.network).toBe(shown?.network);
+    const { approval, shown } = createSeeing(context);
+    expect(approval.signingAccount).toEqual(context.signingAccount);
+    expect(approval.signingAccount).not.toBe(context.signingAccount);
+    expect(approval.network).not.toBe(context.network);
+    expect(approval.signingAccount).toBe(shown.signingAccount);
+    expect(approval.network).toBe(shown.network);
+  });
+
+  test.each<[string, ApprovalRequester]>([
+    ['an in-app requester', { source: 'internal' }],
+    ['a connected requester', connected],
+    ['a requester in a frame', { ...connected, frameOrigin: 'https://embed.example' }],
+  ])('hands the chain a copy of %s', (_, requester) => {
+    const { shown } = createSeeing(withRequester(requester));
+    expect(shown.requester).toEqual(requester);
+    expect(shown.requester).not.toBe(requester);
+  });
+
+  test('reads what the chain adds once and hands the chain that copy', () => {
+    const reads = { count: 0 };
+    const changing: FakeContext = {
+      ...context,
+      get label(): string {
+        reads.count += 1;
+        return `label-${reads.count}`;
+      },
+    };
+    expect(createSeeing(changing).shown.label).toEqual('label-1');
+    expect(reads.count).toEqual(1);
   });
 
   test('reads the account once, so the one it checks is the one it shows', () => {
     const reads = { count: 0 };
-    const changing: ApprovalContextBase = {
+    const changing: FakeContext = {
       ...context,
       get signingAccount(): ApprovalSigningAccount {
         reads.count += 1;

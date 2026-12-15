@@ -92,7 +92,9 @@ export type {
   ApprovalReason,
   ApprovalReasonTarget,
   ApprovalRequester,
+  ApprovalRequesterBlockReason,
   ApprovalRequesterView,
+  ApprovalRequesterWarningReason,
   ApprovalResult,
   ApprovalSigner,
   ApprovalSigningAccount,
@@ -103,6 +105,8 @@ export { approvalReasonTargets } from './approval/approval-state';
 export type { ApprovalOriginDisplay } from './approval/approval-format';
 export { displayOrigin, splitTrailingZeros } from './approval/approval-format';
 export type {
+  StacksApprovalBlockReason,
+  StacksApprovalWarningReason,
   StacksTransactionApproval,
   StacksTransactionApprovalContext,
   StacksTransactionApprovalResult,
@@ -114,6 +118,7 @@ export type {
   BitcoinApprovalAddressType,
   BitcoinApprovalAmount,
   BitcoinApprovalAmountSource,
+  BitcoinApprovalBlockReason,
   BitcoinApprovalData,
   BitcoinApprovalFeeRate,
   BitcoinApprovalHex,
@@ -139,6 +144,7 @@ export type {
   BitcoinApprovalTotal,
   BitcoinApprovalTotals,
   BitcoinApprovalTransaction,
+  BitcoinApprovalWarningReason,
   BitcoinPsbtApproval,
   BitcoinPsbtApprovalContext,
   BitcoinPsbtApprovalFailure,

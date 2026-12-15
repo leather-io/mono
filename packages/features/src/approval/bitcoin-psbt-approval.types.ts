@@ -4,12 +4,53 @@ import type {
   PsbtApprovalFeeRate,
   PsbtApprovalInputStatus,
   PsbtApprovalReadingFailure,
+  PsbtApprovalSighashCaution,
   PsbtApprovalSighashName,
+  PsbtApprovalSighashRefusal,
   PsbtApprovalTaprootKeyPath,
 } from '@leather.io/bitcoin';
 import type { BitcoinNetworkModes } from '@leather.io/models';
 
-import type { ApprovalBase, ApprovalContextBase, ApprovalResult } from './approval.types';
+import type {
+  ApprovalBase,
+  ApprovalContextBase,
+  ApprovalRequesterBlockReason,
+  ApprovalRequesterWarningReason,
+  ApprovalResult,
+} from './approval.types';
+
+export type BitcoinApprovalBlockReason =
+  | ApprovalRequesterBlockReason
+  | PsbtApprovalSighashRefusal
+  | 'network-mismatch'
+  | 'account-mismatch'
+  | 'message-signing-transaction'
+  | 'descriptor-signing-unsupported'
+  | 'duplicate-input'
+  | 'wallet-utxo-mismatch'
+  | 'invalid-previous-transaction'
+  | 'unproven-account-input'
+  | 'inconsistent-input-scripts'
+  | 'inconsistent-taproot-data'
+  | 'outputs-exceed-inputs'
+  | 'sign-index-out-of-range'
+  | 'sign-index-not-owned'
+  | 'sign-index-finalized'
+  | 'nothing-to-sign'
+  | 'input-data-missing'
+  | 'ledger-unsupported-spend'
+  | 'broadcast-incomplete';
+
+export type BitcoinApprovalWarningReason =
+  | ApprovalRequesterWarningReason
+  | PsbtApprovalSighashCaution
+  | 'unverified-amount'
+  | 'shared-input-signature'
+  | 'high-fee'
+  | 'taproot-script-path'
+  | 'taproot-script-tree'
+  | 'non-address-output'
+  | 'truncated-value';
 
 export interface BitcoinAccountKeys {
   nativeSegwit?: string;
@@ -28,7 +69,7 @@ export interface BitcoinPsbtApprovalContext extends ApprovalContextBase {
   accountKeys: BitcoinAccountKeys;
   walletUtxos: BitcoinWalletUtxo[];
   previousTransactions?: string[];
-  referenceFeeRate?: number;
+  referenceFeeRate: number;
 }
 
 export type BitcoinApprovalSighash = PsbtApprovalSighashName;
@@ -80,8 +121,8 @@ export type BitcoinApprovalSpend =
 export type BitcoinApprovalOwner = 'account' | 'shared' | 'other' | 'unknown';
 
 export type BitcoinApprovalInputSigning =
-  | { status: 'will-sign'; sighash: BitcoinApprovalSighash }
-  | { status: 'not-signed' };
+  | { status: 'will-sign'; sighash: BitcoinApprovalSighash | null }
+  | { status: 'will-not-sign' };
 
 export type BitcoinApprovalInputStatus = PsbtApprovalInputStatus;
 
@@ -101,7 +142,7 @@ export interface BitcoinApprovalInput {
   owner: BitcoinApprovalOwner;
   spend: BitcoinApprovalSpend | null;
   signing: BitcoinApprovalInputSigning;
-  status: BitcoinApprovalInputStatus;
+  psbtStatus: BitcoinApprovalInputStatus;
 }
 
 export type BitcoinApprovalOutputCommitment = 'all-signatures' | 'some-signatures' | 'none';
@@ -171,7 +212,12 @@ export interface BitcoinPsbtSignable {
   broadcast: boolean;
 }
 
-export interface BitcoinPsbtApproval extends ApprovalBase<BitcoinPsbtSignable> {
+export interface BitcoinPsbtApproval
+  extends ApprovalBase<
+    BitcoinPsbtSignable,
+    BitcoinApprovalBlockReason,
+    BitcoinApprovalWarningReason
+  > {
   bitcoinNetwork: BitcoinNetworkModes;
   accountAddresses: BitcoinAccountAddresses;
   transaction: BitcoinApprovalTransaction;

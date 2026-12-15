@@ -93,6 +93,13 @@ export type ApprovalBlockReason =
 
 export type ApprovalReason = ApprovalWarningReason | ApprovalBlockReason;
 
+export type ApprovalRequesterWarningReason = Extract<ApprovalWarningReason, 'embedded-requester'>;
+
+export type ApprovalRequesterBlockReason = Extract<
+  ApprovalBlockReason,
+  'invalid-requester-origin' | 'requester-not-connected'
+>;
+
 export type ApprovalReasonTarget =
   | 'requester'
   | 'network'
@@ -107,15 +114,19 @@ export type ApprovalReasonTarget =
   | 'outputs'
   | 'signing';
 
-export type ApprovalState<TSignable> =
+export type ApprovalState<
+  TSignable,
+  TBlockReason extends ApprovalBlockReason = ApprovalBlockReason,
+  TWarningReason extends ApprovalWarningReason = ApprovalWarningReason,
+> =
   | { status: 'ready'; notes: ApprovalNoteReason[]; signable: TSignable }
   | {
       status: 'warned';
-      reasons: ApprovalWarningReason[];
+      reasons: TWarningReason[];
       notes: ApprovalNoteReason[];
       signable: TSignable;
     }
-  | { status: 'blocked'; reasons: ApprovalBlockReason[] };
+  | { status: 'blocked'; reasons: TBlockReason[] };
 
 export interface ApprovalContextBase {
   requester: ApprovalRequester;
@@ -123,11 +134,15 @@ export interface ApprovalContextBase {
   network: ApprovalNetwork;
 }
 
-export interface ApprovalBase<TSignable> {
+export interface ApprovalBase<
+  TSignable,
+  TBlockReason extends ApprovalBlockReason = ApprovalBlockReason,
+  TWarningReason extends ApprovalWarningReason = ApprovalWarningReason,
+> {
   requester: ApprovalRequesterView;
   signingAccount: ApprovalSigningAccount;
   network: ApprovalNetwork;
-  state: ApprovalState<TSignable>;
+  state: ApprovalState<TSignable, TBlockReason, TWarningReason>;
 }
 
 export type ApprovalResult<TApproval, TFailure> =

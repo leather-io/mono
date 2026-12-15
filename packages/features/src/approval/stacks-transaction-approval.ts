@@ -8,8 +8,9 @@ import {
 } from '@leather.io/stacks';
 
 import { createApproval } from './approval-model';
-import type { ApprovalWarningReason } from './approval.types';
 import type {
+  StacksApprovalBlockReason,
+  StacksApprovalWarningReason,
   StacksTransactionApproval,
   StacksTransactionApprovalContext,
   StacksTransactionApprovalResult,
@@ -18,7 +19,7 @@ import type {
 const highFeeMicroStx = BigInt(HIGH_FEE_AMOUNT_STX) * 10n ** BigInt(STX_DECIMALS);
 
 function getTransactionWarningReasons({ cautions, fee }: StacksTransactionReading) {
-  const reasons: ApprovalWarningReason[] = [...cautions];
+  const reasons: StacksApprovalWarningReason[] = [...cautions];
   if (fee.payer === 'sender' && fee.senderFee > highFeeMicroStx) reasons.push('high-fee');
   return reasons;
 }
@@ -36,22 +37,34 @@ function copyExpectedSender(expectedSender: StacksExpectedSender): StacksExpecte
   };
 }
 
+interface StacksApprovalExtras {
+  expectedSender: StacksExpectedSender;
+  chainId: number;
+}
+
+interface StacksApprovalModel {
+  context: StacksTransactionApprovalContext;
+  extras: StacksApprovalExtras;
+  signable: StacksSignable;
+  approval: StacksTransactionApproval;
+  failure: StacksTransactionApprovalFailure;
+  blockReason: StacksApprovalBlockReason;
+  warningReason: StacksApprovalWarningReason;
+}
+
+function copyStacksExtras({
+  expectedSender,
+  chainId,
+}: StacksTransactionApprovalContext): StacksApprovalExtras {
+  return { expectedSender: copyExpectedSender(expectedSender), chainId };
+}
+
 export function createStacksTransactionApproval(
   serializedTransaction: unknown,
   context: StacksTransactionApprovalContext
 ): StacksTransactionApprovalResult {
-  return createApproval<
-    StacksSignable,
-    StacksTransactionApproval,
-    StacksTransactionApprovalFailure
-  >(context, shown => {
-    const expectedSender = copyExpectedSender(context.expectedSender);
-    const { chainId } = context;
-    const result = readStacksTransaction(serializedTransaction, {
-      ...shown,
-      expectedSender,
-      chainId,
-    });
+  return createApproval<StacksApprovalModel>(context, copyStacksExtras, shown => {
+    const result = readStacksTransaction(serializedTransaction, shown);
     if (!result.ok) return result;
     const { reading } = result;
     return {
@@ -63,7 +76,7 @@ export function createStacksTransactionApproval(
         toApproval(base) {
           return {
             ...base,
-            expectedSender,
+            expectedSender: shown.expectedSender,
             transactionNetwork: reading.transactionNetwork,
             sender: reading.sender,
             signerMembership: reading.signerMembership,

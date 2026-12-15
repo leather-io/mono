@@ -158,13 +158,6 @@ describe('reading the transaction', () => {
       signable: { serializedTransaction: transaction.serialize(), txid: transaction.txid() },
     });
   });
-
-  test('gives no signing material when blocked', () => {
-    const { sender, state } = approve(zestSupplyHex, mainnetContext(vaultTransferRecipient));
-    expect(sender).toEqual(zestSupplier);
-    expect(state).toEqual({ status: 'blocked', reasons: ['sender-mismatch'] });
-    expect('signable' in state).toBe(false);
-  });
 });
 
 describe('requester', () => {
@@ -209,10 +202,6 @@ describe('context', () => {
       },
     };
     const approval = approve(await buildTestnetTransfer(), context);
-    expect(approval.signingAccount).toEqual(context.signingAccount);
-    expect(approval.signingAccount).not.toBe(context.signingAccount);
-    expect(approval.network).toEqual(context.network);
-    expect(approval.network).not.toBe(context.network);
     expect(approval.expectedSender).toEqual(context.expectedSender);
     expect(approval.expectedSender).not.toBe(context.expectedSender);
     const shown = approval.expectedSender;

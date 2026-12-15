@@ -272,6 +272,85 @@ describe(readPsbtForApproval.name, () => {
     ]);
   });
 
+  test('marks a taproot output made from the native segwit key as inconsistent', () => {
+    const nativeXOnly = nativeSegwitKey.slice(1);
+    const plain = btc.p2tr(nativeXOnly, undefined, network);
+    const tree = treeOf(nativeXOnly, btc.p2tr_pk(otherXOnly).script);
+    const treeInputWithRoot = {
+      ...witnessInput(tree.script, 50_000n, secondTxid),
+      tapMerkleRoot: tree.tapMerkleRoot,
+    };
+    const [standard, named, tweaked, unnamed] = readInputs([
+      witnessInput(plain.script),
+      { ...witnessInput(plain.script), index: 1, tapInternalKey: nativeXOnly },
+      { ...treeInputWithRoot, tapInternalKey: nativeXOnly },
+      { ...treeInputWithRoot, index: 1 },
+    ]);
+    expect(standard?.accountMatch).toEqual({ kind: 'inconsistent' });
+    expect(named?.accountMatch).toEqual({ kind: 'inconsistent' });
+    expect(tweaked?.accountMatch).toEqual({ kind: 'inconsistent' });
+    expect(unnamed?.accountMatch).toEqual({ kind: 'none' });
+    const [sameKey] = readInputs([witnessInput(plain.script)], {
+      accountKeys: { nativeSegwit: nativeSegwitKey, taproot: nativeSegwitKey },
+    });
+    expect(sameKey?.accountMatch).toMatchObject({ kind: 'taproot', keyPath: 'standard' });
+  });
+
+  test('refuses more than 2,000 entries keyed by a public key', () => {
+    const signature = new Uint8Array(71).fill(1);
+    const derivation = { fingerprint: 1, path: [0, 1] };
+    const transaction = new btc.Transaction({ allowUnknownOutputs: true });
+    function addSignedInput(index: number) {
+      transaction.addInput(
+        { ...witnessInput(otherWpkh.script), index, partialSig: [[otherKey, signature]] },
+        true
+      );
+    }
+    const half = 1_000;
+    Array.from({ length: half }).forEach(() =>
+      transaction.addOutput({
+        script: otherWpkh.script,
+        amount: 1_000n,
+        bip32Derivation: [[otherKey, derivation]],
+      })
+    );
+    Array.from({ length: half }).forEach((_, index) => addSignedInput(index));
+    expect(failureOf(transaction.toPSBT())).toBeNull();
+    addSignedInput(half);
+    expect(failureOf(transaction.toPSBT())).toEqual('psbt-too-complex');
+  }, 30_000);
+
+  test('reads a multisig input that carries a few public keys', () => {
+    const keys = [nativeSegwitKey, taprootKey, otherKey];
+    const multisig = btc.p2wsh(btc.p2ms(2, keys), network);
+    const derivations = keys.map(
+      (key, index): [Uint8Array, { fingerprint: number; path: number[] }] => [
+        key,
+        { fingerprint: index, path: [0, index] },
+      ]
+    );
+    const transaction = new btc.Transaction();
+    transaction.addOutput({
+      script: multisig.script,
+      amount: 1_000n,
+      bip32Derivation: derivations,
+    });
+    transaction.addInput({
+      ...witnessInput(multisig.script),
+      witnessScript: multisig.witnessScript,
+      bip32Derivation: derivations,
+      partialSig: [[otherKey, new Uint8Array(71).fill(1)]],
+    });
+    [0, 2].forEach(psbtVersion => {
+      const result = read(transaction.toPSBT(psbtVersion));
+      expect(result.ok && result.reading.inputs[0]).toMatchObject({
+        status: 'signed',
+        hasUtxoData: true,
+        accountMatch: { kind: 'none' },
+      });
+    });
+  });
+
   test('rejects required lock times that conflict', () => {
     const inputs = [
       { ...witnessInput(accountWpkh.script), requiredTimeLocktime: 600_000_000 },

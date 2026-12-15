@@ -128,19 +128,31 @@ export const approvalReasonTargets: Record<ApprovalReason, ApprovalReasonTarget>
   'broadcast-incomplete': 'signing',
 };
 
-interface ResolveApprovalStateArgs<TSignable> {
-  blockReasons: ApprovalBlockReason[];
-  warningReasons: ApprovalWarningReason[];
+interface ResolveApprovalStateArgs<
+  TSignable,
+  TBlockReason extends ApprovalBlockReason,
+  TWarningReason extends ApprovalWarningReason,
+> {
+  blockReasons: TBlockReason[];
+  warningReasons: TWarningReason[];
   noteReasons: ApprovalNoteReason[];
   signable: TSignable;
 }
 
-export function resolveApprovalState<TSignable>({
+export function resolveApprovalState<
+  TSignable,
+  TBlockReason extends ApprovalBlockReason = ApprovalBlockReason,
+  TWarningReason extends ApprovalWarningReason = ApprovalWarningReason,
+>({
   blockReasons,
   warningReasons,
   noteReasons,
   signable,
-}: ResolveApprovalStateArgs<TSignable>): ApprovalState<TSignable> {
+}: ResolveApprovalStateArgs<TSignable, TBlockReason, TWarningReason>): ApprovalState<
+  TSignable,
+  TBlockReason,
+  TWarningReason
+> {
   const orderedBlockReasons = orderReasons(blockReasons, blockReasonRanks);
   if (orderedBlockReasons.length > 0) return { status: 'blocked', reasons: orderedBlockReasons };
   const orderedWarningReasons = orderReasons(warningReasons, warningReasonRanks);

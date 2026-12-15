@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 
-import { readHexInput } from './read-hex-input';
+import { isEvenLengthHex, readHexInput } from './read-hex-input';
 
 describe(readHexInput.name, () => {
   test('returns lower case hex without the prefix', () => {
@@ -19,5 +19,15 @@ describe(readHexInput.name, () => {
     expect(readHexInput('abcdef', 2)).toEqual({ ok: false, reason: 'too-large' });
     expect(readHexInput('0xzzzzzz', 2)).toEqual({ ok: false, reason: 'too-large' });
     expect(readHexInput('0xabcd', 2).ok).toEqual(true);
+  });
+});
+
+describe(isEvenLengthHex.name, () => {
+  test.each([[''], ['ab'], ['ABcd']])('accepts %j', text => {
+    expect(isEvenLengthHex(text)).toEqual(true);
+  });
+
+  test.each([['a'], ['abc'], ['zz'], ['0xab']])('rejects %j', text => {
+    expect(isEvenLengthHex(text)).toEqual(false);
   });
 });
