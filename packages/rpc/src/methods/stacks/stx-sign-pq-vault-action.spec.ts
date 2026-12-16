@@ -1,6 +1,13 @@
-import { stxSignPqVaultAction } from './stx-sign-pq-vault-action';
+import {
+  stxSignPqVaultAction,
+  stxSignPqVaultActionRegisterResultSchema,
+  stxSignPqVaultActionRotateKeyResultSchema,
+  stxSignPqVaultActionWithdrawStxResultSchema,
+} from './stx-sign-pq-vault-action';
 
 const recipient = 'ST2CY5V39NHDPWSXMW9QDT3HC3GD6Q6XX4CFRK9AG';
+const key = '0000000a00000007' + 'ab'.repeat(40);
+const signature = 'cd'.repeat(1380);
 
 describe('`stx_signPqVaultAction` schema', () => {
   test('that it accepts register', () => {
@@ -62,5 +69,35 @@ describe('`stx_signPqVaultAction` schema', () => {
   test('that it rejects an unknown action', () => {
     const result = stxSignPqVaultAction.params.safeParse({ action: 'withdraw-token' });
     expect(result.success).toBe(false);
+  });
+});
+
+describe('`stx_signPqVaultAction` result', () => {
+  test('that register returns a key', () => {
+    expect(stxSignPqVaultActionRegisterResultSchema.safeParse({ key }).success).toBe(true);
+  });
+
+  test('that withdraw-stx returns a signature and an optional next key', () => {
+    expect(stxSignPqVaultActionWithdrawStxResultSchema.safeParse({ signature }).success).toBe(true);
+    expect(
+      stxSignPqVaultActionWithdrawStxResultSchema.safeParse({ signature, nextKey: key }).success
+    ).toBe(true);
+  });
+
+  test('that rotate-key requires a next key', () => {
+    expect(stxSignPqVaultActionRotateKeyResultSchema.safeParse({ signature }).success).toBe(false);
+    expect(
+      stxSignPqVaultActionRotateKeyResultSchema.safeParse({ signature, nextKey: key }).success
+    ).toBe(true);
+  });
+
+  test.each([
+    { key: key.slice(2) },
+    { key: key.toUpperCase() },
+    { signature: signature.slice(2) },
+    { signature, nextKey: key.slice(2) },
+    {},
+  ])('that it rejects %o', result => {
+    expect(stxSignPqVaultAction.result.safeParse(result).success).toBe(false);
   });
 });

@@ -1,7 +1,13 @@
 import { sha256 } from '@noble/hashes/sha256';
 import { bytesToHex, hexToBytes, utf8ToBytes } from '@noble/hashes/utils';
 
-import { createLmsPublicKey, signLmOtsMessage, signLmsMessage, verifyLmsSignature } from './lms';
+import {
+  createLmsPublicKey,
+  isLmsPublicKey,
+  signLmOtsMessage,
+  signLmsMessage,
+  verifyLmsSignature,
+} from './lms';
 
 const rfcSeed = hexToBytes('202122232425262728292a2b2c2d2e2f3031323334353637');
 const rfcIdentifier = hexToBytes('404142434445464748494a4b4c4d4e4f');
@@ -45,6 +51,29 @@ describe(signLmOtsMessage.name, () => {
     );
     expect(otsSignature).toEqual(rfcSignature.slice(4, 1256));
   });
+
+  test.each([-1, 2 ** 32, 1.5])('throws on leaf %s instead of wrapping it', leaf => {
+    expect(() =>
+      signLmOtsMessage({ seed: rfcSeed, identifier: rfcIdentifier, leaf, message: rfcMessage })
+    ).toThrow('LMS leaf must be an integer from 0 to 4294967295');
+  });
+});
+
+describe(isLmsPublicKey.name, () => {
+  test('accepts height-5 and height-20 keys', () => {
+    expect(isLmsPublicKey(vaultPublicKey)).toBe(true);
+    expect(isLmsPublicKey(rfcPublicKey)).toBe(true);
+  });
+
+  test('rejects a wrong length, LMS type or LM-OTS type', () => {
+    const wrongLmsType = vaultPublicKey.slice();
+    wrongLmsType[3] = 0x05;
+    const wrongOtsType = vaultPublicKey.slice();
+    wrongOtsType[7] = 0x08;
+    expect(isLmsPublicKey(vaultPublicKey.slice(1))).toBe(false);
+    expect(isLmsPublicKey(wrongLmsType)).toBe(false);
+    expect(isLmsPublicKey(wrongOtsType)).toBe(false);
+  });
 });
 
 describe(createLmsPublicKey.name, () => {
@@ -67,6 +96,7 @@ describe(signLmsMessage.name, () => {
       identifier: vaultIdentifier,
       leaf: 7,
       message,
+      publicKey: vaultPublicKey,
     });
     expect(signature).toHaveLength(1380);
     expect(verifyLmsSignature({ publicKey: vaultPublicKey, message, signature })).toEqual({
@@ -77,8 +107,26 @@ describe(signLmsMessage.name, () => {
 
   test.each([-1, 32, 1.5])('throws on leaf %s', leaf => {
     expect(() =>
-      signLmsMessage({ seed: vaultSeed, identifier: vaultIdentifier, leaf, message })
+      signLmsMessage({
+        seed: vaultSeed,
+        identifier: vaultIdentifier,
+        leaf,
+        message,
+        publicKey: vaultPublicKey,
+      })
     ).toThrow('LMS leaf must be an integer from 0 to 31');
+  });
+
+  test('throws when the key material does not build the vault key', () => {
+    expect(() =>
+      signLmsMessage({
+        seed: vaultSeed,
+        identifier: vaultIdentifier,
+        leaf: 0,
+        message,
+        publicKey: rfcPublicKey,
+      })
+    ).toThrow('LMS key material does not match the vault public key');
   });
 });
 

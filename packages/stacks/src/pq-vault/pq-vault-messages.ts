@@ -1,7 +1,11 @@
 import { Cl, serializeCVBytes } from '@stacks/transactions';
 
-const vaultPublicKeyLength = 48;
+import { isLmsPublicKey } from './lms';
+
 const stxAsset = 'stx';
+const mainnetChainId = 1;
+const mainnetPrefixes = ['SP', 'SM'];
+const testnetPrefixes = ['ST', 'SN'];
 
 interface PqVaultMessageBaseArgs {
   vault: string;
@@ -21,8 +25,14 @@ interface CreatePqVaultRotationMessageArgs extends PqVaultMessageBaseArgs {
 }
 
 function assertVaultPublicKey(key: Uint8Array) {
-  if (key.length !== vaultPublicKeyLength)
-    throw new Error(`Vault public key must be ${vaultPublicKeyLength} bytes`);
+  if (!isLmsPublicKey(key))
+    throw new Error('Vault public key must be a 48-byte SHA-256/192 W4 LMS public key');
+}
+
+function assertPrincipalOnChain(principal: string, chainId: number | bigint) {
+  const prefixes = BigInt(chainId) === BigInt(mainnetChainId) ? mainnetPrefixes : testnetPrefixes;
+  if (!prefixes.includes(principal.slice(0, 2)))
+    throw new Error(`Recipient ${principal} is not an address on chain ${chainId}`);
 }
 
 export function createPqVaultWithdrawalMessage({
@@ -35,6 +45,7 @@ export function createPqVaultWithdrawalMessage({
   nextKey,
 }: CreatePqVaultWithdrawalMessageArgs) {
   if (nextKey) assertVaultPublicKey(nextKey);
+  assertPrincipalOnChain(recipient, chainId);
   return serializeCVBytes(
     Cl.tuple({
       vault: Cl.principal(vault),

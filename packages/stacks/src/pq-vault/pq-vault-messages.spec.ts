@@ -66,7 +66,49 @@ describe(createPqVaultWithdrawalMessage.name, () => {
         recipient,
         nextKey: nextKey.slice(1),
       })
-    ).toThrow('Vault public key must be 48 bytes');
+    ).toThrow('Vault public key must be a 48-byte SHA-256/192 W4 LMS public key');
+  });
+
+  test('throws on a next key with the wrong LM-OTS type', () => {
+    const wrongType = nextKey.slice();
+    wrongType[7] = 0x08;
+    expect(() =>
+      createPqVaultWithdrawalMessage({
+        vault,
+        chainId,
+        owner,
+        keyIndex,
+        amount,
+        recipient,
+        nextKey: wrongType,
+      })
+    ).toThrow('Vault public key must be a 48-byte SHA-256/192 W4 LMS public key');
+  });
+
+  test('throws on a mainnet recipient on testnet', () => {
+    expect(() =>
+      createPqVaultWithdrawalMessage({
+        vault,
+        chainId,
+        owner,
+        keyIndex,
+        amount,
+        recipient: 'SP2CY5V39NHDPWSXMW9QDT3HC3GD6Q6XX4CDFJ5R2',
+      })
+    ).toThrow('is not an address on chain 2147483648');
+  });
+
+  test('throws on a testnet recipient on mainnet', () => {
+    expect(() =>
+      createPqVaultWithdrawalMessage({
+        vault,
+        chainId: 1,
+        owner,
+        keyIndex,
+        amount,
+        recipient,
+      })
+    ).toThrow('is not an address on chain 1');
   });
 });
 
@@ -86,6 +128,7 @@ describe('signing a vault withdrawal', () => {
       identifier: vaultIdentifier,
       leaf: 0,
       message,
+      publicKey: vaultPublicKey,
     });
     expect(bytesToHex(signature)).toEqual(leafZeroSignature);
     expect(bytesToHex(sha256(signature))).toEqual(
@@ -103,6 +146,7 @@ describe('signing a vault withdrawal', () => {
       identifier: vaultIdentifier,
       leaf: 31,
       message,
+      publicKey: vaultPublicKey,
     });
     expect(bytesToHex(sha256(signature))).toEqual(
       'd2644c13eeac5dada7eac62f1d3e8e0f3131a7d536c8a54372ab3fc9bd4de33c'
