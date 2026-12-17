@@ -24,10 +24,8 @@ function ApprovalRecipientNameValue({ name }: ApprovalRecipientNameProps) {
   );
 
   if (name.kind === 'bns') {
-    const caution = name.caution?.trim();
-    const detail = [caution, name.source?.trim()].filter(Boolean).join(' ');
     return (
-      <styled.span textStyle="label.02" minWidth={0} paddingInlineEnd="4em">
+      <styled.span textStyle="label.02" minWidth={0} paddingInlineEnd="6em">
         {value}
         <styled.span
           display="inline-flex"
@@ -35,9 +33,9 @@ function ApprovalRecipientNameValue({ name }: ApprovalRecipientNameProps) {
           alignItems="center"
           height="1lh"
           paddingInlineStart="space.01"
-          marginInlineEnd="-4em"
+          marginInlineEnd="-6em"
         >
-          <ApprovalInfoBadge label="BNS" variant={caution ? 'warning' : 'info'} detail={detail} />
+          <ApprovalInfoBadge label="BNS name" detail={name.source?.trim()} />
         </styled.span>
       </styled.span>
     );
@@ -54,8 +52,7 @@ function ApprovalRecipientNameValue({ name }: ApprovalRecipientNameProps) {
 }
 
 function ApprovalRecipientNameNotes({ name }: ApprovalRecipientNameProps) {
-  if (name.kind === 'bns') return null;
-  const { source } = name;
+  const source = name.kind === 'bns' ? undefined : name.source;
   if (!source && !name.caution) return null;
   return (
     <Stack gap="0">

@@ -384,10 +384,9 @@ describe(ApprovalRecipientRow.name, () => {
   });
 
   test.each([
-    ['Owner changed.', 'Resolved by Leather.', 'warning', 'Owner changed. Resolved by Leather.'],
-    ['Owner changed.', undefined, 'warning', 'Owner changed.'],
-    [undefined, 'Resolved by Leather.', 'info', 'Resolved by Leather.'],
-  ])('shows BNS details on focus for caution %s and source %s', (caution, source, tone, detail) => {
+    ['Owner changed.', 'Resolved by Leather.'],
+    [undefined, 'Resolved by Leather.'],
+  ])('shows the BNS caution %s under the name and the source on focus', (caution, source) => {
     const { container } = render(
       <ApprovalRecipientRow
         address={address}
@@ -395,10 +394,27 @@ describe(ApprovalRecipientRow.name, () => {
       />
     );
 
-    expect(container.textContent).toBe(`Recipientalice.btcBNS${address}`);
-    expect(screen.getByText('BNS').parentElement?.getAttribute('data-approval-badge')).toBe(tone);
-    fireEvent.focus(screen.getByRole('button', { name: 'BNS' }));
-    expect(screen.getByRole('tooltip').textContent).toBe(detail);
+    expect(container.textContent).toBe(`Recipientalice.btcBNS name${caution ?? ''}${address}`);
+    expect(screen.getByText('BNS name').parentElement?.getAttribute('data-approval-badge')).toBe(
+      'info'
+    );
+    fireEvent.focus(screen.getByRole('button', { name: 'BNS name' }));
+    expect(screen.getByRole('tooltip').textContent).toBe(source);
+  });
+
+  test('shows a BNS caution under the name when there is no source', () => {
+    const { container } = render(
+      <ApprovalRecipientRow
+        address={address}
+        name={{ value: 'alice.btc', kind: 'bns', caution: 'Owner changed.' }}
+      />
+    );
+
+    expect(container.textContent).toBe(`Recipientalice.btcBNS nameOwner changed.${address}`);
+    expect(screen.getByText('BNS name').parentElement?.getAttribute('data-approval-badge')).toBe(
+      'info'
+    );
+    expect(screen.queryByRole('button', { name: 'BNS name' })).toBeNull();
   });
 
   test('marks one of your own names in an item of its own, also beside a context label', () => {
@@ -414,7 +430,7 @@ describe(ApprovalRecipientRow.name, () => {
     expect(container.textContent).toBe(`RecipientYour accountSavings· yours${address}`);
     expect(mark.previousElementSibling).toBe(nameElement(container, 'Savings'));
     expect(mark.className).toContain('flex-sh_0');
-    expect(screen.queryByText('BNS')).toBeNull();
+    expect(screen.queryByText('BNS name')).toBeNull();
   });
 
   test.each(contextCases)(
@@ -454,8 +470,8 @@ describe(ApprovalRecipientRow.name, () => {
     expect(name?.className).not.toContain('leather-ff_');
     expect(name?.className).not.toContain(addressFont);
     expect(name?.className).not.toContain(codeFont);
-    expect(screen.getByText('BNS')).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'BNS' })).toBeNull();
+    expect(screen.getByText('BNS name')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'BNS name' })).toBeNull();
     expect(shownAddress(container)).toBe(address);
     expect(container.querySelector(`[class*="${addressFont}"]`)?.className).not.toContain(nameFont);
     expect(container.querySelector('img')).toBeNull();

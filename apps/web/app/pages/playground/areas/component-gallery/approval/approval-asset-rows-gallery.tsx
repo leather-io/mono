@@ -146,7 +146,7 @@ export function ApprovalAssetRowsGallery() {
                   value: 'alice.btc',
                   kind: 'bns',
                   source: 'Leather used BNS to look up the recipient’s address.',
-                  caution: 'The owner changed 3 days ago.',
+                  caution: 'Owner changed 3 days ago',
                 }}
               />
               <ApprovalRecipientRow
