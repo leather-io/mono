@@ -1,3 +1,5 @@
+import { bytesToHex } from '@noble/hashes/utils';
+
 import { compileWshDescriptor, findAccountDescriptorKey } from '@leather.io/bitcoin';
 import { buildUnsignedMultisigBtcTransfer } from '@leather.io/services';
 import { btcToSat, createMoney } from '@leather.io/utils';
@@ -8,8 +10,6 @@ import { useRouteState } from '@app/common/hooks/use-route-state';
 import { formFeeRowValue } from '@app/common/send/utils';
 import { useGenerateUnsignedBitcoinTx } from '@app/common/transactions/bitcoin/use-generate-bitcoin-tx';
 import { type OnChooseFeeArgs } from '@app/components/bitcoin-fees-list/bitcoin-fees-list';
-import { isLedgerSigningCancelledError } from '@app/features/ledger/flow/unwrap-ledger-signing-outcome';
-import { useSignBitcoinTx } from '@app/store/accounts/blockchain/bitcoin/bitcoin.hooks';
 import { useCurrentNativeSegwitAccount } from '@app/store/accounts/blockchain/bitcoin/native-segwit-account.hooks';
 import { useCurrentNetwork } from '@app/store/networks/networks.selectors';
 import { createPolicyAddresses } from '@app/store/policy/policy-addresses';
@@ -31,7 +31,6 @@ export function useBtcChooseFee() {
   const sendFormNavigate = useSendFormNavigate();
   const generateTx = useGenerateUnsignedBitcoinTx();
   const calcMaxSpend = useCalculateMaxBitcoinSpend();
-  const signTx = useSignBitcoinTx();
   const policy = useCurrentPolicy();
   const nativeSegwitAccount = useCurrentNativeSegwitAccount();
   const network = useCurrentNetwork();
@@ -105,24 +104,14 @@ export function useBtcChooseFee() {
       );
       if (!resp) return logger.error('Attempted to generate raw tx, but no tx exists');
 
-      try {
-        const signedTx = await signTx(resp.psbt, resp.signingConfig);
-
-        if (!signedTx) return;
-
-        signedTx.finalize();
-
-        void sendFormNavigate.toConfirmAndSignBtcTransaction({
-          tx: signedTx.hex,
-          recipient: txValues.recipient,
-          fee: feeValue,
-          feeRowValue,
-          time,
-        });
-      } catch (error) {
-        if (isLedgerSigningCancelledError(error)) return;
-        return sendFormNavigate.toErrorPage(error);
-      }
+      void sendFormNavigate.toConfirmAndSignBtcTransaction({
+        psbt: bytesToHex(resp.psbt),
+        signingConfig: resp.signingConfig,
+        recipient: txValues.recipient,
+        fee: feeValue,
+        feeRowValue,
+        time,
+      });
     },
   };
 }

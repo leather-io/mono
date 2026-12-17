@@ -1,9 +1,13 @@
 import { TEST_TESTNET_ACCOUNT_2_BTC_ADDRESS } from '@tests/mocks/constants';
+import { mockTestAccountBtcBroadcastTransaction } from '@tests/mocks/mock-bitcoin-tx';
+import { mockMainnetNsTransactionsTestAccount } from '@tests/mocks/mock-utxos';
 import { SendCryptoAssetSelectors } from '@tests/selectors/send.selectors';
 import { SharedComponentsSelectors } from '@tests/selectors/shared-component.selectors';
 import { getDisplayerAddress, withNbsp } from '@tests/utils';
 
-import { BtcFeeType } from '@leather.io/models';
+import { BITCOIN_API_BASE_URL_TESTNET4, BtcFeeType } from '@leather.io/models';
+
+import { RouteUrls } from '@shared/route-urls';
 
 import { test } from '../../fixtures/fixtures';
 
@@ -81,6 +85,39 @@ test.describe('send btc', () => {
         .innerText();
 
       test.expect(fee).toContain(confirmationFee);
+    });
+
+    test('that confirming the review broadcasts the send once', async ({ sendPage }) => {
+      const broadcastTxid = mockMainnetNsTransactionsTestAccount[0].txid;
+      const broadcastUrl = `${BITCOIN_API_BASE_URL_TESTNET4}/tx`;
+      const broadcasts: string[] = [];
+      sendPage.page.on('request', request => {
+        if (request.method() === 'POST' && request.url() === broadcastUrl)
+          broadcasts.push(request.url());
+      });
+      await mockTestAccountBtcBroadcastTransaction(sendPage.page);
+
+      await sendPage.amountInput.fill('0.00006');
+      await sendPage.recipientInput.fill(TEST_TESTNET_ACCOUNT_2_BTC_ADDRESS);
+      await sendPage.previewBitcoinTransaction();
+      await sendPage.feesListItem.filter({ hasText: BtcFeeType.Low }).click();
+
+      await test.expect(sendPage.confirmationDetails).toBeVisible();
+      test.expect(broadcasts).toHaveLength(0);
+
+      await sendPage.infoCardButton.click();
+      await test
+        .expect(sendPage.page.getByTestId(SendCryptoAssetSelectors.TaprootUtxoWarningDialog))
+        .toBeVisible();
+      await sendPage.page
+        .getByRole('dialog')
+        .getByRole('button', { name: 'I understand, continue' })
+        .click();
+
+      await test
+        .expect(sendPage.page)
+        .toHaveURL(new RegExp(RouteUrls.SentBtcTxSummary.replace(':txId', broadcastTxid)));
+      test.expect(broadcasts).toHaveLength(1);
     });
   });
 });
