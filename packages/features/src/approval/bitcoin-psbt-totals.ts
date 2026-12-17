@@ -1,4 +1,8 @@
-import { type PsbtApprovalReading, estimateFeeRate } from '@leather.io/bitcoin';
+import {
+  type PsbtApprovalFeeRate,
+  type PsbtApprovalReading,
+  estimateFeeRate,
+} from '@leather.io/bitcoin';
 import {
   DEFAULT_MAX_RAW_TX_FEE_RATE_SATS_PER_VBYTE,
   DEFAULT_TRANSACTION_MAXFEE_SATS,
@@ -6,7 +10,6 @@ import {
 } from '@leather.io/constants';
 
 import type {
-  BitcoinApprovalFeeRate,
   BitcoinApprovalOutflow,
   BitcoinApprovalOutput,
   BitcoinApprovalTotal,
@@ -37,7 +40,7 @@ interface TotalsResult {
 
 function exceedsFeeLimits(
   fee: bigint | null,
-  feeRate: BitcoinApprovalFeeRate,
+  feeRate: PsbtApprovalFeeRate,
   referenceFeeRate: number | null
 ) {
   if (fee !== null && fee > BigInt(DEFAULT_TRANSACTION_MAXFEE_SATS)) return true;

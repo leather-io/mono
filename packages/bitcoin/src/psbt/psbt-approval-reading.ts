@@ -19,6 +19,13 @@ import {
   tryOrNull,
 } from './psbt-approval-decode';
 import {
+  maxInputs,
+  maxOutputs,
+  maxPsbtApprovalBytes,
+  maxPublicKeyEntries,
+  maxVerifiedLeaves,
+} from './psbt-approval-limits';
+import {
   type PreviousTransactions,
   getRawPrevout,
   parsePreviousTransactions,
@@ -37,12 +44,7 @@ import type {
 import { scanPsbtMaps } from './psbt-approval-scan';
 import { matchTaproot } from './psbt-approval-taproot';
 
-export const maxPsbtApprovalBytes = 4 * 1024 * 1024;
 const opReturn = 0x6a;
-const maxVerifiedLeaves = 256;
-const maxInputs = 4000;
-const maxOutputs = 4000;
-const maxPublicKeyEntries = 2_000;
 const witnessVersionOne = 0x51;
 const witnessVersionSixteen = 0x60;
 const minWitnessProgramLength = 2;

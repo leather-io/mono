@@ -4,10 +4,11 @@ import { RawPSBTV0 } from '@scure/btc-signer/psbt';
 import { bytesToHex, hexToBytes } from '@stacks/common';
 import fc from 'fast-check';
 
+import type { PsbtApprovalInputStatus } from '@leather.io/bitcoin';
+
 import { createBitcoinPsbtApproval } from './bitcoin-psbt-approval';
 import type {
   BitcoinApprovalAmount,
-  BitcoinApprovalInputStatus,
   BitcoinApprovalOwner,
   BitcoinApprovalTotal,
   BitcoinPsbtApproval,
@@ -338,7 +339,7 @@ export function psbtDrafts(sighashTypes = usualSighashTypes) {
     ),
     lieAmount: fc.bigInt({ min: 1n, max: 50_000n }),
     sighashType: sighashTypes,
-    status: weighted<BitcoinApprovalInputStatus>([12, 'unsigned'], [2, 'signed'], [1, 'finalized']),
+    status: weighted<PsbtApprovalInputStatus>([12, 'unsigned'], [2, 'signed'], [1, 'finalized']),
     hasInternalKey: fc.boolean(),
     inWallet: fc.boolean(),
     asked: weighted([3, true], [1, false]),
@@ -545,7 +546,7 @@ function applyStatus(
   transaction: btc.Transaction,
   index: number,
   input: CaseInput
-): BitcoinApprovalInputStatus {
+): PsbtApprovalInputStatus {
   if (input.status === 'unsigned') return 'unsigned';
   const isReallySigned = signForReal(transaction, index, input);
   if (input.status === 'signed') {

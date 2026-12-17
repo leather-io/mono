@@ -3,9 +3,7 @@ import { hexToBytes } from '@stacks/common';
 import { getSighashName, maxPsbtApprovalBytes } from '@leather.io/bitcoin';
 import { isNumber, readHexInput } from '@leather.io/utils';
 
-import { type Checked, fail, pass } from './bitcoin-psbt-context';
-
-const maxSignIndexes = 10_000;
+import { type Checked, fail, maxSignIndexes, pass } from './bitcoin-psbt-context';
 
 export interface BitcoinPsbtRequest {
   psbt: Uint8Array;

@@ -113,18 +113,14 @@ export type {
 } from './approval/stacks-transaction-approval.types';
 export { createStacksTransactionApproval } from './approval/stacks-transaction-approval';
 export type {
-  BitcoinAccountAddresses,
   BitcoinAccountKeys,
-  BitcoinApprovalAddressType,
   BitcoinApprovalAmount,
   BitcoinApprovalAmountSource,
   BitcoinApprovalBlockReason,
   BitcoinApprovalData,
-  BitcoinApprovalFeeRate,
   BitcoinApprovalHex,
   BitcoinApprovalInput,
   BitcoinApprovalInputSigning,
-  BitcoinApprovalInputStatus,
   BitcoinApprovalLeaf,
   BitcoinApprovalLockTime,
   BitcoinApprovalOutput,
@@ -138,9 +134,7 @@ export type {
   BitcoinApprovalReplacementSignal,
   BitcoinWalletUtxo,
   BitcoinApprovalScript,
-  BitcoinApprovalSighash,
   BitcoinApprovalSpend,
-  BitcoinApprovalTaprootKeyPath,
   BitcoinApprovalTotal,
   BitcoinApprovalTotals,
   BitcoinApprovalTransaction,

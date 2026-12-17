@@ -72,8 +72,6 @@ export interface BitcoinPsbtApprovalContext extends ApprovalContextBase {
   referenceFeeRate: number;
 }
 
-export type BitcoinApprovalSighash = PsbtApprovalSighashName;
-
 export interface BitcoinApprovalHex {
   hex: string;
   truncated: boolean;
@@ -85,10 +83,8 @@ export interface BitcoinApprovalData {
   truncated: boolean;
 }
 
-export type BitcoinApprovalAddressType = PsbtApprovalAddressType;
-
 export type BitcoinApprovalScript =
-  | { kind: 'address'; type: BitcoinApprovalAddressType; address: string }
+  | { kind: 'address'; type: PsbtApprovalAddressType; address: string }
   | { kind: 'op-return'; data: BitcoinApprovalData }
   | { kind: 'unknown'; script: BitcoinApprovalHex };
 
@@ -112,19 +108,15 @@ export interface BitcoinApprovalLeaf {
   leafHash: string;
 }
 
-export type BitcoinApprovalTaprootKeyPath = PsbtApprovalTaprootKeyPath;
-
 export type BitcoinApprovalSpend =
   | { kind: 'native-segwit' }
-  | { kind: 'taproot'; keyPath: BitcoinApprovalTaprootKeyPath; leaves: BitcoinApprovalLeaf[] };
+  | { kind: 'taproot'; keyPath: PsbtApprovalTaprootKeyPath; leaves: BitcoinApprovalLeaf[] };
 
 export type BitcoinApprovalOwner = 'account' | 'shared' | 'other' | 'unknown';
 
 export type BitcoinApprovalInputSigning =
-  | { status: 'will-sign'; sighash: BitcoinApprovalSighash | null }
+  | { status: 'will-sign'; sighash: PsbtApprovalSighashName | null }
   | { status: 'will-not-sign' };
-
-export type BitcoinApprovalInputStatus = PsbtApprovalInputStatus;
 
 export type BitcoinApprovalRelativeLock =
   | { kind: 'none' }
@@ -142,7 +134,7 @@ export interface BitcoinApprovalInput {
   owner: BitcoinApprovalOwner;
   spend: BitcoinApprovalSpend | null;
   signing: BitcoinApprovalInputSigning;
-  psbtStatus: BitcoinApprovalInputStatus;
+  psbtStatus: PsbtApprovalInputStatus;
 }
 
 export type BitcoinApprovalOutputCommitment = 'all-signatures' | 'some-signatures' | 'none';
@@ -159,8 +151,6 @@ export interface BitcoinApprovalOutput {
 
 export type BitcoinApprovalTotal = { status: 'known'; sats: bigint } | { status: 'unknown' };
 
-export type BitcoinApprovalFeeRate = PsbtApprovalFeeRate;
-
 export type BitcoinApprovalFlowDirection = 'pays' | 'receives';
 
 export type BitcoinApprovalOutflow =
@@ -172,7 +162,7 @@ export interface BitcoinApprovalTotals {
   accountReturn: BitcoinApprovalTotal;
   accountOutflow: BitcoinApprovalOutflow;
   fee: BitcoinApprovalTotal;
-  feeRate: BitcoinApprovalFeeRate;
+  feeRate: PsbtApprovalFeeRate;
 }
 
 export type BitcoinApprovalLockTime =
@@ -191,8 +181,6 @@ export interface BitcoinApprovalTransaction {
   replacementSignal: BitcoinApprovalReplacementSignal;
   transactionId: string | null;
 }
-
-export type BitcoinAccountAddresses = PsbtApprovalAccountAddresses;
 
 export type BitcoinSigningKey = 'native-segwit' | 'taproot';
 
@@ -219,7 +207,7 @@ export interface BitcoinPsbtApproval
     BitcoinApprovalWarningReason
   > {
   bitcoinNetwork: BitcoinNetworkModes;
-  accountAddresses: BitcoinAccountAddresses;
+  accountAddresses: PsbtApprovalAccountAddresses;
   transaction: BitcoinApprovalTransaction;
   inputs: BitcoinApprovalInput[];
   outputs: BitcoinApprovalOutput[];

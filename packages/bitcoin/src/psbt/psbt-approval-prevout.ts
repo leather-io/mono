@@ -4,11 +4,12 @@ import { type TransactionInput } from '@scure/btc-signer/psbt';
 import { equalBytes } from '@scure/btc-signer/utils';
 
 import { emptyBytes, toTransactionId, tryOrNull } from './psbt-approval-decode';
+import {
+  maxPreviousTransactionBytes,
+  maxPreviousTransactions,
+  maxPreviousTransactionsBytes,
+} from './psbt-approval-limits';
 import type { PsbtApprovalPrevout } from './psbt-approval-reading.types';
-
-const maxPreviousTransactions = 1_000;
-const maxPreviousTransactionBytes = 4_000_000;
-const maxPreviousTransactionsBytes = 8_000_000;
 
 interface RawPrevout {
   script: Uint8Array;

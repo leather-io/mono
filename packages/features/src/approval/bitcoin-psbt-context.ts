@@ -18,6 +18,7 @@ import type {
 export const maxMoneySats = 21_000_000n * 100_000_000n;
 const transactionIdHex = /^[0-9a-f]{64}$/;
 const maxWalletUtxos = 100_000;
+export const maxSignIndexes = 10_000;
 
 export type Checked<T> = { ok: true; value: T } | { ok: false; reason: BitcoinPsbtApprovalFailure };
 
