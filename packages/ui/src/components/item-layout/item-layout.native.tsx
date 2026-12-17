@@ -15,6 +15,7 @@ interface ItemLayoutProps {
   titleLeft: ReactNode;
   titleRight?: ReactNode;
   gap?: ResponsiveValue<keyof Theme['spacing'], Theme['breakpoints']>;
+  wrap?: boolean;
 }
 export function ItemLayout({
   actionIcon,
@@ -23,12 +24,28 @@ export function ItemLayout({
   titleLeft,
   titleRight,
   gap = '2',
+  wrap,
 }: ItemLayoutProps) {
   const hasRightElement = titleRight || captionRight;
 
   return (
-    <Box flex={1} alignItems="center" flexDirection="row" justifyContent="space-between" gap={gap}>
-      <Box alignItems="flex-start" flex={1} mr="3" overflow="hidden" gap={gap}>
+    <Box
+      flex={1}
+      alignItems="center"
+      flexDirection="row"
+      justifyContent="space-between"
+      gap={gap}
+      flexWrap={wrap ? 'wrap' : undefined}
+    >
+      <Box
+        alignItems="flex-start"
+        flex={wrap ? undefined : 1}
+        flexGrow={wrap ? 1 : undefined}
+        flexBasis={wrap ? 'auto' : undefined}
+        mr="3"
+        overflow="hidden"
+        gap={gap}
+      >
         {isValidElement(titleLeft) ? titleLeft : <Text variant="label02">{titleLeft}</Text>}
         {captionLeft && isValidElement(captionLeft) && captionLeft}
         {captionLeft && isString(captionLeft) && (
@@ -38,7 +55,13 @@ export function ItemLayout({
         )}
       </Box>
       {hasRightElement && (
-        <Box flex={1} alignItems="flex-end" gap={gap}>
+        <Box
+          flex={wrap ? undefined : 1}
+          flexShrink={wrap ? 0 : undefined}
+          flexGrow={wrap ? 1 : undefined}
+          alignItems="flex-end"
+          gap={gap}
+        >
           {isValidElement(titleRight) ? titleRight : <Text variant="label02">{titleRight}</Text>}
           {captionRight && isValidElement(captionRight) && captionRight}
           {captionRight && isString(captionRight) && (

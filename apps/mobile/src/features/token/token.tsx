@@ -1,14 +1,15 @@
 import { ActionButtons } from '@/components/action-buttons';
 import { Balance } from '@/components/balance/balance';
 import { PriceChange } from '@/components/balance/price-change';
-import { type FetchState } from '@/components/loading';
+import { NetworkBadge } from '@/components/network-badge';
 import { Screen } from '@/components/screen/screen';
 import { HeaderTitle } from '@/components/screen/screen-header/components/header-title';
 import { useGlobalSheets } from '@/core/global-sheet-provider';
-import { NetworkBadge } from '@/features/settings/network-badge';
 import { TokenActivity } from '@/features/token/components/token-activity';
 import { TokenDetailsTable } from '@/features/token/components/token-details-table';
 import { TokenOverview } from '@/features/token/components/token-overview';
+import { type FetchState } from '@/queries/fetch-state';
+import { TestId } from '@/shared/test-id';
 
 import { type BlockchainActivityItem, type TokenBalance } from '@leather.io/features';
 import { type FungibleCryptoAsset, isSwappableAsset } from '@leather.io/models';
@@ -58,7 +59,7 @@ export function Token({
   return (
     <Screen>
       <Screen.Header
-        centerElement={<HeaderTitle title={title} />}
+        centerElement={<HeaderTitle title={title} testID={TestId.tokenDetailsTitle} />}
         rightElement={<NetworkBadge />}
       />
       <TokenActivity

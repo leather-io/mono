@@ -2,7 +2,7 @@ import { useRef } from 'react';
 
 import { SettingsList } from '@/components/settings/settings-list';
 import { SettingsListItem } from '@/components/settings/settings-list-item';
-import { useToastContext } from '@/components/toast/toast-context';
+import { useToastContext } from '@/core/toast/toast-context';
 import { AccountAddress } from '@/features/account/components/account-address';
 import { AccountCard } from '@/features/account/components/account-card';
 import { AccountBalance } from '@/features/balances/total-balance';
@@ -109,12 +109,14 @@ function ConfigureAccount({ fingerprint, accountIndex, account }: ConfigureAccou
                 title={t`Hide account`}
                 icon={<Eye1ClosedIcon />}
                 onPress={toggleHideAccount}
+                testID={TestId.accountSettingsHideAccountButton}
               />
             ) : (
               <SettingsListItem
                 title={t`Reveal account`}
                 icon={<Eye1Icon />}
                 onPress={toggleHideAccount}
+                testID={TestId.accountSettingsRevealAccountButton}
               />
             )}
           </SettingsList>

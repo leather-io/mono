@@ -110,7 +110,34 @@ export function DetailLocationRow({
   );
 }
 
-export function DetailRow({ label, children }: { label: string; children: ReactNode }) {
+interface DetailRowProps {
+  label: string;
+  stacked?: boolean;
+  children: ReactNode;
+}
+
+export function DetailRow({ label, stacked = false, children }: DetailRowProps) {
+  if (stacked) {
+    return (
+      <Flex
+        direction="column"
+        gap="space.01"
+        px="space.04"
+        py="space.03"
+        borderTopWidth="1px"
+        borderTopStyle="solid"
+        borderTopColor="ink.border-transparent"
+      >
+        <styled.span textStyle="caption.01" color="ink.text-subdued">
+          {label}
+        </styled.span>
+        <Box textStyle="label.02" minWidth={0}>
+          {children}
+        </Box>
+      </Flex>
+    );
+  }
+
   return (
     <Flex
       justifyContent="space-between"

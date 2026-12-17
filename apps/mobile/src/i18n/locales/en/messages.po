@@ -30,7 +30,7 @@ msgstr " since {date}"
 msgid "{accountIdentifierType, select, native_segwit {Native Segwit address} taproot {Taproot address} bns {BNS name} stacks {Stacks address} other {Unknown}}"
 msgstr "{accountIdentifierType, select, native_segwit {Native Segwit address} taproot {Taproot address} bns {BNS name} stacks {Stacks address} other {Unknown}}"
 
-#: src/features/approver/components/fees/bitcoin-fee-option.tsx:41
+#: src/features/approver/components/fees/bitcoin-fee-option.tsx:43
 msgid "{feeRate} sats/vB · {formattedQuoteFee}"
 msgstr "{feeRate} sats/vB · {formattedQuoteFee}"
 
@@ -38,7 +38,7 @@ msgstr "{feeRate} sats/vB · {formattedQuoteFee}"
 msgid "{hiddenAccountsLength, plural, one {# hidden account} other {# hidden accounts}}"
 msgstr "{hiddenAccountsLength, plural, one {# hidden account} other {# hidden accounts}}"
 
-#: src/components/home/components/manage-tokens-footer.tsx:57
+#: src/features/home/components/manage-tokens-footer.tsx:57
 msgid "{hiddenCount, plural, one {# hidden token} other {# hidden tokens}}"
 msgstr "{hiddenCount, plural, one {# hidden token} other {# hidden tokens}}"
 
@@ -84,27 +84,27 @@ msgstr "{themePreference, select, light {Light} dark {Dark} system {System} othe
 msgid "<0>{assetName}</0> has no available receiving options right now."
 msgstr "<0>{assetName}</0> has no available receiving options right now."
 
-#: src/features/approver/utils.tsx:49
+#: src/features/approver/utils.tsx:44
 msgid "~1 hour+"
 msgstr "~1 hour+"
 
-#: src/features/approver/utils.tsx:51
+#: src/features/approver/utils.tsx:46
 msgid "~10 – 20min"
 msgstr "~10 – 20min"
 
-#: src/features/approver/utils.tsx:50
+#: src/features/approver/utils.tsx:45
 msgid "~30 min"
 msgstr "~30 min"
 
-#: src/features/approver/utils.tsx:61
+#: src/features/approver/utils.tsx:56
 msgid "1–2 minutes"
 msgstr "1–2 minutes"
 
-#: src/features/approver/utils.tsx:63
+#: src/features/approver/utils.tsx:58
 msgid "10 seconds"
 msgstr "10 seconds"
 
-#: src/features/approver/utils.tsx:62
+#: src/features/approver/utils.tsx:57
 msgid "20–30 seconds"
 msgstr "20–30 seconds"
 
@@ -141,8 +141,8 @@ msgstr "Account label"
 msgid "Account name cannot be empty"
 msgstr "Account name cannot be empty"
 
-#: src/components/activity/activity-with-account.screen.tsx:24
-#: src/components/activity/activity-without-account-screen.tsx:9
+#: src/features/activity/activity-with-account.screen.tsx:24
+#: src/features/activity/activity-without-account-screen.tsx:9
 #: src/features/navigation/tab-layout.tsx:60
 #: src/features/token/components/token-activity.tsx:40
 msgid "Activity"
@@ -150,7 +150,7 @@ msgstr "Activity"
 
 #: src/features/account/components/create-wallet-card.tsx:22
 #: src/features/account/sheets/add-account-sheet.tsx:26
-#: src/features/settings/wallet-and-accounts/wallet-card.tsx:143
+#: src/features/settings/wallet-and-accounts/wallet-card.tsx:144
 msgid "Add account"
 msgstr "Add account"
 
@@ -190,7 +190,7 @@ msgstr "Add your first NFT by buying or transferring from another account."
 msgid "Add, configure and remove"
 msgstr "Add, configure and remove"
 
-#: src/features/settings/wallet-and-accounts/wallet-card.tsx:143
+#: src/features/settings/wallet-and-accounts/wallet-card.tsx:144
 msgid "Adding account..."
 msgstr "Adding account..."
 
@@ -263,7 +263,7 @@ msgstr "Allow collection of data"
 msgid "Amount must be greater than zero"
 msgstr "Amount must be greater than zero"
 
-#: src/features/account/components/available-account-balance.tsx:38
+#: src/features/account/components/available-account-balance.tsx:39
 msgid "Amount of tokens you can actually send or spend right now. We calculate it by taking your total balance and removing:"
 msgstr "Amount of tokens you can actually send or spend right now. We calculate it by taking your total balance and removing:"
 
@@ -364,7 +364,7 @@ msgstr "App Store"
 msgid "Apply"
 msgstr "Apply"
 
-#: src/features/approver/components/approver-buttons/index.tsx:29
+#: src/features/approver/components/approver-buttons/approver-buttons.tsx:29
 msgid "Approve"
 msgstr "Approve"
 
@@ -384,11 +384,11 @@ msgstr "Attributes"
 msgid "Authentication failed"
 msgstr "Authentication failed"
 
-#: src/features/account/components/available-account-balance.tsx:62
+#: src/features/account/components/available-account-balance.tsx:63
 msgid "Available"
 msgstr "Available"
 
-#: src/features/account/components/available-account-balance.tsx:34
+#: src/features/account/components/available-account-balance.tsx:35
 msgid "Available balance"
 msgstr "Available balance"
 
@@ -464,7 +464,7 @@ msgid "BTC, STX, sBTC, USDCx"
 msgstr "BTC, STX, sBTC, USDCx"
 
 #: src/components/action-buttons.tsx:50
-#: src/features/token/components/deposit-token-cell.tsx:60
+#: src/features/token/components/deposit-token-cell.tsx:65
 msgid "Buy"
 msgstr "Buy"
 
@@ -480,9 +480,9 @@ msgstr "By signing, this app can move your assets anytime."
 msgid "Can’t send to the same address"
 msgstr "Can’t send to the same address"
 
-#: src/components/sheets/warning-sheet.layout.tsx:51
-#: src/features/approver/components/approver-buttons/index.tsx:49
-#: src/features/approver/components/approver-buttons/index.tsx:65
+#: src/components/sheets/warning-sheet.layout.tsx:60
+#: src/features/approver/components/approver-buttons/approver-buttons.tsx:49
+#: src/features/approver/components/approver-buttons/approver-buttons.tsx:65
 #: src/features/qr-scanner/use-camera-permission.ts:39
 #: src/features/send/components/recipient/recipient-guard-sheet.tsx:31
 msgid "Cancel"
@@ -526,7 +526,7 @@ msgstr "Clear search"
 msgid "Close the scanner"
 msgstr "Close the scanner"
 
-#: src/features/approver/components/approver-buttons/index.tsx:113
+#: src/features/approver/components/approver-buttons/approver-buttons.tsx:113
 msgid "Close window"
 msgstr "Close window"
 
@@ -540,7 +540,7 @@ msgstr "Code"
 msgid "Collectible Info"
 msgstr "Collectible Info"
 
-#: src/components/home/components/asset-tabs.tsx:30
+#: src/features/home/components/asset-tabs.tsx:30
 msgid "Collectibles"
 msgstr "Collectibles"
 
@@ -595,7 +595,7 @@ msgstr "Contact us"
 msgid "Contacts"
 msgstr "Contacts"
 
-#: src/components/sheets/warning-sheet.layout.tsx:48
+#: src/components/sheets/warning-sheet.layout.tsx:53
 #: src/features/recover-wallet/recover-wallet.layout.tsx:88
 msgid "Continue"
 msgstr "Continue"
@@ -633,11 +633,11 @@ msgstr "Copy"
 msgid "Copy address"
 msgstr "Copy address"
 
-#: src/features/approver/components/approver-buttons/index.tsx:103
+#: src/features/approver/components/approver-buttons/approver-buttons.tsx:103
 msgid "Copy ID"
 msgstr "Copy ID"
 
-#: src/features/ramp/ramp.tsx:67
+#: src/features/ramp/ramp.tsx:68
 msgid "Couldn't load checkout"
 msgstr "Couldn't load checkout"
 
@@ -657,9 +657,9 @@ msgstr "Creator"
 msgid "Current app version format is invalid"
 msgstr "Current app version format is invalid"
 
-#: src/features/approver/utils.tsx:40
-#: src/features/approver/utils.tsx:52
-#: src/features/approver/utils.tsx:64
+#: src/features/approver/utils.tsx:35
+#: src/features/approver/utils.tsx:47
+#: src/features/approver/utils.tsx:59
 msgid "Custom"
 msgstr "Custom"
 
@@ -774,7 +774,7 @@ msgstr "Enabled"
 msgid "Enter an amount"
 msgstr "Enter an amount"
 
-#: src/features/send/components/recipient/recipient-toggle.tsx:57
+#: src/features/send/components/recipient/recipient-toggle.tsx:59
 msgid "Enter recipient"
 msgstr "Enter recipient"
 
@@ -845,7 +845,7 @@ msgstr "Failed to load tokens"
 msgid "Failed to start a swap"
 msgstr "Failed to start a swap"
 
-#: src/features/approver/utils.tsx:39
+#: src/features/approver/utils.tsx:34
 msgid "Fast"
 msgstr "Fast"
 
@@ -891,15 +891,15 @@ msgstr "FREE"
 msgid "From"
 msgstr "From"
 
-#: src/components/home/components/first-token-banner.tsx:13
+#: src/features/home/components/first-token-banner.tsx:13
 msgid "Fund your wallet by buying tokens or transferring from another account."
 msgstr "Fund your wallet by buying tokens or transferring from another account."
 
-#: src/features/account/components/available-account-balance.tsx:43
+#: src/features/account/components/available-account-balance.tsx:44
 msgid "funds already on their way to someone else."
 msgstr "funds already on their way to someone else."
 
-#: src/features/account/components/available-account-balance.tsx:48
+#: src/features/account/components/available-account-balance.tsx:49
 msgid "funds temporarily locked in a stacking pool and not yet spendable."
 msgstr "funds temporarily locked in a stacking pool and not yet spendable."
 
@@ -925,11 +925,11 @@ msgstr "Get the latest version of the Leather app"
 msgid "Get your first NFT"
 msgstr "Get your first NFT"
 
-#: src/components/home/components/first-token-banner.tsx:11
+#: src/features/home/components/first-token-banner.tsx:11
 msgid "Get your first token"
 msgstr "Get your first token"
 
-#: src/components/home/components/learn-section.tsx:46
+#: src/features/home/components/learn-section.tsx:46
 msgid "Getting Started with Leather"
 msgstr "Getting Started with Leather"
 
@@ -1088,11 +1088,11 @@ msgid "Layer 2 • Stacks"
 msgstr "Layer 2 • Stacks"
 
 #: src/app/settings/help/index.tsx:29
-#: src/components/home/components/learn-section.tsx:63
+#: src/features/home/components/learn-section.tsx:63
 msgid "Learn"
 msgstr "Learn"
 
-#: src/components/home/components/learn-section.tsx:51
+#: src/features/home/components/learn-section.tsx:51
 msgid "Learn more about stacking"
 msgstr "Learn more about stacking"
 
@@ -1124,7 +1124,7 @@ msgstr "Lock app"
 msgid "Locked"
 msgstr "Locked"
 
-#: src/features/account/components/available-account-balance.tsx:47
+#: src/features/account/components/available-account-balance.tsx:48
 msgid "Locked Stacks balance:"
 msgstr "Locked Stacks balance:"
 
@@ -1160,7 +1160,7 @@ msgstr "Manage tokens"
 msgid "Matching"
 msgstr "Matching"
 
-#: src/components/amount-field/amount-send-max-button.tsx:13
+#: src/components/amount-field/amount-send-max-button.tsx:14
 msgid "Max"
 msgstr "Max"
 
@@ -1317,7 +1317,7 @@ msgstr "Only {threshold} more {baseAssetSymbol} can be deposited into {targetAss
 msgid "Open wallet settings"
 msgstr "Open wallet settings"
 
-#: src/features/account/components/available-account-balance.tsx:42
+#: src/features/account/components/available-account-balance.tsx:43
 msgid "Outbound balance:"
 msgstr "Outbound balance:"
 
@@ -1472,21 +1472,21 @@ msgid "Restore wallet"
 msgstr "Restore wallet"
 
 #: src/features/activity/activity-error.tsx:22
-#: src/features/approver/components/approver-buttons/index.tsx:72
+#: src/features/approver/components/approver-buttons/approver-buttons.tsx:72
 #: src/features/swap/components/asset-selector/asset-selector-error.tsx:23
 #: src/features/swap/components/quote-preview/quote-preview-error.tsx:18
 #: src/features/swap/components/review/swap-review-error-state.tsx:22
 msgid "Retry"
 msgstr "Retry"
 
-#: src/app/settings/wallet/configure/[wallet]/[account]/index.tsx:115
+#: src/app/settings/wallet/configure/[wallet]/[account]/index.tsx:116
 msgid "Reveal account"
 msgstr "Reveal account"
 
 #: src/features/send/forms/btc/btc-form.tsx:129
 #: src/features/send/forms/stx/sip10-form.tsx:157
 #: src/features/send/forms/stx/stx-form.tsx:143
-#: src/features/swap/screens/swap-form-screen.tsx:118
+#: src/features/swap/screens/swap-form-screen.tsx:121
 msgid "Review"
 msgstr "Review"
 
@@ -1518,7 +1518,7 @@ msgid "Scan a Bitcoin or Stacks address"
 msgstr "Scan a Bitcoin or Stacks address"
 
 #: src/features/send/components/recipient/recipient-selector/recipient-selector.tsx:78
-#: src/features/send/components/recipient/recipient-toggle.tsx:61
+#: src/features/send/components/recipient/recipient-toggle.tsx:63
 msgid "Scan a QR code"
 msgstr "Scan a QR code"
 
@@ -1547,7 +1547,7 @@ msgstr "Secure your wallet"
 msgid "Security"
 msgstr "Security"
 
-#: src/features/swap/components/asset-selector/asset-selector-toggle.tsx:36
+#: src/features/swap/components/asset-selector/asset-selector-toggle.tsx:38
 msgid "Select"
 msgstr "Select"
 
@@ -1585,7 +1585,7 @@ msgstr "Sending to your own address isn’t supported. Choose a different addres
 msgid "Settings"
 msgstr "Settings"
 
-#: src/features/receive/screens/asset-details.tsx:106
+#: src/features/receive/screens/asset-details.tsx:107
 msgid "Share"
 msgstr "Share"
 
@@ -1644,7 +1644,7 @@ msgstr "Slippage"
 msgid "Slippage tolerance"
 msgstr "Slippage tolerance"
 
-#: src/features/approver/utils.tsx:37
+#: src/features/approver/utils.tsx:32
 msgid "Slow"
 msgstr "Slow"
 
@@ -1657,7 +1657,7 @@ msgstr "Some balances couldn’t load."
 msgid "Something went wrong"
 msgstr "Something went wrong"
 
-#: src/features/ramp/ramp.tsx:68
+#: src/features/ramp/ramp.tsx:69
 msgid "Something went wrong while preparing the checkout. Try again in a moment."
 msgstr "Something went wrong while preparing the checkout. Try again in a moment."
 
@@ -1682,15 +1682,15 @@ msgstr "Stacks"
 msgid "Stacks address"
 msgstr "Stacks address"
 
-#: src/features/approver/utils.tsx:38
+#: src/features/approver/utils.tsx:33
 msgid "Standard"
 msgstr "Standard"
 
-#: src/features/approver/components/approver-buttons/index.tsx:31
+#: src/features/approver/components/approver-buttons/approver-buttons.tsx:31
 msgid "Submitted"
 msgstr "Submitted"
 
-#: src/features/approver/components/approver-buttons/index.tsx:30
+#: src/features/approver/components/approver-buttons/approver-buttons.tsx:30
 msgid "Submitting..."
 msgstr "Submitting..."
 
@@ -1699,7 +1699,7 @@ msgid "Success"
 msgstr "Success"
 
 #: src/components/action-buttons.tsx:72
-#: src/features/swap/screens/swap-form-screen.tsx:58
+#: src/features/swap/screens/swap-form-screen.tsx:59
 msgid "Swap"
 msgstr "Swap"
 
@@ -1852,7 +1852,7 @@ msgstr "This transaction sends funds to an output Leather can’t display as an 
 msgid "This transaction sends funds to an output Leather can’t display as an address. Continue only if you trust this app."
 msgstr "This transaction sends funds to an output Leather can’t display as an address. Continue only if you trust this app."
 
-#: src/features/account/components/available-account-balance.tsx:53
+#: src/features/account/components/available-account-balance.tsx:54
 msgid "tiny amounts that cost more to send than they’re worth."
 msgstr "tiny amounts that cost more to send than they’re worth."
 
@@ -1875,11 +1875,11 @@ msgstr "Token can only have {decimals} decimals"
 msgid "Token Details"
 msgstr "Token Details"
 
-#: src/components/home/components/asset-tabs.tsx:23
+#: src/features/home/components/asset-tabs.tsx:23
 msgid "Tokens"
 msgstr "Tokens"
 
-#: src/components/home/components/trending-tokens.tsx:34
+#: src/features/home/components/trending-tokens.tsx:34
 msgid "Tokens trending across the Stacks ecosystem, ranked by recent trading activity."
 msgstr "Tokens trending across the Stacks ecosystem, ranked by recent trading activity."
 
@@ -1911,13 +1911,13 @@ msgstr "Transaction is sent!"
 msgid "Transfer from another account"
 msgstr "Transfer from another account"
 
-#: src/components/home/components/trending-tokens.tsx:30
-#: src/components/home/components/trending-tokens.tsx:45
+#: src/features/home/components/trending-tokens.tsx:30
+#: src/features/home/components/trending-tokens.tsx:45
 msgid "Trending tokens"
 msgstr "Trending tokens"
 
 #: src/components/error/error.tsx:54
-#: src/features/ramp/ramp.tsx:72
+#: src/features/ramp/ramp.tsx:73
 msgid "Try again"
 msgstr "Try again"
 
@@ -1957,13 +1957,13 @@ msgstr "Unable to open app store. Please update the app manually from your devic
 msgid "Unable to Open Store"
 msgstr "Unable to Open Store"
 
-#: src/features/account/components/available-account-balance.tsx:52
+#: src/features/account/components/available-account-balance.tsx:53
 msgid "Uneconomical balance:"
 msgstr "Uneconomical balance:"
 
-#: src/features/approver/utils.tsx:41
-#: src/features/approver/utils.tsx:53
-#: src/features/approver/utils.tsx:65
+#: src/features/approver/utils.tsx:36
+#: src/features/approver/utils.tsx:48
+#: src/features/approver/utils.tsx:60
 msgid "Unknown"
 msgstr "Unknown"
 
@@ -1971,7 +1971,7 @@ msgstr "Unknown"
 msgid "Unknown error during version check"
 msgstr "Unknown error during version check"
 
-#: src/components/splash-screen-guard/splash-screen-guard.tsx:137
+#: src/components/splash-screen-guard/splash-screen-guard.tsx:139
 msgid "Unlock"
 msgstr "Unlock"
 
@@ -2020,7 +2020,7 @@ msgstr "View and manage all your wallets in one place"
 msgid "View and manage your hidden accounts"
 msgstr "View and manage your hidden accounts"
 
-#: src/features/approver/components/approver-buttons/index.tsx:109
+#: src/features/approver/components/approver-buttons/approver-buttons.tsx:109
 msgid "View details"
 msgstr "View details"
 
@@ -2052,7 +2052,7 @@ msgstr "Wallets"
 msgid "Wallets and accounts"
 msgstr "Wallets and accounts"
 
-#: src/components/home/components/learn-section.tsx:50
+#: src/features/home/components/learn-section.tsx:50
 msgid "What is sBTC?"
 msgstr "What is sBTC?"
 

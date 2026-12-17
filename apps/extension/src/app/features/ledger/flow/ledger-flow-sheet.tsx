@@ -13,6 +13,7 @@ import { DeviceBusy } from '../generic-steps/device-busy/device-busy';
 import { LedgerDeviceInvalidPayload } from '../generic-steps/invalid-payload/device-invalid-payload';
 import { LedgerDisconnected } from '../generic-steps/ledger-disconnected/ledger-disconnected';
 import { OperationRejected } from '../generic-steps/operation-rejected/operation-rejected';
+import { OutdatedStacksAppWarningBase } from '../generic-steps/outdated-stacks-app-warning/outdated-stacks-app-warning-base';
 import { PairLedgerDevice } from '../generic-steps/pair-device/pair-ledger-device';
 import { AnimatedStep } from './animated-step';
 import { useLedgerFlowState } from './ledger-flow.context';
@@ -34,6 +35,8 @@ function renderLedgerStep(step: LedgerStep, overrides: LedgerStepOverrides) {
       return overrides['awaiting-device-operation'] ?? null;
     case 'outdated-stacks-app':
       return overrides['outdated-stacks-app'] ?? null;
+    case 'outdated-bitcoin-app':
+      return <OutdatedStacksAppWarningBase chain="bitcoin" />;
     case 'choose-address-standard':
       return overrides['choose-address-standard'] ?? null;
     case 'checking-app-version':
