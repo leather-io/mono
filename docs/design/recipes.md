@@ -22,6 +22,22 @@ is in `apps/web/app/pages/playground/areas/recipes/recipe-demos.tsx`.
 | [Page notice](#page-notice)       | `page-notice` → `PageNotice`                | A persistent problem at the top of its region        |
 | [Address QR](#address-qr)         | `address-qr` → `AddressQr`                  | Receive QR with the asset's token icon               |
 
+## Compose the smallest useful screen
+
+Find the closest shipped screen and check its recipe's `mirrors` before composing a new one.
+Name the decision the user needs to make. Keep the existing layout unless the task changes
+that decision. A test brief can expose a rendering bug without establishing a new product pattern.
+
+- **Hierarchy.** Give the screen one title. Remove section labels that repeat it. Keep a second
+  line when it explains a consequence, timing or the next action.
+- **Grouping.** Start with a short list grouped by what the user can do. Add filters when
+  they change the working set. Use a divider when it separates distinct groups.
+- **Typography.** Keep the recipe's title, value and caption styles. Check long labels
+  beside real values before increasing type size or adding containers.
+- **Interaction.** A selection can return immediately. Use a trailing chevron for a working
+  destination and a disclosure for content that expands in place. Keep independent actions
+  reachable by keyboard. Check that activating one leaves the row closed.
+
 Documented recipe metadata (`listRowMeta`, `reviewSheetMeta`, …) provides `mirrors` (the
 extension file it copies), `useWhen` and `dontUseWhen`. Small recipe parts such as `PageActions`
 and `PageNotice` are used through their parent compositions. `/playground/recipes` prints it under

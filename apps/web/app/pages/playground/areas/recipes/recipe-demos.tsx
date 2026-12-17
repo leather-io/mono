@@ -7,11 +7,13 @@ import {
   AddressDisplayer,
   Avatar,
   BtcAvatarIcon,
+  CheckmarkIcon,
   CopyIcon,
   ItemLayout,
   PlusIcon,
   Pressable,
   StxAvatarIcon,
+  useClipboard,
 } from '@leather.io/ui';
 
 import type { FrameId } from '../../shared/exploration/frame';
@@ -67,8 +69,16 @@ function TabPageDemo() {
 }
 
 function ListRowDemo({ frame }: DemoProps) {
+  const { onCopy, hasCopied, hasCopyFailed } = useClipboard(mock.recipient.address);
   return (
-    <FramePage frame={frame} title="Choose account" onBack={noop}>
+    <FramePage
+      frame={frame}
+      title="Choose account"
+      onBack={noop}
+      notice={
+        hasCopyFailed ? { variant: 'error', message: 'Unable to copy. Try again.' } : undefined
+      }
+    >
       <AssetRow
         icon={<BtcAvatarIcon />}
         name="Bitcoin"
@@ -88,9 +98,19 @@ function ListRowDemo({ frame }: DemoProps) {
       <AddressRow
         name="Alex"
         address={mock.recipient.address}
-        note="Last sent 2 Oct"
+        note={hasCopied ? 'Address copied' : 'Last sent 2 Oct'}
+        actions={[
+          {
+            label: 'Copy address',
+            icon: hasCopied ? <CheckmarkIcon variant="small" /> : <CopyIcon variant="small" />,
+            onClick: () => void onCopy(),
+          },
+        ]}
         onClick={noop}
       />
+      <styled.span role="status" srOnly>
+        {hasCopied ? 'Address copied' : ''}
+      </styled.span>
     </FramePage>
   );
 }
