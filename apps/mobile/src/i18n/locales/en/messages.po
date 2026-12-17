@@ -1971,7 +1971,7 @@ msgstr "Unknown"
 msgid "Unknown error during version check"
 msgstr "Unknown error during version check"
 
-#: src/components/splash-screen-guard/splash-screen-guard.tsx:139
+#: src/components/splash-screen-guard/splash-screen-guard.tsx:147
 msgid "Unlock"
 msgstr "Unlock"
 
