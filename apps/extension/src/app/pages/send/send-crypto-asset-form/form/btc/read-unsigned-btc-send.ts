@@ -3,8 +3,10 @@ import { getPsbtAsTransaction, getPsbtTxInputs, getPsbtTxOutputs } from '@leathe
 export function readUnsignedBtcSend(psbt: string) {
   const tx = getPsbtAsTransaction(psbt);
   const [recipientOutput] = getPsbtTxOutputs(tx);
+  const amount = recipientOutput?.amount;
+  if (amount === undefined) return null;
   return {
     inputs: getPsbtTxInputs(tx),
-    amount: recipientOutput?.amount ?? 0n,
+    amount,
   };
 }

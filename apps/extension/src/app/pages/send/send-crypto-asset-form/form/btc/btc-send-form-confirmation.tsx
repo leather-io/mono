@@ -1,4 +1,3 @@
-import { useMemo } from 'react';
 import { Navigate, useNavigate } from 'react-router';
 
 import { SendCryptoAssetSelectors } from '@tests/selectors/send.selectors';
@@ -46,23 +45,25 @@ import { useSignAndBroadcastBtcSend } from './use-sign-and-broadcast-btc-send';
 
 const symbol: CryptoCurrency = 'BTC';
 
+const sendFormRoute = RouteUrls.SendCryptoAssetForm.replace(':symbol', 'btc');
+
 export function BtcSendFormConfirmation() {
   const state = useRouteState(btcConfirmationRouteStateSchema.nullable().catch(null));
-  if (!state)
-    return <Navigate to={RouteUrls.SendCryptoAssetForm.replace(':symbol', 'btc')} replace />;
+  if (!state) return <Navigate to={sendFormRoute} replace />;
   if (state.mode === 'propose') return <BtcProposeConfirmation state={state} />;
-  return <BtcBroadcastConfirmation state={state} />;
+  const unsignedTx = readUnsignedBtcSend(state.psbt);
+  if (!unsignedTx) return <Navigate to={sendFormRoute} replace />;
+  return <BtcBroadcastConfirmation state={state} unsignedTx={unsignedTx} />;
 }
 
 interface BtcBroadcastConfirmationProps {
   state: BtcBroadcastConfirmationRouteState;
+  unsignedTx: NonNullable<ReturnType<typeof readUnsignedBtcSend>>;
 }
 
-function BtcBroadcastConfirmation({ state }: BtcBroadcastConfirmationProps) {
+function BtcBroadcastConfirmation({ state, unsignedTx }: BtcBroadcastConfirmationProps) {
   const navigate = useNavigate();
   const { psbt, signingConfig, recipient, fee, time: arrivesIn, feeRowValue } = state;
-
-  const unsignedTx = useMemo(() => readUnsignedBtcSend(psbt), [psbt]);
 
   const { refetchUtxos } = useCurrentUtxos();
 
@@ -105,6 +106,7 @@ function BtcBroadcastConfirmation({ state }: BtcBroadcastConfirmationProps) {
         });
         await refetchUtxos();
         void navigate(RouteUrls.SentBtcTxSummary.replace(':txId', `${txid}`), {
+          replace: true,
           state: formBtcTxSummaryState(txid),
         });
 

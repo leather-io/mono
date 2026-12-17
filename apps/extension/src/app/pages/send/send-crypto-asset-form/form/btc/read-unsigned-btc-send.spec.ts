@@ -21,7 +21,7 @@ const walletUtxo: OwnedUtxo = {
   keyOrigin: "deadbeef/84'/1'/0'/0/0",
 };
 
-function makeUnsignedPsbt() {
+function makeUnsignedTx() {
   const tx = new btc.Transaction();
   tx.addInput({
     txid: utxoTxid,
@@ -29,6 +29,11 @@ function makeUnsignedPsbt() {
     sequence: 0,
     witnessUtxo: { script: payment.script, amount: 10000n },
   });
+  return tx;
+}
+
+function makeUnsignedPsbt() {
+  const tx = makeUnsignedTx();
   tx.addOutputAddress(recipient, 6000n, btc.TEST_NETWORK);
   tx.addOutputAddress(walletUtxo.address, 3000n, btc.TEST_NETWORK);
   return bytesToHex(tx.toPSBT());
@@ -36,14 +41,19 @@ function makeUnsignedPsbt() {
 
 describe(readUnsignedBtcSend.name, () => {
   test('reads the amount sent to the recipient from an unsigned psbt', () => {
-    expect(readUnsignedBtcSend(makeUnsignedPsbt()).amount).toEqual(6000n);
+    expect(readUnsignedBtcSend(makeUnsignedPsbt())?.amount).toEqual(6000n);
   });
 
   test('reads inputs that match the wallet utxos they spend', () => {
-    const { inputs } = readUnsignedBtcSend(makeUnsignedPsbt());
+    const unsignedTx = readUnsignedBtcSend(makeUnsignedPsbt());
+    const inputs = unsignedTx?.inputs ?? [];
 
     expect(inputs).toHaveLength(1);
     expect(inputs[0].sequence).toEqual(0);
     expect(matchInputsToWalletUtxos(inputs, [walletUtxo])).toEqual([walletUtxo]);
+  });
+
+  test('treats an unsigned psbt without outputs as invalid', () => {
+    expect(readUnsignedBtcSend(bytesToHex(makeUnsignedTx().toPSBT()))).toBeNull();
   });
 });

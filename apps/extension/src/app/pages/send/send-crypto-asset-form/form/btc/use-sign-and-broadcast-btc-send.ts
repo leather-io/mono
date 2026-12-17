@@ -35,11 +35,13 @@ export function useSignAndBroadcastBtcSend() {
     onBroadcastError,
   }: SignAndBroadcastBtcSendArgs) {
     if (isSendingRef.current) return;
+    const unsignedTx = readUnsignedBtcSend(psbt);
+    if (!unsignedTx) return;
     isSendingRef.current = true;
     setIsSending(true);
 
     try {
-      const shouldHalt = await checkIfInputsIncludeTaproot(readUnsignedBtcSend(psbt).inputs);
+      const shouldHalt = await checkIfInputsIncludeTaproot(unsignedTx.inputs);
       if (shouldHalt) return;
 
       const signedTx = await signTx(hexToBytes(psbt), signingConfig);
