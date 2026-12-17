@@ -60,7 +60,13 @@ export {
   ApprovalRowAction,
 } from './components/approval/approval-rows.web';
 export { ApprovalQueueBar } from './components/approval/approval-queue.web';
-export { ApprovalSection } from './components/approval/approval-section.web';
+export {
+  ApprovalFieldGroup,
+  ApprovalGroup,
+  ApprovalLimits,
+  ApprovalMovements,
+  ApprovalSection,
+} from './components/approval/approval-section.web';
 export { ApprovalShell } from './components/approval/approval-shell.web';
 export { ApprovalSigners } from './components/approval/approval-signers.web';
 export { ApprovalSourceCheck } from './components/approval/approval-source.web';

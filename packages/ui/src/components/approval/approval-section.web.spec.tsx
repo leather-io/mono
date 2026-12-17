@@ -5,11 +5,18 @@ import { afterEach, describe, expect, test, vi } from 'vitest';
 
 import { ApprovalCaution, ApprovalGuarantee, ApprovalNote } from './approval-notices.web';
 import { ApprovalOptionsProvider } from './approval-options.web';
-import { ApprovalAssetRow, ApprovalRecipientRow, ApprovalRow } from './approval-rows.web';
-import { ApprovalSection } from './approval-section.web';
+import { ApprovalRow } from './approval-rows.web';
+import {
+  ApprovalFieldGroup,
+  ApprovalGroup,
+  ApprovalLimits,
+  ApprovalMovements,
+  ApprovalSection,
+} from './approval-section.web';
 import { longUnbroken } from './approval.test-utils.web';
 
-type AssetDirection = ComponentProps<typeof ApprovalAssetRow>['direction'];
+type MovementsProps = ComponentProps<typeof ApprovalMovements>;
+type AssetProps = NonNullable<MovementsProps['assets']>[number];
 type SectionProps = ComponentProps<typeof ApprovalSection>;
 type CollapsibleProps = Omit<Extract<SectionProps, { isOpen: boolean }>, 'children'>;
 type PlainProps = Omit<Exclude<SectionProps, { isOpen: boolean }>, 'children'>;
@@ -19,8 +26,21 @@ const connectorIcon = 'arrow-down';
 const recipientLabel = 'Goes to';
 const reversedLabel = 'Details\u202E tnuoccA';
 
-function asset(label: string, direction: AssetDirection) {
-  return <ApprovalAssetRow icon={null} label={label} amount={`1 ${label}`} direction={direction} />;
+function asset(label: string, direction: AssetProps['direction']): AssetProps {
+  return { icon: null, label, amount: `1 ${label}`, direction };
+}
+
+function movements(props: MovementsProps, children?: ReactNode) {
+  return section(
+    <>
+      <ApprovalMovements {...props} />
+      {children}
+    </>
+  );
+}
+
+function WrappedRow() {
+  return <ApprovalRow label="Wrapped" value="inside" />;
 }
 
 function section(children: ReactNode, props: PlainProps = {}) {
@@ -71,7 +91,7 @@ describe(ApprovalSection.name, () => {
   });
 
   test('the title What moves is drawn like any other title', () => {
-    render(section(asset('STX', 'out')));
+    render(movements({ assets: [asset('STX', 'out')] }));
     expect(screen.getByRole('heading', { level: 2, name: 'What moves' })).toBeTruthy();
   });
 
@@ -110,16 +130,12 @@ describe(ApprovalSection.name, () => {
   });
 });
 
-describe('ApprovalSection movements', () => {
+describe(ApprovalMovements.name, () => {
   test('outgoing rows come first by direction, never by what the label says', () => {
     const { container } = render(
-      section(
-        <>
-          {asset('You send', 'in')}
-          {asset('Neutral', 'neutral')}
-          {asset('You receive', 'out')}
-        </>
-      )
+      movements({
+        assets: [asset('You send', 'in'), asset('Neutral', 'neutral'), asset('You receive', 'out')],
+      })
     );
     const html = container.innerHTML;
     expect(html.indexOf('1 You receive')).toBeGreaterThan(-1);
@@ -129,13 +145,10 @@ describe('ApprovalSection movements', () => {
 
   test('an outgoing row is joined to the recipient, which comes before incoming rows', () => {
     const { container } = render(
-      section(
-        <>
-          {asset('In', 'in')}
-          <ApprovalRecipientRow address={address} label={recipientLabel} />
-          {asset('Out', 'out')}
-        </>
-      )
+      movements({
+        assets: [asset('In', 'in'), asset('Out', 'out')],
+        recipients: [{ address, label: recipientLabel }],
+      })
     );
     const html = container.innerHTML;
     expect(html).toContain(connectorIcon);
@@ -145,61 +158,46 @@ describe('ApprovalSection movements', () => {
     expect(html.indexOf(recipientLabel)).toBeLessThan(html.indexOf('1 In'));
   });
 
-  test.each([
-    ['no outgoing row', [asset('In', 'in'), <ApprovalRecipientRow key="to" address={address} />]],
-    ['no recipient', [asset('Out', 'out'), asset('In', 'in')]],
-    ['only a neutral row', [asset('Stake', 'neutral')]],
-  ])('with %s there is no connector', (_, children) => {
-    const { container } = render(section(children));
+  test.each<[string, MovementsProps]>([
+    ['no outgoing row', { assets: [asset('In', 'in')], recipients: [{ address }] }],
+    ['no recipient', { assets: [asset('Out', 'out'), asset('In', 'in')] }],
+    ['only a neutral row', { assets: [asset('Stake', 'neutral')] }],
+  ])('with %s there is no connector', (_, props) => {
+    const { container } = render(movements(props));
     expect(container.innerHTML).not.toContain(connectorIcon);
   });
 
   test('a swap draws no connector, also with a recipient', () => {
     const { container } = render(
-      section(
-        <>
-          {asset('Out', 'out')}
-          <ApprovalRecipientRow address={address} />
-        </>,
-        { isSwap: true }
-      )
+      movements({ isSwap: true, assets: [asset('Out', 'out')], recipients: [{ address }] })
     );
     expect(container.innerHTML).not.toContain(connectorIcon);
   });
 
   test('a strict limit is attached to the outgoing row; a standalone one gets the Limits card', () => {
     const view = render(
-      section(
-        <>
-          {asset('Out', 'out')}
-          <ApprovalGuarantee kind="strict">Nothing else can move.</ApprovalGuarantee>
-        </>
-      )
+      movements({
+        assets: [asset('Out', 'out')],
+        limits: [{ kind: 'strict', text: 'Nothing else can move.' }],
+      })
     );
     expect(screen.getByText('Nothing else can move.')).toBeTruthy();
     expect(screen.queryByText('Limits')).toBeNull();
     view.rerender(
-      section(
-        <>
-          {asset('Out', 'out')}
-          <ApprovalGuarantee kind="strict" isStandalone>
-            Nothing else can move.
-          </ApprovalGuarantee>
-        </>
-      )
+      movements({
+        assets: [asset('Out', 'out')],
+        limits: [{ kind: 'strict', text: 'Nothing else can move.', isStandalone: true }],
+      })
     );
     expect(screen.getByText('Limits')).toBeTruthy();
   });
 
   test('with two outgoing rows a strict limit goes to the Limits card, not into the last one', () => {
     const { container } = render(
-      section(
-        <>
-          {asset('First', 'out')}
-          {asset('Second', 'out')}
-          <ApprovalGuarantee kind="strict">Nothing else can move.</ApprovalGuarantee>
-        </>
-      )
+      movements({
+        assets: [asset('First', 'out'), asset('Second', 'out')],
+        limits: [{ kind: 'strict', text: 'Nothing else can move.' }],
+      })
     );
     const limits = screen.getByText('Limits');
     const text = screen.getByText('Nothing else can move.');
@@ -211,24 +209,24 @@ describe('ApprovalSection movements', () => {
 
   test('a weak limit is drawn before the rows, as a caution', () => {
     const { container } = render(
-      section(
-        <>
-          {asset('Out', 'out')}
-          <ApprovalGuarantee kind="unrestricted">Anything can move.</ApprovalGuarantee>
-        </>
-      )
+      movements({
+        assets: [asset('Out', 'out')],
+        limits: [{ kind: 'unrestricted', text: 'Anything can move.' }],
+      })
     );
     const html = container.innerHTML;
     expect(html.indexOf('Anything can move.')).toBeLessThan(html.indexOf('1 Out'));
     expect(screen.queryByText('Limits')).toBeNull();
   });
 
-  test('other rows follow the movements in the order given', () => {
+  test('what follows the movements is drawn after them, in the order given', () => {
     const { container } = render(
-      section(
+      movements(
+        { assets: [asset('Out', 'out')] },
         <>
-          <ApprovalRow label="Memo" value="first" />
-          {asset('Out', 'out')}
+          <ApprovalFieldGroup>
+            <ApprovalRow label="Memo" value="first" />
+          </ApprovalFieldGroup>
           <ApprovalNote>second</ApprovalNote>
         </>
       )
@@ -236,6 +234,71 @@ describe('ApprovalSection movements', () => {
     const html = container.innerHTML;
     expect(html.indexOf('1 Out')).toBeLessThan(html.indexOf('first'));
     expect(html.indexOf('first')).toBeLessThan(html.indexOf('second'));
+  });
+
+  test('with nothing to show it draws nothing', () => {
+    const { container } = render(<ApprovalMovements />);
+    expect(container.innerHTML).toBe('');
+  });
+});
+
+describe('Approval groups', () => {
+  function cardOf(text: string) {
+    return screen.getByText(text).closest('[class*="bd-w_1"]');
+  }
+
+  test.each([
+    ['a field group', ApprovalFieldGroup],
+    ['a plain group', ApprovalGroup],
+  ])('%s puts its rows in one card, also a row inside another component', (_, Group) => {
+    render(
+      section(
+        <Group>
+          <ApprovalRow label="Nonce" value="12" />
+          <WrappedRow />
+          <>
+            <ApprovalRow label="Memo" value="third" />
+          </>
+        </Group>
+      )
+    );
+    expect(cardOf('12')).not.toBeNull();
+    expect(cardOf('inside')).toBe(cardOf('12'));
+    expect(cardOf('third')).toBe(cardOf('12'));
+  });
+
+  test('two groups are two cards', () => {
+    render(
+      section(
+        <>
+          <ApprovalFieldGroup>
+            <ApprovalRow label="Nonce" value="12" />
+          </ApprovalFieldGroup>
+          <ApprovalFieldGroup>
+            <ApprovalRow label="Memo" value="second" />
+          </ApprovalFieldGroup>
+        </>
+      )
+    );
+    expect(cardOf('12')).not.toBe(cardOf('second'));
+  });
+
+  test.each([
+    ['a field group', <ApprovalFieldGroup key="group">{null}</ApprovalFieldGroup>],
+    ['a plain group', <ApprovalGroup key="group">{[false, null]}</ApprovalGroup>],
+    ['a limits card', <ApprovalLimits key="group">{null}</ApprovalLimits>],
+  ])('%s holding nothing draws nothing', (_, group) => {
+    const { container } = render(group);
+    expect(container.innerHTML).toBe('');
+  });
+
+  test('a limits card names its limits', () => {
+    render(
+      <ApprovalLimits>
+        <ApprovalGuarantee kind="strict">Nothing else can move.</ApprovalGuarantee>
+      </ApprovalLimits>
+    );
+    expect(cardOf('Limits')).toBe(cardOf('Nothing else can move.'));
   });
 });
 
@@ -258,16 +321,23 @@ describe('ApprovalSection that can be collapsed', () => {
     expect(screen.queryByText('12')).toBeNull();
   });
 
-  test('closed: cautions and weak limits stay in the page, only the rest is hidden', () => {
+  test('closed: warnings stay in the page, only the rest is hidden', () => {
     const children = (
       <>
         <ApprovalRow label="Nonce" value="12" />
-        <ApprovalGuarantee kind="unrestricted">Anything can move.</ApprovalGuarantee>
-        <ApprovalCaution title="Unknown contract">Check it first.</ApprovalCaution>
         <ApprovalGuarantee kind="strict">Nothing else can move.</ApprovalGuarantee>
       </>
     );
-    const props = { label: 'Details', onToggle: vi.fn() };
+    const props = {
+      label: 'Details',
+      warnings: (
+        <>
+          <ApprovalGuarantee kind="unrestricted">Anything can move.</ApprovalGuarantee>
+          <ApprovalCaution title="Unknown contract">Check it first.</ApprovalCaution>
+        </>
+      ),
+      onToggle: vi.fn(),
+    };
     const view = render(disclosure(children, { ...props, isOpen: false }));
     expect(screen.getByText('Anything can move.')).toBeTruthy();
     expect(screen.getByText('Unknown contract')).toBeTruthy();
@@ -278,6 +348,18 @@ describe('ApprovalSection that can be collapsed', () => {
     expect(screen.getAllByText('Unknown contract')).toHaveLength(1);
     expect(screen.getByText('12')).toBeTruthy();
     expect(screen.getByText('Nothing else can move.')).toBeTruthy();
+  });
+
+  test('closed with only warnings: the warnings are still drawn', () => {
+    render(
+      disclosure(null, {
+        label: 'Details',
+        warnings: <ApprovalCaution title="Unknown contract">Check it first.</ApprovalCaution>,
+        isOpen: false,
+        onToggle: vi.fn(),
+      })
+    );
+    expect(screen.getByText('Unknown contract')).toBeTruthy();
   });
 
   test('open: the rows are drawn, the summary is not, and the button points at them', () => {

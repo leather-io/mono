@@ -3,7 +3,9 @@ import {
   type ComponentProps,
   Fragment,
   type ReactNode,
+  createContext,
   isValidElement,
+  useContext,
   useId,
 } from 'react';
 
@@ -12,24 +14,11 @@ import { Box, Flex, Stack, styled } from 'leather-styles/jsx';
 
 import { ArrowDownIcon } from '../../icons/arrow-down-icon.web';
 import { Pressable } from '../pressable/pressable.web';
-import { ApprovalArgumentRow } from './approval-argument-row.web';
-import { ApprovalChoiceList } from './approval-choice.web';
-import { ApprovalFingerprint } from './approval-fingerprint.web';
 import { hasVisibleCharacter } from './approval-format.shared';
-import { ApprovalAccountPicker } from './approval-identity.web';
 import { ApprovalInteractionIndicator } from './approval-interaction-indicator.web';
-import { ApprovalCaution, ApprovalGuarantee, ApprovalNote } from './approval-notices.web';
-import { ApprovalPanel } from './approval-panel.web';
+import { ApprovalGuarantee, isWeakGuaranteeKind } from './approval-notices.web';
 import { ApprovalLabelRow, approvalPressableRow } from './approval-primitives.web';
-import {
-  ApprovalAssetRow,
-  ApprovalContractRow,
-  ApprovalFeeRow,
-  ApprovalRecipientRow,
-  ApprovalRow,
-  isRowPressable,
-} from './approval-rows.web';
-import { ApprovalSigners } from './approval-signers.web';
+import { ApprovalAssetRow, ApprovalRecipientRow } from './approval-rows.web';
 import {
   approvalCompactRowsStyle,
   approvalContentInsetStyle,
@@ -37,24 +26,9 @@ import {
   approvalSectionGapStyle,
 } from './approval-spacing.web';
 import { approvalFieldDividers, approvalGroupSurface } from './approval-surface.web';
-import { ApprovalSwitchRow } from './approval-switch-row.web';
 import { useTactileRise } from './approval-tactile-motion.web';
 import type { ApprovalGuaranteeKind } from './approval.types.shared';
 
-const weakKinds: ApprovalGuaranteeKind[] = ['unrestricted', 'open'];
-const looseTypes: unknown[] = [
-  ApprovalNote,
-  ApprovalPanel,
-  ApprovalCaution,
-  ApprovalSigners,
-  ApprovalFingerprint,
-];
-const standaloneInteractiveTypes: unknown[] = [
-  ApprovalAccountPicker,
-  ApprovalChoiceList,
-  ApprovalSwitchRow,
-];
-const fieldTypes: unknown[] = [ApprovalRow, ApprovalContractRow, ApprovalArgumentRow];
 const noDisclosureLabel = 'Details';
 const limitsLabel = 'Limits';
 const sectionSpacing = {
@@ -84,9 +58,7 @@ const groupDividerClip = css({ overflowX: 'clip' });
 const disclosureTrigger = css({ minHeight: '44px', px: 'space.04', py: 'space.02' });
 
 type AssetRowProps = ComponentProps<typeof ApprovalAssetRow>;
-type GuaranteeProps = ComponentProps<typeof ApprovalGuarantee>;
-type RowProps = ComponentProps<typeof ApprovalRow>;
-type FeeRowProps = ComponentProps<typeof ApprovalFeeRow>;
+type RecipientRowProps = ComponentProps<typeof ApprovalRecipientRow>;
 
 interface FragmentElementProps {
   children?: ReactNode;
@@ -101,77 +73,14 @@ function flatten(children: ReactNode): ReactNode[] {
   });
 }
 
-function isOfType(child: ReactNode, types: unknown[]) {
-  return isValidElement(child) && types.includes(child.type);
-}
+const ApprovalRiseOrderContext = createContext<number | undefined>(undefined);
 
-function isAsset(child: ReactNode) {
-  return isOfType(child, [ApprovalAssetRow]);
-}
-
-function isRecipient(child: ReactNode) {
-  return isOfType(child, [ApprovalRecipientRow]);
-}
-
-function hasDirection(child: ReactNode, direction: AssetRowProps['direction']) {
-  return (
-    isValidElement<AssetRowProps>(child) &&
-    child.type === ApprovalAssetRow &&
-    child.props.direction === direction
-  );
-}
-
-function isOutgoingAsset(child: ReactNode) {
-  return hasDirection(child, 'out');
-}
-
-function isGuarantee(child: ReactNode) {
-  return isOfType(child, [ApprovalGuarantee]);
-}
-
-function isWeakGuarantee(child: ReactNode) {
-  return (
-    isValidElement<GuaranteeProps>(child) &&
-    child.type === ApprovalGuarantee &&
-    weakKinds.includes(child.props.kind)
-  );
-}
-
-function isWarning(child: ReactNode) {
-  return isWeakGuarantee(child) || (isValidElement(child) && child.type === ApprovalCaution);
-}
-
-function isStrongGuarantee(child: ReactNode) {
-  return isGuarantee(child) && !isWeakGuarantee(child);
-}
-
-function isAttachedGuarantee(child: ReactNode) {
-  return (
-    isStrongGuarantee(child) && isValidElement<GuaranteeProps>(child) && !child.props.isStandalone
-  );
-}
-
-function isPressableRow(child: ReactNode) {
-  if (!isValidElement<RowProps>(child) || child.type !== ApprovalRow) return false;
-  return isRowPressable(child.props.action, child.props.onAction);
-}
-
-function isEditableFee(child: ReactNode) {
-  return (
-    isValidElement<FeeRowProps>(child) &&
-    child.type === ApprovalFeeRow &&
-    Boolean(child.props.onEdit)
-  );
-}
-
-function isInteractive(child: ReactNode) {
-  return (
-    isPressableRow(child) || isEditableFee(child) || isOfType(child, standaloneInteractiveTypes)
-  );
-}
-
-function isLoose(child: ReactNode) {
-  return isOfType(child, looseTypes);
+function withRiseOrder(items: ReactNode[]) {
+  return items.map((child, index) => (
+    <ApprovalRiseOrderContext.Provider key={index} value={index}>
+      {child}
+    </ApprovalRiseOrderContext.Provider>
+  ));
 }
 
 interface RiseProps {
@@ -205,11 +114,11 @@ function AmountCard({ order, children }: CardProps) {
   );
 }
 
-interface LimitsProps {
+interface LimitsFooterProps {
   children: ReactNode[];
 }
 
-function LimitsFooter({ children }: LimitsProps) {
+function LimitsFooter({ children }: LimitsFooterProps) {
   return (
     <Stack gap="space.03" borderTopWidth={1} borderColor="ink.border-default" pt={amountCardInset}>
       {children}
@@ -217,8 +126,12 @@ function LimitsFooter({ children }: LimitsProps) {
   );
 }
 
-function LimitsCard({ children }: LimitsProps) {
-  if (children.length === 0) return null;
+interface ApprovalLimitsProps {
+  children: ReactNode;
+}
+
+export function ApprovalLimits({ children }: ApprovalLimitsProps) {
+  if (flatten(children).length === 0) return null;
   return (
     <Stack
       gap="space.03"
@@ -255,14 +168,15 @@ function RecipientConnector() {
   );
 }
 
-interface ReadOnlyGroupProps {
-  order?: number;
-  children: ReactNode[];
+interface GroupProps {
+  isFieldList: boolean;
+  children: ReactNode;
 }
 
-function ReadOnlyGroup({ order, children }: ReadOnlyGroupProps) {
-  if (children.length === 0) return null;
-  const isFieldList = children.every(child => isOfType(child, fieldTypes));
+function Group({ isFieldList, children }: GroupProps) {
+  const order = useContext(ApprovalRiseOrderContext);
+  const rows = flatten(children);
+  if (rows.length === 0) return null;
   const group = (
     <Stack
       gap={isFieldList ? '0' : 'space.01'}
@@ -272,11 +186,11 @@ function ReadOnlyGroup({ order, children }: ReadOnlyGroupProps) {
         groupDividerClip,
         isFieldList && approvalFieldDividers
       )}
-      style={children.length > 1 ? approvalCompactRowsStyle : undefined}
+      style={rows.length > 1 ? approvalCompactRowsStyle : undefined}
       py="space.02"
       minWidth={0}
     >
-      {children.map((child, index) => (
+      {rows.map((child, index) => (
         <Box key={index} minWidth={0}>
           {child}
         </Box>
@@ -286,20 +200,16 @@ function ReadOnlyGroup({ order, children }: ReadOnlyGroupProps) {
   return order === undefined ? group : <Rise order={order}>{group}</Rise>;
 }
 
-interface InteractiveGroupProps {
-  children: ReactNode[];
+interface ApprovalGroupProps {
+  children: ReactNode;
 }
 
-function InteractiveGroup({ children }: InteractiveGroupProps) {
-  return (
-    <Stack style={approvalSectionGapStyle} minWidth={0}>
-      {children.map((child, index) => (
-        <Box key={index} minWidth={0}>
-          {child}
-        </Box>
-      ))}
-    </Stack>
-  );
+export function ApprovalFieldGroup({ children }: ApprovalGroupProps) {
+  return <Group isFieldList>{children}</Group>;
+}
+
+export function ApprovalGroup({ children }: ApprovalGroupProps) {
+  return <Group isFieldList={false}>{children}</Group>;
 }
 
 type ApprovalSectionHeadingLevel = 2 | 3;
@@ -358,44 +268,6 @@ function Heading({ id, level, label, trailing }: HeadingProps) {
   );
 }
 
-type FlowKind = 'single' | 'interactive' | 'read-only';
-
-interface FlowBlock {
-  kind: FlowKind;
-  rows: ReactNode[];
-}
-
-function flowKind(child: ReactNode): FlowKind {
-  if (isInteractive(child)) return 'interactive';
-  if (isLoose(child) || isWeakGuarantee(child)) return 'single';
-  return 'read-only';
-}
-
-function groupFlow(items: ReactNode[]) {
-  return items.reduce<FlowBlock[]>((blocks, child) => {
-    const kind = flowKind(child);
-    const last = blocks.at(-1);
-    if (kind !== 'single' && last && last.kind === kind) {
-      return [...blocks.slice(0, -1), { kind, rows: [...last.rows, child] }];
-    }
-    return [...blocks, { kind, rows: [child] }];
-  }, []);
-}
-
-function renderFlow(items: ReactNode[], startOrder?: number) {
-  return groupFlow(items).map((block, index) => {
-    if (block.kind === 'single') return <Box key={index}>{block.rows}</Box>;
-    if (block.kind === 'interactive') {
-      return <InteractiveGroup key={index}>{block.rows}</InteractiveGroup>;
-    }
-    return (
-      <ReadOnlyGroup key={index} order={startOrder === undefined ? undefined : startOrder + index}>
-        {block.rows}
-      </ReadOnlyGroup>
-    );
-  });
-}
-
 interface SectionFrameProps {
   label?: string;
   headingLevel: ApprovalSectionHeadingLevel;
@@ -428,36 +300,63 @@ function SectionFrame({
   );
 }
 
-interface MovementsProps {
-  items: ReactNode[];
-  isSwap?: boolean;
+interface ApprovalMovementLimit {
+  kind: ApprovalGuaranteeKind;
+  text: ReactNode;
+  isStandalone?: boolean;
 }
 
-function Movements({ items, isSwap }: MovementsProps) {
-  const outs = items.filter(isOutgoingAsset);
+interface ApprovalMovementsProps {
+  isSwap?: boolean;
+  assets?: AssetRowProps[];
+  recipients?: RecipientRowProps[];
+  limits?: ApprovalMovementLimit[];
+}
+
+function renderLimits(limits: ApprovalMovementLimit[]) {
+  return limits.map((limit, index) => (
+    <ApprovalGuarantee key={index} kind={limit.kind}>
+      {limit.text}
+    </ApprovalGuarantee>
+  ));
+}
+
+export function ApprovalMovements({
+  isSwap,
+  assets = [],
+  recipients = [],
+  limits = [],
+}: ApprovalMovementsProps) {
+  const firstOrder = useContext(ApprovalRiseOrderContext) ?? 0;
+  const outAssets = assets.filter(asset => asset.direction === 'out');
+  const otherAssets = assets.filter(asset => asset.direction !== 'out');
+  const outs = outAssets.map((asset, index) => <ApprovalAssetRow key={index} {...asset} />);
   const targets = [
-    ...items.filter(isRecipient),
-    ...items.filter(child => isAsset(child) && !isOutgoingAsset(child)),
+    ...recipients.map((recipient, index) => (
+      <ApprovalRecipientRow key={`recipient-${index}`} {...recipient} />
+    )),
+    ...otherAssets.map((asset, index) => <ApprovalAssetRow key={`asset-${index}`} {...asset} />),
   ];
-  const weak = items.filter(isWeakGuarantee);
-  const strong = items.filter(isStrongGuarantee);
-  const rest = items.filter(child => !isAsset(child) && !isRecipient(child) && !isGuarantee(child));
-  const cards = [...outs, ...targets];
+  const weak = limits.filter(limit => isWeakGuaranteeKind(limit.kind));
+  const strong = limits.filter(limit => !isWeakGuaranteeKind(limit.kind));
+  const cardCount = outs.length + targets.length;
   const [incoming] = targets;
   const lastOutIndex = outs.length - 1;
-  const connectsToRecipient = !isSwap && outs.length > 0 && isRecipient(incoming);
+  const connectsToRecipient = !isSwap && outs.length > 0 && recipients.length > 0;
   const isSwapPair =
-    isSwap && outs.length === 1 && targets.length === 1 && hasDirection(incoming, 'in');
+    isSwap &&
+    outs.length === 1 &&
+    targets.length === 1 &&
+    recipients.length === 0 &&
+    otherAssets[0]?.direction === 'in';
   const hasAnchor = isSwapPair || outs.length === 1;
-  const attached = hasAnchor ? strong.filter(isAttachedGuarantee) : [];
-  const detached = strong.filter(child => !attached.includes(child));
+  const attached = hasAnchor ? renderLimits(strong.filter(limit => !limit.isStandalone)) : [];
+  const detached = renderLimits(strong.filter(limit => !hasAnchor || limit.isStandalone));
   return (
     <>
-      {weak.map((child, index) => (
-        <Box key={index}>{child}</Box>
-      ))}
+      {renderLimits(weak)}
       {isSwapPair ? (
-        <AmountCard order={0}>
+        <AmountCard order={firstOrder}>
           <Stack gap={amountCardInset} style={approvalCompactRowsStyle}>
             {outs[0]}
             <Box borderTopWidth={1} borderColor="ink.border-default" pt={amountCardInset}>
@@ -467,14 +366,14 @@ function Movements({ items, isSwap }: MovementsProps) {
           </Stack>
         </AmountCard>
       ) : (
-        cards.length > 0 && (
+        cardCount > 0 && (
           <Stack gap="0" isolation="isolate">
             {outs.map((child, index) => (
               <Box
                 key={`out-${index}`}
                 style={{ paddingTop: index === 0 ? 0 : approvalSectionGap }}
               >
-                <AmountCard order={index}>
+                <AmountCard order={firstOrder + index}>
                   {index === lastOutIndex && attached.length > 0 ? (
                     <Stack gap={amountCardInset}>
                       {child}
@@ -488,7 +387,7 @@ function Movements({ items, isSwap }: MovementsProps) {
             ))}
             {connectsToRecipient && (
               <Box position="relative" zIndex={1}>
-                <Rise order={outs.length}>
+                <Rise order={firstOrder + outs.length}>
                   <RecipientConnector />
                 </Rise>
               </Box>
@@ -501,14 +400,13 @@ function Movements({ items, isSwap }: MovementsProps) {
                     index === 0 && (connectsToRecipient || !outs.length) ? 0 : approvalSectionGap,
                 }}
               >
-                <AmountCard order={outs.length + 1 + index}>{child}</AmountCard>
+                <AmountCard order={firstOrder + outs.length + 1 + index}>{child}</AmountCard>
               </Box>
             ))}
           </Stack>
         )
       )}
-      <LimitsCard>{detached}</LimitsCard>
-      {renderFlow(rest, isSwapPair ? 1 : cards.length + 1)}
+      <ApprovalLimits>{detached}</ApprovalLimits>
     </>
   );
 }
@@ -518,7 +416,8 @@ interface DisclosureSectionProps {
   headingLevel: ApprovalSectionHeadingLevel;
   summary?: string;
   isOpen: boolean;
-  items: ReactNode[];
+  warnings: ReactNode[];
+  children: ReactNode;
   onToggle(): void;
 }
 
@@ -527,14 +426,13 @@ function DisclosureSection({
   headingLevel,
   summary,
   isOpen,
-  items,
+  warnings,
+  children,
   onToggle,
 }: DisclosureSectionProps) {
   const headingId = useId();
   const contentId = useId();
   const Tag = headingLevel === 3 ? styled.h3 : styled.h2;
-  const warnings = items.filter(isWarning);
-  const hidden = items.filter(child => !isWarning(child));
   const blockStyle = { ...approvalSectionGapStyle, paddingTop: approvalSectionGap };
   return (
     <styled.section
@@ -587,8 +485,7 @@ function DisclosureSection({
       )}
       {isOpen && (
         <Stack id={contentId} style={blockStyle}>
-          {renderFlow(hidden.filter(child => !isStrongGuarantee(child)))}
-          {hidden.filter(isStrongGuarantee)}
+          {children}
         </Stack>
       )}
     </styled.section>
@@ -602,19 +499,19 @@ interface ApprovalSectionBaseProps {
 }
 
 interface ApprovalPlainSectionProps extends ApprovalSectionBaseProps {
-  isSwap?: boolean;
   isHeadingHidden?: boolean;
   trailing?: ReactNode;
   summary?: undefined;
+  warnings?: undefined;
   isOpen?: undefined;
   onToggle?: undefined;
 }
 
 interface ApprovalCollapsibleSectionProps extends ApprovalSectionBaseProps {
   summary?: string;
+  warnings?: ReactNode;
   isOpen: boolean;
   onToggle(): void;
-  isSwap?: undefined;
   isHeadingHidden?: undefined;
   trailing?: undefined;
 }
@@ -624,17 +521,18 @@ type ApprovalSectionProps = ApprovalPlainSectionProps | ApprovalCollapsibleSecti
 export function ApprovalSection({
   label,
   headingLevel = 2,
-  isSwap,
   isHeadingHidden,
   trailing,
   summary,
+  warnings,
   isOpen,
   onToggle,
   children,
 }: ApprovalSectionProps) {
   const items = flatten(children);
+  const shownWarnings = flatten(warnings);
   const shownLabel = label !== undefined && hasVisibleCharacter(label) ? label : undefined;
-  if (items.length === 0) return null;
+  if (items.length === 0 && shownWarnings.length === 0) return null;
   if (onToggle) {
     return (
       <DisclosureSection
@@ -642,12 +540,13 @@ export function ApprovalSection({
         headingLevel={headingLevel}
         summary={summary !== undefined && hasVisibleCharacter(summary) ? summary : undefined}
         isOpen={Boolean(isOpen)}
-        items={items}
+        warnings={shownWarnings}
         onToggle={onToggle}
-      />
+      >
+        {items}
+      </DisclosureSection>
     );
   }
-  const hasMovements = items.some(child => isAsset(child) || isRecipient(child));
   return (
     <SectionFrame
       label={shownLabel}
@@ -655,17 +554,7 @@ export function ApprovalSection({
       isHeadingHidden={isHeadingHidden}
       trailing={trailing}
     >
-      {hasMovements ? (
-        <Movements items={items} isSwap={isSwap} />
-      ) : (
-        <>
-          {renderFlow(
-            items.filter(child => !isStrongGuarantee(child)),
-            0
-          )}
-          <LimitsCard>{items.filter(isStrongGuarantee)}</LimitsCard>
-        </>
-      )}
+      {withRiseOrder(items)}
     </SectionFrame>
   );
 }

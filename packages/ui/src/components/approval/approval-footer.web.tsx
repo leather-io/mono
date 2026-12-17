@@ -2,6 +2,7 @@ import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 
 import { css } from 'leather-styles/css';
 import { Box, Flex, Stack, styled } from 'leather-styles/jsx';
+import { entries, omit, sortBy } from 'remeda';
 
 import { ArrowRotateClockwiseIcon } from '../../icons/arrow-rotate-clockwise-icon.web';
 import { ErrorTriangleIcon } from '../../icons/error-triangle-icon.web';
@@ -14,6 +15,7 @@ import {
   type ApprovalPrimaryIntent,
   approvalReviewTimeMs,
   deriveApprovalGate,
+  readShownConfirmation,
 } from './approval-confirm.shared';
 import {
   ApprovalConfirmationField,
@@ -222,14 +224,19 @@ function toAmounts(amount: ApprovalFooterAmount | ApprovalFooterAmount[]) {
   return Array.isArray(amount) ? amount : [amount];
 }
 
-function readConfirmationTexts(confirmation?: ApprovalConfirmation) {
-  if (confirmation?.mode === 'acknowledge') return [confirmation.mode, confirmation.statement];
-  if (confirmation?.mode === 'retype') {
-    const { mode, prompt, value, start, length } = confirmation;
-    return [mode, prompt, value, start, length];
-  }
-  if (confirmation?.mode === 'hold') return [confirmation.mode, confirmation.holdLabel];
-  return [];
+function readReviewKey(props: ApprovalFooterProps) {
+  const shown = omit(props, [
+    'blockedReason',
+    'isPrimaryDisabled',
+    'isBusy',
+    'confirmation',
+    'onPrimaryClick',
+    'onSecondaryClick',
+  ]);
+  return JSON.stringify([
+    sortBy(entries(shown), ([name]) => name),
+    readShownConfirmation(props.confirmation),
+  ]);
 }
 
 function isFocusLost(footer: HTMLElement) {
@@ -244,24 +251,25 @@ function isOnControl(footer: HTMLElement) {
   return isControl && footer.contains(active);
 }
 
-export function ApprovalFooter({
-  requestKey,
-  primaryLabel,
-  secondaryLabel = noSecondaryLabel,
-  total,
-  secondaryTotal,
-  blockedReason,
-  isPrimaryDisabled,
-  isBusy,
-  primaryIntent = 'default',
-  hint,
-  isSingle,
-  confirmation,
-  reversibility,
-  outcome,
-  onPrimaryClick,
-  onSecondaryClick,
-}: ApprovalFooterProps) {
+export function ApprovalFooter(props: ApprovalFooterProps) {
+  const {
+    requestKey,
+    primaryLabel,
+    secondaryLabel = noSecondaryLabel,
+    total,
+    secondaryTotal,
+    blockedReason,
+    isPrimaryDisabled,
+    isBusy,
+    primaryIntent = 'default',
+    hint,
+    isSingle,
+    confirmation,
+    reversibility,
+    outcome,
+    onPrimaryClick,
+    onSecondaryClick,
+  } = props;
   const footerRef = useRef<HTMLElement>(null);
   const { reasonRef } = useApprovalShellParts();
   const isLaunching = useApprovalLaunching();
@@ -276,25 +284,7 @@ export function ApprovalFooter({
     confirmation,
   });
   const amounts = total ? toAmounts(total.amount) : [];
-  const reviewKey = JSON.stringify([
-    requestKey,
-    primaryLabel,
-    secondaryLabel,
-    primaryIntent,
-    isSingle,
-    total?.label,
-    total?.fiat,
-    total?.priced,
-    amounts.map(amount => [amount.value, amount.symbol]),
-    secondaryTotal?.label,
-    secondaryTotal?.amount.value,
-    secondaryTotal?.amount.symbol,
-    secondaryTotal?.caption,
-    hint,
-    reversibility,
-    outcome,
-    readConfirmationTexts(confirmation),
-  ]);
+  const reviewKey = readReviewKey(props);
   const reviewTime = useApprovalReviewTime(reviewKey, gate.canConfirm);
   const isPrimaryOff = gate.isDisabled || isLaunching;
   const isPrimaryBusy = Boolean(isBusy) && !gate.isBlocked;

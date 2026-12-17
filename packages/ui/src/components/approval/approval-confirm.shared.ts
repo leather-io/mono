@@ -1,3 +1,5 @@
+import { omit } from 'remeda';
+
 import { hasVisibleCharacter } from './approval-format.shared';
 import { readHighlightedCharacters } from './approval-text.utils.shared';
 
@@ -80,6 +82,13 @@ export function isAcknowledged(
 
 export function isUsableRequestKey(requestKey: unknown) {
   return typeof requestKey === 'string' && hasVisibleCharacter(requestKey);
+}
+
+export function readShownConfirmation(confirmation?: ApprovalConfirmation) {
+  if (confirmation?.mode === 'acknowledge')
+    return omit(confirmation, ['acknowledged', 'onAcknowledgedChange']);
+  if (confirmation?.mode === 'retype') return omit(confirmation, ['entry', 'onEntryChange']);
+  return confirmation;
 }
 
 function isConfirmationAvailable(confirmation?: ApprovalConfirmation) {

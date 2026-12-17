@@ -2,6 +2,8 @@ import { type ReactNode, type Ref, isValidElement, useId } from 'react';
 
 import { Box, Flex, Stack, styled } from 'leather-styles/jsx';
 
+import { splitTrailingZeros } from '@leather.io/utils';
+
 import { CheckmarkIcon } from '../../icons/checkmark-icon.web';
 import { CopyIcon } from '../../icons/copy-icon.web';
 import { InfoCircleIcon } from '../../icons/info-circle-icon.web';
@@ -15,12 +17,7 @@ import { Pressable } from '../pressable/pressable.web';
 import { ApprovalBadge } from './approval-badge.web';
 import { ApprovalExplanation } from './approval-explanation.web';
 import { ApprovalFeeIcon } from './approval-fee-speed.web';
-import {
-  hasVisibleCharacter,
-  noAddressLabel,
-  splitContractId,
-  splitTrailingZeros,
-} from './approval-format.shared';
+import { hasVisibleCharacter, noAddressLabel, splitContractId } from './approval-format.shared';
 import { ApprovalHighlightedAddress } from './approval-highlighted-address.web';
 import { ApprovalIdentityContextLabel } from './approval-identity-context.web';
 import { ApprovalRequesterIcon } from './approval-identity.web';
@@ -114,7 +111,7 @@ function isCopyAction(action: ReactNode) {
   return isValidElement(action) && action.type === ApprovalCopyAction;
 }
 
-export function isRowPressable(action: ReactNode, onAction?: () => void) {
+function isRowPressable(action: ReactNode, onAction?: () => void) {
   return Boolean(onAction) && Boolean(action) && !isCopyAction(action);
 }
 

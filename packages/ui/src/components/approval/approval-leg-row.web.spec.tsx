@@ -5,7 +5,7 @@ import { afterEach, describe, expect, test } from 'vitest';
 
 import { ApprovalLegRow } from './approval-leg-row.web';
 import { ApprovalOptionsProvider } from './approval-options.web';
-import { ApprovalSection } from './approval-section.web';
+import { ApprovalGroup, ApprovalSection } from './approval-section.web';
 
 type LegProps = ComponentProps<typeof ApprovalLegRow>;
 type LegFlags = NonNullable<LegProps['flags']>;
@@ -176,16 +176,18 @@ describe(ApprovalLegRow.name, () => {
     const { container } = render(
       <ApprovalOptionsProvider isSolo={false}>
         <ApprovalSection label="Inputs">
-          {Array.from({ length: legCount }, (_, index) => (
-            <ApprovalLegRow
-              key={index}
-              side="input"
-              index={index}
-              owner="yours"
-              address={address}
-              amount={amount}
-            />
-          ))}
+          <ApprovalGroup>
+            {Array.from({ length: legCount }, (_, index) => (
+              <ApprovalLegRow
+                key={index}
+                side="input"
+                index={index}
+                owner="yours"
+                address={address}
+                amount={amount}
+              />
+            ))}
+          </ApprovalGroup>
         </ApprovalSection>
       </ApprovalOptionsProvider>
     );

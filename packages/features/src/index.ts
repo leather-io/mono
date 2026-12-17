@@ -98,7 +98,7 @@ export type {
 } from './approval/approval.types';
 export { approvalReasonTargets } from './approval/approval-state';
 export type { ApprovalOriginDisplay } from './approval/approval-format';
-export { displayOrigin, splitTrailingZeros } from './approval/approval-format';
+export { displayOrigin } from './approval/approval-format';
 export type {
   StacksTransactionApproval,
   StacksTransactionApprovalContext,

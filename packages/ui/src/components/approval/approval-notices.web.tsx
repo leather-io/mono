@@ -37,16 +37,20 @@ function ApprovalGuaranteeIcon({ kind }: ApprovalGuaranteeIconProps) {
   return <NumberedListIcon variant="small" color="ink.text-subdued" />;
 }
 
+const weakGuaranteeKinds: ApprovalGuaranteeKind[] = ['unrestricted', 'open'];
+
+export function isWeakGuaranteeKind(kind: ApprovalGuaranteeKind) {
+  return weakGuaranteeKinds.includes(kind);
+}
+
 interface ApprovalGuaranteeProps {
   kind: ApprovalGuaranteeKind;
-  isStandalone?: boolean;
   children: ReactNode;
 }
 
 export function ApprovalGuarantee({ kind, children }: ApprovalGuaranteeProps) {
   const label = guaranteeLabel[kind];
-  const isWeak = kind === 'unrestricted' || kind === 'open';
-  if (isWeak) return <ApprovalCaution title={label}>{children}</ApprovalCaution>;
+  if (isWeakGuaranteeKind(kind)) return <ApprovalCaution title={label}>{children}</ApprovalCaution>;
   return (
     <Flex gap="space.02" alignItems="flex-start">
       <StatementLane>

@@ -3,21 +3,22 @@ import { useState } from 'react';
 import { Box, Flex, styled } from 'leather-styles/jsx';
 
 import {
-  ApprovalAssetRow,
   ApprovalContractRow,
   ApprovalCopyAction,
   ApprovalDetailGroup,
   ApprovalDetailGroups,
   ApprovalExactAmount,
   ApprovalFeeRow,
+  ApprovalFieldGroup,
   ApprovalFooter,
+  ApprovalGroup,
   ApprovalGuarantee,
   ApprovalHeader,
   ApprovalIdentifier,
+  ApprovalMovements,
   ApprovalNote,
   ApprovalOptionsProvider,
   ApprovalPanel,
-  ApprovalRecipientRow,
   ApprovalRow,
   ApprovalRowAction,
   ApprovalSection,
@@ -89,21 +90,25 @@ export function ApprovalSectionGallery() {
                 }
               >
                 <ApprovalSection label="What moves">
-                  <ApprovalAssetRow
-                    icon={<StxAvatarIcon size="md" />}
-                    label="You send"
-                    direction="out"
-                    qualifier="Exactly"
-                    amount={<ApprovalExactAmount value="500.000000" symbol="STX" />}
-                    fiat="$406.20"
-                    updated="The amount was 480 STX a moment ago."
-                  />
-                  <ApprovalGuarantee kind="strict">
-                    Nothing else can leave your account.
-                  </ApprovalGuarantee>
-                  <ApprovalRecipientRow
-                    address={galleryAddress}
-                    name={{ value: 'Savings', kind: 'yours', source: 'One of your accounts' }}
+                  <ApprovalMovements
+                    assets={[
+                      {
+                        icon: <StxAvatarIcon size="md" />,
+                        label: 'You send',
+                        direction: 'out',
+                        qualifier: 'Exactly',
+                        amount: <ApprovalExactAmount value="500.000000" symbol="STX" />,
+                        fiat: '$406.20',
+                        updated: 'The amount was 480 STX a moment ago.',
+                      },
+                    ]}
+                    recipients={[
+                      {
+                        address: galleryAddress,
+                        name: { value: 'Savings', kind: 'yours', source: 'One of your accounts' },
+                      },
+                    ]}
+                    limits={[{ kind: 'strict', text: 'Nothing else can leave your account.' }]}
                   />
                 </ApprovalSection>
                 <ApprovalSection label="Network">
@@ -141,85 +146,100 @@ export function ApprovalSectionGallery() {
                   isOpen={isDetailsOpen}
                   onToggle={() => setIsDetailsOpen(isOpen => !isOpen)}
                 >
-                  <ApprovalDetailGroups>
-                    <ApprovalDetailGroup label="Call">
-                      <ApprovalContractRow label="Contract" contractId={galleryContractId} />
-                      <ApprovalRow
-                        label="Function"
-                        value={<ApprovalIdentifier>stake</ApprovalIdentifier>}
-                      />
-                    </ApprovalDetailGroup>
-                    <ApprovalDetailGroup label="Transaction">
-                      <ApprovalRow label="Nonce" value="42" />
-                      <ApprovalRow label="Network" value="Mainnet" />
-                    </ApprovalDetailGroup>
-                  </ApprovalDetailGroups>
+                  <ApprovalGroup>
+                    <ApprovalDetailGroups>
+                      <ApprovalDetailGroup label="Call">
+                        <ApprovalContractRow label="Contract" contractId={galleryContractId} />
+                        <ApprovalRow
+                          label="Function"
+                          value={<ApprovalIdentifier>stake</ApprovalIdentifier>}
+                        />
+                      </ApprovalDetailGroup>
+                      <ApprovalDetailGroup label="Transaction">
+                        <ApprovalRow label="Nonce" value="42" />
+                        <ApprovalRow label="Network" value="Mainnet" />
+                      </ApprovalDetailGroup>
+                    </ApprovalDetailGroups>
+                  </ApprovalGroup>
                 </ApprovalSection>
               </ApprovalShell>
             </Box>
           </Slot>
           <Slot label="Swap, limits, headings, hostile titles" width={width}>
             <Box bg="ink.background-primary" color="ink.text-primary">
-              <ApprovalSection label="What moves" isSwap>
-                <ApprovalAssetRow
-                  icon={<StxAvatarIcon size="md" />}
-                  label="You send"
-                  direction="out"
-                  qualifier="Exactly"
-                  amount={<ApprovalExactAmount value="500.000000" symbol="STX" />}
-                  fiat="$406.20"
+              <ApprovalSection label="What moves">
+                <ApprovalMovements
+                  isSwap
+                  assets={[
+                    {
+                      icon: <StxAvatarIcon size="md" />,
+                      label: 'You send',
+                      direction: 'out',
+                      qualifier: 'Exactly',
+                      amount: <ApprovalExactAmount value="500.000000" symbol="STX" />,
+                      fiat: '$406.20',
+                    },
+                    {
+                      icon: <StxAvatarIcon size="md" />,
+                      label: 'You receive',
+                      direction: 'in',
+                      qualifier: 'At least',
+                      isSetByApp: true,
+                      amount: <ApprovalExactAmount value="1,187.420000" symbol="STX" />,
+                      fiat: '$964.66',
+                    },
+                  ]}
+                  limits={[{ kind: 'strict', text: 'Nothing else can leave your account.' }]}
                 />
-                <ApprovalAssetRow
-                  icon={<StxAvatarIcon size="md" />}
-                  label="You receive"
-                  direction="in"
-                  qualifier="At least"
-                  isSetByApp
-                  amount={<ApprovalExactAmount value="1,187.420000" symbol="STX" />}
-                  fiat="$964.66"
-                />
-                <ApprovalGuarantee kind="strict">
-                  Nothing else can leave your account.
-                </ApprovalGuarantee>
               </ApprovalSection>
               <ApprovalSection label="Two sends">
-                <ApprovalAssetRow
-                  icon={<StxAvatarIcon size="md" />}
-                  label="You send"
-                  direction="out"
-                  amount={<ApprovalExactAmount value="500.000000" symbol="STX" />}
+                <ApprovalMovements
+                  assets={[
+                    {
+                      icon: <StxAvatarIcon size="md" />,
+                      label: 'You send',
+                      direction: 'out',
+                      amount: <ApprovalExactAmount value="500.000000" symbol="STX" />,
+                    },
+                    {
+                      icon: <StxAvatarIcon size="md" />,
+                      label: 'You send',
+                      direction: 'out',
+                      amount: <ApprovalExactAmount value="12.000000" symbol="STX" />,
+                    },
+                  ]}
+                  limits={[{ kind: 'strict', text: 'Nothing else can leave your account.' }]}
                 />
-                <ApprovalAssetRow
-                  icon={<StxAvatarIcon size="md" />}
-                  label="You send"
-                  direction="out"
-                  amount={<ApprovalExactAmount value="12.000000" symbol="STX" />}
-                />
-                <ApprovalGuarantee kind="strict">
-                  Nothing else can leave your account.
-                </ApprovalGuarantee>
               </ApprovalSection>
               <ApprovalSection label="Stays the same" isHeadingHidden>
-                <ApprovalGuarantee kind="unrestricted">
-                  The contract can move any of your tokens.
-                </ApprovalGuarantee>
-                <ApprovalAssetRow
-                  icon={<StxAvatarIcon size="md" />}
-                  label="Stake"
-                  direction="neutral"
-                  amount={<ApprovalExactAmount value="1,200.000000" symbol="STX" />}
+                <ApprovalMovements
+                  assets={[
+                    {
+                      icon: <StxAvatarIcon size="md" />,
+                      label: 'Stake',
+                      direction: 'neutral',
+                      amount: <ApprovalExactAmount value="1,200.000000" symbol="STX" />,
+                    },
+                  ]}
+                  limits={[
+                    { kind: 'unrestricted', text: 'The contract can move any of your tokens.' },
+                    {
+                      kind: 'staking',
+                      text: 'Your STX stay in your account while locked.',
+                      isStandalone: true,
+                    },
+                  ]}
                 />
-                <ApprovalGuarantee kind="staking" isStandalone>
-                  Your STX stay in your account while locked.
-                </ApprovalGuarantee>
               </ApprovalSection>
               <ApprovalSection
                 label="Request"
                 headingLevel={3}
                 trailing={<ApprovalCopyAction value={galleryTxId} caption="64 bytes" />}
               >
-                <ApprovalRow label="Nonce" value="42" />
-                <ApprovalContractRow label="Contract" contractId={hostileContractId} />
+                <ApprovalFieldGroup>
+                  <ApprovalRow label="Nonce" value="42" />
+                  <ApprovalContractRow label="Contract" contractId={hostileContractId} />
+                </ApprovalFieldGroup>
                 <ApprovalRow
                   label="Policy"
                   value="2 of 3"
@@ -231,7 +251,9 @@ export function ApprovalSectionGallery() {
                 label={sectionHostileTitle}
                 trailing={<styled.span textStyle="label.03">{longUnbroken}</styled.span>}
               >
-                <ApprovalRow label="Memo" value={longUnbroken} />
+                <ApprovalFieldGroup>
+                  <ApprovalRow label="Memo" value={longUnbroken} />
+                </ApprovalFieldGroup>
               </ApprovalSection>
               <ApprovalSection
                 label={sectionHostileTitle}
@@ -239,7 +261,9 @@ export function ApprovalSectionGallery() {
                 isOpen={isHostileOpen}
                 onToggle={() => setIsHostileOpen(isOpen => !isOpen)}
               >
-                <ApprovalRow label="Memo" value={longUnbroken} />
+                <ApprovalFieldGroup>
+                  <ApprovalRow label="Memo" value={longUnbroken} />
+                </ApprovalFieldGroup>
                 <ApprovalGuarantee kind="final">Outputs cannot change.</ApprovalGuarantee>
               </ApprovalSection>
               <ApprovalSection label="Empty">{null}</ApprovalSection>
