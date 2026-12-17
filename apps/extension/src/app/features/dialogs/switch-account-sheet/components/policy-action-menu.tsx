@@ -59,7 +59,7 @@ export function PolicyActionMenu({
             >
               <HStack>
                 <ExternalLinkIcon />
-                <styled.span textStyle="label.02">View in Leather Multisig</styled.span>
+                <styled.span textStyle="label.02">View in Multisig</styled.span>
               </HStack>
             </DropdownMenu.Item>
             <DropdownMenu.Item

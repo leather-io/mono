@@ -80,7 +80,7 @@ test.describe('Policy (multisig) accounts', () => {
       await switchAccountPage.openPolicyMenu();
 
       await expect(switchAccountPage.policyMenuItem('Rename')).toBeVisible();
-      await expect(switchAccountPage.policyMenuItem('View in Leather Multisig')).toBeVisible();
+      await expect(switchAccountPage.policyMenuItem('View in Multisig')).toBeVisible();
       await expect(switchAccountPage.policyMenuItem('Remove')).toBeVisible();
     });
 

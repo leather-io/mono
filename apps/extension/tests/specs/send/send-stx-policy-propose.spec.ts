@@ -20,6 +20,8 @@ import { test } from '../../fixtures/fixtures';
 const proposeRequestBodySchema = z.record(z.string(), z.unknown());
 
 const leatherMultisigUrl = 'https://leather.io/multisig';
+const popupViewport = { width: 390, height: 600 };
+const uuidProposalId = '3f2b8c1e-9d4a-4e7b-a6c5-1b2d3e4f5a6b';
 
 const mainnetChainId = 1;
 // The propose flow re-derives + asserts the multisig sender, so the policy's
@@ -32,6 +34,10 @@ const stacksPolicy = makeStacksPolicy({
     chainId: mainnetChainId,
   }),
 });
+
+function getHeight(element: Element) {
+  return element.getBoundingClientRect().height;
+}
 
 test.describe('send stx from a policy (multisig) account', () => {
   test.beforeEach(
@@ -61,6 +67,7 @@ test.describe('send stx from a policy (multisig) account', () => {
     context,
   }) => {
     test.slow();
+    await page.setViewportSize(popupViewport);
 
     await sendPage.amountInput.fill('0.5');
     await sendPage.amountInput.blur();
@@ -87,8 +94,26 @@ test.describe('send stx from a policy (multisig) account', () => {
     await test.expect(page.getByText('Awaiting co-signers')).toBeVisible();
     await test.expect(page.getByRole('button', { name: 'Done' })).toHaveCount(0);
 
+    await page.getByRole('button', { name: 'Copy proposal ID' }).click();
+    await test.expect(page.getByText('ID copied!', { exact: true })).toBeVisible();
+    await test.expect
+      .poll(() => page.evaluate(() => navigator.clipboard.readText()))
+      .toEqual(exampleMultisigTransactionId);
+
+    const viewInMultisigButton = page.getByRole('button', { name: 'View in Multisig' });
+    const { buttonRight, footerContentRight } = await viewInMultisigButton.evaluate(button => {
+      const footer = button.parentElement?.parentElement;
+      if (!footer) throw new Error('Footer not found');
+      const footerRect = footer.getBoundingClientRect();
+      return {
+        buttonRight: button.getBoundingClientRect().right,
+        footerContentRight: footerRect.right - parseFloat(getComputedStyle(footer).paddingRight),
+      };
+    });
+    test.expect(buttonRight).toBeLessThanOrEqual(footerContentRight);
+
     await page.getByRole('button', { name: 'Copy link' }).click();
-    await test.expect(page.getByText('Link copied!')).toBeVisible();
+    await test.expect(page.getByText('Link copied!', { exact: true })).toBeVisible();
     await test.expect
       .poll(() => page.evaluate(() => navigator.clipboard.readText()))
       .toEqual(leatherMultisigUrl);
@@ -96,15 +121,19 @@ test.describe('send stx from a policy (multisig) account', () => {
     await context.route(`${leatherMultisigUrl}**`, route => route.fulfill({ body: '' }));
     const [leatherMultisigPage] = await Promise.all([
       context.waitForEvent('page'),
-      page.getByRole('button', { name: 'View in Leather Multisig' }).click(),
+      viewInMultisigButton.click(),
     ]);
     test.expect(leatherMultisigPage.url()).toEqual(leatherMultisigUrl);
   });
 
   test('shows a queued proposal as queued', async ({ sendPage, page, context }) => {
     test.slow();
+    await page.setViewportSize(popupViewport);
 
-    await mockProposeMultisigTransaction(context, makeMultisigTransaction({ status: 'queued' }));
+    await mockProposeMultisigTransaction(
+      context,
+      makeMultisigTransaction({ status: 'queued', id: uuidProposalId })
+    );
 
     await sendPage.amountInput.fill('0.5');
     await sendPage.amountInput.blur();
@@ -116,5 +145,21 @@ test.describe('send stx from a policy (multisig) account', () => {
     await test.expect(page.getByText('Proposed STX send')).toBeVisible({ timeout: 20_000 });
     await test.expect(page.getByText('Queued')).toBeVisible();
     await test.expect(page.getByText('Awaiting co-signers')).toHaveCount(0);
+
+    const statusLabelHeight = await page.getByText('Status', { exact: true }).evaluate(getHeight);
+    const proposalIdLabelHeight = await page
+      .getByText('Proposal ID', { exact: true })
+      .evaluate(getHeight);
+    test.expect(proposalIdLabelHeight).toEqual(statusLabelHeight);
+
+    const statusValueHeight = await page.getByText('Queued', { exact: true }).evaluate(getHeight);
+    const proposalIdButton = page.getByRole('button', { name: 'Copy proposal ID' });
+    const proposalIdHeight = await proposalIdButton.evaluate(getHeight);
+    test.expect(proposalIdHeight).toBeGreaterThan(statusValueHeight * 1.5);
+    test.expect(proposalIdHeight).toBeLessThan(statusValueHeight * 2.5);
+    const proposalIdLines = await proposalIdButton.evaluate(button =>
+      Array.from(button.children, line => line.textContent)
+    );
+    test.expect(proposalIdLines).toEqual([uuidProposalId.slice(0, 18), uuidProposalId.slice(18)]);
   });
 });
