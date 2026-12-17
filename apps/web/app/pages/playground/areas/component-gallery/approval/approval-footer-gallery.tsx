@@ -321,10 +321,7 @@ export function ApprovalFooterGallery() {
                 address={galleryAddress}
                 addressHighlight={{ start: 60, length: 4 }}
               />
-              <ApprovalRecipientRow
-                address={`${galleryAddress}.pool-v2`}
-                addressHighlight={footerHighlight}
-              />
+              <ApprovalRecipientRow address={`${galleryAddress}.pool-v2`} isContract />
             </Flex>
           </Slot>
         ))}

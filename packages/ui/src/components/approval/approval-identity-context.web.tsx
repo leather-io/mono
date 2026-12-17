@@ -1,3 +1,5 @@
+import type { ComponentProps } from 'react';
+
 import { styled } from 'leather-styles/jsx';
 
 import { CheckmarkCircleIcon } from '../../icons/checkmark-circle-icon.web';
@@ -22,38 +24,23 @@ interface IdentityContextIconProps {
   size?: number;
 }
 
+type ContextIconColor = ComponentProps<typeof InfoCircleIcon>['color'];
+
+interface ContextIcon {
+  Icon: typeof InfoCircleIcon;
+  color: ContextIconColor;
+}
+
+const contextIcons: Record<ApprovalIdentityContext['status'], ContextIcon> = {
+  clear: { Icon: CheckmarkCircleIcon, color: 'green.action-primary-default' },
+  neutral: { Icon: InfoCircleIcon, color: 'ink.text-subdued' },
+  caution: { Icon: ErrorTriangleIcon, color: 'yellow.action-primary-default' },
+  blocked: { Icon: ErrorTriangleIcon, color: 'red.action-primary-default' },
+};
+
 export function IdentityContextIcon({ status, size = 16 }: IdentityContextIconProps) {
-  if (status === 'clear') {
-    return (
-      <CheckmarkCircleIcon
-        variant="small"
-        width={size}
-        height={size}
-        color="green.action-primary-default"
-      />
-    );
-  }
-  if (status === 'caution') {
-    return (
-      <ErrorTriangleIcon
-        variant="small"
-        width={size}
-        height={size}
-        color="yellow.action-primary-default"
-      />
-    );
-  }
-  if (status === 'blocked') {
-    return (
-      <ErrorTriangleIcon
-        variant="small"
-        width={size}
-        height={size}
-        color="red.action-primary-default"
-      />
-    );
-  }
-  return <InfoCircleIcon variant="small" width={size} height={size} color="ink.text-subdued" />;
+  const { Icon, color } = contextIcons[status];
+  return <Icon variant="small" width={size} height={size} color={color} />;
 }
 
 export function ApprovalIdentityContextLabel({ context }: ApprovalIdentityContextProps) {

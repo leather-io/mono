@@ -1,8 +1,8 @@
-import { type ReactNode, type Ref, isValidElement, useId } from 'react';
+import { type ReactNode, type Ref, useId } from 'react';
 
 import { Box, Flex, Stack, styled } from 'leather-styles/jsx';
 
-import { splitTrailingZeros } from '@leather.io/utils';
+import { isDefined, splitTrailingZeros } from '@leather.io/utils';
 
 import { CheckmarkIcon } from '../../icons/checkmark-icon.web';
 import { CopyIcon } from '../../icons/copy-icon.web';
@@ -107,14 +107,6 @@ export function ApprovalLinesText({ lines }: ApprovalLinesTextProps) {
   ));
 }
 
-function isCopyAction(action: ReactNode) {
-  return isValidElement(action) && action.type === ApprovalCopyAction;
-}
-
-function isRowPressable(action: ReactNode, onAction?: () => void) {
-  return Boolean(onAction) && Boolean(action) && !isCopyAction(action);
-}
-
 function withAppSource(label: ReactNode, isSetByApp?: boolean) {
   if (!isSetByApp) return label;
   return (
@@ -125,21 +117,36 @@ function withAppSource(label: ReactNode, isSetByApp?: boolean) {
   );
 }
 
-interface ApprovalRowProps {
+interface ApprovalRowAction {
+  label: string;
+  onPress(): void;
+}
+
+interface ApprovalRowBaseProps {
   isSetByApp?: boolean;
   label: ReactNode;
   value: ReactNode;
   caption?: ApprovalLines;
-  action?: ReactNode;
-  onAction?(): void;
 }
+
+interface ApprovalPlainRowProps extends ApprovalRowBaseProps {
+  trailing?: ReactNode;
+  action?: undefined;
+}
+
+interface ApprovalPressableRowProps extends ApprovalRowBaseProps {
+  action: ApprovalRowAction;
+  trailing?: undefined;
+}
+
+type ApprovalRowProps = ApprovalPlainRowProps | ApprovalPressableRowProps;
 
 export function ApprovalRow({
   label,
   value,
   caption,
+  trailing,
   action,
-  onAction,
   isSetByApp,
 }: ApprovalRowProps) {
   const title = withAppSource(label, isSetByApp);
@@ -163,19 +170,19 @@ export function ApprovalRow({
       )}
     </Stack>
   );
-  if (onAction && isRowPressable(action, onAction))
+  if (action)
     return (
       <Pressable
         type="button"
         className={approvalPressableRow}
         aria-labelledby={`${actionId} ${labelId}`}
         aria-describedby={contentId}
-        onClick={onAction}
+        onClick={action.onPress}
       >
         <ApprovalLabeledRow px="space.04" py="space.03" minHeight="36px">
           <ApprovalLabelRow
             label={title}
-            trailing={action}
+            trailing={<ApprovalActionCue label={action.label} />}
             labelId={labelId}
             trailingId={actionId}
           />
@@ -185,7 +192,7 @@ export function ApprovalRow({
     );
   return (
     <ApprovalLabeledRow px="0" style={approvalFieldPaddingStyle} minHeight="36px">
-      <ApprovalLabelRow label={title} trailing={action} />
+      <ApprovalLabelRow label={title} trailing={trailing} />
       {content}
     </ApprovalLabeledRow>
   );
@@ -212,8 +219,6 @@ export function ApprovalContractRow({ label, contractId, caption }: ApprovalCont
     />
   );
 }
-
-export { ApprovalActionCue as ApprovalRowAction };
 
 function copyStatus(hasCopied: boolean, hasCopyFailed: boolean) {
   if (hasCopied) return 'Copied to clipboard';
@@ -309,30 +314,15 @@ function ApprovalUpdatedLabel({ label, updated }: ApprovalUpdatedLabelProps) {
   );
 }
 
-const qualifierHeads = [
-  'Exactly this item',
-  'Exactly',
-  'At least',
-  'Everything',
-  'Only once approved',
-];
+type ApprovalAssetBound = 'exact-item' | 'exact' | 'at-least' | 'everything' | 'once-approved';
 
-function capitalize(text: string) {
-  return `${text.charAt(0).toUpperCase()}${text.slice(1)}`;
-}
-
-interface SplitQualifier {
-  meta?: string;
-  caption?: string;
-}
-
-function splitQualifier(qualifier?: string): SplitQualifier {
-  if (!qualifier) return {};
-  const head = qualifierHeads.find(item => qualifier === item || qualifier.startsWith(`${item}, `));
-  if (!head) return { caption: qualifier };
-  const rest = qualifier.slice(head.length + 2);
-  return { meta: head, caption: rest ? capitalize(rest) : undefined };
-}
+const assetBoundLabels: Record<ApprovalAssetBound, string> = {
+  'exact-item': 'Exactly this item',
+  exact: 'Exactly',
+  'at-least': 'At least',
+  everything: 'Everything',
+  'once-approved': 'Only once approved',
+};
 
 type ApprovalAssetDirection = 'out' | 'in' | 'neutral';
 
@@ -357,7 +347,8 @@ interface ApprovalAssetRowProps {
   isSetByApp?: boolean;
   icon: ReactNode;
   label: string;
-  qualifier?: string;
+  bound?: ApprovalAssetBound;
+  caption?: string;
   amount: ReactNode;
   fiat?: string;
   direction: ApprovalAssetDirection;
@@ -368,7 +359,8 @@ interface ApprovalAssetRowProps {
 export function ApprovalAssetRow({
   icon,
   label,
-  qualifier,
+  bound,
+  caption,
   amount,
   fiat,
   direction,
@@ -376,7 +368,10 @@ export function ApprovalAssetRow({
   updated,
   isSetByApp,
 }: ApprovalAssetRowProps) {
-  const { meta, caption } = estimateSource ? { caption: qualifier } : splitQualifier(qualifier);
+  const boundLabel = bound && assetBoundLabels[bound];
+  const shownCaption = estimateSource
+    ? [boundLabel, caption].filter(isDefined).join(' · ')
+    : caption;
   const fiatLine = estimateSource ? estimateLine(fiat, estimateSource.name) : fiat;
   const indicator = assetDirectionIndicator(direction);
   const isolatedAmount = <styled.span unicodeBidi="isolate">{amount}</styled.span>;
@@ -394,7 +389,7 @@ export function ApprovalAssetRow({
             </styled.span>
           )
         }
-        trailing={estimateSource ? <ApprovalEstimateLabel source={estimateSource} /> : meta}
+        trailing={estimateSource ? <ApprovalEstimateLabel source={estimateSource} /> : boundLabel}
       />
       <ApprovalValueRow icon={icon}>
         <Stack gap="0" flex="1" minWidth={0}>
@@ -411,14 +406,14 @@ export function ApprovalAssetRow({
               {fiatLine}
             </styled.span>
           )}
-          {caption && (
+          {shownCaption && (
             <styled.span
               textStyle="caption.01"
               color="ink.text-subdued"
               textWrapStyle="pretty"
               overflowWrap="anywhere"
             >
-              {caption}
+              {shownCaption}
             </styled.span>
           )}
         </Stack>
@@ -432,19 +427,33 @@ interface ApprovalAddressHighlight {
   length: number;
 }
 
-interface ApprovalRecipientRowProps {
+interface ApprovalRecipientRowBaseProps {
   context?: ApprovalIdentityContext;
   address: string;
-  addressHighlight?: ApprovalAddressHighlight;
   label?: string;
   name?: ApprovalRecipientName;
   caption?: ApprovalLines;
   avatar?: ReactNode;
 }
 
+interface ApprovalAddressRecipientRowProps extends ApprovalRecipientRowBaseProps {
+  addressHighlight?: ApprovalAddressHighlight;
+  isContract?: false;
+}
+
+interface ApprovalContractRecipientRowProps extends ApprovalRecipientRowBaseProps {
+  isContract: true;
+  addressHighlight?: undefined;
+}
+
+type ApprovalRecipientRowProps =
+  | ApprovalAddressRecipientRowProps
+  | ApprovalContractRecipientRowProps;
+
 export function ApprovalRecipientRow({
   address,
   addressHighlight,
+  isContract,
   label = 'Recipient',
   name,
   caption,
@@ -453,10 +462,9 @@ export function ApprovalRecipientRow({
 }: ApprovalRecipientRowProps) {
   const hasAddress = hasVisibleCharacter(address);
   const shownName = name && hasAddress && hasVisibleCharacter(name.value) ? name : undefined;
-  const highlighted =
-    addressHighlight && !address.includes('.')
-      ? readHighlightedCharacters(address, addressHighlight.start, addressHighlight.length)
-      : undefined;
+  const highlighted = addressHighlight
+    ? readHighlightedCharacters(address, addressHighlight.start, addressHighlight.length)
+    : undefined;
   if (!hasAddress) {
     return (
       <ApprovalLabeledRow>
@@ -498,10 +506,8 @@ export function ApprovalRecipientRow({
                 highlighted={highlighted}
               />
             )}
-            {highlighted === undefined && address.includes('.') && (
-              <ApprovalIdentifier principal>{address}</ApprovalIdentifier>
-            )}
-            {highlighted === undefined && !address.includes('.') && (
+            {isContract && <ApprovalIdentifier principal>{address}</ApprovalIdentifier>}
+            {highlighted === undefined && !isContract && (
               <AddressDisplayer address={address} whiteSpace="break-spaces" unicodeBidi="isolate" />
             )}
           </Box>
@@ -516,15 +522,9 @@ export function ApprovalRecipientRow({
   );
 }
 
-function isRequesterIcon(icon: ReactNode) {
-  return isValidElement(icon) && icon.type === ApprovalRequesterIcon;
-}
-
-interface ApprovalFeeRowProps {
+interface ApprovalFeeRowBaseProps {
   isSetByApp?: boolean;
   amount: ReactNode;
-  icon?: ReactNode;
-  speed?: FeeSpeed;
   label?: string;
   fiat?: string;
   caption?: ApprovalLines;
@@ -534,10 +534,25 @@ interface ApprovalFeeRowProps {
   onEdit?(): void;
 }
 
+interface ApprovalOwnFeeRowProps extends ApprovalFeeRowBaseProps {
+  icon?: ReactNode;
+  speed?: FeeSpeed;
+  payerOrigin?: undefined;
+}
+
+interface ApprovalPaidFeeRowProps extends ApprovalFeeRowBaseProps {
+  payerOrigin: string;
+  icon?: undefined;
+  speed?: undefined;
+}
+
+type ApprovalFeeRowProps = ApprovalOwnFeeRowProps | ApprovalPaidFeeRowProps;
+
 export function ApprovalFeeRow({
   amount,
   icon,
   speed,
+  payerOrigin,
   label = 'Network fee',
   fiat,
   caption,
@@ -582,8 +597,8 @@ export function ApprovalFeeRow({
       />
       <ApprovalValueRow
         icon={
-          isRequesterIcon(icon) ? (
-            icon
+          payerOrigin !== undefined ? (
+            <ApprovalRequesterIcon origin={payerOrigin} />
           ) : (
             <ApprovalTile>
               <ApprovalFeeIcon icon={icon} speed={speed} size={24} />

@@ -20,7 +20,6 @@ import {
   ApprovalOptionsProvider,
   ApprovalPanel,
   ApprovalRow,
-  ApprovalRowAction,
   ApprovalSection,
   ApprovalShell,
   ApprovalSigners,
@@ -96,7 +95,7 @@ export function ApprovalSectionGallery() {
                         icon: <StxAvatarIcon size="md" />,
                         label: 'You send',
                         direction: 'out',
-                        qualifier: 'Exactly',
+                        bound: 'exact',
                         amount: <ApprovalExactAmount value="500.000000" symbol="STX" />,
                         fiat: '$406.20',
                         updated: 'The amount was 480 STX a moment ago.',
@@ -175,7 +174,7 @@ export function ApprovalSectionGallery() {
                       icon: <StxAvatarIcon size="md" />,
                       label: 'You send',
                       direction: 'out',
-                      qualifier: 'Exactly',
+                      bound: 'exact',
                       amount: <ApprovalExactAmount value="500.000000" symbol="STX" />,
                       fiat: '$406.20',
                     },
@@ -183,7 +182,7 @@ export function ApprovalSectionGallery() {
                       icon: <StxAvatarIcon size="md" />,
                       label: 'You receive',
                       direction: 'in',
-                      qualifier: 'At least',
+                      bound: 'at-least',
                       isSetByApp: true,
                       amount: <ApprovalExactAmount value="1,187.420000" symbol="STX" />,
                       fiat: '$964.66',
@@ -243,8 +242,7 @@ export function ApprovalSectionGallery() {
                 <ApprovalRow
                   label="Policy"
                   value="2 of 3"
-                  action={<ApprovalRowAction label="View" />}
-                  onAction={() => undefined}
+                  action={{ label: 'View', onPress: () => undefined }}
                 />
               </ApprovalSection>
               <ApprovalSection

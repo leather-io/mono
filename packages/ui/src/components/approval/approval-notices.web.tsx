@@ -26,16 +26,16 @@ const guaranteeLabel: Record<ApprovalGuaranteeKind, string> = {
   staking: 'Staking action',
 };
 
-interface ApprovalGuaranteeIconProps {
-  kind: ApprovalGuaranteeKind;
-}
+const limitIcon = <NumberedListIcon variant="small" color="ink.text-subdued" />;
 
-function ApprovalGuaranteeIcon({ kind }: ApprovalGuaranteeIconProps) {
-  if (kind === 'staking') {
-    return <ArrowRotateClockwiseIcon variant="small" color="ink.text-subdued" />;
-  }
-  return <NumberedListIcon variant="small" color="ink.text-subdued" />;
-}
+const guaranteeIcons: Record<ApprovalGuaranteeKind, ReactNode> = {
+  strict: limitIcon,
+  'account-only': limitIcon,
+  unrestricted: limitIcon,
+  final: limitIcon,
+  open: limitIcon,
+  staking: <ArrowRotateClockwiseIcon variant="small" color="ink.text-subdued" />,
+};
 
 const weakGuaranteeKinds: ApprovalGuaranteeKind[] = ['unrestricted', 'open'];
 
@@ -53,9 +53,7 @@ export function ApprovalGuarantee({ kind, children }: ApprovalGuaranteeProps) {
   if (isWeakGuaranteeKind(kind)) return <ApprovalCaution title={label}>{children}</ApprovalCaution>;
   return (
     <Flex gap="space.02" alignItems="flex-start">
-      <StatementLane>
-        <ApprovalGuaranteeIcon kind={kind} />
-      </StatementLane>
+      <StatementLane>{guaranteeIcons[kind]}</StatementLane>
       <styled.p textStyle="caption.01" color="ink.text-subdued" textWrapStyle="pretty">
         <styled.span color="ink.text-primary">{label}.</styled.span> {children}
       </styled.p>

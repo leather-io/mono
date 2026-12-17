@@ -7,7 +7,6 @@ import {
   ApprovalExactAmount,
   ApprovalIdentifier,
   ApprovalRow,
-  ApprovalRowAction,
 } from './approval-rows.web';
 import { expectNothingShortened, longUnbroken } from './approval.test-utils.web';
 
@@ -126,15 +125,14 @@ describe(ApprovalRow.name, () => {
     expect(screen.queryByText('Recipient')).toBeNull();
   });
 
-  test('is one button named by the action and the label when it has a handler', () => {
+  test('is one button named by the action and the label when it has an action', () => {
     const onAction = vi.fn();
     render(
       <ApprovalRow
         label="Paying from"
         value="Native SegWit"
         caption="3 coins"
-        action={<ApprovalRowAction label="Edit sources" />}
-        onAction={onAction}
+        action={{ label: 'Edit sources', onPress: onAction }}
       />
     );
     const row = screen.getByRole('button', { name: 'Edit sources Paying from' });
@@ -151,25 +149,21 @@ describe(ApprovalRow.name, () => {
   });
 
   test.each([
-    ['an action but no handler', <ApprovalRowAction key="a" label="Edit" />, undefined],
-    ['a handler but no action', undefined, vi.fn()],
-    ['plain trailing text', 'uint', undefined],
-  ])('is a plain row with %s', (_case, action, onAction) => {
-    const { container } = render(
-      <ApprovalRow label="Amount" value="1" action={action} onAction={onAction} />
-    );
+    ['nothing trailing', undefined],
+    ['plain trailing text', 'uint'],
+  ])('is a plain row with %s', (_case, trailing) => {
+    const { container } = render(<ApprovalRow label="Amount" value="1" trailing={trailing} />);
 
     expect(screen.queryByRole('button')).toBeNull();
     expect(container.innerHTML).not.toContain(pressableSurface);
   });
 
-  test('never becomes pressable around a copy action', () => {
+  test('is a plain row around a trailing copy action', () => {
     const { container } = render(
       <ApprovalRow
         label="Transaction ID"
         value="abc"
-        action={<ApprovalCopyAction value="abc" />}
-        onAction={vi.fn()}
+        trailing={<ApprovalCopyAction value="abc" />}
       />
     );
 

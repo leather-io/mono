@@ -174,7 +174,7 @@ export function ApprovalShellGallery() {
                     icon={<StxAvatarIcon size="md" />}
                     label="You send"
                     direction="out"
-                    qualifier="Exactly"
+                    bound="exact"
                     amount={<ApprovalExactAmount value="2,400.000000" symbol="STX" />}
                     fiat="$1,949.76"
                   />

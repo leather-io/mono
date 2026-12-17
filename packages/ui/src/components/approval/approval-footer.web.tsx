@@ -1,4 +1,4 @@
-import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
+import { type ReactNode, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 
 import { css } from 'leather-styles/css';
 import { Box, Flex, Stack, styled } from 'leather-styles/jsx';
@@ -67,20 +67,12 @@ const noBlockedReasonLabel = 'Leather can’t sign this request.';
 const noPrimaryLabel = 'Confirm';
 const noSecondaryLabel = 'Cancel';
 
-interface ReversibilityIconProps {
-  reversibility: ApprovalReversibility;
-}
-
-function ReversibilityIcon({ reversibility }: ReversibilityIconProps) {
-  if (reversibility === 'replaceable') {
-    return <ArrowRotateClockwiseIcon variant="small" color="ink.text-subdued" />;
-  }
-  if (reversibility === 'cycle-end') {
-    return <SettingsGearIcon variant="small" color="ink.text-subdued" />;
-  }
-  if (reversibility === 'proposal') return <PencilIcon variant="small" color="ink.text-subdued" />;
-  return <NoteTextIcon variant="small" color="ink.text-subdued" />;
-}
+const reversibilityIcons: Record<ApprovalReversibility, ReactNode> = {
+  replaceable: <ArrowRotateClockwiseIcon variant="small" color="ink.text-subdued" />,
+  'signed-copy': <NoteTextIcon variant="small" color="ink.text-subdued" />,
+  proposal: <PencilIcon variant="small" color="ink.text-subdued" />,
+  'cycle-end': <SettingsGearIcon variant="small" color="ink.text-subdued" />,
+};
 
 interface ReversibilityLineProps {
   reversibility?: ApprovalReversibility;
@@ -92,7 +84,7 @@ function ReversibilityLine({ reversibility, outcome }: ReversibilityLineProps) {
     <Flex gap="space.02" alignItems="flex-start">
       <Box flexShrink={0} pt="2px" lineHeight={0} aria-hidden>
         {reversibility ? (
-          <ReversibilityIcon reversibility={reversibility} />
+          reversibilityIcons[reversibility]
         ) : (
           <InfoCircleIcon variant="small" color="ink.text-subdued" />
         )}

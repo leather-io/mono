@@ -1,4 +1,11 @@
-import { Component, type ComponentType, type ReactNode, useEffect, useState } from 'react';
+import {
+  Component,
+  type ComponentType,
+  type ReactNode,
+  type SVGProps,
+  useEffect,
+  useState,
+} from 'react';
 
 import { Box, Flex, Stack, styled } from 'leather-styles/jsx';
 import { entries } from 'remeda';
@@ -49,14 +56,27 @@ const stageTitles: Record<ApprovalLedgerStage, string> = {
   'outdated-app': 'Update the app on your Ledger',
   'invalid-payload': 'Your Ledger could not sign this data',
 };
-const connectionStages: ApprovalLedgerStage[] = [
-  'connect',
-  'locked',
-  'opening-app',
-  'chooser',
-  'checking',
-  'chooser-canceled',
-];
+type LedgerStill = ComponentType<SVGProps<SVGSVGElement>>;
+
+const stageStills: Record<ApprovalLedgerStage, LedgerStill | null> = {
+  connect: null,
+  locked: null,
+  'opening-app': null,
+  chooser: null,
+  'chooser-canceled': null,
+  checking: null,
+  policy: SignLedgerTransaction,
+  device: SignLedgerTransaction,
+  connected: ConnectLedgerSuccess,
+  signed: ConnectLedgerSuccess,
+  rejected: LedgerTxRejected,
+  disconnected: LedgerIlluDisconnected,
+  'wrong-device': ConnectLedgerErr,
+  'wrong-app': ConnectLedgerErr,
+  busy: ConnectLedgerErr,
+  'outdated-app': ConnectLedgerErr,
+  'invalid-payload': ConnectLedgerErr,
+};
 const waitingStages: ApprovalLedgerStage[] = ['policy', 'device'];
 const waitingLabel = 'Waiting for confirmation on your Ledger';
 const artworkHeight = '140px';
@@ -113,11 +133,11 @@ class LedgerAnimationBoundary extends Component<
   }
 }
 
-interface LedgerStillProps {
+interface LedgerStillFrameProps {
   children: ReactNode;
 }
 
-function LedgerStill({ children }: LedgerStillProps) {
+function LedgerStillFrame({ children }: LedgerStillFrameProps) {
   return (
     <Flex
       width="100%"
@@ -141,9 +161,9 @@ interface LedgerConnectionArtworkProps {
 function LedgerConnectionArtwork({ isAnimated }: LedgerConnectionArtworkProps) {
   const Animation = useLedgerAnimation();
   const still = (
-    <LedgerStill>
+    <LedgerStillFrame>
       <LedgerDevicePlain />
-    </LedgerStill>
+    </LedgerStillFrame>
   );
   if (!Animation) return still;
   return (
@@ -162,14 +182,6 @@ function LedgerConnectionArtwork({ isAnimated }: LedgerConnectionArtworkProps) {
   );
 }
 
-function ledgerDeviceArtwork(stage: ApprovalLedgerStage) {
-  if (stage === 'policy' || stage === 'device') return <SignLedgerTransaction />;
-  if (stage === 'connected' || stage === 'signed') return <ConnectLedgerSuccess />;
-  if (stage === 'rejected') return <LedgerTxRejected />;
-  if (stage === 'disconnected') return <LedgerIlluDisconnected />;
-  return <ConnectLedgerErr />;
-}
-
 interface ApprovalLedgerDeviceProps {
   stage: ApprovalLedgerStage;
 }
@@ -178,7 +190,8 @@ export function ApprovalLedgerDevice({ stage }: ApprovalLedgerDeviceProps) {
   const { isSolo } = useApprovalOptions();
   const title = titleByStage.get(stage);
   if (title === undefined) return null;
-  const isConnection = connectionStages.includes(stage);
+  const Still = stageStills[stage];
+  const isConnection = !Still;
   return (
     <Stack gap="0" py="space.02" alignItems="center" minWidth={0}>
       <Flex
@@ -191,10 +204,12 @@ export function ApprovalLedgerDevice({ stage }: ApprovalLedgerDeviceProps) {
         style={isConnection ? { height: artworkHeight } : { minHeight: stillMinHeight }}
         aria-hidden="true"
       >
-        {isConnection ? (
-          <LedgerConnectionArtwork isAnimated={isSolo && stage === 'connect'} />
+        {Still ? (
+          <LedgerStillFrame>
+            <Still />
+          </LedgerStillFrame>
         ) : (
-          <LedgerStill>{ledgerDeviceArtwork(stage)}</LedgerStill>
+          <LedgerConnectionArtwork isAnimated={isSolo && stage === 'connect'} />
         )}
       </Flex>
       <Stack gap="space.01" alignItems="center" maxWidth="100%" aria-live="polite" aria-atomic>

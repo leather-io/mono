@@ -57,7 +57,6 @@ export {
   ApprovalIdentifier,
   ApprovalRecipientRow,
   ApprovalRow,
-  ApprovalRowAction,
 } from './components/approval/approval-rows.web';
 export { ApprovalQueueBar } from './components/approval/approval-queue.web';
 export {

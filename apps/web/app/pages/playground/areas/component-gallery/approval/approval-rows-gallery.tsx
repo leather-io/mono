@@ -9,7 +9,6 @@ import {
   ApprovalExactAmount,
   ApprovalIdentifier,
   ApprovalRow,
-  ApprovalRowAction,
 } from '@leather.io/ui';
 
 import { galleryAddress } from '../gallery-addresses';
@@ -81,18 +80,13 @@ export function ApprovalRowsGallery() {
                 label="Paying from"
                 value="Native SegWit"
                 caption="3 coins"
-                action={<ApprovalRowAction label="Edit sources" />}
-                onAction={() => undefined}
+                action={{ label: 'Edit sources', onPress: () => undefined }}
               />
-              <ApprovalRow
-                label="No handler"
-                value="Plain row"
-                action={<ApprovalRowAction label="Edit" />}
-              />
+              <ApprovalRow label="Trailing text" value="Plain row" trailing="uint" />
               <ApprovalRow
                 label="Transaction ID"
                 value={<ApprovalIdentifier>{galleryTxId}</ApprovalIdentifier>}
-                action={<ApprovalCopyAction value={galleryTxId} label="Copy transaction ID" />}
+                trailing={<ApprovalCopyAction value={galleryTxId} label="Copy transaction ID" />}
               />
               <ApprovalCopyAction
                 value={galleryTxId}
@@ -121,8 +115,7 @@ export function ApprovalRowsGallery() {
                 label={longUnbroken}
                 value={longUnbroken}
                 caption={[longUnbroken, 'second line']}
-                action={<ApprovalRowAction label="Edit" />}
-                onAction={() => undefined}
+                action={{ label: 'Edit', onPress: () => undefined }}
               />
               <ApprovalRow
                 label="Amount"
@@ -131,7 +124,7 @@ export function ApprovalRowsGallery() {
               <ApprovalRow
                 label="Identifier"
                 value={<ApprovalIdentifier>{longUnbroken}</ApprovalIdentifier>}
-                action={<ApprovalCopyAction value={longUnbroken} />}
+                trailing={<ApprovalCopyAction value={longUnbroken} />}
               />
               <ApprovalRow label="Empty" value="" />
               <ApprovalContractRow

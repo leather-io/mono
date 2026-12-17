@@ -1,3 +1,5 @@
+import type { ReactNode } from 'react';
+
 import { css } from 'leather-styles/css';
 import { Box, Flex, Stack, styled } from 'leather-styles/jsx';
 
@@ -61,22 +63,19 @@ interface SignerStatusProps {
   status: ApprovalSignerStatus;
 }
 
-function SignerStatusIcon({ status }: SignerStatusProps) {
-  if (status === 'signed') {
-    return <CheckmarkCircleIcon variant="small" color="green.action-primary-default" />;
-  }
-  if (status === 'declined') {
-    return <ErrorCircleIcon variant="small" color="red.action-primary-default" />;
-  }
-  if (status === 'signing') return <PencilIcon variant="small" color="ink.text-primary" />;
-  return <CircleIcon variant="small" color="ink.text-non-interactive" />;
-}
+const statusIcons: Record<ApprovalSignerStatus, ReactNode> = {
+  signed: <CheckmarkCircleIcon variant="small" color="green.action-primary-default" />,
+  waiting: <CircleIcon variant="small" color="ink.text-non-interactive" />,
+  declined: <ErrorCircleIcon variant="small" color="red.action-primary-default" />,
+  signing: <PencilIcon variant="small" color="ink.text-primary" />,
+  'not-needed': <CircleIcon variant="small" color="ink.text-non-interactive" />,
+};
 
 function SignerStatus({ status }: SignerStatusProps) {
   return (
     <Flex gridArea="status" justifySelf="end" alignItems="center" gap="space.01" minWidth={0}>
       <Box flexShrink={0} lineHeight={0} aria-hidden>
-        <SignerStatusIcon status={status} />
+        {statusIcons[status]}
       </Box>
       <styled.span
         textStyle="label.03"

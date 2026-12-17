@@ -7,7 +7,6 @@ import {
   ApprovalFeeIcon,
   ApprovalFeeRow,
   ApprovalRecipientRow,
-  ApprovalRequesterIcon,
   LockIcon,
   StxAvatarIcon,
 } from '@leather.io/ui';
@@ -57,14 +56,14 @@ export function ApprovalAssetRowsGallery() {
                 icon={<StxAvatarIcon size="md" />}
                 label="You send"
                 direction="out"
-                qualifier="Exactly"
+                bound="exact"
                 amount={<ApprovalExactAmount value="500.000000" symbol="STX" />}
                 fiat="$406.20"
               />
               <ApprovalAssetRow
                 icon={<StxAvatarIcon size="md" />}
                 label="You receive"
-                qualifier="At least"
+                bound="at-least"
                 isSetByApp
                 amount={<ApprovalExactAmount value="1,200.000000" symbol="STX" />}
                 fiat="$974.88"
@@ -73,7 +72,7 @@ export function ApprovalAssetRowsGallery() {
               <ApprovalAssetRow
                 icon={<StxAvatarIcon size="md" />}
                 label="You receive"
-                qualifier="At least"
+                bound="at-least"
                 isSetByApp
                 amount={<ApprovalExactAmount value="1,187.420000" symbol="STX" />}
                 fiat="$964.66"
@@ -84,7 +83,7 @@ export function ApprovalAssetRowsGallery() {
                 icon={<StxAvatarIcon size="md" />}
                 label="You send"
                 direction="out"
-                qualifier="Exactly"
+                bound="exact"
                 amount={<ApprovalExactAmount value="510.000000" symbol="STX" />}
                 fiat="$414.32"
                 updated="The amount was 500.000000 STX a moment ago."
@@ -137,7 +136,7 @@ export function ApprovalAssetRowsGallery() {
               />
               <ApprovalFeeRow
                 amount={<ApprovalExactAmount value="0.003000" symbol="STX" />}
-                icon={<ApprovalRequesterIcon origin="https://app.leather.io" />}
+                payerOrigin="https://app.leather.io"
                 isSetByApp
               />
               <ApprovalRecipientRow
@@ -176,7 +175,8 @@ export function ApprovalAssetRowsGallery() {
                 icon={<StxAvatarIcon size="md" />}
                 label={`You send ${longUnbroken}`}
                 direction="out"
-                qualifier={`Exactly, ${longUnbroken}`}
+                bound="exact"
+                caption={longUnbroken}
                 amount={<ApprovalExactAmount value={`1${'0'.repeat(60)}.5000`} symbol="TOKEN" />}
                 fiat={longUnbroken}
                 updated={longUnbroken}
@@ -184,7 +184,7 @@ export function ApprovalAssetRowsGallery() {
               <ApprovalAssetRow
                 icon={<StxAvatarIcon size="md" />}
                 label="You receive"
-                qualifier={longUnbroken}
+                caption={longUnbroken}
                 amount={longUnbroken}
                 fiat={longUnbroken}
                 direction="in"
@@ -205,7 +205,7 @@ export function ApprovalAssetRowsGallery() {
                   icon={<StxAvatarIcon size="md" />}
                   label="You send"
                   direction="out"
-                  qualifier="Exactly"
+                  bound="exact"
                   amount={<ApprovalExactAmount value="1.500000" symbol={symbol} />}
                   fiat="$1.00"
                 />
@@ -224,7 +224,10 @@ export function ApprovalAssetRowsGallery() {
                 context={{ status: 'caution', label: longUnbroken }}
                 caption={[longUnbroken, longUnbroken]}
               />
-              <ApprovalRecipientRow address={`${galleryAddress}.${'pool-'.repeat(30)}v2`} />
+              <ApprovalRecipientRow
+                address={`${galleryAddress}.${'pool-'.repeat(30)}v2`}
+                isContract
+              />
               <ApprovalRecipientRow
                 address=""
                 name={{ value: 'alice.btc', kind: 'bns' }}

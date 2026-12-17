@@ -3,7 +3,6 @@ import { type ComponentProps, createRef } from 'react';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, test, vi } from 'vitest';
 
-import { ApprovalRequesterIcon } from './approval-identity.web';
 import {
   ApprovalAssetRow,
   ApprovalExactAmount,
@@ -68,6 +67,8 @@ function nameElement(container: HTMLElement, value: string) {
   );
 }
 
+type AssetBound = ComponentProps<typeof ApprovalAssetRow>['bound'];
+
 describe(ApprovalAssetRow.name, () => {
   test('shows the label, the whole amount and the fiat value', () => {
     const { container } = render(
@@ -87,24 +88,26 @@ describe(ApprovalAssetRow.name, () => {
     expectNothingShortened(container);
   });
 
-  test.each([
-    ['Exactly', 'Exactly', undefined],
-    ['At least, set by the app', 'At least', 'Set by the app'],
-    ['Exactly this item, no other', 'Exactly this item', 'No other'],
-    ['only once you confirm', undefined, 'only once you confirm'],
-    ['Exactlyish', undefined, 'Exactlyish'],
-  ])('splits the qualifier "%s"', (qualifier, meta, caption) => {
+  test.each<[AssetBound | undefined, string | undefined, string]>([
+    ['exact', undefined, 'StakeExactly1'],
+    ['at-least', 'Set by the app', 'StakeAt least1Set by the app'],
+    ['exact-item', 'No other', 'StakeExactly this item1No other'],
+    ['everything', undefined, 'StakeEverything1'],
+    ['once-approved', undefined, 'StakeOnly once approved1'],
+    [undefined, 'Exactly, as text', 'Stake1Exactly, as text'],
+  ])('draws the bound %s beside the label and the caption %j as given', (bound, caption, text) => {
     const { container } = render(
       <ApprovalAssetRow
         icon={null}
         label="Stake"
         direction="neutral"
         amount="1"
-        qualifier={qualifier}
+        bound={bound}
+        caption={caption}
       />
     );
 
-    expect(container.textContent).toBe(`Stake${meta ?? ''}1${caption ?? ''}`);
+    expect(container.textContent).toBe(text);
   });
 
   test.each(directionCases)(
@@ -144,13 +147,13 @@ describe(ApprovalAssetRow.name, () => {
   test.each([
     ['$964.66', '$964.66 · from Simulation'],
     [undefined, 'From Simulation'],
-  ])('marks an estimate with fiat %s and keeps the amount and its qualifier', (fiat, fiatLine) => {
+  ])('marks an estimate with fiat %s and keeps the amount and its bound', (fiat, fiatLine) => {
     const { container } = render(
       <ApprovalAssetRow
         icon={null}
         label="You receive"
         direction="in"
-        qualifier="At least"
+        bound="at-least"
         isSetByApp
         amount={<ApprovalExactAmount value="1,187.420000" symbol="STX" />}
         fiat={fiat}
@@ -208,7 +211,7 @@ describe(ApprovalAssetRow.name, () => {
         icon={null}
         label={longUnbroken}
         direction="neutral"
-        qualifier={`a${longUnbroken}`}
+        caption={`a${longUnbroken}`}
         amount={`b${longUnbroken}`}
         fiat={`c${longUnbroken}`}
         updated={`d${longUnbroken}`}
@@ -334,10 +337,8 @@ describe(ApprovalFeeRow.name, () => {
     expect(row.contains(screen.getByRole('button', { name: 'Updated' }))).toBe(false);
   });
 
-  test('draws a requester icon as given and any other icon inside the fee tile', () => {
-    const requester = render(
-      <ApprovalFeeRow amount="1" icon={<ApprovalRequesterIcon origin="https://leather.io" />} />
-    );
+  test('draws the icon of the site that pays, and any given icon inside the fee tile', () => {
+    const requester = render(<ApprovalFeeRow amount="1" payerOrigin="https://leather.io" />);
 
     expect(requester.container.innerHTML).not.toContain('animal-');
     expect(requester.container.innerHTML).not.toContain(tile);
@@ -365,7 +366,7 @@ describe(ApprovalRecipientRow.name, () => {
   });
 
   test('shows a contract principal whole, as code, with nothing regrouped', () => {
-    const { container } = render(<ApprovalRecipientRow address={contractPrincipal} />);
+    const { container } = render(<ApprovalRecipientRow address={contractPrincipal} isContract />);
     const code = container.querySelector('code');
 
     expect(code?.textContent).toBe(contractPrincipal);
@@ -540,7 +541,6 @@ describe('ApprovalRecipientRow addressHighlight', () => {
     ['negative', address, { start: -1, length: 4 }, addressFont],
     ['empty', address, { start: 0, length: 0 }, addressFont],
     ['fractional', address, { start: 1.5, length: 4 }, addressFont],
-    ['on a contract principal', contractPrincipal, { start: 16, length: 4 }, codeFont],
   ])('draws the plain address when the highlight is %s', (_, value, addressHighlight, font) => {
     const { container } = render(
       <ApprovalRecipientRow address={value} addressHighlight={addressHighlight} />

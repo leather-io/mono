@@ -47,7 +47,7 @@ export function ApprovalArgumentRow({ argument }: ApprovalArgumentRowProps) {
   return (
     <ApprovalRow
       label={argument.name}
-      action={argument.type}
+      trailing={argument.type}
       value={
         <Stack gap="space.01" minWidth={0}>
           {argument.value !== undefined && argumentValue(argument.type, argument.value)}
