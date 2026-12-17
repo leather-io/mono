@@ -15,7 +15,7 @@ import { Pressable } from '../pressable/pressable.web';
 import { ApprovalExplanation } from './approval-explanation.web';
 import { StatementLane } from './approval-primitives.web';
 import { approvalInset } from './approval-spacing.web';
-import type { ApprovalGuaranteeKind, ApprovalPermissionKind } from './approval-types.web';
+import type { ApprovalGuaranteeKind, ApprovalPermissionKind } from './approval.types.shared';
 
 const guaranteeLabel: Record<ApprovalGuaranteeKind, string> = {
   strict: 'Strict',

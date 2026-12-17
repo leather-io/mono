@@ -16,11 +16,11 @@ import { CheckmarkIcon } from '../../icons/checkmark-icon.web';
 import { LedgerIcon } from '../../icons/ledger-icon.web';
 import { RadioGroup } from '../radio-group/radio-group.web';
 import { ApprovalBadge } from './approval-badge.web';
-import { hasVisibleCharacter, isPrintableAscii } from './approval-format.web';
+import { hasVisibleCharacter, isPrintableAscii } from './approval-format.shared';
 import { ApprovalAccountSummary } from './approval-identity.web';
 import { approvalContentInsetStyle } from './approval-spacing.web';
 import { ApprovalTray, showInTrayBody } from './approval-tray.web';
-import type { ApprovalNamedAccount } from './approval-types.web';
+import type { ApprovalNamedAccount } from './approval.types.shared';
 
 const pickerSheetMaxHeight = 'calc(100% - 64px)';
 const pickerSheetTitle = 'Select account';

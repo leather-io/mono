@@ -4,16 +4,7 @@ import { CheckmarkCircleIcon } from '../../icons/checkmark-circle-icon.web';
 import { ErrorTriangleIcon } from '../../icons/error-triangle-icon.web';
 import { InfoCircleIcon } from '../../icons/info-circle-icon.web';
 import { ApprovalStatusLabel } from './approval-status-label.web';
-
-export interface ApprovalIdentityContext {
-  status: 'clear' | 'neutral' | 'caution' | 'blocked';
-  label: string;
-}
-
-export interface ApprovalRequesterContext extends ApprovalIdentityContext {
-  kind?: 'new-site';
-  description: string;
-}
+import type { ApprovalIdentityContext, ApprovalRequesterContext } from './approval.types.shared';
 
 interface ApprovalIdentityContextProps {
   context: ApprovalIdentityContext;

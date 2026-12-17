@@ -1,7 +1,5 @@
 import { Flex, styled } from 'leather-styles/jsx';
 
-import { isPrintableAscii } from './approval-format.web';
-
 const highlightGroupSize = 4;
 
 interface HighlightGroup {
@@ -14,13 +12,6 @@ function toHighlightGroups(value: string): HighlightGroup[] {
     const offset = index * highlightGroupSize;
     return { offset, text: value.slice(offset, offset + highlightGroupSize) };
   });
-}
-
-export function readHighlightedCharacters(address: string, start: number, length: number) {
-  if (!isPrintableAscii(address)) return undefined;
-  if (!Number.isSafeInteger(start) || !Number.isSafeInteger(length)) return undefined;
-  if (start < 0 || length < 1 || start + length > address.length) return undefined;
-  return address.slice(start, start + length);
 }
 
 interface ApprovalHighlightedAddressProps {

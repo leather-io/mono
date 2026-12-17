@@ -1,7 +1,36 @@
 import type { ReactNode } from 'react';
 
-import type { ApprovalAccountIconName } from './approval-account-icon.web';
-import type { ApprovalRequesterContext } from './approval-identity-context.web';
+export type ApprovalAccountIconName =
+  | 'pizza'
+  | 'sparkles'
+  | 'piggyBank'
+  | 'orange'
+  | 'car'
+  | 'alien'
+  | 'saturn'
+  | 'bank'
+  | 'rocket'
+  | 'folder'
+  | 'smile'
+  | 'code'
+  | 'zap'
+  | 'gift'
+  | 'colorPalette'
+  | 'home'
+  | 'space'
+  | 'box'
+  | 'heart'
+  | 'flag';
+
+export interface ApprovalIdentityContext {
+  status: 'clear' | 'neutral' | 'caution' | 'blocked';
+  label: string;
+}
+
+export interface ApprovalRequesterContext extends ApprovalIdentityContext {
+  kind?: 'new-site';
+  description: string;
+}
 
 export type ApprovalLines = ReactNode | ReactNode[];
 

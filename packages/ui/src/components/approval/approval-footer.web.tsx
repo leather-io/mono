@@ -11,18 +11,20 @@ import { PencilIcon } from '../../icons/pencil-icon.web';
 import { SettingsGearIcon } from '../../icons/settings-gear-icon.web';
 import {
   type ApprovalConfirmation,
+  type ApprovalPrimaryIntent,
+  approvalReviewTimeMs,
+  deriveApprovalGate,
+} from './approval-confirm.shared';
+import {
   ApprovalConfirmationField,
   ApprovalPrimaryButton,
-  type ApprovalPrimaryIntent,
   ApprovalWrappingButton,
   approvalFooterActionStyle,
   approvalFooterFullActionStyle,
-  approvalReviewTimeMs,
-  deriveApprovalGate,
   useApprovalReviewTime,
   useFreshKeyPress,
 } from './approval-confirm.web';
-import { hasVisibleCharacter } from './approval-format.web';
+import { hasVisibleCharacter } from './approval-format.shared';
 import { useApprovalLaunching } from './approval-launch-state.web';
 import { ApprovalExactAmount } from './approval-rows.web';
 import { useApprovalShellParts } from './approval-shell.web';

@@ -6,7 +6,7 @@ import type { FeeSpeed } from '../fee-speed-icon/fee-speed-icon.types.shared';
 import { Input } from '../input/input.web';
 import { ApprovalChoice, ApprovalChoiceList } from './approval-choice.web';
 import { ApprovalFeeIcon } from './approval-fee-speed.web';
-import { hasVisibleCharacter } from './approval-format.web';
+import { hasVisibleCharacter } from './approval-format.shared';
 import { ApprovalNote } from './approval-notices.web';
 import { ApprovalExactAmount } from './approval-rows.web';
 import { approvalContentInsetStyle } from './approval-spacing.web';

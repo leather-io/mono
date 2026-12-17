@@ -5,10 +5,10 @@ import { CheckmarkCircleIcon } from '../../icons/checkmark-circle-icon.web';
 import { CircleIcon } from '../../icons/circle-icon.web';
 import { ErrorCircleIcon } from '../../icons/error-circle-icon.web';
 import { PencilIcon } from '../../icons/pencil-icon.web';
-import { hasVisibleCharacter } from './approval-format.web';
+import { hasVisibleCharacter } from './approval-format.shared';
 import { ApprovalAccountAvatar, ApprovalRecipientAvatar } from './approval-identity.web';
 import { approvalGroupSurface } from './approval-surface.web';
-import type { ApprovalAccount } from './approval-types.web';
+import type { ApprovalAccount } from './approval.types.shared';
 
 type ApprovalSignerStatus = 'signed' | 'waiting' | 'declined' | 'signing' | 'not-needed';
 

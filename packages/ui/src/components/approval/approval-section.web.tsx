@@ -15,7 +15,7 @@ import { Pressable } from '../pressable/pressable.web';
 import { ApprovalArgumentRow } from './approval-argument-row.web';
 import { ApprovalChoiceList } from './approval-choice.web';
 import { ApprovalFingerprint } from './approval-fingerprint.web';
-import { hasVisibleCharacter } from './approval-format.web';
+import { hasVisibleCharacter } from './approval-format.shared';
 import { ApprovalAccountPicker } from './approval-identity.web';
 import { ApprovalInteractionIndicator } from './approval-interaction-indicator.web';
 import { ApprovalCaution, ApprovalGuarantee, ApprovalNote } from './approval-notices.web';
@@ -39,7 +39,7 @@ import {
 import { approvalFieldDividers, approvalGroupSurface } from './approval-surface.web';
 import { ApprovalSwitchRow } from './approval-switch-row.web';
 import { useTactileRise } from './approval-tactile-motion.web';
-import type { ApprovalGuaranteeKind } from './approval-types.web';
+import type { ApprovalGuaranteeKind } from './approval.types.shared';
 
 const weakKinds: ApprovalGuaranteeKind[] = ['unrestricted', 'open'];
 const looseTypes: unknown[] = [

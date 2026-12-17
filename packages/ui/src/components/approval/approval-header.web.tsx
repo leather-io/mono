@@ -4,7 +4,7 @@ import { css } from 'leather-styles/css';
 import { Box, Flex, Stack, styled } from 'leather-styles/jsx';
 
 import { Pressable } from '../pressable/pressable.web';
-import { leatherOrigin } from './approval-format.web';
+import { leatherOrigin } from './approval-format.shared';
 import { ApprovalIdentityContextMark } from './approval-identity-context.web';
 import {
   ApprovalAccountCaption,
@@ -22,7 +22,7 @@ import type {
   ApprovalNamedAccount,
   ApprovalNetwork,
   ApprovalRequester,
-} from './approval-types.web';
+} from './approval.types.shared';
 
 const identityTextMinWidth = '152px';
 const identityTextStyle = { flexBasis: identityTextMinWidth };

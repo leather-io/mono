@@ -4,7 +4,7 @@ import { css } from 'leather-styles/css';
 import { Box, Flex, Stack, styled } from 'leather-styles/jsx';
 
 import { RadioGroup } from '../radio-group/radio-group.web';
-import { hasVisibleCharacter } from './approval-format.web';
+import { hasVisibleCharacter } from './approval-format.shared';
 import {
   ApprovalLabeledRow,
   ApprovalTile,

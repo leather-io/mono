@@ -20,15 +20,9 @@ import {
   noAddressLabel,
   splitContractId,
   splitTrailingZeros,
-} from './approval-format.web';
-import {
-  ApprovalHighlightedAddress,
-  readHighlightedCharacters,
-} from './approval-highlighted-address.web';
-import {
-  type ApprovalIdentityContext,
-  ApprovalIdentityContextLabel,
-} from './approval-identity-context.web';
+} from './approval-format.shared';
+import { ApprovalHighlightedAddress } from './approval-highlighted-address.web';
+import { ApprovalIdentityContextLabel } from './approval-identity-context.web';
 import { ApprovalRequesterIcon } from './approval-identity.web';
 import { ApprovalInfoBadge } from './approval-info-badge.web';
 import {
@@ -47,7 +41,8 @@ import {
 } from './approval-recipient-name.web';
 import { approvalFieldPaddingStyle } from './approval-spacing.web';
 import { approvalDimmedDigits } from './approval-surface.web';
-import type { ApprovalLines } from './approval-types.web';
+import { readHighlightedCharacters } from './approval-text.utils.shared';
+import type { ApprovalIdentityContext, ApprovalLines } from './approval.types.shared';
 
 interface ApprovalExactAmountProps {
   value: string;

@@ -16,70 +16,37 @@ import { Flex, styled } from 'leather-styles/jsx';
 
 import { CheckmarkIcon } from '../../icons/checkmark-icon.web';
 import { Button, type ButtonProps } from '../button/button.web';
-import { hasVisibleCharacter } from './approval-format.web';
-import { readHighlightedCharacters } from './approval-highlighted-address.web';
+import {
+  type ApprovalConfirmation,
+  type ApprovalPrimaryIntent,
+  type ApprovalRetypeConfirmation,
+  approvalReviewTimeMs,
+  guardStartOpacity,
+  holdDoneResetMs,
+  holdDurationMs,
+  holdFillScale,
+  holdState,
+  isAcknowledged,
+  isUsableRequestKey,
+  readHoldLabel,
+  readRetypeExpected,
+  readRetypeTyped,
+  removeWhiteSpace,
+  retypeMismatchLabel,
+  unavailableCheckLabel,
+} from './approval-confirm.shared';
+import { hasVisibleCharacter } from './approval-format.shared';
 import { useApprovalLaunching } from './approval-launch-state.web';
 import { readReducedMotion, usePrefersReducedMotion } from './approval-reduced-motion.web';
 import { approvalInteractiveTrigger } from './approval-surface.web';
 import { ApprovalSwitchRow } from './approval-switch-row.web';
 import { isActivationKey, isInsideBox } from './approval-tray-host.web';
 
-interface ApprovalHoldConfirmation {
-  mode: 'hold';
-  holdLabel: string;
-}
-
-interface ApprovalAcknowledgement {
-  requestKey: string;
-  statement: string;
-}
-
-interface ApprovalAcknowledgeConfirmation {
-  mode: 'acknowledge';
-  statement: string;
-  acknowledged?: ApprovalAcknowledgement;
-  onAcknowledgedChange(acknowledged: ApprovalAcknowledgement | undefined): void;
-}
-
-interface ApprovalRetypeEntry {
-  typed: string;
-  requestKey: string;
-  value: string;
-  start: number;
-  length: number;
-}
-
-interface ApprovalRetypeConfirmation {
-  mode: 'retype';
-  prompt: string;
-  value: string;
-  start: number;
-  length: number;
-  entry?: ApprovalRetypeEntry;
-  onEntryChange(entry: ApprovalRetypeEntry): void;
-}
-
-export type ApprovalConfirmation =
-  | ApprovalHoldConfirmation
-  | ApprovalAcknowledgeConfirmation
-  | ApprovalRetypeConfirmation;
-
-export type ApprovalPrimaryIntent = 'default' | 'danger';
-
-export const approvalReviewTimeMs = 600;
-export const guardStartOpacity = 0.55;
-const holdDurationMs = 1200;
-const holdDoneResetMs = 1600;
-const reducedMotionHoldSteps = 4;
 const holdFillOpacity = 0.28;
 const retypeInputWidth = '112px';
 const footerActionMinWidth = '120px';
 const footerActionMinHeight = '48px';
 const footerActionRadius = '24px';
-const unavailableCheckLabel = 'This check is unavailable';
-const retypeMismatchLabel = 'These don’t match the highlighted characters.';
-const noHoldLabel = 'Hold to confirm';
-const nothingTyped = '';
 
 const holdFill = css({
   transformOrigin: 'left center',
@@ -112,79 +79,6 @@ export function ApprovalWrappingButton(props: ButtonProps) {
       {...props}
     />
   );
-}
-
-function removeWhiteSpace(value: string) {
-  return value.replace(/\s/g, '');
-}
-
-function readRetypeExpected({ value, start, length }: ApprovalRetypeConfirmation) {
-  return readHighlightedCharacters(value, start, length);
-}
-
-function readRetypeTyped(
-  { value, start, length, entry }: ApprovalRetypeConfirmation,
-  requestKey: string
-) {
-  if (!entry || entry.requestKey !== requestKey) return nothingTyped;
-  const isForThisRange = entry.value === value && entry.start === start && entry.length === length;
-  return isForThisRange ? entry.typed : nothingTyped;
-}
-
-function isAcknowledged(
-  { statement, acknowledged }: ApprovalAcknowledgeConfirmation,
-  requestKey: string
-) {
-  if (!hasVisibleCharacter(statement) || !acknowledged) return false;
-  return acknowledged.requestKey === requestKey && acknowledged.statement === statement;
-}
-
-function isUsableRequestKey(requestKey: unknown) {
-  return typeof requestKey === 'string' && hasVisibleCharacter(requestKey);
-}
-
-function isConfirmationAvailable(confirmation?: ApprovalConfirmation) {
-  if (confirmation?.mode === 'acknowledge') return hasVisibleCharacter(confirmation.statement);
-  if (confirmation?.mode === 'retype') return readRetypeExpected(confirmation) !== undefined;
-  return true;
-}
-
-function isConfirmationMet(requestKey: string, confirmation?: ApprovalConfirmation) {
-  if (confirmation?.mode === 'acknowledge') return isAcknowledged(confirmation, requestKey);
-  if (confirmation?.mode === 'retype') {
-    const expected = readRetypeExpected(confirmation);
-    const typed = removeWhiteSpace(readRetypeTyped(confirmation, requestKey));
-    return expected !== undefined && typed === expected;
-  }
-  return true;
-}
-
-interface ApprovalGateInput {
-  requestKey: string;
-  blockedReason?: string;
-  isPrimaryDisabled?: boolean;
-  isBusy?: boolean;
-  confirmation?: ApprovalConfirmation;
-}
-
-export function deriveApprovalGate({
-  requestKey,
-  blockedReason,
-  isPrimaryDisabled,
-  isBusy,
-  confirmation,
-}: ApprovalGateInput) {
-  const isBlocked = blockedReason !== undefined;
-  const hasRequestKey = isUsableRequestKey(requestKey);
-  const isAwaitingConfirmation = !isBlocked && !isConfirmationMet(requestKey, confirmation);
-  const isDisabled =
-    isBlocked || !hasRequestKey || Boolean(isPrimaryDisabled) || isAwaitingConfirmation;
-  return {
-    isBlocked,
-    isDisabled,
-    isCheckUnavailable: !isBlocked && (!hasRequestKey || !isConfirmationAvailable(confirmation)),
-    canConfirm: !isDisabled && !isBusy,
-  };
 }
 
 export function useApprovalReviewTime(reviewKey: string, canConfirm: boolean) {
@@ -295,21 +189,6 @@ function TapPrimaryButton({
       {label}
     </ApprovalWrappingButton>
   );
-}
-
-function holdFillScale(progress: number, isReducedMotion: boolean) {
-  return isReducedMotion
-    ? Math.floor(progress * reducedMotionHoldSteps) / reducedMotionHoldSteps
-    : progress;
-}
-
-function readHoldLabel(holdLabel: string) {
-  return hasVisibleCharacter(holdLabel) ? holdLabel : noHoldLabel;
-}
-
-function holdState(isHolding: boolean, isDone: boolean) {
-  if (isDone) return 'done';
-  return isHolding ? 'holding' : 'idle';
 }
 
 function isInsideButton(event: PointerEvent<HTMLButtonElement>) {

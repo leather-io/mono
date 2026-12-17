@@ -20,6 +20,7 @@ import SmileSvg from '../../assets/icons/account-avatars/smile-24-24.svg';
 import SpaceSvg from '../../assets/icons/account-avatars/space-24-24.svg';
 import SparklesSvg from '../../assets/icons/account-avatars/sparkles-24-24.svg';
 import ZapSvg from '../../assets/icons/account-avatars/zap-24-24.svg';
+import type { ApprovalAccountIconName } from './approval.types.shared';
 
 const accountIcons = {
   pizza: PizzaSvg,
@@ -42,9 +43,7 @@ const accountIcons = {
   box: BoxSvg,
   heart: HeartSvg,
   flag: FlagSvg,
-};
-
-export type ApprovalAccountIconName = keyof typeof accountIcons;
+} satisfies Record<ApprovalAccountIconName, typeof AlienSvg>;
 
 interface ApprovalAccountIconProps {
   icon: ApprovalAccountIconName;

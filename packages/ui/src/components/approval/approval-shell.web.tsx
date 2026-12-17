@@ -14,7 +14,7 @@ import {
 import { css } from 'leather-styles/css';
 import { Box, styled } from 'leather-styles/jsx';
 
-import { hasVisibleCharacter } from './approval-format.web';
+import { hasVisibleCharacter } from './approval-format.shared';
 import { ApprovalLaunchStateProvider } from './approval-launch-state.web';
 import { useApprovalOptions } from './approval-options.web';
 import { approvalContentInsetStyle, approvalInset } from './approval-spacing.web';

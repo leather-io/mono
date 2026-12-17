@@ -21,7 +21,7 @@ import {
   isPrintableAscii,
   noAddressLabel,
   parseRequesterOrigin,
-} from './approval-format.web';
+} from './approval-format.shared';
 import { ApprovalOriginDisclosure } from './approval-origin-disclosure.web';
 import {
   ApprovalActionCue,
@@ -29,7 +29,11 @@ import {
   ApprovalLabeledRow,
   approvalPressableRow,
 } from './approval-primitives.web';
-import type { ApprovalAccount, ApprovalNamedAccount, ApprovalNetwork } from './approval-types.web';
+import type {
+  ApprovalAccount,
+  ApprovalNamedAccount,
+  ApprovalNetwork,
+} from './approval.types.shared';
 
 type AccountAvatarSize = 'md' | 'lg';
 

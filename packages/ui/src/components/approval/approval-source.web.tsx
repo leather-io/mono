@@ -1,7 +1,8 @@
 import type { ReactNode } from 'react';
 
-import { type ApprovalIdentityContext, IdentityContextIcon } from './approval-identity-context.web';
+import { IdentityContextIcon } from './approval-identity-context.web';
 import { ApprovalCheckRow } from './approval-notices.web';
+import type { ApprovalIdentityContext } from './approval.types.shared';
 
 interface ApprovalSourceCheckProps {
   status: ApprovalIdentityContext['status'];

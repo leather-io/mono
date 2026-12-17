@@ -4,7 +4,7 @@ import { Box, Flex, Stack, styled } from 'leather-styles/jsx';
 
 import { ErrorTriangleIcon } from '../../icons/error-triangle-icon.web';
 import { AddressDisplayer } from '../address-displayer/address-displayer.web';
-import { hasVisibleCharacter, isPrintableAscii, noAddressLabel } from './approval-format.web';
+import { hasVisibleCharacter, isPrintableAscii, noAddressLabel } from './approval-format.shared';
 import { ApprovalLabelRow, ApprovalLabeledRow } from './approval-primitives.web';
 import { ApprovalExactAmount } from './approval-rows.web';
 import { ApprovalStatusLabel } from './approval-status-label.web';

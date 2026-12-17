@@ -17,14 +17,13 @@ import { Box, Flex, styled } from 'leather-styles/jsx';
 import { CloseIcon } from '../../icons/close-icon.web';
 import { IconButton } from '../icon-button/icon-button.web';
 import { Sheet } from '../sheet/sheet.web';
+import { approvalReviewTimeMs, guardStartOpacity } from './approval-confirm.shared';
 import {
   ApprovalWrappingButton,
   approvalFooterActionStyle,
-  approvalReviewTimeMs,
-  guardStartOpacity,
   useFreshKeyPress,
 } from './approval-confirm.web';
-import { hasVisibleCharacter } from './approval-format.web';
+import { hasVisibleCharacter } from './approval-format.shared';
 import { ApprovalTrayBoundary } from './approval-shell.web';
 import {
   approvalContentInsetStyle,
