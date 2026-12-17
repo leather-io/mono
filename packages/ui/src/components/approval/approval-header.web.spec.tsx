@@ -114,14 +114,15 @@ describe('ApprovalHeader requester', () => {
     ],
     [
       'connecting',
-      { requester: { ...site, connection: 'not-connected' }, connecting: account },
+      { requester: { ...site, connection: 'not-connected' }, account, isConnecting: true },
       undefined,
     ],
     [
       'connecting through WalletConnect',
       {
         requester: { ...site, connection: 'not-connected', transport: 'walletconnect' },
-        connecting: account,
+        account,
+        isConnecting: true,
       },
       'This request came through WalletConnect.',
     ],
@@ -266,7 +267,7 @@ describe('ApprovalHeader account', () => {
   });
 
   test('a connecting account is drawn like a signing one', () => {
-    const view = header({ connecting: account });
+    const view = header({ account, isConnecting: true });
     expect(view.container.textContent).toContain(`Account 1 · ${shortAddress}`);
   });
 });
@@ -275,7 +276,7 @@ describe('ApprovalHeader requester icon', () => {
   test.each<[string, Partial<HeaderProps>]>([
     ['alone', {}],
     ['beside an account', { account }],
-    ['beside a connecting account', { connecting: account }],
+    ['beside a connecting account', { account, isConnecting: true }],
   ])('a site %s shows its own favicon, not the Leather mark', (_, props) => {
     const view = header(props);
     expect(

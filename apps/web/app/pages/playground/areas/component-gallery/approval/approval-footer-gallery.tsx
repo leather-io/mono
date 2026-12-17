@@ -210,7 +210,6 @@ export function ApprovalFooterGallery() {
                   requestKey="gallery"
                   isSingle
                   primaryLabel="Close"
-                  reversibility="signed-copy"
                   outcome="Nothing moves until it is broadcast."
                   onPrimaryClick={() => undefined}
                   onSecondaryClick={() => undefined}

@@ -75,27 +75,20 @@ function detailText(sentences: string[]) {
   ));
 }
 
-interface ApprovalHeaderBaseProps {
+interface ApprovalHeaderProps {
   requester: ApprovalShownRequester;
   network: ApprovalShownNetwork;
-}
-
-interface ApprovalHeaderSigningProps extends ApprovalHeaderBaseProps {
   account?: ApprovalNamedAccount;
-  connecting?: undefined;
+  isConnecting?: boolean;
 }
 
-interface ApprovalHeaderConnectingProps extends ApprovalHeaderBaseProps {
-  account?: undefined;
-  connecting: ApprovalNamedAccount;
-}
-
-type ApprovalHeaderProps = ApprovalHeaderSigningProps | ApprovalHeaderConnectingProps;
-
-export function ApprovalHeader({ requester, network, account, connecting }: ApprovalHeaderProps) {
+export function ApprovalHeader({
+  requester,
+  network,
+  account,
+  isConnecting = false,
+}: ApprovalHeaderProps) {
   const siteOrigin = readSiteOrigin(requester);
-  const pairAccount = account ?? connecting;
-  const isConnecting = connecting !== undefined;
   const lines = readDetails(requester, isConnecting);
   const isNewSite =
     requester.source !== 'internal' &&
@@ -144,10 +137,10 @@ export function ApprovalHeader({ requester, network, account, connecting }: Appr
         <Box
           flexShrink={0}
           alignSelf="flex-start"
-          css={pairAccount ? { '@container (max-width: 250px)': { zoom: 0.75 } } : undefined}
+          css={account ? { '@container (max-width: 250px)': { zoom: 0.75 } } : undefined}
         >
-          {pairAccount ? (
-            <ApprovalRequesterAccountPair origin={siteOrigin} account={pairAccount} />
+          {account ? (
+            <ApprovalRequesterAccountPair origin={siteOrigin} account={account} />
           ) : (
             <ApprovalRequesterIcon origin={siteOrigin} />
           )}
@@ -181,9 +174,9 @@ export function ApprovalHeader({ requester, network, account, connecting }: Appr
             </Flex>
           </Flex>
           <ApprovalNetworkName network={network} />
-          {pairAccount && (
+          {account && (
             <Box textStyle="caption.01">
-              <ApprovalAccountCaption account={pairAccount} />
+              <ApprovalAccountCaption account={account} />
             </Box>
           )}
         </Stack>

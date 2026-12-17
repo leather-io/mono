@@ -225,7 +225,7 @@ describe(ApprovalAssetRow.name, () => {
 describe(ApprovalFeeRow.name, () => {
   test('shows the app source beside the fee label without losing the summary', () => {
     const { container } = render(
-      <ApprovalFeeRow amount="0.003 STX" isSetByApp caption="Standard" />
+      <ApprovalFeeRow amount="0.003 STX" isSetByApp summary="Standard" />
     );
 
     expect(container.textContent).toBe('Network feeSet by app0.003 STXStandard');
@@ -237,7 +237,8 @@ describe(ApprovalFeeRow.name, () => {
         amount={<ApprovalExactAmount value="0.003000" symbol="STX" />}
         fiat="< $0.01"
         speed="standard"
-        caption={['Standard', 'Set by the app', 'Third line']}
+        summary="Standard"
+        caption={['Set by the app', 'Third line']}
       />
     );
 
@@ -255,7 +256,7 @@ describe(ApprovalFeeRow.name, () => {
   });
 
   test('shows the caption as given', () => {
-    render(<ApprovalFeeRow label="Fee" amount="1 STX" caption="6 sat/vB · about 8 min ago" />);
+    render(<ApprovalFeeRow label="Fee" amount="1 STX" summary="6 sat/vB · about 8 min ago" />);
 
     expect(screen.getByText('6 sat/vB · about 8 min ago')).toBeTruthy();
   });
@@ -266,7 +267,7 @@ describe(ApprovalFeeRow.name, () => {
     render(
       <ApprovalFeeRow
         amount="0.003 STX"
-        caption="Standard"
+        summary="Standard"
         editTriggerRef={trigger}
         onEdit={onEdit}
       />
@@ -309,7 +310,7 @@ describe(ApprovalFeeRow.name, () => {
   });
 
   test('draws no cue and no fill without an edit handler', () => {
-    const { container } = render(<ApprovalFeeRow amount="0.003 STX" caption="Locked" />);
+    const { container } = render(<ApprovalFeeRow amount="0.003 STX" summary="Locked" />);
 
     expect(container.textContent).toBe('Network fee0.003 STXLocked');
     expect(screen.queryByRole('button')).toBeNull();

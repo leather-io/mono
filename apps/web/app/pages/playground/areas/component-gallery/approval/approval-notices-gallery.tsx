@@ -11,6 +11,7 @@ import {
   ApprovalNote,
   ApprovalPermission,
   ApprovalSourceCheck,
+  ApprovalWeakGuarantee,
 } from '@leather.io/ui';
 
 import { Section, Slot } from '../gallery-layout';
@@ -24,24 +25,22 @@ const sourceStatuses: ComponentProps<typeof ApprovalSourceCheck>['status'][] = [
 ];
 
 type GuaranteeKind = ComponentProps<typeof ApprovalGuarantee>['kind'];
+type WeakGuaranteeKind = ComponentProps<typeof ApprovalWeakGuarantee>['kind'];
 
 const guaranteeBodies: Record<GuaranteeKind, string> = {
   strict: 'Only the amounts shown can leave.',
   'account-only': 'Only your account can spend from this transaction.',
-  unrestricted: 'Any asset can leave.',
   final: 'Outputs cannot change after you sign.',
-  open: 'Outputs can change after you sign.',
   staking: 'Your STX stay in your account while locked.',
 };
 
-const guaranteeKinds: GuaranteeKind[] = [
-  'strict',
-  'account-only',
-  'final',
-  'staking',
-  'unrestricted',
-  'open',
-];
+const weakGuaranteeBodies: Record<WeakGuaranteeKind, string> = {
+  unrestricted: 'Any asset can leave.',
+  open: 'Outputs can change after you sign.',
+};
+
+const guaranteeKinds: GuaranteeKind[] = ['strict', 'account-only', 'final', 'staking'];
+const weakGuaranteeKinds: WeakGuaranteeKind[] = ['unrestricted', 'open'];
 
 export function ApprovalNoticesGallery() {
   return (
@@ -54,7 +53,7 @@ export function ApprovalNoticesGallery() {
           <ApprovalCaution title="Unrestricted">This contract can move any asset.</ApprovalCaution>
         </Slot>
         <Slot label="ApprovalCaution — caution, details behind a footnote">
-          <ApprovalCaution title="Unrestricted" details={cautionDetails} source="Leather">
+          <ApprovalCaution title="Unrestricted" explanation={cautionDetails} source="Leather">
             This contract can move any asset.
           </ApprovalCaution>
         </Slot>
@@ -81,12 +80,17 @@ export function ApprovalNoticesGallery() {
           </ApprovalNote>
           <ApprovalNote icon="shield">This message can't move your funds.</ApprovalNote>
         </Slot>
-        <Slot label="ApprovalGuarantee — six kinds; unrestricted and open are cautions">
+        <Slot label="ApprovalGuarantee — four kinds; ApprovalWeakGuarantee — two cautions">
           <Flex direction="column" gap="space.03">
             {guaranteeKinds.map(kind => (
               <ApprovalGuarantee key={kind} kind={kind}>
                 {guaranteeBodies[kind]}
               </ApprovalGuarantee>
+            ))}
+            {weakGuaranteeKinds.map(kind => (
+              <ApprovalWeakGuarantee key={kind} kind={kind}>
+                {weakGuaranteeBodies[kind]}
+              </ApprovalWeakGuarantee>
             ))}
           </Flex>
         </Slot>

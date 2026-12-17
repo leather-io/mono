@@ -4,7 +4,7 @@ import { css } from 'leather-styles/css';
 import { styled } from 'leather-styles/jsx';
 
 import { Pressable } from '../pressable/pressable.web';
-import { ApprovalBadge } from './approval-badge.web';
+import { ApprovalMoreBadge } from './approval-badge.web';
 import { ApprovalTooltip } from './approval-tooltip.web';
 
 interface ApprovalOriginDisclosureProps {
@@ -71,7 +71,7 @@ export function ApprovalOriginDisclosure({
         </styled.span>
       </styled.span>
       <styled.span display="inline-flex" mt="1px">
-        <ApprovalBadge more />
+        <ApprovalMoreBadge />
       </styled.span>
     </styled.span>
   );

@@ -74,20 +74,16 @@ const reversibilityIcons: Record<ApprovalReversibility, ReactNode> = {
   'cycle-end': <SettingsGearIcon variant="small" color="ink.text-subdued" />,
 };
 
-interface ReversibilityLineProps {
-  reversibility?: ApprovalReversibility;
-  outcome?: string;
+interface AftermathLineProps {
+  icon: ReactNode;
+  children: string;
 }
 
-function ReversibilityLine({ reversibility, outcome }: ReversibilityLineProps) {
+function AftermathLine({ icon, children }: AftermathLineProps) {
   return (
     <Flex gap="space.02" alignItems="flex-start">
       <Box flexShrink={0} pt="2px" lineHeight={0} aria-hidden>
-        {reversibility ? (
-          reversibilityIcons[reversibility]
-        ) : (
-          <InfoCircleIcon variant="small" color="ink.text-subdued" />
-        )}
+        {icon}
       </Box>
       <styled.span
         textStyle="caption.01"
@@ -96,7 +92,7 @@ function ReversibilityLine({ reversibility, outcome }: ReversibilityLineProps) {
         overflowWrap="anywhere"
         unicodeBidi="isolate"
       >
-        {outcome ?? (reversibility && reversibilityCopy[reversibility])}
+        {children}
       </styled.span>
     </Flex>
   );
@@ -170,8 +166,6 @@ interface ApprovalFooterBaseProps {
   isBusy?: boolean;
   primaryIntent?: ApprovalPrimaryIntent;
   hint?: string;
-  reversibility?: ApprovalReversibility;
-  outcome?: string;
   onPrimaryClick(): void;
   onSecondaryClick(): void;
 }
@@ -188,7 +182,18 @@ interface ApprovalFooterSingleProps extends ApprovalFooterBaseProps {
   confirmation?: undefined;
 }
 
-type ApprovalFooterProps = ApprovalFooterDecisionProps | ApprovalFooterSingleProps;
+interface ApprovalFooterReversibilityProps {
+  reversibility?: ApprovalReversibility;
+  outcome?: undefined;
+}
+
+interface ApprovalFooterOutcomeProps {
+  outcome?: string;
+  reversibility?: undefined;
+}
+
+type ApprovalFooterProps = (ApprovalFooterDecisionProps | ApprovalFooterSingleProps) &
+  (ApprovalFooterReversibilityProps | ApprovalFooterOutcomeProps);
 
 const fadeFooterEdge = css({
   _before: {
@@ -441,8 +446,15 @@ export function ApprovalFooter(props: ApprovalFooterProps) {
             {hint}
           </styled.p>
         )}
-        {(reversibility || outcome) && !gate.isBlocked && (
-          <ReversibilityLine reversibility={reversibility} outcome={outcome} />
+        {reversibility && !gate.isBlocked && (
+          <AftermathLine icon={reversibilityIcons[reversibility]}>
+            {reversibilityCopy[reversibility]}
+          </AftermathLine>
+        )}
+        {outcome && !gate.isBlocked && (
+          <AftermathLine icon={<InfoCircleIcon variant="small" color="ink.text-subdued" />}>
+            {outcome}
+          </AftermathLine>
         )}
         {isSingle && isBusy && (
           <SecondaryButton

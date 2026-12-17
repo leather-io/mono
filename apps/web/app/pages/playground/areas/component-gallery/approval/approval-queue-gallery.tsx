@@ -192,7 +192,7 @@ export function ApprovalQueueGallery() {
                     }
                     fiat={shownFee?.fiat}
                     speed={shownFee?.speed}
-                    caption={shownFee?.label}
+                    summary={shownFee?.label}
                     editTriggerRef={feeTriggerRef}
                     onEdit={() => {
                       setDraftFee(fee);

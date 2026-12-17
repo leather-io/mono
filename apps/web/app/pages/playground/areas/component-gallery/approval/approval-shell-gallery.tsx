@@ -183,7 +183,7 @@ export function ApprovalShellGallery() {
                     amount={<ApprovalExactAmount value="0.002100" symbol="STX" />}
                     fiat="< $0.01"
                     speed="standard"
-                    caption="Standard"
+                    summary="Standard"
                     onEdit={() => undefined}
                   />
                 </Flex>
@@ -224,7 +224,7 @@ export function ApprovalShellGallery() {
                     amount={<ApprovalExactAmount value="0.002100" symbol="STX" />}
                     fiat="< $0.01"
                     speed="standard"
-                    caption="Standard"
+                    summary="Standard"
                   />
                 </Flex>
               </ApprovalShell>
@@ -303,7 +303,8 @@ export function ApprovalShellGallery() {
                 header={
                   <ApprovalHeader
                     requester={shellEmbedded}
-                    connecting={shellVaultAccount}
+                    account={shellVaultAccount}
+                    isConnecting
                     network={shellMainnet}
                   />
                 }

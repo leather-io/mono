@@ -16,7 +16,11 @@ import { ArrowDownIcon } from '../../icons/arrow-down-icon.web';
 import { Pressable } from '../pressable/pressable.web';
 import { hasVisibleCharacter } from './approval-format.shared';
 import { ApprovalInteractionIndicator } from './approval-interaction-indicator.web';
-import { ApprovalGuarantee, isWeakGuaranteeKind } from './approval-notices.web';
+import {
+  ApprovalGuarantee,
+  ApprovalWeakGuarantee,
+  isWeakGuaranteeKind,
+} from './approval-notices.web';
 import { ApprovalLabelRow, approvalPressableRow } from './approval-primitives.web';
 import { ApprovalAssetRow, ApprovalRecipientRow } from './approval-rows.web';
 import {
@@ -314,11 +318,17 @@ interface ApprovalMovementsProps {
 }
 
 function renderLimits(limits: ApprovalMovementLimit[]) {
-  return limits.map((limit, index) => (
-    <ApprovalGuarantee key={index} kind={limit.kind}>
-      {limit.text}
-    </ApprovalGuarantee>
-  ));
+  return limits.map(({ kind, text }, index) =>
+    isWeakGuaranteeKind(kind) ? (
+      <ApprovalWeakGuarantee key={index} kind={kind}>
+        {text}
+      </ApprovalWeakGuarantee>
+    ) : (
+      <ApprovalGuarantee key={index} kind={kind}>
+        {text}
+      </ApprovalGuarantee>
+    )
+  );
 }
 
 export function ApprovalMovements({
@@ -492,69 +502,71 @@ function DisclosureSection({
   );
 }
 
-interface ApprovalSectionBaseProps {
+function readShownLabel(label?: string) {
+  return label !== undefined && hasVisibleCharacter(label) ? label : undefined;
+}
+
+interface ApprovalSectionProps {
   label?: string;
   headingLevel?: ApprovalSectionHeadingLevel;
-  children: ReactNode;
-}
-
-interface ApprovalPlainSectionProps extends ApprovalSectionBaseProps {
   isHeadingHidden?: boolean;
   trailing?: ReactNode;
-  summary?: undefined;
-  warnings?: undefined;
-  isOpen?: undefined;
-  onToggle?: undefined;
+  children: ReactNode;
 }
-
-interface ApprovalCollapsibleSectionProps extends ApprovalSectionBaseProps {
-  summary?: string;
-  warnings?: ReactNode;
-  isOpen: boolean;
-  onToggle(): void;
-  isHeadingHidden?: undefined;
-  trailing?: undefined;
-}
-
-type ApprovalSectionProps = ApprovalPlainSectionProps | ApprovalCollapsibleSectionProps;
 
 export function ApprovalSection({
   label,
   headingLevel = 2,
   isHeadingHidden,
   trailing,
-  summary,
-  warnings,
-  isOpen,
-  onToggle,
   children,
 }: ApprovalSectionProps) {
   const items = flatten(children);
-  const shownWarnings = flatten(warnings);
-  const shownLabel = label !== undefined && hasVisibleCharacter(label) ? label : undefined;
-  if (items.length === 0 && shownWarnings.length === 0) return null;
-  if (onToggle) {
-    return (
-      <DisclosureSection
-        label={shownLabel ?? noDisclosureLabel}
-        headingLevel={headingLevel}
-        summary={summary !== undefined && hasVisibleCharacter(summary) ? summary : undefined}
-        isOpen={Boolean(isOpen)}
-        warnings={shownWarnings}
-        onToggle={onToggle}
-      >
-        {items}
-      </DisclosureSection>
-    );
-  }
+  if (items.length === 0) return null;
   return (
     <SectionFrame
-      label={shownLabel}
+      label={readShownLabel(label)}
       headingLevel={headingLevel}
       isHeadingHidden={isHeadingHidden}
       trailing={trailing}
     >
       {withRiseOrder(items)}
     </SectionFrame>
+  );
+}
+
+interface ApprovalCollapsibleSectionProps {
+  label?: string;
+  headingLevel?: ApprovalSectionHeadingLevel;
+  summary?: string;
+  warnings?: ReactNode;
+  isOpen: boolean;
+  children: ReactNode;
+  onToggle(): void;
+}
+
+export function ApprovalCollapsibleSection({
+  label,
+  headingLevel = 2,
+  summary,
+  warnings,
+  isOpen,
+  children,
+  onToggle,
+}: ApprovalCollapsibleSectionProps) {
+  const items = flatten(children);
+  const shownWarnings = flatten(warnings);
+  if (items.length === 0 && shownWarnings.length === 0) return null;
+  return (
+    <DisclosureSection
+      label={readShownLabel(label) ?? noDisclosureLabel}
+      headingLevel={headingLevel}
+      summary={summary !== undefined && hasVisibleCharacter(summary) ? summary : undefined}
+      isOpen={isOpen}
+      warnings={shownWarnings}
+      onToggle={onToggle}
+    >
+      {items}
+    </DisclosureSection>
   );
 }

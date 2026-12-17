@@ -99,23 +99,21 @@ export function ApprovalAssetRowsGallery() {
                 amount={<ApprovalExactAmount value="0.003000" symbol="STX" />}
                 fiat="< $0.01"
                 speed="standard"
-                caption="Standard · about 10 min"
+                summary="Standard · about 10 min"
                 onEdit={() => undefined}
               />
               <ApprovalFeeRow
                 amount={<ApprovalExactAmount value="0.004500" symbol="STX" />}
                 fiat="< $0.01"
                 icon={<LockIcon variant="small" color="ink.text-subdued" />}
-                caption={[
-                  'Locked · 19 sat/vB · part of You send',
-                  'Leather signs the trade as the app built it',
-                ]}
+                summary="Locked · 19 sat/vB · part of You send"
+                caption="Leather signs the trade as the app built it"
               />
               <ApprovalFeeRow
                 amount={<ApprovalExactAmount value="0.003000" symbol="STX" />}
                 fiat="< $0.01"
                 speed="standard"
-                caption="Standard"
+                summary="Standard"
                 footnote="The fee is paid in STX from this account."
                 updated="The fee was 0.002000 STX."
                 onEdit={() => undefined}
@@ -123,14 +121,15 @@ export function ApprovalAssetRowsGallery() {
               <ApprovalFeeRow
                 amount={<ApprovalExactAmount value="0.003000" symbol="STX" />}
                 speed="standard"
-                caption="Standard"
+                summary="Standard"
                 footnote="The app set this fee. You cannot change it."
                 updated="The fee was 0.002000 STX."
               />
               <ApprovalFeeRow
                 amount={<ApprovalExactAmount value="0.003000" symbol="STX" />}
                 fiat="< $0.01"
-                caption={['Default estimate', 'Leather couldn’t get a live estimate.']}
+                summary="Default estimate"
+                caption="Leather couldn’t get a live estimate."
                 updated="The fee was 0.002000 STX."
                 onEdit={() => undefined}
               />
@@ -194,7 +193,8 @@ export function ApprovalAssetRowsGallery() {
                 label={longUnbroken}
                 amount={longUnbroken}
                 fiat={longUnbroken}
-                caption={[longUnbroken, longUnbroken]}
+                summary={longUnbroken}
+                caption={longUnbroken}
                 footnote={longUnbroken}
                 updated={longUnbroken}
                 onEdit={() => undefined}
@@ -213,7 +213,7 @@ export function ApprovalAssetRowsGallery() {
               <ApprovalFeeRow
                 amount={<ApprovalExactAmount value="0.004500" symbol="STX" />}
                 fiat="< $0.01"
-                caption={`Fast\u202E · about 5 min ago`}
+                summary={`Fast\u202E · about 5 min ago`}
               />
               {hostileRecipientNames.map((name, index) => (
                 <ApprovalRecipientRow key={index} address={galleryAddress} name={name} />

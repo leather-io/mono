@@ -3,7 +3,12 @@ import type { ComponentProps } from 'react';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, test, vi } from 'vitest';
 
-import { ApprovalCaution, ApprovalGuarantee, ApprovalInlineAction } from './approval-notices.web';
+import {
+  ApprovalCaution,
+  ApprovalGuarantee,
+  ApprovalInlineAction,
+  ApprovalWeakGuarantee,
+} from './approval-notices.web';
 import { ApprovalSourceCheck } from './approval-source.web';
 
 const cautionTitle = 'Unrestricted';
@@ -14,10 +19,11 @@ const weakBody = 'Any asset can leave.';
 
 type SourceStatus = ComponentProps<typeof ApprovalSourceCheck>['status'];
 type GuaranteeKind = ComponentProps<typeof ApprovalGuarantee>['kind'];
+type WeakGuaranteeKind = ComponentProps<typeof ApprovalWeakGuarantee>['kind'];
 
 function renderCautionWithDetails() {
   render(
-    <ApprovalCaution title={cautionTitle} details={cautionDetails}>
+    <ApprovalCaution title={cautionTitle} explanation={cautionDetails}>
       {cautionBody}
     </ApprovalCaution>
   );
@@ -25,7 +31,7 @@ function renderCautionWithDetails() {
 }
 
 describe(ApprovalCaution.name, () => {
-  test('keeps the details of a caution behind a footnote', () => {
+  test('keeps the explanation of a caution behind a footnote', () => {
     const trigger = renderCautionWithDetails();
 
     expect(screen.getByRole('status').textContent).toContain(cautionTitle);
@@ -117,12 +123,14 @@ describe(ApprovalGuarantee.name, () => {
     expect(screen.getByText(label).parentElement?.textContent).toContain(strongBody);
     expect(screen.queryByRole('status')).toBeNull();
   });
+});
 
-  test.each<[GuaranteeKind, string]>([
+describe(ApprovalWeakGuarantee.name, () => {
+  test.each<[WeakGuaranteeKind, string]>([
     ['unrestricted', 'Unrestricted'],
     ['open', 'Outputs can change'],
   ])('raises the weak guarantee %s as a caution', (kind, label) => {
-    render(<ApprovalGuarantee kind={kind}>{weakBody}</ApprovalGuarantee>);
+    render(<ApprovalWeakGuarantee kind={kind}>{weakBody}</ApprovalWeakGuarantee>);
 
     expect(screen.getByRole('status').textContent).toContain(label);
     expect(screen.getByText(weakBody)).toBeTruthy();

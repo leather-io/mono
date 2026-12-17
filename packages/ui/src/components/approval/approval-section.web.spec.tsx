@@ -3,10 +3,16 @@ import type { ComponentProps, ReactNode } from 'react';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 
-import { ApprovalCaution, ApprovalGuarantee, ApprovalNote } from './approval-notices.web';
+import {
+  ApprovalCaution,
+  ApprovalGuarantee,
+  ApprovalNote,
+  ApprovalWeakGuarantee,
+} from './approval-notices.web';
 import { ApprovalOptionsProvider } from './approval-options.web';
 import { ApprovalRow } from './approval-rows.web';
 import {
+  ApprovalCollapsibleSection,
   ApprovalFieldGroup,
   ApprovalGroup,
   ApprovalLimits,
@@ -17,9 +23,8 @@ import { longUnbroken } from './approval.test-utils.web';
 
 type MovementsProps = ComponentProps<typeof ApprovalMovements>;
 type AssetProps = NonNullable<MovementsProps['assets']>[number];
-type SectionProps = ComponentProps<typeof ApprovalSection>;
-type CollapsibleProps = Omit<Extract<SectionProps, { isOpen: boolean }>, 'children'>;
-type PlainProps = Omit<Exclude<SectionProps, { isOpen: boolean }>, 'children'>;
+type CollapsibleProps = Omit<ComponentProps<typeof ApprovalCollapsibleSection>, 'children'>;
+type PlainProps = Omit<ComponentProps<typeof ApprovalSection>, 'children'>;
 
 const address = 'SP2J6ZY48GV1EZ5V2V5RB9MP66SW86PYKKNRV9EJ7';
 const connectorIcon = 'arrow-down';
@@ -56,7 +61,7 @@ function section(children: ReactNode, props: PlainProps = {}) {
 function disclosure(children: ReactNode, props: CollapsibleProps) {
   return (
     <ApprovalOptionsProvider isSolo={false}>
-      <ApprovalSection {...props}>{children}</ApprovalSection>
+      <ApprovalCollapsibleSection {...props}>{children}</ApprovalCollapsibleSection>
     </ApprovalOptionsProvider>
   );
 }
@@ -302,7 +307,7 @@ describe('Approval groups', () => {
   });
 });
 
-describe('ApprovalSection that can be collapsed', () => {
+describe(ApprovalCollapsibleSection.name, () => {
   function collapsible(isOpen: boolean, onToggle = vi.fn(), label = 'Details') {
     return disclosure(<ApprovalRow label="Nonce" value="12" />, {
       label,
@@ -332,7 +337,7 @@ describe('ApprovalSection that can be collapsed', () => {
       label: 'Details',
       warnings: (
         <>
-          <ApprovalGuarantee kind="unrestricted">Anything can move.</ApprovalGuarantee>
+          <ApprovalWeakGuarantee kind="unrestricted">Anything can move.</ApprovalWeakGuarantee>
           <ApprovalCaution title="Unknown contract">Check it first.</ApprovalCaution>
         </>
       ),

@@ -450,27 +450,17 @@ export function ApprovalAccountSummary({
   );
 }
 
-interface ApprovalAccountPickerBaseProps {
+interface ApprovalAccountCardProps {
   account: ApprovalNamedAccount;
   bitcoinAddress?: string;
   isConnected?: boolean;
 }
 
-interface ApprovalAccountPickerStaticProps extends ApprovalAccountPickerBaseProps {
-  isOpen?: undefined;
-  triggerRef?: undefined;
-  onChange?: undefined;
-}
-
-interface ApprovalAccountPickerPressableProps extends ApprovalAccountPickerBaseProps {
+interface ApprovalAccountPickerProps extends ApprovalAccountCardProps {
   isOpen: boolean;
   triggerRef?: Ref<HTMLButtonElement>;
   onChange(): void;
 }
-
-type ApprovalAccountPickerProps =
-  | ApprovalAccountPickerStaticProps
-  | ApprovalAccountPickerPressableProps;
 
 const approvalPickerCard = css({
   bg: 'ink.background-secondary',
@@ -478,6 +468,34 @@ const approvalPickerCard = css({
   borderColor: 'ink.border-default',
   borderRadius: 'md',
 });
+
+interface AccountRowProps extends ApprovalAccountCardProps {
+  detailId: string;
+  trailing?: ReactNode;
+}
+
+function AccountRow({ account, bitcoinAddress, isConnected, detailId, trailing }: AccountRowProps) {
+  return (
+    <ApprovalLabeledRow px="space.04" py="space.03">
+      <ApprovalLabelRow label="Account" trailing={trailing} />
+      <ApprovalAccountSummary
+        account={account}
+        bitcoinAddress={bitcoinAddress}
+        badge={isConnected && <ApprovalBadge label="Connected" variant="success" />}
+        detailId={detailId}
+      />
+    </ApprovalLabeledRow>
+  );
+}
+
+export function ApprovalAccountCard(props: ApprovalAccountCardProps) {
+  const detailId = useId();
+  return (
+    <Box className={approvalPickerCard}>
+      <AccountRow {...props} detailId={detailId} />
+    </Box>
+  );
+}
 
 export function ApprovalAccountPicker({
   account,
@@ -488,21 +506,6 @@ export function ApprovalAccountPicker({
   onChange,
 }: ApprovalAccountPickerProps) {
   const detailId = useId();
-  const row = (
-    <ApprovalLabeledRow px="space.04" py="space.03">
-      <ApprovalLabelRow
-        label="Account"
-        trailing={onChange && <ApprovalActionCue label="Change" />}
-      />
-      <ApprovalAccountSummary
-        account={account}
-        bitcoinAddress={bitcoinAddress}
-        badge={isConnected && <ApprovalBadge label="Connected" variant="success" />}
-        detailId={detailId}
-      />
-    </ApprovalLabeledRow>
-  );
-  if (!onChange) return <Box className={approvalPickerCard}>{row}</Box>;
   return (
     <Pressable
       type="button"
@@ -514,7 +517,13 @@ export function ApprovalAccountPicker({
       aria-expanded={isOpen}
       onClick={onChange}
     >
-      {row}
+      <AccountRow
+        account={account}
+        bitcoinAddress={bitcoinAddress}
+        isConnected={isConnected}
+        detailId={detailId}
+        trailing={<ApprovalActionCue label="Change" />}
+      />
     </Pressable>
   );
 }

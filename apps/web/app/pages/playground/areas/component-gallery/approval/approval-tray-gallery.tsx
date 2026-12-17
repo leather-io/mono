@@ -349,7 +349,7 @@ export function ApprovalTrayGallery() {
                     amount={<ApprovalExactAmount value={shownFee.amount} symbol="STX" />}
                     fiat="< $0.01"
                     speed="standard"
-                    caption={shownFee.label}
+                    summary={shownFee.label}
                     editTriggerRef={feeTriggerRef}
                     onEdit={openFees}
                   />

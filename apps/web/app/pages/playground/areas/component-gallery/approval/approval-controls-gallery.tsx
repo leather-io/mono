@@ -3,6 +3,7 @@ import { type ComponentProps, useState } from 'react';
 import { Flex, styled } from 'leather-styles/jsx';
 
 import {
+  ApprovalAccountCard,
   ApprovalAccountPicker,
   ApprovalChoice,
   ApprovalChoiceList,
@@ -115,7 +116,7 @@ export function ApprovalControlsGallery() {
                 isOpen={isPickerOpen}
                 onChange={() => setIsPickerOpen(isOpen => !isOpen)}
               />
-              <ApprovalAccountPicker
+              <ApprovalAccountCard
                 account={{ ...softwareAccount, name: 'Account 2', address: galleryAddress }}
               />
               <ApprovalDetailGroups>
@@ -187,7 +188,7 @@ export function ApprovalControlsGallery() {
                 isOpen={false}
                 onChange={() => undefined}
               />
-              <ApprovalAccountPicker
+              <ApprovalAccountCard
                 account={{
                   ...softwareAccount,
                   name: `Savings\u202E detcennoC`,
@@ -195,7 +196,7 @@ export function ApprovalControlsGallery() {
                 }}
                 bitcoinAddress="bc1q    ar0s"
               />
-              <ApprovalAccountPicker account={{ ...softwareAccount, name: '', address: '' }} />
+              <ApprovalAccountCard account={{ ...softwareAccount, name: '', address: '' }} />
               <ApprovalDetailGroups>
                 <ApprovalDetailGroup label={longUnbroken}>
                   <ApprovalRow label={longUnbroken} value={longUnbroken} />

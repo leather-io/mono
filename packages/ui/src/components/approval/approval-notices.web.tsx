@@ -28,37 +28,43 @@ const guaranteeLabel: Record<ApprovalGuaranteeKind, string> = {
 
 const limitIcon = <NumberedListIcon variant="small" color="ink.text-subdued" />;
 
-const guaranteeIcons: Record<ApprovalGuaranteeKind, ReactNode> = {
+type ApprovalWeakGuaranteeKind = 'unrestricted' | 'open';
+type ApprovalStrongGuaranteeKind = Exclude<ApprovalGuaranteeKind, ApprovalWeakGuaranteeKind>;
+
+const guaranteeIcons: Record<ApprovalStrongGuaranteeKind, ReactNode> = {
   strict: limitIcon,
   'account-only': limitIcon,
-  unrestricted: limitIcon,
   final: limitIcon,
-  open: limitIcon,
   staking: <ArrowRotateClockwiseIcon variant="small" color="ink.text-subdued" />,
 };
 
-const weakGuaranteeKinds: ApprovalGuaranteeKind[] = ['unrestricted', 'open'];
-
 export function isWeakGuaranteeKind(kind: ApprovalGuaranteeKind) {
-  return weakGuaranteeKinds.includes(kind);
+  return kind === 'unrestricted' || kind === 'open';
 }
 
 interface ApprovalGuaranteeProps {
-  kind: ApprovalGuaranteeKind;
+  kind: ApprovalStrongGuaranteeKind;
   children: ReactNode;
 }
 
 export function ApprovalGuarantee({ kind, children }: ApprovalGuaranteeProps) {
-  const label = guaranteeLabel[kind];
-  if (isWeakGuaranteeKind(kind)) return <ApprovalCaution title={label}>{children}</ApprovalCaution>;
   return (
     <Flex gap="space.02" alignItems="flex-start">
       <StatementLane>{guaranteeIcons[kind]}</StatementLane>
       <styled.p textStyle="caption.01" color="ink.text-subdued" textWrapStyle="pretty">
-        <styled.span color="ink.text-primary">{label}.</styled.span> {children}
+        <styled.span color="ink.text-primary">{guaranteeLabel[kind]}.</styled.span> {children}
       </styled.p>
     </Flex>
   );
+}
+
+interface ApprovalWeakGuaranteeProps {
+  kind: ApprovalWeakGuaranteeKind;
+  children: ReactNode;
+}
+
+export function ApprovalWeakGuarantee({ kind, children }: ApprovalWeakGuaranteeProps) {
+  return <ApprovalCaution title={guaranteeLabel[kind]}>{children}</ApprovalCaution>;
 }
 
 interface CheckTextProps {
@@ -205,34 +211,44 @@ export function ApprovalInlineAction({ label, isInline, onSelect }: ApprovalInli
   );
 }
 
-interface ApprovalCautionProps {
+interface ApprovalCautionBaseProps {
   title: string;
   children?: ReactNode;
-  details?: ReactNode;
   source?: string;
-  tone?: 'caution' | 'blocking';
 }
+
+interface ApprovalWarningCautionProps extends ApprovalCautionBaseProps {
+  tone?: 'caution';
+  explanation?: ReactNode;
+  details?: undefined;
+}
+
+interface ApprovalBlockingCautionProps extends ApprovalCautionBaseProps {
+  tone: 'blocking';
+  details?: ReactNode;
+  explanation?: undefined;
+}
+
+type ApprovalCautionProps = ApprovalWarningCautionProps | ApprovalBlockingCautionProps;
 
 export function ApprovalCaution({
   title,
   children,
+  explanation,
   details,
   source,
   tone = 'caution',
 }: ApprovalCautionProps) {
-  const hasFootnote = tone !== 'blocking' && details;
   return (
     <ApprovalCallout variant={tone === 'blocking' ? 'error' : 'warning'} title={title}>
       {children}
       {source && <styled.span> Reported by {source}.</styled.span>}
-      {details &&
-        (hasFootnote ? (
-          <ApprovalExplanation label="Why this matters">{details}</ApprovalExplanation>
-        ) : (
-          <styled.span display="block" mt="space.01">
-            {details}
-          </styled.span>
-        ))}
+      {explanation && <ApprovalExplanation kind="caution">{explanation}</ApprovalExplanation>}
+      {details && (
+        <styled.span display="block" mt="space.01">
+          {details}
+        </styled.span>
+      )}
     </ApprovalCallout>
   );
 }

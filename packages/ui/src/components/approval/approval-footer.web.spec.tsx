@@ -640,7 +640,6 @@ describe('ApprovalFooter blocked', () => {
         {
           blockedReason: 'Leather won’t sign an output it can’t read.',
           confirmation: acknowledge(statement),
-          reversibility: 'replaceable',
           outcome: 'Nothing moves.',
           isBusy: true,
         },
@@ -925,12 +924,11 @@ describe('ApprovalFooter content', () => {
     expect(line.previousElementSibling?.hasAttribute('aria-hidden')).toBe(true);
   });
 
-  test('prefers the given outcome over the fixed line, and reads a hint as a status', () => {
-    render(footer({ reversibility: 'signed-copy', outcome: 'Nothing moves.', hint: 'Waiting.' }));
+  test('writes a given outcome with the info icon, and reads a hint as a status', () => {
+    render(footer({ outcome: 'Nothing moves.', hint: 'Waiting.' }));
     expect(screen.getByText('Nothing moves.').previousElementSibling?.innerHTML).toContain(
-      'note-text'
+      'info-circle'
     );
-    expect(screen.queryByText('Once signed, it stays valid until it’s used')).toBeNull();
     expect(screen.getByRole('status').textContent).toBe('Waiting.');
   });
 

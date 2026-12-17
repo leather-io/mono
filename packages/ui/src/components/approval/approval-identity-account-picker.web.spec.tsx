@@ -3,7 +3,7 @@ import { type ComponentProps, createRef } from 'react';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, test, vi } from 'vitest';
 
-import { ApprovalAccountPicker } from './approval-identity.web';
+import { ApprovalAccountCard, ApprovalAccountPicker } from './approval-identity.web';
 
 const address = 'SP2J6ZY48GV1EZ5V2V5RB9MP66SW86PYKKNRV9EJ7';
 const bitcoinAddress = 'bc1qar0srrr7xfkvy5l643lydnw9re59gtzzwf5mdq';
@@ -26,9 +26,9 @@ function describedText(element: HTMLElement) {
 }
 
 describe(ApprovalAccountPicker.name, () => {
-  test('without onChange is a filled card with no control, no cue and no pressable look', () => {
+  test('the card is a filled card with no control, no cue and no pressable look', () => {
     const { container } = render(
-      <ApprovalAccountPicker account={{ ...account, name: 'Account 1', address }} />
+      <ApprovalAccountCard account={{ ...account, name: 'Account 1', address }} />
     );
     expect(screen.queryByRole('button')).toBeNull();
     expect(screen.queryByText('Change')).toBeNull();
@@ -39,7 +39,7 @@ describe(ApprovalAccountPicker.name, () => {
     expect(container.querySelectorAll('[tabindex]')).toHaveLength(0);
   });
 
-  test('with onChange is one button that states what it opens and whether it is open', () => {
+  test('the picker is one button that states what it opens and whether it is open', () => {
     const onChange = vi.fn();
     const triggerRef = createRef<HTMLButtonElement>();
     const { rerender } = render(
@@ -88,7 +88,7 @@ describe(ApprovalAccountPicker.name, () => {
 
   test('shows both addresses in the short form, each isolated', () => {
     const { container } = render(
-      <ApprovalAccountPicker
+      <ApprovalAccountCard
         account={{ ...account, name: 'Account 1', address }}
         bitcoinAddress={bitcoinAddress}
       />
@@ -104,18 +104,18 @@ describe(ApprovalAccountPicker.name, () => {
 
   test('draws the Connected badge only when connected', () => {
     const { rerender } = render(
-      <ApprovalAccountPicker account={{ ...account, name: 'Account 1', address }} />
+      <ApprovalAccountCard account={{ ...account, name: 'Account 1', address }} />
     );
     expect(screen.queryByText('Connected')).toBeNull();
     rerender(
-      <ApprovalAccountPicker account={{ ...account, name: 'Account 1', address }} isConnected />
+      <ApprovalAccountCard account={{ ...account, name: 'Account 1', address }} isConnected />
     );
     expect(screen.getByText('Connected')).toBeTruthy();
   });
 
   test('isolates the name so it cannot reorder the badge or the address', () => {
     render(
-      <ApprovalAccountPicker account={{ ...account, name: reversedName, address }} isConnected />
+      <ApprovalAccountCard account={{ ...account, name: reversedName, address }} isConnected />
     );
     const name = screen.getByText(reversedName);
     expect(name.className).toContain(isolate);
@@ -135,7 +135,7 @@ describe(ApprovalAccountPicker.name, () => {
     ['holding a letter outside ASCII', `SP2J\u04306ZY4`],
   ])('draws No address for an address that is %s', (_, value) => {
     const { container } = render(
-      <ApprovalAccountPicker account={{ ...account, name: 'Account 1', address: value }} />
+      <ApprovalAccountCard account={{ ...account, name: 'Account 1', address: value }} />
     );
     expect(screen.getByText('No address')).toBeTruthy();
     expect(container.textContent).toBe('AccountAccount 1No address');
@@ -150,14 +150,14 @@ describe(ApprovalAccountPicker.name, () => {
     ],
     ['an upper-case bech32 address', 'BC1QAR0SRRR7XFKVY5L643LYDNW9RE59GTZZWF5MDQ', 'BC1Q…5MDQ'],
   ])('shows %s in the short form', (_, value, shown) => {
-    render(<ApprovalAccountPicker account={{ ...account, name: 'Account 1', address: value }} />);
+    render(<ApprovalAccountCard account={{ ...account, name: 'Account 1', address: value }} />);
     expect(screen.getByText(shown).textContent).toBe(shown);
     expect(screen.queryByText('No address')).toBeNull();
   });
 
   test('judges each address on its own', () => {
     render(
-      <ApprovalAccountPicker
+      <ApprovalAccountCard
         account={{ ...account, name: 'Account 1', address }}
         bitcoinAddress=" "
       />

@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Box, Flex, styled } from 'leather-styles/jsx';
 
 import {
+  ApprovalCollapsibleSection,
   ApprovalContractRow,
   ApprovalCopyAction,
   ApprovalDetailGroup,
@@ -115,7 +116,7 @@ export function ApprovalSectionGallery() {
                     amount={<ApprovalExactAmount value="0.002100" symbol="STX" />}
                     fiat="< $0.01"
                     speed="standard"
-                    caption="Standard"
+                    summary="Standard"
                     onEdit={() => undefined}
                   />
                   <ApprovalSwitchRow
@@ -139,7 +140,7 @@ export function ApprovalSectionGallery() {
                     caption="Any 3 of 5 signatures make it ready to broadcast."
                   />
                 </ApprovalSection>
-                <ApprovalSection
+                <ApprovalCollapsibleSection
                   label="Details"
                   summary="Nonce 42 · Mainnet"
                   isOpen={isDetailsOpen}
@@ -160,7 +161,7 @@ export function ApprovalSectionGallery() {
                       </ApprovalDetailGroup>
                     </ApprovalDetailGroups>
                   </ApprovalGroup>
-                </ApprovalSection>
+                </ApprovalCollapsibleSection>
               </ApprovalShell>
             </Box>
           </Slot>
@@ -253,7 +254,7 @@ export function ApprovalSectionGallery() {
                   <ApprovalRow label="Memo" value={longUnbroken} />
                 </ApprovalFieldGroup>
               </ApprovalSection>
-              <ApprovalSection
+              <ApprovalCollapsibleSection
                 label={sectionHostileTitle}
                 summary={longUnbroken}
                 isOpen={isHostileOpen}
@@ -263,7 +264,7 @@ export function ApprovalSectionGallery() {
                   <ApprovalRow label="Memo" value={longUnbroken} />
                 </ApprovalFieldGroup>
                 <ApprovalGuarantee kind="final">Outputs cannot change.</ApprovalGuarantee>
-              </ApprovalSection>
+              </ApprovalCollapsibleSection>
               <ApprovalSection label="Empty">{null}</ApprovalSection>
             </Box>
           </Slot>

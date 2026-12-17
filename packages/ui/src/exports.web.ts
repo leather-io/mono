@@ -32,6 +32,7 @@ export { ApprovalLedgerDevice } from './components/approval/approval-ledger-devi
 export { ApprovalLegRow } from './components/approval/approval-leg-row.web';
 export {
   ApprovalAccountAvatar,
+  ApprovalAccountCard,
   ApprovalAccountPicker,
   ApprovalOriginName,
   ApprovalRecipientAvatar,
@@ -42,6 +43,7 @@ export {
   ApprovalCaution,
   ApprovalCheck,
   ApprovalGuarantee,
+  ApprovalWeakGuarantee,
   ApprovalInlineAction,
   ApprovalNote,
   ApprovalPermission,
@@ -64,6 +66,7 @@ export {
   ApprovalGroup,
   ApprovalLimits,
   ApprovalMovements,
+  ApprovalCollapsibleSection,
   ApprovalSection,
 } from './components/approval/approval-section.web';
 export { ApprovalShell } from './components/approval/approval-shell.web';

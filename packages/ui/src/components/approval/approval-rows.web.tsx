@@ -283,7 +283,7 @@ interface ApprovalEstimateLabelProps {
 }
 
 function ApprovalEstimateLabel({ source }: ApprovalEstimateLabelProps) {
-  return <ApprovalExplanation label="Estimate">{source.explanation}</ApprovalExplanation>;
+  return <ApprovalExplanation kind="estimate">{source.explanation}</ApprovalExplanation>;
 }
 
 interface ApprovalUpdatedLabelProps {
@@ -527,6 +527,7 @@ interface ApprovalFeeRowBaseProps {
   amount: ReactNode;
   label?: string;
   fiat?: string;
+  summary?: ReactNode;
   caption?: ApprovalLines;
   updated?: ReactNode;
   footnote?: ReactNode;
@@ -555,6 +556,7 @@ export function ApprovalFeeRow({
   payerOrigin,
   label = 'Network fee',
   fiat,
+  summary,
   caption,
   updated,
   footnote,
@@ -566,7 +568,7 @@ export function ApprovalFeeRow({
   const isGrouped = Boolean(footnote || (updated && onEdit));
   const isPadded = Boolean(onEdit) || isGrouped;
   const rowPadding = isPadded ? 'space.03' : 'space.02';
-  const [summary, ...notes] = Array.isArray(caption) ? caption : [caption];
+  const notes = Array.isArray(caption) ? caption : [caption].filter(Boolean);
   const triggerProps = {
     ref: editTriggerRef,
     'aria-label': 'Change fee',
