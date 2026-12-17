@@ -19,13 +19,13 @@ export const maxMoneySats = 21_000_000n * 100_000_000n;
 const transactionIdHex = /^[0-9a-f]{64}$/;
 const maxWalletUtxos = 100_000;
 
-type Checked<T> = { ok: true; value: T } | { ok: false; reason: BitcoinPsbtApprovalFailure };
+export type Checked<T> = { ok: true; value: T } | { ok: false; reason: BitcoinPsbtApprovalFailure };
 
-function fail<T>(reason: BitcoinPsbtApprovalFailure): Checked<T> {
+export function fail<T>(reason: BitcoinPsbtApprovalFailure): Checked<T> {
   return { ok: false, reason };
 }
 
-function pass<T>(value: T): Checked<T> {
+export function pass<T>(value: T): Checked<T> {
   return { ok: true, value };
 }
 

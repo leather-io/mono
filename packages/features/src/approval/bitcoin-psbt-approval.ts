@@ -71,7 +71,7 @@ export function createBitcoinPsbtApproval(
   return createApproval<BitcoinApprovalModel>(context, copyBitcoinExtras, shown => {
     const parsed = parseBitcoinPsbtRequest(rawRequest);
     if (!parsed.ok) return parsed;
-    const { request } = parsed;
+    const request = parsed.value;
     const accountKeys = parseAccountKeys(shown.accountKeys);
     if (!accountKeys.ok) return accountKeys;
     const walletUtxos = parseWalletUtxos(shown.walletUtxos);

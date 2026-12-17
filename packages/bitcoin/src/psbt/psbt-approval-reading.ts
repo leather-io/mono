@@ -10,7 +10,14 @@ import {
   getAccountScript,
   getAccountScripts,
 } from './psbt-approval-account-scripts';
-import { decodeOutScript, toTransactionId, tryOrNull } from './psbt-approval-decode';
+import {
+  type Checked,
+  decodeOutScript,
+  fail,
+  pass,
+  toTransactionId,
+  tryOrNull,
+} from './psbt-approval-decode';
 import {
   type PreviousTransactions,
   getRawPrevout,
@@ -110,9 +117,9 @@ interface ReadContext {
   budget: { leaves: number };
 }
 
-function readInput(input: TransactionInput, context: ReadContext): InputRead | null {
+function readInput(input: TransactionInput, context: ReadContext): Checked<InputRead> {
   const { network, accountScripts, previousTransactions, budget } = context;
-  if (input.txid === undefined || input.index === undefined) return null;
+  if (input.txid === undefined || input.index === undefined) return fail('undecodable-psbt');
   const rawPrevout = getRawPrevout(input, previousTransactions);
   const prevout: PsbtApprovalPrevout | null = rawPrevout
     ? {
@@ -124,14 +131,14 @@ function readInput(input: TransactionInput, context: ReadContext): InputRead | n
         matchesOutpoint: rawPrevout.matchesOutpoint,
       }
     : null;
-  const taprootMatch: PsbtApprovalAccountMatch | null = rawPrevout
+  const taprootMatch: Checked<PsbtApprovalAccountMatch> = rawPrevout
     ? matchTaproot({ input, prevoutScript: rawPrevout.script, accountScripts, budget })
-    : { kind: 'none' };
-  if (taprootMatch === null) return null;
+    : pass({ kind: 'none' });
+  if (!taprootMatch.ok) return taprootMatch;
   const accountMatch: PsbtApprovalAccountMatch =
-    prevout?.accountScript === 'native-segwit' ? { kind: 'native-segwit' } : taprootMatch;
+    prevout?.accountScript === 'native-segwit' ? { kind: 'native-segwit' } : taprootMatch.value;
   const hasPsbtUtxo = input.witnessUtxo !== undefined || input.nonWitnessUtxo !== undefined;
-  return {
+  return pass({
     isWitnessOnly:
       !hasFinalScriptSig(input) && rawPrevout !== null && isNativeWitnessProgram(rawPrevout.script),
     reading: {
@@ -145,7 +152,7 @@ function readInput(input: TransactionInput, context: ReadContext): InputRead | n
       hasUtxoData: rawPrevout !== null && hasPsbtUtxo,
       accountMatch,
     },
-  };
+  });
 }
 
 function readOutput(
@@ -169,18 +176,21 @@ function readInputs(
   network: BtcNetwork,
   accountScripts: AccountScripts,
   previousTransactions: PreviousTransactions
-) {
+): Checked<InputRead[]> {
   const budget = { leaves: maxVerifiedLeaves };
   const context: ReadContext = { network, accountScripts, previousTransactions, budget };
   const reads: InputRead[] = [];
-  const allRead = Array.from({ length: transaction.inputsLength }).every((_, index) => {
-    const read = readInput(transaction.getInput(index), context);
-    if (read) reads.push(read);
-    return read !== null;
-  });
-  if (budget.leaves < 0) return 'psbt-too-complex';
-  if (!allRead) return 'undecodable-psbt';
-  return reads;
+  const failure = Array.from({ length: transaction.inputsLength }).reduce<Checked<never> | null>(
+    (failed, _, index) => {
+      if (failed) return failed;
+      const read = readInput(transaction.getInput(index), context);
+      if (!read.ok) return read;
+      reads.push(read.value);
+      return null;
+    },
+    null
+  );
+  return failure ?? pass(reads);
 }
 
 function hasConflictingLockTimes(transaction: btc.Transaction) {
@@ -220,15 +230,15 @@ function deriveReading({
     return { ok: false, reason: 'psbt-too-complex' };
   if (hasConflictingLockTimes(transaction)) return { ok: false, reason: 'conflicting-lock-time' };
   const inputReads = readInputs(transaction, btcNetwork, accountScripts, suppliedTransactions);
-  if (typeof inputReads === 'string') return { ok: false, reason: inputReads };
+  if (!inputReads.ok) return inputReads;
   const outputs = Array.from({ length: transaction.outputsLength }, (_, index) =>
     readOutput(transaction, index, btcNetwork, accountScripts)
   );
   const unsignedTransaction = tryOrNull(() => transaction.unsignedTx);
   if (!unsignedTransaction || outputs.some(output => output === null))
     return { ok: false, reason: 'undecodable-psbt' };
-  const inputs = inputReads.map(read => read.reading);
-  const isWitnessOnly = inputReads.every(read => read.isWitnessOnly);
+  const inputs = inputReads.value.map(read => read.reading);
+  const isWitnessOnly = inputReads.value.every(read => read.isWitnessOnly);
   return {
     ok: true,
     reading: {

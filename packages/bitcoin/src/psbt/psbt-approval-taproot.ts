@@ -5,7 +5,14 @@ import { type TransactionInput } from '@scure/btc-signer/psbt';
 import { equalBytes, tagSchnorr } from '@scure/btc-signer/utils';
 
 import type { AccountScripts } from './psbt-approval-account-scripts';
-import { decodeOutScript, emptyBytes, tryOrNull } from './psbt-approval-decode';
+import {
+  type Checked,
+  decodeOutScript,
+  emptyBytes,
+  fail,
+  pass,
+  tryOrNull,
+} from './psbt-approval-decode';
 import type {
   PsbtApprovalAccountMatch,
   PsbtApprovalLeaf,
@@ -129,31 +136,51 @@ function getKeyPath(
   return merkleRoot.length === 0 ? 'standard' : 'tweaked';
 }
 
-export function matchTaproot({
+interface MatchOutputKeyArgs {
+  input: TransactionInput;
+  prevoutScript: Uint8Array;
+  accountScripts: AccountScripts;
+  keys: LeafKeys;
+  outputKey: Uint8Array;
+}
+
+function matchOutputKey({
   input,
   prevoutScript,
   accountScripts,
-  budget,
-}: MatchTaprootArgs): PsbtApprovalAccountMatch | null {
+  keys,
+  outputKey,
+}: MatchOutputKeyArgs): PsbtApprovalAccountMatch {
   const { taproot } = accountScripts;
-  const keys = getLeafKeys(accountScripts);
-  if (!keys.taproot && !keys.nativeSegwit) return { kind: 'none' };
-  const decoded = decodeOutScript(prevoutScript);
-  if (decoded?.type !== 'tr') return { kind: 'none' };
   const entries = input.tapLeafScript ?? [];
-  budget.leaves -= entries.length;
-  if (budget.leaves < 0) return null;
-  const checks = entries.map(entry => checkLeaf(entry, keys, decoded.pubkey));
+  const checks = entries.map(entry => checkLeaf(entry, keys, outputKey));
   if (checks.some(check => check.kind === 'bad')) return { kind: 'inconsistent' };
   const nativeSegwit = keys.nativeSegwit ? accountScripts.nativeSegwit : null;
-  if (nativeSegwit && isNativeSegwitKeyPath(input, nativeSegwit, prevoutScript, decoded.pubkey))
+  if (nativeSegwit && isNativeSegwitKeyPath(input, nativeSegwit, prevoutScript, outputKey))
     return { kind: 'inconsistent' };
   if (!taproot) return { kind: 'none' };
   const isAccountScript = equalBytes(prevoutScript, taproot.script);
-  const keyPath = getKeyPath(input, taproot.xOnly, decoded.pubkey, isAccountScript);
+  const keyPath = getKeyPath(input, taproot.xOnly, outputKey, isAccountScript);
   if (keyPath === null) return { kind: 'inconsistent' };
   const leaves = checks.flatMap(check => (check.kind === 'match' ? [check.leaf] : []));
   if (keyPath === 'none' && leaves.length === 0)
     return isAccountScript ? { kind: 'inconsistent' } : { kind: 'none' };
   return { kind: 'taproot', keyPath, hasInternalKey: input.tapInternalKey !== undefined, leaves };
+}
+
+export function matchTaproot({
+  input,
+  prevoutScript,
+  accountScripts,
+  budget,
+}: MatchTaprootArgs): Checked<PsbtApprovalAccountMatch> {
+  const keys = getLeafKeys(accountScripts);
+  if (!keys.taproot && !keys.nativeSegwit) return pass({ kind: 'none' });
+  const decoded = decodeOutScript(prevoutScript);
+  if (decoded?.type !== 'tr') return pass({ kind: 'none' });
+  budget.leaves -= input.tapLeafScript?.length ?? 0;
+  if (budget.leaves < 0) return fail('psbt-too-complex');
+  return pass(
+    matchOutputKey({ input, prevoutScript, accountScripts, keys, outputKey: decoded.pubkey })
+  );
 }
