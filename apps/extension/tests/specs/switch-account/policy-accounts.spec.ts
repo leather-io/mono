@@ -74,6 +74,16 @@ test.describe('Policy (multisig) accounts', () => {
       await expect(switchAccountPage.policyRow(bitcoinPolicy.id)).toContainText('Cold storage');
     });
 
+    test('offers Leather Multisig in the multisig action menu', async ({ switchAccountPage }) => {
+      await switchAccountPage.open();
+      await switchAccountPage.enterManageMode();
+      await switchAccountPage.openPolicyMenu();
+
+      await expect(switchAccountPage.policyMenuItem('Rename')).toBeVisible();
+      await expect(switchAccountPage.policyMenuItem('View in Leather Multisig')).toBeVisible();
+      await expect(switchAccountPage.policyMenuItem('Remove')).toBeVisible();
+    });
+
     test('removes the multisig from manage mode', async ({ switchAccountPage }) => {
       await switchAccountPage.open();
       await switchAccountPage.enterManageMode();

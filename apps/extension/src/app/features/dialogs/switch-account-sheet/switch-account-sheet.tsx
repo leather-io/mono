@@ -16,6 +16,8 @@ import { RouteUrls } from '@shared/route-urls';
 
 import { useCreateAccount } from '@app/common/hooks/account/use-create-account';
 import { useWindowMinWidth } from '@app/common/hooks/use-media-query';
+import { openInNewTab } from '@app/common/utils/open-in-new-tab';
+import { getLeatherMultisigUrl } from '@app/features/multisig/leather-multisig-url';
 import { useAppDispatch } from '@app/store';
 import { useCurrentAccountId } from '@app/store/accounts/account';
 import { useHiddenAccountIds } from '@app/store/accounts/accounts.selectors';
@@ -307,6 +309,7 @@ export function SwitchAccountSheet({
                           <PolicyActionMenu
                             onRename={() => setRenamingPolicy(row.policy)}
                             onRemove={() => setRemovingPolicy(row.policy)}
+                            onOpenLeatherMultisig={() => openInNewTab(getLeatherMultisigUrl())}
                           />
                         </Box>
                       )}

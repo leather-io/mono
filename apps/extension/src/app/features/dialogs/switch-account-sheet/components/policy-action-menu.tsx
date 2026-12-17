@@ -2,16 +2,27 @@ import { SwitchAccountSelectors } from '@tests/selectors/switch-account.selector
 import { css } from 'leather-styles/css';
 import { HStack, styled } from 'leather-styles/jsx';
 
-import { DropdownMenu, EllipsisHIcon, PencilIcon, TrashIcon } from '@leather.io/ui';
+import {
+  DropdownMenu,
+  EllipsisHIcon,
+  ExternalLinkIcon,
+  PencilIcon,
+  TrashIcon,
+} from '@leather.io/ui';
 
 import { useThemeSwitcher } from '@app/common/theme-provider';
 
 interface PolicyActionMenuProps {
   onRename(): void;
   onRemove(): void;
+  onOpenLeatherMultisig(): void;
 }
 
-export function PolicyActionMenu({ onRename, onRemove }: PolicyActionMenuProps) {
+export function PolicyActionMenu({
+  onRename,
+  onRemove,
+  onOpenLeatherMultisig,
+}: PolicyActionMenuProps) {
   const { theme } = useThemeSwitcher();
   return (
     <DropdownMenu.Root>
@@ -38,6 +49,17 @@ export function PolicyActionMenu({ onRename, onRemove }: PolicyActionMenuProps) 
               <HStack>
                 <PencilIcon />
                 <styled.span textStyle="label.02">Rename</styled.span>
+              </HStack>
+            </DropdownMenu.Item>
+            <DropdownMenu.Item
+              onClick={e => {
+                e.stopPropagation();
+                onOpenLeatherMultisig();
+              }}
+            >
+              <HStack>
+                <ExternalLinkIcon />
+                <styled.span textStyle="label.02">View in Leather Multisig</styled.span>
               </HStack>
             </DropdownMenu.Item>
             <DropdownMenu.Item

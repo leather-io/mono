@@ -1,14 +1,16 @@
-import { Navigate, useNavigate } from 'react-router';
+import { Navigate } from 'react-router';
 
-import { Stack } from 'leather-styles/jsx';
+import { HStack, Stack, styled } from 'leather-styles/jsx';
 import { z } from 'zod';
 
-import { Button } from '@leather.io/ui';
-import { truncateMiddle } from '@leather.io/utils';
+import { multisigTransactionStatuses } from '@leather.io/models';
+import { Button, CopyIcon, ExternalLinkIcon, Pressable } from '@leather.io/ui';
 
 import { RouteUrls } from '@shared/route-urls';
 
+import { useClipboard } from '@app/common/hooks/use-copy-to-clipboard';
 import { useRouteState } from '@app/common/hooks/use-route-state';
+import { openInNewTab } from '@app/common/utils/open-in-new-tab';
 import { FormAddressDisplayer } from '@app/components/address-displayer/form-address-displayer';
 import {
   InfoCardAssetValue,
@@ -17,6 +19,8 @@ import {
 } from '@app/components/info-card/info-card';
 import { Card, Content, Page } from '@app/components/layout';
 import { PageHeader } from '@app/features/container/headers/page.header';
+import { getLeatherMultisigUrl } from '@app/features/multisig/leather-multisig-url';
+import { useToast } from '@app/features/toasts/use-toast';
 
 import { TxDone } from '../send-crypto-asset-form/components/tx-done';
 
@@ -29,13 +33,24 @@ const proposalSentSummaryStateSchema = z.object({
   feeRowValue: z.string().optional(),
   memoDisplayText: z.string().optional(),
   proposalId: z.string().optional(),
+  status: z.enum(multisigTransactionStatuses).optional(),
+  network: z.string().optional(),
+  vaultAccountId: z.string().optional(),
+  createdAt: z.string().optional(),
 });
 
 export type ProposalSentSummaryState = z.infer<typeof proposalSentSummaryStateSchema>;
 
+function getProposalStatusLabel(status: ProposalSentSummaryState['status']) {
+  return status === 'queued' ? 'Queued' : 'Awaiting co-signers';
+}
+
 export function ProposalSentSummary() {
   const state = useRouteState(proposalSentSummaryStateSchema.nullish());
-  const navigate = useNavigate();
+  const toast = useToast();
+  const multisigUrl = getLeatherMultisigUrl();
+  const { onCopy: onCopyLink } = useClipboard(multisigUrl);
+  const { onCopy: onCopyProposalId } = useClipboard(state?.proposalId);
 
   if (!state) return <Navigate to={RouteUrls.Home} replace />;
 
@@ -48,11 +63,22 @@ export function ProposalSentSummary() {
     feeRowValue,
     memoDisplayText,
     proposalId,
+    status,
   } = state;
+
+  function onClickCopyLink() {
+    onCopyLink();
+    toast.success('Link copied!');
+  }
+
+  function onClickProposalId() {
+    onCopyProposalId();
+    toast.success('ID copied!');
+  }
 
   return (
     <>
-      <PageHeader title="Proposal submitted" isSummaryPage />
+      <PageHeader title={`Proposed ${symbol} send`} isSummaryPage />
       <Content>
         <Page>
           <Card
@@ -60,9 +86,18 @@ export function ProposalSentSummary() {
               p: 'space.00',
             }}
             footer={
-              <Button width="100%" onClick={() => void navigate(RouteUrls.Home)}>
-                Done
-              </Button>
+              <HStack gap="space.04" width="100%">
+                <Button flex="1" variant="outline" iconEnd={CopyIcon} onClick={onClickCopyLink}>
+                  Copy link
+                </Button>
+                <Button
+                  flex="1"
+                  iconEnd={ExternalLinkIcon}
+                  onClick={() => openInNewTab(multisigUrl)}
+                >
+                  View in Leather Multisig
+                </Button>
+              </HStack>
             }
           >
             <TxDone />
@@ -81,9 +116,18 @@ export function ProposalSentSummary() {
               {feeRowValue && <InfoCardRow title="Fee" value={feeRowValue} />}
               {memoDisplayText && <InfoCardRow title="Memo" value={memoDisplayText} />}
               {proposalId && (
-                <InfoCardRow title="Proposal ID" value={truncateMiddle(proposalId, 6)} />
+                <InfoCardRow
+                  title="Proposal ID"
+                  value={
+                    <Pressable onClick={onClickProposalId} width="auto" minWidth="0">
+                      <styled.span textStyle="label.02" textAlign="right" wordBreak="break-all">
+                        {proposalId}
+                      </styled.span>
+                    </Pressable>
+                  }
+                />
               )}
-              <InfoCardRow title="Status" value="Awaiting co-signers" />
+              <InfoCardRow title="Status" value={getProposalStatusLabel(status)} />
             </Stack>
           </Card>
         </Page>
