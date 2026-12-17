@@ -45,6 +45,7 @@ export function addLeatherToProviders() {
       'stx_transferSip9Nft',
       'stx_signTransaction',
       'stx_signStructuredMessage',
+      'stx_signPqVaultAction',
       'stx_getAddresses',
       'stx_deployContract',
       'stx_callContract',

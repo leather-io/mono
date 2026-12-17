@@ -13,6 +13,13 @@ export const ConnectAccountSelectors = {
 export type ConnectAccountSelectors =
   (typeof ConnectAccountSelectors)[keyof typeof ConnectAccountSelectors];
 
+export const PqVaultActionSelectors = {
+  ApproveBtn: 'pq-vault-action-approve-button',
+  CancelBtn: 'pq-vault-action-cancel-button',
+} as const;
+export type PqVaultActionSelectors =
+  (typeof PqVaultActionSelectors)[keyof typeof PqVaultActionSelectors];
+
 export const RequestSelectors = {
   CrossOriginFrameCallout: 'cross-origin-frame-callout',
 } as const;

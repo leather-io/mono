@@ -12,6 +12,7 @@ import { RpcStacksMessageSigning } from '@app/pages/rpc-sign-stacks-message/rpc-
 import { RpcStxAddAccount } from '@app/pages/rpc-stx-add-account/rpc-stx-add-account';
 import { rpcStxCallContractRoutes } from '@app/pages/rpc-stx-call-contract/rpc-stx-call-contract.routes';
 import { rpcStxDeployContractRoutes } from '@app/pages/rpc-stx-deploy-contract/rpc-stx-deploy-contract.routes';
+import { RpcStxSignPqVaultAction } from '@app/pages/rpc-stx-sign-pq-vault-action/rpc-stx-sign-pq-vault-action';
 import { rpcStxSignTransactionRoutes } from '@app/pages/rpc-stx-sign-transaction/rpc-stx-sign-transaction.routes';
 import { rpcStxTransferSip9NftRoutes } from '@app/pages/rpc-stx-transfer-sip9-nft/rpc-stx-transfer-sip9-nft.routes';
 import { rpcStxTransferSip10FtRoutes } from '@app/pages/rpc-stx-transfer-sip10-ft/rpc-stx-transfer-sip10-ft.routes';
@@ -43,6 +44,14 @@ export const rpcRequestRoutes = (
       element={
         <AccountGate>
           <RpcStxAddAccount />
+        </AccountGate>
+      }
+    />
+    <Route
+      path={RouteUrls.RpcStxSignPqVaultAction}
+      element={
+        <AccountGate>
+          <RpcStxSignPqVaultAction />
         </AccountGate>
       }
     />

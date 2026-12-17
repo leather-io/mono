@@ -51,7 +51,7 @@ export function getOriginFromPort(port: chrome.runtime.Port) {
   return port.sender?.origin;
 }
 
-function getTopOriginFromPort(port: chrome.runtime.Port) {
+export function getTopOriginFromPort(port: chrome.runtime.Port) {
   const tabUrl = port.sender?.tab?.url;
   if (!tabUrl) return undefined;
   try {

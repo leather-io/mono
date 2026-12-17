@@ -12,6 +12,7 @@ export {
 } from './pq-vault/pq-vault-derivation';
 export * from './pq-vault/pq-vault-messages';
 export * from './pq-vault/pq-vault-signing';
+export { pqVaultLastLeaf } from './pq-vault/pq-vault-tree';
 export * from './signer/signer';
 export * from './stacks.utils';
 export * from './transactions/create-tx-hex';

@@ -10,6 +10,7 @@ import { LedgerDmkProvider } from '../dmk/ledger-dmk.context';
 import { LedgerSignBitcoinTxContainer } from '../flows/bitcoin-tx-signing/ledger-bitcoin-sign-tx-container';
 import { LedgerConfirmBtcPolicyAddress } from '../flows/confirm-btc-policy-address/ledger-confirm-btc-policy-address';
 import { LedgerPairDevice } from '../flows/pair-device/ledger-pair-device';
+import { LedgerSignPqVaultSeedContainer } from '../flows/pq-vault-seed-signing/ledger-sign-pq-vault-seed-container';
 import { LedgerRequestBitcoinKeys } from '../flows/request-bitcoin-keys/ledger-request-bitcoin-keys';
 import { LedgerRequestStacksKeys } from '../flows/request-stacks-keys/ledger-request-stacks-keys';
 import { LedgerSignMsgContainer } from '../flows/stacks-message-signing/ledger-stacks-sign-msg-container';
@@ -31,6 +32,8 @@ function renderLedgerFlow(request: ActiveLedgerFlowRequest, close: () => void) {
       return <LedgerSignStacksTxContainer request={request} />;
     case 'sign-stacks-message':
       return <LedgerSignMsgContainer request={request} />;
+    case 'sign-pq-vault-seed':
+      return <LedgerSignPqVaultSeedContainer request={request} />;
     case 'request-keys':
       return request.chain === 'stacks' ? (
         <LedgerRequestStacksKeys />
