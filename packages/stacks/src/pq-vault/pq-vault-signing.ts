@@ -1,6 +1,6 @@
 import { type PreparePqVaultSigningArgs, preparePqVaultSigning } from './pq-vault-derivation';
 import { createPqVaultRotationMessage, createPqVaultWithdrawalMessage } from './pq-vault-messages';
-import { pqVaultFirstRotationLeaf } from './pq-vault-tree';
+import { pqVaultFirstRotationLeaf, pqVaultLastLeaf } from './pq-vault-tree';
 
 interface SignPqVaultActionBaseArgs extends PreparePqVaultSigningArgs {
   keyIndex: number | bigint;
@@ -23,6 +23,8 @@ export function signPqVaultWithdrawal({
   recipient,
   ...signingArgs
 }: SignPqVaultWithdrawalArgs) {
+  if (leaf === pqVaultLastLeaf)
+    throw new Error(`Vault leaf ${pqVaultLastLeaf} is reserved for a key rotation`);
   if (leaf >= pqVaultFirstRotationLeaf && !signingArgs.nextSeedSignature)
     throw new Error(
       `A withdrawal at vault leaf ${pqVaultFirstRotationLeaf} or later must name the next key`

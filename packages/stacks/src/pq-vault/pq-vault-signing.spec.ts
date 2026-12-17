@@ -59,7 +59,7 @@ describe(signPqVaultWithdrawal.name, () => {
     });
   });
 
-  test.each([26, 30, 31])('throws on a withdrawal at leaf %s without a next key', leaf => {
+  test.each([26, 30])('throws on a withdrawal at leaf %s without a next key', leaf => {
     expect(() =>
       signPqVaultWithdrawal({
         seedSignature,
@@ -75,7 +75,7 @@ describe(signPqVaultWithdrawal.name, () => {
     ).toThrow('A withdrawal at vault leaf 26 or later must name the next key');
   });
 
-  test.each([26, 31])('signs a withdrawal at leaf %s that names the next key', leaf => {
+  test.each([26, 30])('signs a withdrawal at leaf %s that names the next key', leaf => {
     const { signature, nextKey: returnedNextKey } = signPqVaultWithdrawal({
       seedSignature,
       nextSeedSignature,
@@ -102,6 +102,39 @@ describe(signPqVaultWithdrawal.name, () => {
       leaf,
       leafCount: 32,
     });
+  });
+
+  test('throws on a withdrawal at leaf 31 without a next key', () => {
+    expect(() =>
+      signPqVaultWithdrawal({
+        seedSignature,
+        registeredKey,
+        chainId,
+        vault,
+        owner,
+        keyIndex,
+        leaf: 31,
+        amount,
+        recipient,
+      })
+    ).toThrow('Vault leaf 31 is reserved for a key rotation');
+  });
+
+  test('throws on a withdrawal at leaf 31 that names the next key', () => {
+    expect(() =>
+      signPqVaultWithdrawal({
+        seedSignature,
+        nextSeedSignature,
+        registeredKey,
+        chainId,
+        vault,
+        owner,
+        keyIndex,
+        leaf: 31,
+        amount,
+        recipient,
+      })
+    ).toThrow('Vault leaf 31 is reserved for a key rotation');
   });
 
   test('derives the next key from the seed signature for the next key index', () => {
@@ -152,6 +185,22 @@ describe(signPqVaultRotation.name, () => {
       leaf: 31,
       leafCount: 32,
     });
+  });
+
+  test('signs the same rotation at leaf 31 to the same bytes', () => {
+    const rotationArgs = {
+      seedSignature,
+      nextSeedSignature,
+      registeredKey,
+      chainId,
+      vault,
+      owner,
+      keyIndex,
+      leaf: 31,
+    };
+    const first = signPqVaultRotation(rotationArgs);
+    const second = signPqVaultRotation(rotationArgs);
+    expect(second.signature).toEqual(first.signature);
   });
 
   test('throws when the registered key belongs to another owner', () => {
