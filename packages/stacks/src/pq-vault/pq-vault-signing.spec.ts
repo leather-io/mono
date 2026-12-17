@@ -32,7 +32,7 @@ const seedSignature = deriveSeedSignature(keyIndex);
 const nextSeedSignature = deriveSeedSignature(keyIndex + 1);
 
 describe(signPqVaultWithdrawal.name, () => {
-  test('signs a withdrawal at leaf 30', () => {
+  test('signs a withdrawal at leaf 25 without a next key', () => {
     const { signature, nextKey: returnedNextKey } = signPqVaultWithdrawal({
       seedSignature,
       registeredKey,
@@ -40,7 +40,7 @@ describe(signPqVaultWithdrawal.name, () => {
       vault,
       owner,
       keyIndex,
-      leaf: 30,
+      leaf: 25,
       amount,
       recipient,
     });
@@ -54,7 +54,52 @@ describe(signPqVaultWithdrawal.name, () => {
     });
     expect(returnedNextKey).toBeUndefined();
     expect(verifyLmsSignature({ publicKey: registeredKey, message, signature })).toEqual({
-      leaf: 30,
+      leaf: 25,
+      leafCount: 32,
+    });
+  });
+
+  test.each([26, 30, 31])('throws on a withdrawal at leaf %s without a next key', leaf => {
+    expect(() =>
+      signPqVaultWithdrawal({
+        seedSignature,
+        registeredKey,
+        chainId,
+        vault,
+        owner,
+        keyIndex,
+        leaf,
+        amount,
+        recipient,
+      })
+    ).toThrow('A withdrawal at vault leaf 26 or later must name the next key');
+  });
+
+  test.each([26, 31])('signs a withdrawal at leaf %s that names the next key', leaf => {
+    const { signature, nextKey: returnedNextKey } = signPqVaultWithdrawal({
+      seedSignature,
+      nextSeedSignature,
+      registeredKey,
+      chainId,
+      vault,
+      owner,
+      keyIndex,
+      leaf,
+      amount,
+      recipient,
+    });
+    const message = createPqVaultWithdrawalMessage({
+      vault,
+      chainId,
+      owner,
+      keyIndex,
+      amount,
+      recipient,
+      nextKey,
+    });
+    expect(returnedNextKey).toEqual(nextKey);
+    expect(verifyLmsSignature({ publicKey: registeredKey, message, signature })).toEqual({
+      leaf,
       leafCount: 32,
     });
   });
@@ -86,23 +131,6 @@ describe(signPqVaultWithdrawal.name, () => {
       leaf: 1,
       leafCount: 32,
     });
-  });
-
-  test('throws on a withdrawal at leaf 31', () => {
-    expect(() =>
-      signPqVaultWithdrawal({
-        seedSignature,
-        nextSeedSignature,
-        registeredKey,
-        chainId,
-        vault,
-        owner,
-        keyIndex,
-        leaf: 31,
-        amount,
-        recipient,
-      })
-    ).toThrow('Vault leaf 31 is reserved for a key rotation');
   });
 });
 
