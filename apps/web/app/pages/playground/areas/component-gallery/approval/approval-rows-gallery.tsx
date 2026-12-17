@@ -66,17 +66,13 @@ export function ApprovalRowsGallery() {
   return (
     <Section
       title="Approval rows"
-      note="Plain rows, contract and argument rows, row actions, copy and exact amounts from @leather.io/ui, at four widths."
+      note="Plain rows, contract and argument rows, row actions, copy and exact amounts from @leather.io/ui, at 360px and 280px."
     >
       <Flex gap="space.06" flexWrap="wrap" alignItems="flex-start" color="ink.text-primary">
         {rowSlotWidths.map(width => (
           <Slot key={width} label={`Rows at ${width}`}>
-            <Flex direction="column" style={{ width }}>
-              <ApprovalRow
-                label="Network"
-                value="Stacks mainnet"
-                caption={['Chain ID 1', 'Set by the app']}
-              />
+            <Flex direction="column" gap="space.01" style={{ width }}>
+              <ApprovalRow label="Network" value="Stacks mainnet" caption="Chain ID 1" isSetByApp />
               <ApprovalRow
                 label="Amount"
                 value={<ApprovalExactAmount value="0.00100000" symbol="BTC" />}
@@ -120,7 +116,7 @@ export function ApprovalRowsGallery() {
         ))}
         {rowSlotWidths.map(width => (
           <Slot key={width} label={`Hostile text at ${width}`}>
-            <Flex direction="column" style={{ width }}>
+            <Flex direction="column" gap="space.01" style={{ width }}>
               <ApprovalRow
                 label={longUnbroken}
                 value={longUnbroken}

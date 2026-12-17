@@ -22,7 +22,7 @@ export type GalleryAccount = ComponentProps<typeof ApprovalAccountAvatar>['accou
 
 export const softwareAccount: GalleryAccount = { icon: 'pizza', signer: 'software' };
 
-export const rowSlotWidths = ['360px', '280px', '200px', '120px'];
+export const rowSlotWidths = ['360px', '280px'];
 
 export const galleryContractId = `${galleryAddress}.bitflow-swap-router-v-1-2`;
 
@@ -33,7 +33,11 @@ export const longUnbroken = 'x'.repeat(180);
 export const hostileRecipientNames: NonNullable<
   ComponentProps<typeof ApprovalRecipientRow>['name']
 >[] = [
-  { value: galleryAddress, kind: 'bns', source: 'Looked up in BNS by Leather, just now' },
+  {
+    value: galleryAddress,
+    kind: 'bns',
+    source: 'Leather used BNS to look up the recipient’s address.',
+  },
   { value: `alice.btc\u202ESP000000000000000000002Q6VF78`, kind: 'bns' },
   { value: `${longUnbroken}.btc`, kind: 'yours', source: longUnbroken, caution: longUnbroken },
   { value: '', kind: 'bns' },
@@ -77,7 +81,7 @@ export type ShellAccount = NonNullable<ComponentProps<typeof ApprovalHeader>['ac
 
 export type ShellNetwork = ComponentProps<typeof ApprovalHeader>['network'];
 
-export const shellWidths = ['360px', '280px', '200px', '120px'];
+export const shellWidths = ['360px', '280px'];
 
 export const shellHeights = ['600px', '400px'];
 

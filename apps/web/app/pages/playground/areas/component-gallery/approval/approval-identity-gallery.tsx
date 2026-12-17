@@ -66,7 +66,7 @@ const galleryOrigins = [
   'not an origin',
 ];
 
-const originSlotWidths = ['280px', '200px', '120px'];
+const originSlotWidths = ['360px', '280px'];
 
 const statusTones: StatusTone[] = ['neutral', 'info', 'success', 'warning', 'error'];
 

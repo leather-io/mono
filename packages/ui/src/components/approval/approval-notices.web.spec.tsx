@@ -1,6 +1,6 @@
 import type { ComponentProps } from 'react';
 
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, test, vi } from 'vitest';
 
 import { ApprovalCaution, ApprovalGuarantee, ApprovalInlineAction } from './approval-notices.web';
@@ -15,61 +15,66 @@ const weakBody = 'Any asset can leave.';
 type SourceStatus = ComponentProps<typeof ApprovalSourceCheck>['status'];
 type GuaranteeKind = ComponentProps<typeof ApprovalGuarantee>['kind'];
 
-function renderCautionWithOpenDetails() {
+function renderCautionWithDetails() {
   render(
     <ApprovalCaution title={cautionTitle} details={cautionDetails}>
       {cautionBody}
     </ApprovalCaution>
   );
-  fireEvent.click(screen.getByRole('button', { name: 'Why this matters' }));
+  return screen.getByRole('button', { name: 'Why this matters' });
 }
 
 describe(ApprovalCaution.name, () => {
   test('keeps the details of a caution behind a footnote', () => {
-    render(
-      <ApprovalCaution title={cautionTitle} details={cautionDetails}>
-        {cautionBody}
-      </ApprovalCaution>
-    );
+    const trigger = renderCautionWithDetails();
 
     expect(screen.getByRole('status').textContent).toContain(cautionTitle);
     expect(screen.getByText(cautionBody)).toBeTruthy();
-    expect(screen.queryByText(cautionDetails)).toBeNull();
+    expect(screen.queryByRole('tooltip')).toBeNull();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Why this matters' }));
-    expect(screen.getByText(cautionDetails)).toBeTruthy();
+    fireEvent.click(trigger);
+    const tooltip = screen.getByRole('tooltip');
+    expect(tooltip.textContent).toBe(cautionDetails);
+    expect(trigger.getAttribute('aria-describedby')).toBe(tooltip.id);
+    expect(screen.queryByRole('button', { name: 'Close' })).toBeNull();
   });
 
-  test('names the details dialog and closes it with Close', () => {
-    renderCautionWithOpenDetails();
-    expect(screen.getByRole('dialog', { name: 'Why this matters' })).toBeTruthy();
+  test('opens on keyboard focus and closes with Escape while retaining focus', () => {
+    const trigger = renderCautionWithDetails();
+    act(() => trigger.focus());
+    expect(screen.getByRole('tooltip').textContent).toBe(cautionDetails);
 
-    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
-    expect(screen.queryByText(cautionDetails)).toBeNull();
-    expect(screen.queryByRole('dialog')).toBeNull();
+    fireEvent.keyDown(trigger, { key: 'Escape' });
+    expect(screen.queryByRole('tooltip')).toBeNull();
+    expect(document.activeElement).toBe(trigger);
   });
 
-  test('closes the details with Escape', () => {
-    renderCautionWithOpenDetails();
+  test('opens on mouse hover and closes when the pointer leaves', async () => {
+    const trigger = renderCautionWithDetails();
+    fireEvent.pointerMove(trigger, { pointerType: 'mouse' });
+    expect((await screen.findByRole('tooltip')).textContent).toBe(cautionDetails);
 
-    fireEvent.keyDown(document, { key: 'Escape' });
-    expect(screen.queryByText(cautionDetails)).toBeNull();
-  });
-
-  test('opens the details on mouse hover', () => {
-    render(<ApprovalCaution title={cautionTitle} details={cautionDetails} />);
-
-    fireEvent.pointerEnter(screen.getByRole('button', { name: 'Why this matters' }), {
+    fireEvent.pointerOut(trigger, {
       pointerType: 'mouse',
+      clientX: 200,
+      clientY: 200,
+      relatedTarget: document.body,
     });
-    expect(screen.getByText(cautionDetails)).toBeTruthy();
+    expect(screen.queryByRole('tooltip')).toBeNull();
   });
 
-  test('keeps the details open on a second click', () => {
-    renderCautionWithOpenDetails();
+  test('opens on a tap and dismisses on a second tap', () => {
+    const trigger = renderCautionWithDetails();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Why this matters' }));
-    expect(screen.getByText(cautionDetails)).toBeTruthy();
+    fireEvent.pointerDown(trigger, { pointerType: 'touch' });
+    fireEvent.pointerUp(trigger, { pointerType: 'touch' });
+    fireEvent.click(trigger, { detail: 1 });
+    expect(screen.getByRole('tooltip').textContent).toBe(cautionDetails);
+
+    fireEvent.pointerDown(trigger, { pointerType: 'touch' });
+    fireEvent.pointerUp(trigger, { pointerType: 'touch' });
+    fireEvent.click(trigger, { detail: 1 });
+    expect(screen.queryByRole('tooltip')).toBeNull();
   });
 
   test('shows the details of a blocking caution inline', () => {

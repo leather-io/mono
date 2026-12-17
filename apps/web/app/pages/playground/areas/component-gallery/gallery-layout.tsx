@@ -43,7 +43,7 @@ export function Slot({
   children: ReactNode;
 }) {
   return (
-    <Box width={width ?? '420px'} maxWidth="100%">
+    <Box style={{ width: width ?? '420px' }} maxWidth="100%">
       <styled.div textStyle="caption.01" color="ink.text-subdued" mb="space.02">
         {label}
       </styled.div>

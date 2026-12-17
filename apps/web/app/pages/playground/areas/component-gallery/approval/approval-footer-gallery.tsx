@@ -37,7 +37,7 @@ export function ApprovalFooterGallery() {
   return (
     <Section
       title="Approval footer and highlighted address"
-      note="ApprovalFooter in every state, the look-alike highlight on the recipient row from @leather.io/ui, at four widths. The first footer in each slot follows the state buttons."
+      note="ApprovalFooter in every state, the look-alike highlight on the recipient row from @leather.io/ui, at 360px and 280px. The first footer in each slot follows the state buttons."
     >
       <Flex
         gap="space.03"

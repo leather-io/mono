@@ -9,10 +9,10 @@ import { UserIcon } from '../../icons/user-icon.web';
 import { useClipboard } from '../../utils/use-clipboard.web';
 import { BlockchainActivityIndicatorIcon } from '../activity/blockchain-activity-indicator-icon.web';
 import { AddressDisplayer } from '../address-displayer/address-displayer.web';
-import { Badge } from '../badge/badge.web';
 import type { FeeSpeed } from '../fee-speed-icon/fee-speed-icon.types.shared';
 import { IconButton } from '../icon-button/icon-button.web';
 import { Pressable } from '../pressable/pressable.web';
+import { ApprovalBadge } from './approval-badge.web';
 import { ApprovalExplanation } from './approval-explanation.web';
 import { ApprovalFeeIcon } from './approval-fee-speed.web';
 import {
@@ -30,6 +30,7 @@ import {
   ApprovalIdentityContextLabel,
 } from './approval-identity-context.web';
 import { ApprovalRequesterIcon } from './approval-identity.web';
+import { ApprovalInfoBadge } from './approval-info-badge.web';
 import {
   ApprovalActionCue,
   ApprovalLabelRow,
@@ -122,7 +123,18 @@ export function isRowPressable(action: ReactNode, onAction?: () => void) {
   return Boolean(onAction) && Boolean(action) && !isCopyAction(action);
 }
 
+function withAppSource(label: ReactNode, isSetByApp?: boolean) {
+  if (!isSetByApp) return label;
+  return (
+    <Flex as="span" alignItems="center" flexWrap="wrap" minWidth={0} gap="space.01">
+      {label}
+      <ApprovalBadge label="Set by app" />
+    </Flex>
+  );
+}
+
 interface ApprovalRowProps {
+  isSetByApp?: boolean;
   label: ReactNode;
   value: ReactNode;
   caption?: ApprovalLines;
@@ -130,7 +142,15 @@ interface ApprovalRowProps {
   onAction?(): void;
 }
 
-export function ApprovalRow({ label, value, caption, action, onAction }: ApprovalRowProps) {
+export function ApprovalRow({
+  label,
+  value,
+  caption,
+  action,
+  onAction,
+  isSetByApp,
+}: ApprovalRowProps) {
+  const title = withAppSource(label, isSetByApp);
   const labelId = useId();
   const actionId = useId();
   const contentId = useId();
@@ -162,7 +182,7 @@ export function ApprovalRow({ label, value, caption, action, onAction }: Approva
       >
         <ApprovalLabeledRow px="space.04" py="space.03" minHeight="36px">
           <ApprovalLabelRow
-            label={label}
+            label={title}
             trailing={action}
             labelId={labelId}
             trailingId={actionId}
@@ -173,7 +193,7 @@ export function ApprovalRow({ label, value, caption, action, onAction }: Approva
     );
   return (
     <ApprovalLabeledRow px="0" style={approvalFieldPaddingStyle} minHeight="36px">
-      <ApprovalLabelRow label={label} trailing={action} />
+      <ApprovalLabelRow label={title} trailing={action} />
       {content}
     </ApprovalLabeledRow>
   );
@@ -269,36 +289,31 @@ function ApprovalEstimateLabel({ source }: ApprovalEstimateLabelProps) {
   return <ApprovalExplanation label="Estimate">{source.explanation}</ApprovalExplanation>;
 }
 
-interface ApprovalUpdatedNoteProps {
-  note: ReactNode;
-  isPadded?: boolean;
+interface ApprovalUpdatedLabelProps {
+  label: string;
+  updated?: ReactNode;
 }
 
-function ApprovalUpdatedNote({ note, isPadded }: ApprovalUpdatedNoteProps) {
+function ApprovalUpdatedLabel({ label, updated }: ApprovalUpdatedLabelProps) {
+  if (!updated) return label;
   return (
-    <Flex
-      alignItems="center"
-      gap="space.02"
-      flexWrap="wrap"
-      mt="-space.01"
-      pb="space.02"
-      data-approval-zone="updated"
-      pl={
-        isPadded
-          ? 'min(var(--approval-updated-inset, 60px), 40%)'
-          : 'var(--approval-updated-inset, 44px)'
-      }
-    >
-      <Badge label="Updated" variant="info" textColor="primary" flexShrink={0} />
+    <styled.span minWidth={0} paddingInlineEnd="6.25em" lineHeight="18px">
+      <styled.span unicodeBidi="isolate">{label}</styled.span>
       <styled.span
-        textStyle="caption.01"
-        color="ink.text-subdued"
-        minWidth={0}
-        overflowWrap="anywhere"
+        data-approval-zone="updated"
+        display="inline-flex"
+        verticalAlign="top"
+        height="1lh"
+        alignItems="center"
+        width="6.25em"
+        paddingInlineStart="space.01"
+        marginInlineEnd="-6.25em"
+        position="relative"
+        zIndex={1}
       >
-        {note}
+        <ApprovalInfoBadge label="Updated" detail={updated} />
       </styled.span>
-    </Flex>
+    </styled.span>
   );
 }
 
@@ -347,6 +362,7 @@ function estimateLine(fiat: string | undefined, source: string) {
 }
 
 interface ApprovalAssetRowProps {
+  isSetByApp?: boolean;
   icon: ReactNode;
   label: string;
   qualifier?: string;
@@ -366,15 +382,16 @@ export function ApprovalAssetRow({
   direction,
   estimateSource,
   updated,
+  isSetByApp,
 }: ApprovalAssetRowProps) {
   const { meta, caption } = estimateSource ? { caption: qualifier } : splitQualifier(qualifier);
   const fiatLine = estimateSource ? estimateLine(fiat, estimateSource.name) : fiat;
   const indicator = assetDirectionIndicator(direction);
   const isolatedAmount = <styled.span unicodeBidi="isolate">{amount}</styled.span>;
-  const row = (
+  return (
     <ApprovalLabeledRow>
       <ApprovalLabelRow
-        label={label}
+        label={withAppSource(<ApprovalUpdatedLabel label={label} updated={updated} />, isSetByApp)}
         icon={
           indicator && (
             <styled.span display="inline-flex" css={assetDirectionIconStyle}>
@@ -415,13 +432,6 @@ export function ApprovalAssetRow({
         </Stack>
       </ApprovalValueRow>
     </ApprovalLabeledRow>
-  );
-  if (!updated) return row;
-  return (
-    <Stack gap="0">
-      {row}
-      <ApprovalUpdatedNote note={updated} />
-    </Stack>
   );
 }
 
@@ -519,6 +529,7 @@ function isRequesterIcon(icon: ReactNode) {
 }
 
 interface ApprovalFeeRowProps {
+  isSetByApp?: boolean;
   amount: ReactNode;
   icon?: ReactNode;
   speed?: FeeSpeed;
@@ -542,14 +553,41 @@ export function ApprovalFeeRow({
   footnote,
   editTriggerRef,
   onEdit,
+  isSetByApp,
 }: ApprovalFeeRowProps) {
   const descriptionId = useId();
-  const isGrouped = Boolean(footnote);
+  const isGrouped = Boolean(footnote || (updated && onEdit));
   const isPadded = Boolean(onEdit) || isGrouped;
+  const rowPadding = isPadded ? 'space.03' : 'space.02';
   const [summary, ...notes] = Array.isArray(caption) ? caption : [caption];
+  const triggerProps = {
+    ref: editTriggerRef,
+    'aria-label': 'Change fee',
+    'aria-describedby': descriptionId,
+    onClick: onEdit,
+  };
+  const change = onEdit && <ApprovalActionCue label="Change" />;
   const row = (
-    <ApprovalLabeledRow py={isPadded ? 'space.03' : 'space.02'} px={isPadded ? 'space.04' : '0'}>
-      <ApprovalLabelRow label={label} trailing={onEdit && <ApprovalActionCue label="Change" />} />
+    <ApprovalLabeledRow position="relative" py={rowPadding} px={isPadded ? 'space.04' : '0'}>
+      <ApprovalLabelRow
+        label={withAppSource(<ApprovalUpdatedLabel label={label} updated={updated} />, isSetByApp)}
+        trailing={
+          updated && onEdit ? (
+            <Pressable
+              {...triggerProps}
+              type="button"
+              aria-haspopup="dialog"
+              className={approvalPressableGroupedRow}
+              position="static"
+              _after={{ content: '""', position: 'absolute', inset: 0 }}
+            >
+              {change}
+            </Pressable>
+          ) : (
+            change
+          )
+        }
+      />
       <ApprovalValueRow
         icon={
           isRequesterIcon(icon) ? (
@@ -561,7 +599,7 @@ export function ApprovalFeeRow({
           )
         }
       >
-        <Stack gap="0" flex="1" minWidth={0}>
+        <Stack id={updated ? descriptionId : undefined} gap="0" flex="1" minWidth={0}>
           <styled.span textStyle="label.02" overflowWrap="anywhere">
             {amount}
           </styled.span>
@@ -581,30 +619,20 @@ export function ApprovalFeeRow({
       </ApprovalValueRow>
     </ApprovalLabeledRow>
   );
-  const value = onEdit ? (
-    <Pressable
-      type="button"
-      ref={editTriggerRef}
-      className={isGrouped ? approvalPressableGroupedRow : approvalPressableRow}
-      aria-label="Change fee"
-      aria-describedby={descriptionId}
-      aria-haspopup="dialog"
-      onClick={onEdit}
-    >
-      <Box id={descriptionId}>{row}</Box>
-    </Pressable>
-  ) : (
-    row
-  );
-  const feeRow = updated ? (
-    <Stack gap={onEdit ? 'space.03' : '0'}>
-      {value}
-      <ApprovalUpdatedNote note={updated} isPadded={isPadded} />
-    </Stack>
-  ) : (
-    value
-  );
-  if (!footnote) return feeRow;
+  const feeRow =
+    onEdit && !updated ? (
+      <Pressable
+        {...triggerProps}
+        type="button"
+        className={isGrouped ? approvalPressableGroupedRow : approvalPressableRow}
+        aria-haspopup="dialog"
+      >
+        <Box id={descriptionId}>{row}</Box>
+      </Pressable>
+    ) : (
+      row
+    );
+  if (!isGrouped) return feeRow;
   return (
     <Stack
       gap="0"
@@ -614,27 +642,29 @@ export function ApprovalFeeRow({
       borderRadius="md"
     >
       {feeRow}
-      <Flex
-        gap="space.02"
-        alignItems="flex-start"
-        mx="space.04"
-        py="space.03"
-        borderTopWidth={1}
-        borderColor="ink.border-default"
-      >
-        <StatementLane>
-          <InfoCircleIcon variant="small" color="ink.text-subdued" />
-        </StatementLane>
-        <styled.p
-          textStyle="caption.01"
-          color="ink.text-subdued"
-          textWrapStyle="pretty"
-          minWidth={0}
-          overflowWrap="anywhere"
+      {footnote && (
+        <Flex
+          gap="space.02"
+          alignItems="flex-start"
+          mx="space.04"
+          py="space.03"
+          borderTopWidth={1}
+          borderColor="ink.border-default"
         >
-          {footnote}
-        </styled.p>
-      </Flex>
+          <StatementLane>
+            <InfoCircleIcon variant="small" color="ink.text-subdued" />
+          </StatementLane>
+          <styled.p
+            textStyle="caption.01"
+            color="ink.text-subdued"
+            textWrapStyle="pretty"
+            minWidth={0}
+            overflowWrap="anywhere"
+          >
+            {footnote}
+          </styled.p>
+        </Flex>
+      )}
     </Stack>
   );
 }

@@ -150,7 +150,8 @@ describe(ApprovalAssetRow.name, () => {
         icon={null}
         label="You receive"
         direction="in"
-        qualifier="At least, set by the app"
+        qualifier="At least"
+        isSetByApp
         amount={<ApprovalExactAmount value="1,187.420000" symbol="STX" />}
         fiat={fiat}
         estimateSource={estimateSource}
@@ -158,17 +159,17 @@ describe(ApprovalAssetRow.name, () => {
     );
 
     expect(container.textContent).toBe(
-      `You receiveEstimate≈1,187.420000 STX${fiatLine}At least, set by the app`
+      `You receiveSet by appEstimate≈1,187.420000 STX${fiatLine}At least`
     );
     expect(container.querySelectorAll('[class*="color-mix"]')).toHaveLength(1);
     expect(container.innerHTML).not.toContain('leather-op_');
 
     fireEvent.click(screen.getByRole('button', { name: 'Estimate' }));
 
-    expect(screen.getByText('Run against the chain state.')).toBeTruthy();
+    expect(screen.getByRole('tooltip').textContent).toBe('Run against the chain state.');
   });
 
-  test('adds an updated note under the row', () => {
+  test('reveals the previous amount on focus of the Updated badge', () => {
     const { container } = render(
       <ApprovalAssetRow
         icon={null}
@@ -179,7 +180,9 @@ describe(ApprovalAssetRow.name, () => {
       />
     );
 
-    expect(container.textContent).toBe('Stake2 STXUpdatedWas 1 STX');
+    expect(container.textContent).toBe('StakeUpdated2 STX');
+    fireEvent.focus(screen.getByRole('button', { name: 'Updated' }));
+    expect(screen.getByRole('tooltip').textContent).toBe('Was 1 STX');
   });
 
   test('keeps a reversing symbol inside the amount', () => {
@@ -217,6 +220,14 @@ describe(ApprovalAssetRow.name, () => {
 });
 
 describe(ApprovalFeeRow.name, () => {
+  test('shows the app source beside the fee label without losing the summary', () => {
+    const { container } = render(
+      <ApprovalFeeRow amount="0.003 STX" isSetByApp caption="Standard" />
+    );
+
+    expect(container.textContent).toBe('Network feeSet by app0.003 STXStandard');
+  });
+
   test('shows the default label, the amount, the fiat value and each caption line once', () => {
     const { container } = render(
       <ApprovalFeeRow
@@ -274,6 +285,26 @@ describe(ApprovalFeeRow.name, () => {
     expect(description?.textContent).toBe('Network feeChange0.003 STXStandard');
   });
 
+  test('keeps the previous fee in the editable card outside the change button', () => {
+    const onEdit = vi.fn();
+    const { container } = render(
+      <ApprovalFeeRow amount="0.003 STX" updated="Was 0.002 STX" onEdit={onEdit} />
+    );
+    const updated = screen.getByRole('button', { name: 'Updated' });
+    const card = container.firstElementChild;
+
+    expect(card?.className).toContain(pressableSurface);
+    expect(card?.contains(updated)).toBe(true);
+    expect(card?.textContent).toBe('Network feeUpdatedChange0.003 STX');
+    const change = screen.getByRole('button', { name: 'Change fee' });
+    expect(change.contains(updated)).toBe(false);
+    fireEvent.click(change);
+    expect(onEdit).toHaveBeenCalledTimes(1);
+    fireEvent.click(updated);
+    expect(onEdit).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole('tooltip').textContent).toBe('Was 0.002 STX');
+  });
+
   test('draws no cue and no fill without an edit handler', () => {
     const { container } = render(<ApprovalFeeRow amount="0.003 STX" caption="Locked" />);
 
@@ -300,7 +331,7 @@ describe(ApprovalFeeRow.name, () => {
     expect(row.className).not.toContain(pressableSurface);
     expect(row.className).toContain('cursor_pointer');
     expect(row.className).toContain('focusVisible:leather-ring_2px');
-    expect(row.contains(screen.getByText('Was 0.002 STX'))).toBe(false);
+    expect(row.contains(screen.getByRole('button', { name: 'Updated' }))).toBe(false);
   });
 
   test('draws a requester icon as given and any other icon inside the fee tile', () => {
@@ -352,19 +383,38 @@ describe(ApprovalRecipientRow.name, () => {
     expect(screen.getByText('Line 2').className).toContain('d_block');
   });
 
-  test('shows a BNS name with its mark, source and caution, and still the full address', () => {
+  test.each([
+    ['Owner changed.', 'Resolved by Leather.'],
+    [undefined, 'Resolved by Leather.'],
+  ])('shows the BNS caution %s under the name and the source on focus', (caution, source) => {
     const { container } = render(
       <ApprovalRecipientRow
         address={address}
-        name={{ value: 'alice.btc', kind: 'bns', source: 'Looked up in BNS', caution: 'Changed' }}
+        name={{ value: 'alice.btc', kind: 'bns', source, caution }}
       />
     );
 
-    expect(container.textContent).toBe(
-      `Recipientalice.btcBNS nameLooked up in BNSChanged${address}`
+    expect(container.textContent).toBe(`Recipientalice.btcBNS name${caution ?? ''}${address}`);
+    expect(screen.getByText('BNS name').parentElement?.getAttribute('data-approval-badge')).toBe(
+      'info'
     );
-    expect(screen.getByText('Looked up in BNS').className).toContain(wraps);
-    expect(screen.getByText('Changed').className).toContain(wraps);
+    fireEvent.focus(screen.getByRole('button', { name: 'BNS name' }));
+    expect(screen.getByRole('tooltip').textContent).toBe(source);
+  });
+
+  test('shows a BNS caution under the name when there is no source', () => {
+    const { container } = render(
+      <ApprovalRecipientRow
+        address={address}
+        name={{ value: 'alice.btc', kind: 'bns', caution: 'Owner changed.' }}
+      />
+    );
+
+    expect(container.textContent).toBe(`Recipientalice.btcBNS nameOwner changed.${address}`);
+    expect(screen.getByText('BNS name').parentElement?.getAttribute('data-approval-badge')).toBe(
+      'info'
+    );
+    expect(screen.queryByRole('button', { name: 'BNS name' })).toBeNull();
   });
 
   test('marks one of your own names in an item of its own, also beside a context label', () => {
@@ -421,6 +471,7 @@ describe(ApprovalRecipientRow.name, () => {
     expect(name?.className).not.toContain(addressFont);
     expect(name?.className).not.toContain(codeFont);
     expect(screen.getByText('BNS name')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'BNS name' })).toBeNull();
     expect(shownAddress(container)).toBe(address);
     expect(container.querySelector(`[class*="${addressFont}"]`)?.className).not.toContain(nameFont);
     expect(container.querySelector('img')).toBeNull();
