@@ -1,7 +1,10 @@
 import { sha256 } from '@noble/hashes/sha256';
 import { bytesToHex, hexToBytes } from '@noble/hashes/utils';
+import { c32address } from 'c32check';
+import fc from 'fast-check';
 
-import { signLmsMessage, verifyLmsSignature } from './lms';
+import { isLmsPublicKey, signLmsMessage, verifyLmsSignature } from '@leather.io/crypto';
+
 import { createPqVaultRotationMessage, createPqVaultWithdrawalMessage } from './pq-vault-messages';
 
 const vault = 'ST1PQHQKV0RJXZFY1DGX8MNSNYVE3VGZJSRTPGZGM.pqstx';
@@ -12,6 +15,10 @@ const amount = 2500000;
 const recipient = 'ST2CY5V39NHDPWSXMW9QDT3HC3GD6Q6XX4CFRK9AG';
 const nextKey = hexToBytes(
   '0000000a00000007c67fbe0afa0526de793f98e31fc91a566beae863ecfa2214616ef6d91628294c3c7f2502a1dc23f0'
+);
+
+const heightTwentyKey = hexToBytes(
+  '0000000d00000007404142434445464748494a4b4c4d4e4f9c08a50d170406869892802ee4142fcdeac990f110c2460c'
 );
 
 const vaultSeed = hexToBytes('2eb1b324b40a1fd7b98a685a2a61a67ff920628292a8006e');
@@ -85,6 +92,20 @@ describe(createPqVaultWithdrawalMessage.name, () => {
     ).toThrow('Vault public key must be a 48-byte SHA-256/192 W4 LMS public key');
   });
 
+  test('throws on a next key of height 20', () => {
+    expect(() =>
+      createPqVaultWithdrawalMessage({
+        vault,
+        chainId,
+        owner,
+        keyIndex,
+        amount,
+        recipient,
+        nextKey: heightTwentyKey,
+      })
+    ).toThrow('Vault public key must be a 48-byte SHA-256/192 W4 LMS public key of height 5');
+  });
+
   test('throws on a mainnet recipient on testnet', () => {
     expect(() =>
       createPqVaultWithdrawalMessage({
@@ -117,6 +138,12 @@ describe(createPqVaultRotationMessage.name, () => {
     const message = createPqVaultRotationMessage({ vault, chainId, owner, keyIndex, nextKey });
     expect(bytesToHex(message)).toEqual(rotationMessage);
   });
+
+  test('throws on a next key of height 20', () => {
+    expect(() =>
+      createPqVaultRotationMessage({ vault, chainId, owner, keyIndex, nextKey: heightTwentyKey })
+    ).toThrow('Vault public key must be a 48-byte SHA-256/192 W4 LMS public key of height 5');
+  });
 });
 
 describe('signing a vault withdrawal', () => {
@@ -126,6 +153,7 @@ describe('signing a vault withdrawal', () => {
     const signature = signLmsMessage({
       seed: vaultSeed,
       identifier: vaultIdentifier,
+      height: 5,
       leaf: 0,
       message,
       publicKey: vaultPublicKey,
@@ -144,6 +172,7 @@ describe('signing a vault withdrawal', () => {
     const signature = signLmsMessage({
       seed: vaultSeed,
       identifier: vaultIdentifier,
+      height: 5,
       leaf: 31,
       message,
       publicKey: vaultPublicKey,
@@ -155,5 +184,163 @@ describe('signing a vault withdrawal', () => {
       leaf: 31,
       leafCount: 32,
     });
+  });
+});
+
+describe('pq-vault message properties', () => {
+  const messageRuns = 100;
+  const testnetVersions = [26, 21];
+  const mainnetVersions = [22, 20];
+  const mainnetChainId = 1n;
+
+  function standardPrincipalArbitrary(versions: number[]) {
+    return fc
+      .tuple(fc.constantFrom(...versions), fc.uint8Array({ minLength: 20, maxLength: 20 }))
+      .map(([version, hash]) => c32address(version, bytesToHex(hash)));
+  }
+
+  function contractPrincipalArbitrary(versions: number[]) {
+    return fc
+      .tuple(standardPrincipalArbitrary(versions), fc.stringMatching(/^[a-z][a-z0-9-]{0,20}$/))
+      .map(([address, name]) => `${address}.${name}`);
+  }
+
+  const uintArbitrary = fc.bigInt({ min: 0n, max: 2n ** 128n - 1n });
+  const testnetChainIdArbitrary = uintArbitrary.filter(id => id !== mainnetChainId);
+  const heightFiveKeyArbitrary = fc
+    .uint8Array({ minLength: 40, maxLength: 40 })
+    .map(rest => Uint8Array.from([...hexToBytes('0000000a00000007'), ...rest]));
+
+  const withdrawalFields: (keyof Parameters<typeof createPqVaultWithdrawalMessage>[0])[] = [
+    'keyIndex',
+    'vault',
+    'chainId',
+    'owner',
+    'amount',
+    'recipient',
+    'nextKey',
+  ];
+  const rotationFields: (keyof Parameters<typeof createPqVaultRotationMessage>[0])[] = [
+    'keyIndex',
+    'vault',
+    'chainId',
+    'owner',
+    'nextKey',
+  ];
+
+  const withdrawalArgsArbitrary = fc.record({
+    vault: contractPrincipalArbitrary(testnetVersions),
+    chainId: testnetChainIdArbitrary,
+    owner: standardPrincipalArbitrary(testnetVersions),
+    keyIndex: uintArbitrary,
+    amount: uintArbitrary,
+    recipient: standardPrincipalArbitrary(testnetVersions),
+    nextKey: fc.option(heightFiveKeyArbitrary, { nil: undefined }),
+  });
+
+  const rotationArgsArbitrary = fc.record({
+    vault: contractPrincipalArbitrary(testnetVersions),
+    chainId: testnetChainIdArbitrary,
+    owner: standardPrincipalArbitrary(testnetVersions),
+    keyIndex: uintArbitrary,
+    nextKey: heightFiveKeyArbitrary,
+  });
+
+  const notHeightFiveKeyArbitrary = fc
+    .oneof(
+      fc.uint8Array({ maxLength: 64 }),
+      fc
+        .tuple(
+          fc.constantFrom('0000000b', '0000000c', '0000000d', '0000000e'),
+          fc.uint8Array({ minLength: 40, maxLength: 40 })
+        )
+        .map(([lmsType, rest]) => Uint8Array.from([...hexToBytes(lmsType + '00000007'), ...rest]))
+    )
+    .filter(key => !isLmsPublicKey(key, 5));
+
+  test('changing any withdrawal field changes the message bytes', () => {
+    fc.assert(
+      fc.property(
+        withdrawalArgsArbitrary,
+        withdrawalArgsArbitrary,
+        fc.constantFrom(...withdrawalFields),
+        (args, otherArgs, field) => {
+          const changedArgs = { ...args, [field]: otherArgs[field] };
+          fc.pre(String(changedArgs[field]) !== String(args[field]));
+          expect(bytesToHex(createPqVaultWithdrawalMessage(changedArgs))).not.toEqual(
+            bytesToHex(createPqVaultWithdrawalMessage(args))
+          );
+        }
+      ),
+      { numRuns: messageRuns }
+    );
+  });
+
+  test('changing any rotation field changes the message bytes', () => {
+    fc.assert(
+      fc.property(
+        rotationArgsArbitrary,
+        rotationArgsArbitrary,
+        fc.constantFrom(...rotationFields),
+        (args, otherArgs, field) => {
+          const changedArgs = { ...args, [field]: otherArgs[field] };
+          fc.pre(String(changedArgs[field]) !== String(args[field]));
+          expect(bytesToHex(createPqVaultRotationMessage(changedArgs))).not.toEqual(
+            bytesToHex(createPqVaultRotationMessage(args))
+          );
+        }
+      ),
+      { numRuns: messageRuns }
+    );
+  });
+
+  test('a rotation message never equals a withdrawal message', () => {
+    fc.assert(
+      fc.property(
+        withdrawalArgsArbitrary,
+        rotationArgsArbitrary,
+        (withdrawalArgs, rotationArgs) => {
+          expect(bytesToHex(createPqVaultRotationMessage(rotationArgs))).not.toEqual(
+            bytesToHex(createPqVaultWithdrawalMessage(withdrawalArgs))
+          );
+        }
+      ),
+      { numRuns: messageRuns }
+    );
+  });
+
+  test('any next key that is not a height-5 key throws', () => {
+    fc.assert(
+      fc.property(withdrawalArgsArbitrary, notHeightFiveKeyArbitrary, (args, wrongKey) => {
+        expect(() => createPqVaultWithdrawalMessage({ ...args, nextKey: wrongKey })).toThrow(
+          'Vault public key must be'
+        );
+        expect(() => createPqVaultRotationMessage({ ...args, nextKey: wrongKey })).toThrow(
+          'Vault public key must be'
+        );
+      }),
+      { numRuns: messageRuns }
+    );
+  });
+
+  test('any recipient on the wrong network throws', () => {
+    const wrongNetworkArbitrary = fc.oneof(
+      fc.record({
+        chainId: fc.constant(mainnetChainId),
+        recipient: standardPrincipalArbitrary(testnetVersions),
+      }),
+      fc.record({
+        chainId: testnetChainIdArbitrary,
+        recipient: standardPrincipalArbitrary(mainnetVersions),
+      })
+    );
+    fc.assert(
+      fc.property(withdrawalArgsArbitrary, wrongNetworkArbitrary, (args, wrongNetwork) => {
+        expect(() => createPqVaultWithdrawalMessage({ ...args, ...wrongNetwork })).toThrow(
+          'is not an address on chain'
+        );
+      }),
+      { numRuns: messageRuns }
+    );
   });
 });

@@ -4,15 +4,9 @@ export * from './message-signing';
 export * from './mocks/mocks';
 export * from './multisig/stx-proposal-domain';
 export * from './nonce/account-nonces.utils';
-export {
-  createLmsPublicKey,
-  isLmsPublicKey,
-  signLmsMessage,
-  verifyLmsSignature,
-  type LmsSignatureVerification,
-} from './pq-vault/lms';
 export * from './pq-vault/pq-vault-derivation';
 export * from './pq-vault/pq-vault-messages';
+export * from './pq-vault/pq-vault-signing';
 export * from './signer/signer';
 export * from './stacks.utils';
 export * from './transactions/create-tx-hex';

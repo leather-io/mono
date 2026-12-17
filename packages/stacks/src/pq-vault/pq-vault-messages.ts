@@ -1,6 +1,8 @@
 import { Cl, serializeCVBytes } from '@stacks/transactions';
 
-import { isLmsPublicKey } from './lms';
+import { isLmsPublicKey } from '@leather.io/crypto';
+
+import { pqVaultTreeHeight } from './pq-vault-tree';
 
 const stxAsset = 'stx';
 const mainnetChainId = 1;
@@ -25,8 +27,10 @@ interface CreatePqVaultRotationMessageArgs extends PqVaultMessageBaseArgs {
 }
 
 function assertVaultPublicKey(key: Uint8Array) {
-  if (!isLmsPublicKey(key))
-    throw new Error('Vault public key must be a 48-byte SHA-256/192 W4 LMS public key');
+  if (!isLmsPublicKey(key, pqVaultTreeHeight))
+    throw new Error(
+      `Vault public key must be a 48-byte SHA-256/192 W4 LMS public key of height ${pqVaultTreeHeight}`
+    );
 }
 
 function assertPrincipalOnChain(principal: string, chainId: number | bigint) {

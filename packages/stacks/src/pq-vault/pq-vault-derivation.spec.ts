@@ -1,5 +1,7 @@
 import { bytesToHex, hexToBytes } from '@noble/hashes/utils';
 import { hashMessage } from '@stacks/encryption';
+import { c32address } from 'c32check';
+import fc from 'fast-check';
 
 import { deriveRootKeychainFromMnemonicSync } from '@leather.io/crypto';
 
@@ -140,5 +142,59 @@ describe(preparePqVaultSigning.name, () => {
         registeredKey,
       })
     ).toThrow('Next vault key must differ from the registered key');
+  });
+});
+
+describe('pq-vault derivation properties', () => {
+  const derivationRuns = 100;
+  const testnetVersions = [26, 21];
+
+  function standardPrincipalArbitrary(versions: number[]) {
+    return fc
+      .tuple(fc.constantFrom(...versions), fc.uint8Array({ minLength: 20, maxLength: 20 }))
+      .map(([version, hash]) => c32address(version, bytesToHex(hash)));
+  }
+
+  function contractPrincipalArbitrary(versions: number[]) {
+    return fc
+      .tuple(standardPrincipalArbitrary(versions), fc.stringMatching(/^[a-z][a-z0-9-]{0,20}$/))
+      .map(([address, name]) => `${address}.${name}`);
+  }
+
+  const uintArbitrary = fc.bigInt({ min: 0n, max: 2n ** 128n - 1n });
+
+  const derivationFields: (keyof Parameters<typeof derivePqVaultKeyMaterial>[0])[] = [
+    'seedSignature',
+    'chainId',
+    'vault',
+    'owner',
+  ];
+
+  const derivationArgsArbitrary = fc.record({
+    seedSignature: fc.uint8Array({ minLength: 64, maxLength: 64 }),
+    chainId: uintArbitrary,
+    vault: contractPrincipalArbitrary(testnetVersions),
+    owner: standardPrincipalArbitrary(testnetVersions),
+  });
+
+  test('changing chain, vault, owner or seed signature changes SEED and I', () => {
+    fc.assert(
+      fc.property(
+        derivationArgsArbitrary,
+        derivationArgsArbitrary,
+        fc.constantFrom(...derivationFields),
+        (args, otherArgs, field) => {
+          const changedArgs = { ...args, [field]: otherArgs[field] };
+          fc.pre(String(changedArgs[field]) !== String(args[field]));
+          const keyMaterial = derivePqVaultKeyMaterial(args);
+          const changedKeyMaterial = derivePqVaultKeyMaterial(changedArgs);
+          expect(bytesToHex(changedKeyMaterial.seed)).not.toEqual(bytesToHex(keyMaterial.seed));
+          expect(bytesToHex(changedKeyMaterial.identifier)).not.toEqual(
+            bytesToHex(keyMaterial.identifier)
+          );
+        }
+      ),
+      { numRuns: derivationRuns }
+    );
   });
 });

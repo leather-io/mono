@@ -1,8 +1,6 @@
 import { sha256 } from '@noble/hashes/sha256';
 import { concatBytes } from '@noble/hashes/utils';
 
-import { bytesEqual } from './pq-vault-bytes';
-
 const hashLength = 24;
 const winternitzWidth = 4;
 const winternitzMaxDigit = 2 ** winternitzWidth - 1;
@@ -10,10 +8,6 @@ const otsChainCount = 51;
 const checksumLeftShift = 4;
 const identifierLength = 16;
 const lmOtsTypeSha256N24W4 = 7;
-const lmsTypeSha256M24H5 = 0x0a;
-// Signing and key creation support height 5 only (32 leaves), the vault default.
-// Verification accepts every SHA-256/192 W4 height the vault contract accepts (5 to 25).
-const vaultTreeHeight = 5;
 const maxLeafIndex = 0xffffffff;
 const publicKeyLength = 8 + identifierLength + hashLength;
 const otsSignatureLength = 4 + hashLength + otsChainCount * hashLength;
@@ -38,13 +32,17 @@ interface LmsKeyMaterial {
   identifier: Uint8Array;
 }
 
+interface CreateLmsPublicKeyArgs extends LmsKeyMaterial {
+  height: number;
+}
+
 interface SignLmOtsMessageArgs extends LmsKeyMaterial {
   leaf: number;
   message: Uint8Array;
 }
 
 interface SignLmsMessageArgs extends SignLmOtsMessageArgs {
-  /** The key registered in the vault. Signing throws unless the key material builds this key. */
+  height: number;
   publicKey: Uint8Array;
 }
 
@@ -57,6 +55,20 @@ interface VerifyLmsSignatureArgs {
   publicKey: Uint8Array;
   message: Uint8Array;
   signature: Uint8Array;
+}
+
+function bytesEqual(a: Uint8Array, b: Uint8Array) {
+  if (a.length !== b.length) return false;
+  let difference = 0;
+  for (let i = 0; i < a.length; i++) difference |= a[i] ^ b[i];
+  return difference === 0;
+}
+
+function lmsTypeForHeight(height: number) {
+  for (const [lmsType, typeHeight] of lmsHeightsByType) {
+    if (typeHeight === height) return lmsType;
+  }
+  throw new Error(`LMS tree height must be one of ${[...lmsHeightsByType.values()].join(', ')}`);
 }
 
 function u32str(value: number) {
@@ -157,10 +169,6 @@ function otsPublicKey(keyMaterial: LmsKeyMaterial, leaf: number) {
   return otsPublicKeyHash(keyMaterial.identifier, leaf, chainEnds);
 }
 
-/**
- * Signs one message with one LM-OTS key. Exported for the RFC 9858 test vector only and
- * deliberately left out of the package index: callers sign with `signLmsMessage`.
- */
 export function signLmOtsMessage({ seed, identifier, leaf, message }: SignLmOtsMessageArgs) {
   assertKeyMaterial({ seed, identifier });
   assertLeaf(leaf, maxLeafIndex + 1);
@@ -178,8 +186,8 @@ export function signLmOtsMessage({ seed, identifier, leaf, message }: SignLmOtsM
   return concatBytes(u32str(lmOtsTypeSha256N24W4), randomizer, ...chainValues);
 }
 
-function buildVaultTree(keyMaterial: LmsKeyMaterial) {
-  const leafCount = 2 ** vaultTreeHeight;
+function buildTree(keyMaterial: LmsKeyMaterial, height: number) {
+  const leafCount = 2 ** height;
   const nodes: Uint8Array[] = [];
   for (let leaf = 0; leaf < leafCount; leaf++) {
     const nodeNumber = leafCount + leaf;
@@ -202,36 +210,39 @@ function buildVaultTree(keyMaterial: LmsKeyMaterial) {
   return nodes;
 }
 
-function encodePublicKey(identifier: Uint8Array, root: Uint8Array) {
-  return concatBytes(u32str(lmsTypeSha256M24H5), u32str(lmOtsTypeSha256N24W4), identifier, root);
+function encodePublicKey(lmsType: number, identifier: Uint8Array, root: Uint8Array) {
+  return concatBytes(u32str(lmsType), u32str(lmOtsTypeSha256N24W4), identifier, root);
 }
 
-/** True when `key` is a 48-byte SHA-256/192 W4 LMS public key of a height the vault accepts. */
-export function isLmsPublicKey(key: Uint8Array) {
+export function isLmsPublicKey(key: Uint8Array, height: number) {
   return (
     key.length === publicKeyLength &&
-    lmsHeightsByType.has(readU32(key, 0)) &&
+    lmsHeightsByType.get(readU32(key, 0)) === height &&
     readU32(key, 4) === lmOtsTypeSha256N24W4
   );
 }
 
-export function createLmsPublicKey(keyMaterial: LmsKeyMaterial) {
-  assertKeyMaterial(keyMaterial);
-  return encodePublicKey(keyMaterial.identifier, buildVaultTree(keyMaterial)[1]);
+export function createLmsPublicKey({ seed, identifier, height }: CreateLmsPublicKeyArgs) {
+  assertKeyMaterial({ seed, identifier });
+  const lmsType = lmsTypeForHeight(height);
+  return encodePublicKey(lmsType, identifier, buildTree({ seed, identifier }, height)[1]);
 }
 
-/**
- * Signs `message` with one leaf of a height-5 tree. LMS is stateful: the caller must never sign two
- * different messages with the same leaf, and must record a leaf as used before the signature
- * leaves the device.
- */
-export function signLmsMessage({ seed, identifier, leaf, message, publicKey }: SignLmsMessageArgs) {
+export function signLmsMessage({
+  seed,
+  identifier,
+  height,
+  leaf,
+  message,
+  publicKey,
+}: SignLmsMessageArgs) {
   assertKeyMaterial({ seed, identifier });
-  const leafCount = 2 ** vaultTreeHeight;
+  const lmsType = lmsTypeForHeight(height);
+  const leafCount = 2 ** height;
   assertLeaf(leaf, leafCount);
-  const nodes = buildVaultTree({ seed, identifier });
-  if (!bytesEqual(encodePublicKey(identifier, nodes[1]), publicKey))
-    throw new Error('LMS key material does not match the vault public key');
+  const nodes = buildTree({ seed, identifier }, height);
+  if (!bytesEqual(encodePublicKey(lmsType, identifier, nodes[1]), publicKey))
+    throw new Error('LMS key material does not match the public key');
   const authenticationPath: Uint8Array[] = [];
   for (let nodeNumber = leafCount + leaf; nodeNumber > 1; nodeNumber >>= 1) {
     authenticationPath.push(nodes[nodeNumber ^ 1]);
@@ -239,7 +250,7 @@ export function signLmsMessage({ seed, identifier, leaf, message, publicKey }: S
   return concatBytes(
     u32str(leaf),
     signLmOtsMessage({ seed, identifier, leaf, message }),
-    u32str(lmsTypeSha256M24H5),
+    u32str(lmsType),
     ...authenticationPath
   );
 }
