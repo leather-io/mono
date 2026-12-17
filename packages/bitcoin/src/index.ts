@@ -31,6 +31,7 @@ export * from './psbt/psbt-outputs';
 export * from './psbt/psbt-totals';
 export * from './psbt/psbt-details';
 export * from './psbt/psbt-approval-reading';
+export { toXOnlyAccountKey } from './psbt/psbt-approval-account-scripts';
 export * from './psbt/psbt-approval-reading.types';
 export {
   commitsToAllOutputs,
