@@ -24,6 +24,7 @@ import { getLeatherMultisigUrl } from '@app/features/multisig/leather-multisig-u
 import { useToast } from '@app/features/toasts/use-toast';
 
 import { TxDone } from '../send-crypto-asset-form/components/tx-done';
+import { splitProposalId } from './split-proposal-id';
 
 const proposalSentSummaryStateSchema = z.object({
   symbol: z.string(),
@@ -50,11 +51,6 @@ function getWidth(element: Element) {
   return element.getBoundingClientRect().width;
 }
 
-function getHorizontalPadding(element: Element) {
-  const { paddingLeft, paddingRight } = getComputedStyle(element);
-  return parseFloat(paddingLeft) + parseFloat(paddingRight);
-}
-
 interface ProposalIdValueProps {
   proposalId: string;
   onCopy(): void;
@@ -62,28 +58,25 @@ interface ProposalIdValueProps {
 
 function ProposalIdValue({ proposalId, onCopy }: ProposalIdValueProps) {
   const containerRef = useRef<HTMLDivElement>(null);
-  const pressableRef = useRef<HTMLButtonElement>(null);
   const firstHalfRef = useRef<HTMLSpanElement>(null);
   const secondHalfRef = useRef<HTMLSpanElement>(null);
   const [isSplit, setIsSplit] = useState(false);
-  const splitIndex = Math.ceil(proposalId.length / 2);
+  const [firstHalf, secondHalf] = splitProposalId(proposalId);
 
   useLayoutEffect(() => {
     const container = containerRef.current;
-    const pressable = pressableRef.current;
-    const firstHalf = firstHalfRef.current;
-    const secondHalf = secondHalfRef.current;
-    if (!container || !pressable || !firstHalf || !secondHalf) return;
+    const firstHalfElement = firstHalfRef.current;
+    const secondHalfElement = secondHalfRef.current;
+    if (!container || !firstHalfElement || !secondHalfElement) return;
 
     function updateIsSplit() {
-      if (!container || !pressable || !firstHalf || !secondHalf) return;
-      const oneLineWidth =
-        getWidth(firstHalf) + getWidth(secondHalf) + getHorizontalPadding(pressable);
+      if (!container || !firstHalfElement || !secondHalfElement) return;
+      const oneLineWidth = getWidth(firstHalfElement) + getWidth(secondHalfElement);
       setIsSplit(oneLineWidth > getWidth(container));
     }
 
     const observer = new ResizeObserver(updateIsSplit);
-    [container, firstHalf, secondHalf].forEach(element => observer.observe(element));
+    [container, firstHalfElement, secondHalfElement].forEach(element => observer.observe(element));
     return () => observer.disconnect();
   }, [proposalId]);
 
@@ -91,12 +84,13 @@ function ProposalIdValue({ proposalId, onCopy }: ProposalIdValueProps) {
     <Box ref={containerRef} display="flex" flex="1" justifyContent="flex-end" minWidth="0">
       <Box flex="none">
         <Pressable
-          ref={pressableRef}
           aria-label="Copy proposal ID"
           onClick={onCopy}
           flexDirection={isSplit ? 'column' : 'row'}
           alignItems="flex-end"
-          px="space.02"
+          width="auto"
+          m="-space.01"
+          p="space.01"
           textStyle="label.02"
           whiteSpace="nowrap"
           _before={{ display: 'none' }}
@@ -104,9 +98,9 @@ function ProposalIdValue({ proposalId, onCopy }: ProposalIdValueProps) {
           _active={{ bg: 'ink.component-background-pressed' }}
           _focusVisible={{ boxShadow: '0 0 0 2px {colors.lightModeBlue.500}' }}
         >
-          <span ref={firstHalfRef}>{proposalId.slice(0, splitIndex)}</span>
+          <span ref={firstHalfRef}>{firstHalf}</span>
           <styled.span ref={secondHalfRef} display="inline-flex" alignItems="center" gap="space.01">
-            {proposalId.slice(splitIndex)}
+            {secondHalf}
             <CopyIcon variant="small" color="ink.text-subdued" width="1em" height="1em" />
           </styled.span>
         </Pressable>

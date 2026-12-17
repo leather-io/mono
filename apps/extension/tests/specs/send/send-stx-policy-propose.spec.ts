@@ -1,3 +1,4 @@
+import type { Page } from '@playwright/test';
 import { TEST_ACCOUNT_2_STX_ADDRESS } from '@tests/mocks/constants';
 import {
   exampleMultisigTransactionId,
@@ -21,7 +22,8 @@ const proposeRequestBodySchema = z.record(z.string(), z.unknown());
 
 const leatherMultisigUrl = 'https://leather.io/multisig';
 const popupViewport = { width: 390, height: 600 };
-const uuidProposalId = '3f2b8c1e-9d4a-4e7b-a6c5-1b2d3e4f5a6b';
+const uuidProposalId = '3f2b8c1e-9a47-4d2e-b6f0-1c5e7a9d4b23';
+const proposalIdHoverPadding = 4;
 
 const mainnetChainId = 1;
 // The propose flow re-derives + asserts the multisig sender, so the policy's
@@ -37,6 +39,41 @@ const stacksPolicy = makeStacksPolicy({
 
 function getHeight(element: Element) {
   return element.getBoundingClientRect().height;
+}
+
+function getRect(element: Element) {
+  const { top, right, bottom, left } = element.getBoundingClientRect();
+  return { top, right, bottom, left };
+}
+
+async function expectProposalIdAlignedWithValues(page: Page, statusLabel: string) {
+  const statusRect = await page.getByText(statusLabel, { exact: true }).evaluate(getRect);
+  const memoRect = await page.getByText('No memo', { exact: true }).evaluate(getRect);
+  const proposalIdButton = page.getByRole('button', { name: 'Copy proposal ID' });
+  const { buttonRect, padding, iconRight, lineEndRights } = await proposalIdButton.evaluate(
+    button => {
+      const icon = button.querySelector('svg');
+      if (!icon) throw new Error('Copy icon not found');
+      const { top, right, bottom, left } = button.getBoundingClientRect();
+      const { paddingTop, paddingRight, paddingBottom, paddingLeft } = getComputedStyle(button);
+      return {
+        buttonRect: { top, right, bottom, left },
+        padding: [paddingTop, paddingRight, paddingBottom, paddingLeft].map(parseFloat),
+        iconRight: icon.getBoundingClientRect().right,
+        lineEndRights: Array.from(button.children)
+          .map(part => part.getBoundingClientRect())
+          .filter((rect, index, rects) => rects[index + 1]?.top !== rect.top)
+          .map(rect => rect.right),
+      };
+    }
+  );
+
+  test.expect(padding).toEqual(Array(4).fill(proposalIdHoverPadding));
+  test.expect(iconRight).toBeCloseTo(statusRect.right, 0);
+  lineEndRights.forEach(lineEndRight => test.expect(lineEndRight).toBeCloseTo(statusRect.right, 0));
+  test.expect(buttonRect.right).toBeCloseTo(statusRect.right + proposalIdHoverPadding, 0);
+  test.expect(buttonRect.top).toBeGreaterThan(memoRect.bottom);
+  test.expect(buttonRect.bottom).toBeLessThan(statusRect.top);
 }
 
 test.describe('send stx from a policy (multisig) account', () => {
@@ -99,6 +136,7 @@ test.describe('send stx from a policy (multisig) account', () => {
     await test.expect
       .poll(() => page.evaluate(() => navigator.clipboard.readText()))
       .toEqual(exampleMultisigTransactionId);
+    await expectProposalIdAlignedWithValues(page, 'Awaiting co-signers');
 
     const viewInMultisigButton = page.getByRole('button', { name: 'View in Multisig' });
     const { buttonRight, footerContentRight } = await viewInMultisigButton.evaluate(button => {
@@ -160,6 +198,7 @@ test.describe('send stx from a policy (multisig) account', () => {
     const proposalIdLines = await proposalIdButton.evaluate(button =>
       Array.from(button.children, line => line.textContent)
     );
-    test.expect(proposalIdLines).toEqual([uuidProposalId.slice(0, 18), uuidProposalId.slice(18)]);
+    await expectProposalIdAlignedWithValues(page, 'Queued');
+    test.expect(proposalIdLines).toEqual(['3f2b8c1e-9a47-4d2e-', 'b6f0-1c5e7a9d4b23']);
   });
 });
