@@ -5,7 +5,7 @@ import { ConceptDetails, HowWeGotHere } from './concept-panel';
 import { type ExplorationConfig, conceptIds } from './exploration-config';
 import { Inspiration, type InspirationItem } from './inspiration';
 import { hasToday, isToday } from './navigator-rail';
-import { Rail } from './rail';
+import { Rail, Toggle } from './rail';
 import { ColumnLabel, RailDisclosure } from './section';
 import type { ExplorationParams } from './use-exploration-params';
 
@@ -13,6 +13,7 @@ interface InfoRailProps<V extends string, S extends string> {
   config: ExplorationConfig<V, S>;
   params: ExplorationParams<V, S>;
   open: boolean;
+  onCompare(compare: boolean): void;
   onToggleOpen(): void;
 }
 
@@ -21,6 +22,7 @@ export function InfoRail<V extends string, S extends string>({
   params,
   open,
   onToggleOpen,
+  onCompare,
 }: InfoRailProps<V, S>) {
   const today = isToday(config, params);
   const shown = params.overview || params.actual ? undefined : params.variant;
@@ -35,6 +37,11 @@ export function InfoRail<V extends string, S extends string>({
       onToggle={onToggleOpen}
     >
       <Stack gap="0">
+        {params.mode && hasToday(config) ? (
+          <Stack px="space.04" py="space.03">
+            <Toggle label="Show Today" checked={params.compare} shortcut="c" onChange={onCompare} />
+          </Stack>
+        ) : null}
         <styled.p
           textStyle="body.02"
           color="ink.text-secondary"
@@ -73,7 +80,8 @@ function description<V extends string, S extends string>(
   }
   if (today && params.actual)
     return 'Real screenshots of the shipped flow: the reference every concept is judged against.';
-  return config.variants[params.variant].module.meta.summary;
+  const summary = params.mode ? config.variants[params.variant].modes?.summary : undefined;
+  return summary ?? config.variants[params.variant].module.meta.summary;
 }
 
 function TodayFlows<V extends string, S extends string>({
