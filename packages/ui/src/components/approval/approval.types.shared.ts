@@ -63,7 +63,7 @@ export interface ApprovalNamedAccount extends ApprovalAccount {
 
 type ApprovalNetworkId = 'mainnet' | 'testnet' | 'testnet4' | 'signet' | 'devnet';
 
-export interface ApprovalNetwork {
+export interface ApprovalShownNetwork {
   id: ApprovalNetworkId;
   name: string;
 }
@@ -86,4 +86,4 @@ interface ApprovalSiteRequester {
   transport?: 'walletconnect';
 }
 
-export type ApprovalRequester = ApprovalInternalRequester | ApprovalSiteRequester;
+export type ApprovalShownRequester = ApprovalInternalRequester | ApprovalSiteRequester;

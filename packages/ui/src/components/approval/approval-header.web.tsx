@@ -20,8 +20,8 @@ import { approvalContentInsetStyle, approvalInset } from './approval-spacing.web
 import { ApprovalTooltip } from './approval-tooltip.web';
 import type {
   ApprovalNamedAccount,
-  ApprovalNetwork,
-  ApprovalRequester,
+  ApprovalShownNetwork,
+  ApprovalShownRequester,
 } from './approval.types.shared';
 
 const identityTextMinWidth = '152px';
@@ -42,12 +42,12 @@ const detailsButton = css({
 const originName = css({ flex: '0 1 auto', minWidth: 0, maxWidth: '100%', textStyle: 'label.02' });
 const leatherName = 'Leather';
 
-function readSiteOrigin(requester: ApprovalRequester) {
+function readSiteOrigin(requester: ApprovalShownRequester) {
   if (requester.source === 'internal') return leatherOrigin;
   return requester.frameOrigin ?? requester.origin;
 }
 
-function readDetails(requester: ApprovalRequester, isConnecting: boolean) {
+function readDetails(requester: ApprovalShownRequester, isConnecting: boolean) {
   const sentences: string[] = [];
   if (requester.context) {
     const message = requester.context.description.trim() || requester.context.label.trim();
@@ -76,8 +76,8 @@ function detailText(sentences: string[]) {
 }
 
 interface ApprovalHeaderBaseProps {
-  requester: ApprovalRequester;
-  network: ApprovalNetwork;
+  requester: ApprovalShownRequester;
+  network: ApprovalShownNetwork;
 }
 
 interface ApprovalHeaderSigningProps extends ApprovalHeaderBaseProps {

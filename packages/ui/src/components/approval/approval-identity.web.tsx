@@ -32,7 +32,7 @@ import {
 import type {
   ApprovalAccount,
   ApprovalNamedAccount,
-  ApprovalNetwork,
+  ApprovalShownNetwork,
 } from './approval.types.shared';
 
 type AccountAvatarSize = 'md' | 'lg';
@@ -349,7 +349,7 @@ const networkWords = new Map<string, string>([
 ]);
 
 interface ApprovalNetworkChipProps {
-  network: ApprovalNetwork;
+  network: ApprovalShownNetwork;
 }
 
 export function ApprovalNetworkChip({ network }: ApprovalNetworkChipProps) {
