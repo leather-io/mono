@@ -2,6 +2,7 @@ export * from './derivation-path-utils';
 export * from './keychain';
 export {
   createLmsPublicKey,
+  createLmsSigner,
   isLmsPublicKey,
   signLmsMessage,
   verifyLmsSignature,

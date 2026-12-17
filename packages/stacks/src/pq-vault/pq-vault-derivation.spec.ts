@@ -93,16 +93,13 @@ describe(preparePqVaultSigning.name, () => {
     '0000000a00000007c67fbe0afa0526de793f98e31fc91a566beae863ecfa2214616ef6d91628294c3c7f2502a1dc23f0';
 
   test('returns the tree for the registered key', () => {
-    const { keyMaterial, publicKey, nextPublicKey } = preparePqVaultSigning({
+    const { publicKey, nextPublicKey } = preparePqVaultSigning({
       seedSignature: deriveSeedSignature(0),
       chainId,
       vault,
       owner,
       registeredKey,
     });
-    expect(bytesToHex(keyMaterial.seed)).toEqual(
-      '2eb1b324b40a1fd7b98a685a2a61a67ff920628292a8006e'
-    );
     expect(publicKey).toEqual(registeredKey);
     expect(nextPublicKey).toBeUndefined();
   });

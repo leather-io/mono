@@ -4,6 +4,7 @@ import fc from 'fast-check';
 
 import {
   createLmsPublicKey,
+  createLmsSigner,
   isLmsPublicKey,
   signLmOtsMessage,
   signLmsMessage,
@@ -106,7 +107,46 @@ describe(createLmsPublicKey.name, () => {
   test('throws on an unsupported height', () => {
     expect(() =>
       createLmsPublicKey({ seed: heightFiveSeed, identifier: heightFiveIdentifier, height: 6 })
-    ).toThrow('LMS tree height must be one of 5, 10, 15, 20, 25');
+    ).toThrow('LMS tree height must be one of 5, 10 to build or sign');
+  });
+
+  test.each([15, 20, 25])('refuses to build a height-%s tree', height => {
+    expect(() =>
+      createLmsPublicKey({ seed: heightFiveSeed, identifier: heightFiveIdentifier, height })
+    ).toThrow('LMS tree height must be one of 5, 10 to build or sign');
+  });
+});
+
+describe(createLmsSigner.name, () => {
+  test('signs from one tree with the same key and bytes as signLmsMessage', () => {
+    const signer = createLmsSigner({
+      seed: heightFiveSeed,
+      identifier: heightFiveIdentifier,
+      height: heightFive,
+    });
+    expect(signer.publicKey).toEqual(heightFivePublicKey);
+    const signerMessage = utf8ToBytes('signer message');
+    expect(signer.sign({ leaf: 3, message: signerMessage })).toEqual(
+      signLmsMessage({
+        seed: heightFiveSeed,
+        identifier: heightFiveIdentifier,
+        height: heightFive,
+        leaf: 3,
+        message: signerMessage,
+        publicKey: heightFivePublicKey,
+      })
+    );
+  });
+
+  test('throws on a leaf outside the tree', () => {
+    const signer = createLmsSigner({
+      seed: heightFiveSeed,
+      identifier: heightFiveIdentifier,
+      height: heightFive,
+    });
+    expect(() => signer.sign({ leaf: 32, message: new Uint8Array() })).toThrow(
+      'LMS leaf must be an integer from 0 to 31'
+    );
   });
 });
 

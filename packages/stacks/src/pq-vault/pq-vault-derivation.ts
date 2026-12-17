@@ -3,7 +3,7 @@ import { hexToBytes } from '@noble/hashes/utils';
 import { type PrivateKey } from '@stacks/common';
 import { Cl, serializeCVBytes } from '@stacks/transactions';
 
-import { createLmsPublicKey } from '@leather.io/crypto';
+import { createLmsPublicKey, createLmsSigner } from '@leather.io/crypto';
 
 import { signMessage } from '../message-signing';
 import { bytesEqual } from './pq-vault-bytes';
@@ -71,13 +71,16 @@ export function preparePqVaultSigning({
   registeredKey,
   ...vault
 }: PreparePqVaultSigningArgs) {
-  const keyMaterial = derivePqVaultKeyMaterial({ seedSignature, ...vault });
-  const publicKey = createLmsPublicKey({ ...keyMaterial, height: pqVaultTreeHeight });
+  const signer = createLmsSigner({
+    ...derivePqVaultKeyMaterial({ seedSignature, ...vault }),
+    height: pqVaultTreeHeight,
+  });
+  const { publicKey } = signer;
   if (!bytesEqual(publicKey, registeredKey))
     throw new Error('Derived vault key does not match the registered key');
-  if (!nextSeedSignature) return { keyMaterial, publicKey };
+  if (!nextSeedSignature) return { signer, publicKey };
   const nextPublicKey = derivePqVaultPublicKey({ seedSignature: nextSeedSignature, ...vault });
   if (bytesEqual(nextPublicKey, publicKey))
     throw new Error('Next vault key must differ from the registered key');
-  return { keyMaterial, publicKey, nextPublicKey };
+  return { signer, publicKey, nextPublicKey };
 }

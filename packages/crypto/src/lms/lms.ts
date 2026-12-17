@@ -19,6 +19,8 @@ const domainInterior = 0x8383;
 const randomizerIndex = 0xfffd;
 const privateKeyMarker = 0xff;
 
+const maxBuildableHeight = 10;
+
 const lmsHeightsByType = new Map([
   [0x0a, 5],
   [0x0b, 10],
@@ -64,11 +66,12 @@ function bytesEqual(a: Uint8Array, b: Uint8Array) {
   return difference === 0;
 }
 
-function lmsTypeForHeight(height: number) {
+function lmsTypeForBuildableHeight(height: number) {
+  const buildableHeights = [...lmsHeightsByType.values()].filter(h => h <= maxBuildableHeight);
   for (const [lmsType, typeHeight] of lmsHeightsByType) {
-    if (typeHeight === height) return lmsType;
+    if (typeHeight === height && height <= maxBuildableHeight) return lmsType;
   }
-  throw new Error(`LMS tree height must be one of ${[...lmsHeightsByType.values()].join(', ')}`);
+  throw new Error(`LMS tree height must be one of ${buildableHeights.join(', ')} to build or sign`);
 }
 
 function u32str(value: number) {
@@ -222,10 +225,32 @@ export function isLmsPublicKey(key: Uint8Array, height: number) {
   );
 }
 
-export function createLmsPublicKey({ seed, identifier, height }: CreateLmsPublicKeyArgs) {
+export function createLmsSigner({ seed, identifier, height }: CreateLmsPublicKeyArgs) {
   assertKeyMaterial({ seed, identifier });
-  const lmsType = lmsTypeForHeight(height);
-  return encodePublicKey(lmsType, identifier, buildTree({ seed, identifier }, height)[1]);
+  const lmsType = lmsTypeForBuildableHeight(height);
+  const leafCount = 2 ** height;
+  const nodes = buildTree({ seed, identifier }, height);
+  const publicKey = encodePublicKey(lmsType, identifier, nodes[1]);
+
+  function sign({ leaf, message }: { leaf: number; message: Uint8Array }) {
+    assertLeaf(leaf, leafCount);
+    const authenticationPath: Uint8Array[] = [];
+    for (let nodeNumber = leafCount + leaf; nodeNumber > 1; nodeNumber >>= 1) {
+      authenticationPath.push(nodes[nodeNumber ^ 1]);
+    }
+    return concatBytes(
+      u32str(leaf),
+      signLmOtsMessage({ seed, identifier, leaf, message }),
+      u32str(lmsType),
+      ...authenticationPath
+    );
+  }
+
+  return { publicKey, sign };
+}
+
+export function createLmsPublicKey(args: CreateLmsPublicKeyArgs) {
+  return createLmsSigner(args).publicKey;
 }
 
 export function signLmsMessage({
@@ -236,23 +261,12 @@ export function signLmsMessage({
   message,
   publicKey,
 }: SignLmsMessageArgs) {
-  assertKeyMaterial({ seed, identifier });
-  const lmsType = lmsTypeForHeight(height);
-  const leafCount = 2 ** height;
-  assertLeaf(leaf, leafCount);
-  const nodes = buildTree({ seed, identifier }, height);
-  if (!bytesEqual(encodePublicKey(lmsType, identifier, nodes[1]), publicKey))
+  lmsTypeForBuildableHeight(height);
+  assertLeaf(leaf, 2 ** height);
+  const signer = createLmsSigner({ seed, identifier, height });
+  if (!bytesEqual(signer.publicKey, publicKey))
     throw new Error('LMS key material does not match the public key');
-  const authenticationPath: Uint8Array[] = [];
-  for (let nodeNumber = leafCount + leaf; nodeNumber > 1; nodeNumber >>= 1) {
-    authenticationPath.push(nodes[nodeNumber ^ 1]);
-  }
-  return concatBytes(
-    u32str(leaf),
-    signLmOtsMessage({ seed, identifier, leaf, message }),
-    u32str(lmsType),
-    ...authenticationPath
-  );
+  return signer.sign({ leaf, message });
 }
 
 export function verifyLmsSignature({
