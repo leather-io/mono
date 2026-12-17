@@ -11,14 +11,18 @@ import {
   useState,
 } from 'react';
 
-import { css } from 'leather-styles/css';
+import { cx } from 'leather-styles/css';
 import { Box, styled } from 'leather-styles/jsx';
 
 import { hasVisibleCharacter } from './approval-format.shared';
 import { ApprovalLaunchStateProvider } from './approval-launch-state.web';
 import { useApprovalOptions } from './approval-options.web';
 import { approvalContentInsetStyle, approvalInset } from './approval-spacing.web';
-import { approvalVisibleScrollbar } from './approval-surface.web';
+import {
+  approvalFlushNextSection,
+  approvalInsetFocusRing,
+  approvalVisibleScrollbar,
+} from './approval-surface.web';
 import { ApprovalTrayHostProvider, useApprovalTrayGate } from './approval-tray-host.web';
 
 interface ApprovalShellParts {
@@ -56,7 +60,6 @@ const shellSelector = '[data-approval-shell]';
 const bodyLabel = 'Request details';
 const noTitleLabel = 'Review this request';
 const titleInset = { ...approvalContentInsetStyle, paddingBottom: approvalInset };
-const titleBox = css({ '& + [data-approval-section]': { '--approval-section-before': '0px' } });
 
 function isFocusInsideShell() {
   const active = document.activeElement;
@@ -203,26 +206,17 @@ export function ApprovalShell({
                 scrollPaddingBottom="space.06"
                 role="group"
                 aria-label={bodyLabel}
-                className={approvalVisibleScrollbar}
+                className={cx(approvalVisibleScrollbar, approvalInsetFocusRing)}
                 tabIndex={isPage ? undefined : 0}
-                outline="none"
-                _focusVisible={{
-                  outline: '2px solid {colors.blue.action-primary-default}',
-                  outlineOffset: '-2px',
-                }}
               >
-                <Box style={titleInset} className={titleBox}>
+                <Box style={titleInset} className={approvalFlushNextSection}>
                   <styled.h1
                     id={titleId}
                     ref={titleRef}
                     tabIndex={-1}
-                    outline="none"
+                    className={approvalInsetFocusRing}
                     textStyle="heading.03"
                     overflowWrap="anywhere"
-                    _focusVisible={{
-                      outline: '2px solid {colors.blue.action-primary-default}',
-                      outlineOffset: '-2px',
-                    }}
                   >
                     {hasVisibleCharacter(title) ? title : noTitleLabel}
                   </styled.h1>

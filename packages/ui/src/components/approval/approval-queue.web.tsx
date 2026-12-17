@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 
-import { css } from 'leather-styles/css';
+import { css, cx } from 'leather-styles/css';
 import { Flex, styled } from 'leather-styles/jsx';
 import { link } from 'leather-styles/recipes';
 
@@ -8,33 +8,32 @@ import { ChevronLeftIcon } from '../../icons/chevron-left-icon.web';
 import { ChevronRightIcon } from '../../icons/chevron-right-icon.web';
 import { Pressable } from '../pressable/pressable.web';
 import { useApprovalReviewTime, useFreshKeyPress } from './approval-confirm.web';
+import { approvalFocusRing } from './approval-surface.web';
 
 const previousLabel = 'Previous request';
 const nextLabel = 'Next request';
 const rejectAllLabel = 'Reject all';
 
-const stepButton = css({
-  display: 'flex',
-  width: '28px',
-  height: '28px',
-  flexShrink: 0,
-  alignItems: 'center',
-  justifyContent: 'center',
-  borderRadius: 'round',
-  borderWidth: 1,
-  borderColor: 'ink.border-default',
-  bg: 'ink.background-primary',
-  color: 'ink.text-primary',
-  cursor: 'pointer',
-  lineHeight: 0,
-  outline: 'none',
-  _focusVisible: {
-    outline: '2px solid {colors.blue.action-primary-default}',
-    outlineOffset: '2px',
-  },
-  '& svg': { color: 'inherit' },
-  '&[aria-disabled=true]': { color: 'ink.text-non-interactive', cursor: 'not-allowed' },
-});
+const stepButton = cx(
+  css({
+    display: 'flex',
+    width: '28px',
+    height: '28px',
+    flexShrink: 0,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: 'round',
+    borderWidth: 1,
+    borderColor: 'ink.border-default',
+    bg: 'ink.background-primary',
+    color: 'ink.text-primary',
+    cursor: 'pointer',
+    lineHeight: 0,
+    '& svg': { color: 'inherit' },
+    '&[aria-disabled=true]': { color: 'ink.text-non-interactive', cursor: 'not-allowed' },
+  }),
+  approvalFocusRing
+);
 
 interface QueueStepButtonProps {
   label: string;

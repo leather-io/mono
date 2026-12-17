@@ -46,6 +46,10 @@ export type ApprovalConfirmation =
 export type ApprovalPrimaryIntent = 'default' | 'danger';
 
 export const approvalReviewTimeMs = 600;
+
+export function isPressQuiet(lastAt: number | undefined, now: number) {
+  return lastAt === undefined || now - lastAt >= approvalReviewTimeMs;
+}
 export const guardStartOpacity = 0.55;
 export const holdDurationMs = 1200;
 export const holdDoneResetMs = 1600;

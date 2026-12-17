@@ -1,6 +1,6 @@
-import { type ReactNode, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
+import { type ReactNode, useEffect, useId, useLayoutEffect, useRef } from 'react';
 
-import { css } from 'leather-styles/css';
+import { css, cx } from 'leather-styles/css';
 import { Box, Flex, Stack, styled } from 'leather-styles/jsx';
 import { entries, omit, sortBy } from 'remeda';
 
@@ -15,6 +15,7 @@ import {
   type ApprovalPrimaryIntent,
   approvalReviewTimeMs,
   deriveApprovalGate,
+  isPressQuiet,
   readShownConfirmation,
 } from './approval-confirm.shared';
 import {
@@ -24,6 +25,7 @@ import {
   approvalFooterActionStyle,
   approvalFooterFullActionStyle,
   useApprovalReviewTime,
+  useArmedAfter,
   useFreshKeyPress,
 } from './approval-confirm.web';
 import { hasVisibleCharacter } from './approval-format.shared';
@@ -31,6 +33,7 @@ import { useApprovalLaunching } from './approval-launch-state.web';
 import { ApprovalExactAmount } from './approval-rows.web';
 import { useApprovalShellParts } from './approval-shell.web';
 import { approvalContentInsetStyle, approvalInset } from './approval-spacing.web';
+import { approvalFocusRing, approvalInsetFocusRing } from './approval-surface.web';
 
 interface ApprovalFooterAmount {
   value: string;
@@ -66,6 +69,7 @@ const reversibilityCopy: Record<ApprovalReversibility, string> = {
 const noBlockedReasonLabel = 'Leather can’t sign this request.';
 const noPrimaryLabel = 'Confirm';
 const noSecondaryLabel = 'Cancel';
+const sinceMountKey = '';
 
 const reversibilityIcons: Record<ApprovalReversibility, ReactNode> = {
   replaceable: <ArrowRotateClockwiseIcon variant="small" color="ink.text-subdued" />,
@@ -116,13 +120,8 @@ function SecondaryButton({
   const keyPress = useFreshKeyPress();
   const { isCovered } = useApprovalShellParts();
   const lastAcceptedAt = useRef<number | undefined>(undefined);
-  const [isInert, setIsInert] = useState(isReplacingPrimary);
-
-  useEffect(() => {
-    if (!isInert) return undefined;
-    const timeout = window.setTimeout(() => setIsInert(false), approvalReviewTimeMs);
-    return () => window.clearTimeout(timeout);
-  }, [isInert]);
+  const isArmed = useArmedAfter(sinceMountKey, approvalReviewTimeMs, isReplacingPrimary);
+  const isInert = isReplacingPrimary && !isArmed;
 
   return (
     <ApprovalWrappingButton
@@ -137,9 +136,7 @@ function SecondaryButton({
       onBlur={keyPress.onBlur}
       onClick={() => {
         const now = performance.now();
-        const last = lastAcceptedAt.current;
-        const isTooSoon = last !== undefined && now - last < approvalReviewTimeMs;
-        if (isCovered || isInert || isTooSoon) return;
+        if (isCovered || isInert || !isPressQuiet(lastAcceptedAt.current, now)) return;
         lastAcceptedAt.current = now;
         onClick();
         lastAcceptedAt.current = performance.now();
@@ -206,14 +203,6 @@ const fadeFooterEdge = css({
     pointerEvents: 'none',
     bg: 'ink.background-primary',
     maskImage: 'linear-gradient(to bottom, transparent, black)',
-  },
-});
-
-const focusableReason = css({
-  outline: 'none',
-  _focusVisible: {
-    outline: '2px solid {colors.blue.action-primary-default}',
-    outlineOffset: '2px',
   },
 });
 
@@ -310,17 +299,12 @@ export function ApprovalFooter(props: ApprovalFooterProps) {
     <styled.footer
       ref={footerRef}
       tabIndex={-1}
-      className={fadeFooterEdge}
+      className={cx(fadeFooterEdge, approvalInsetFocusRing)}
       position="relative"
       style={{ ...approvalContentInsetStyle, paddingBottom: approvalInset }}
       pt="space.03"
       bg="ink.background-primary"
       color="ink.text-primary"
-      outline="none"
-      _focusVisible={{
-        outline: '2px solid {colors.blue.action-primary-default}',
-        outlineOffset: '-2px',
-      }}
       onFocus={() => {
         hadFocus.current = true;
       }}
@@ -418,7 +402,7 @@ export function ApprovalFooter(props: ApprovalFooterProps) {
             alignItems="flex-start"
             role="alert"
             tabIndex={reasonRef ? -1 : undefined}
-            className={reasonRef ? focusableReason : undefined}
+            className={reasonRef ? approvalFocusRing : undefined}
           >
             <Box flexShrink={0} pt="2px" lineHeight={0} aria-hidden>
               <ErrorTriangleIcon variant="small" color="red.action-primary-default" />

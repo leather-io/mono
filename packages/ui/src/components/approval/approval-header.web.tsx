@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 
-import { css } from 'leather-styles/css';
+import { css, cx } from 'leather-styles/css';
 import { Box, Flex, Stack, styled } from 'leather-styles/jsx';
 
 import { Pressable } from '../pressable/pressable.web';
@@ -17,6 +17,7 @@ import {
 } from './approval-identity.web';
 import { ApprovalInfoBadge } from './approval-info-badge.web';
 import { approvalContentInsetStyle, approvalInset } from './approval-spacing.web';
+import { approvalInkFocusRing } from './approval-surface.web';
 import { ApprovalTooltip } from './approval-tooltip.web';
 import type {
   ApprovalNamedAccount,
@@ -27,18 +28,20 @@ import type {
 const identityTextMinWidth = '152px';
 const identityTextStyle = { flexBasis: identityTextMinWidth };
 const headerStyle = { ...approvalContentInsetStyle, paddingBottom: approvalInset };
-const detailsButton = css({
-  display: 'inline-flex',
-  alignItems: 'flex-start',
-  gap: 'space.01',
-  minWidth: 0,
-  maxWidth: '100%',
-  textStyle: 'label.02',
-  textAlign: 'left',
-  cursor: 'pointer',
-  '&[data-reported] span': { color: 'red.action-primary-default' },
-  _focusVisible: { outline: '2px solid', outlineColor: 'ink.text-primary' },
-});
+const detailsButton = cx(
+  css({
+    display: 'inline-flex',
+    alignItems: 'flex-start',
+    gap: 'space.01',
+    minWidth: 0,
+    maxWidth: '100%',
+    textStyle: 'label.02',
+    textAlign: 'left',
+    cursor: 'pointer',
+    '&[data-reported] span': { color: 'red.action-primary-default' },
+  }),
+  approvalInkFocusRing
+);
 const originName = css({ flex: '0 1 auto', minWidth: 0, maxWidth: '100%', textStyle: 'label.02' });
 const leatherName = 'Leather';
 

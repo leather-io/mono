@@ -36,8 +36,7 @@ import {
   type ApprovalRecipientName,
   ApprovalRecipientNameBlock,
 } from './approval-recipient-name.web';
-import { approvalFieldPaddingStyle } from './approval-spacing.web';
-import { approvalDimmedDigits } from './approval-surface.web';
+import { approvalDimmedDigits, approvalFieldPaddingStyle } from './approval-surface.web';
 import { readHighlightedCharacters } from './approval-text.utils.shared';
 import type { ApprovalIdentityContext, ApprovalLines } from './approval.types.shared';
 

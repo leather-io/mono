@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 import { Stack, styled } from 'leather-styles/jsx';
 
 import { approvalCompactRowsStyle } from './approval-spacing.web';
-import { approvalFieldDividers } from './approval-surface.web';
+import { approvalFieldDividers, approvalHiddenFieldDividers } from './approval-surface.web';
 
 interface ApprovalDetailGroupsProps {
   children: ReactNode;
@@ -15,8 +15,8 @@ export function ApprovalDetailGroups({ children }: ApprovalDetailGroupsProps) {
       gap="space.05"
       style={approvalCompactRowsStyle}
       py="space.02"
+      className={approvalHiddenFieldDividers}
       css={{
-        '--approval-field-divider-color': 'token(colors.ink.border-transparent)',
         '& > * + * > h3': { paddingTop: 'space.02' },
         '& > * + *': {
           position: 'relative',

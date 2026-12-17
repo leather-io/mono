@@ -1,9 +1,10 @@
 import type { ReactNode } from 'react';
 
-import { css } from 'leather-styles/css';
+import { css, cx } from 'leather-styles/css';
 
 import { Pressable } from '../pressable/pressable.web';
 import { ApprovalBadge } from './approval-badge.web';
+import { approvalInkFocusRing } from './approval-surface.web';
 import { ApprovalTooltip } from './approval-tooltip.web';
 
 interface ApprovalInfoBadgeProps {
@@ -26,16 +27,18 @@ export function ApprovalInfoBadge({
       <Pressable
         type="button"
         aria-label={label}
-        className={css({
-          display: 'inline-flex',
-          flexShrink: 0,
-          minHeight: '24px',
-          my: '-2px',
-          alignItems: 'center',
-          borderRadius: 'round',
-          cursor: 'pointer',
-          _focusVisible: { outline: '2px solid', outlineColor: 'ink.text-primary' },
-        })}
+        className={cx(
+          css({
+            display: 'inline-flex',
+            flexShrink: 0,
+            minHeight: '24px',
+            my: '-2px',
+            alignItems: 'center',
+            borderRadius: 'round',
+            cursor: 'pointer',
+          }),
+          approvalInkFocusRing
+        )}
       >
         {badge}
       </Pressable>

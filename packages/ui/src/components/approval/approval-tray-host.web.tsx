@@ -13,13 +13,16 @@ import {
   useState,
 } from 'react';
 
-const trayKeySettleMs = 600;
-const trayQuietMs = 600;
+import { approvalReviewTimeMs, isPressQuiet } from './approval-confirm.shared';
+
+const trayKeySettleMs = approvalReviewTimeMs;
 const trayPressGuardMs = 1500;
 const trayPressLinkMs = 350;
 const trayPressDriftPx = 16;
 const trayPointMarginPx = 24;
 const traySelector = '[data-approval-tray]';
+
+export const approvalTrayMark = { 'data-approval-tray': '' };
 const trayControlSelector = 'button, a, input, [role=radio]';
 const trayClosingControlSelector = 'button:not([role=radio]), a';
 
@@ -42,17 +45,13 @@ interface TrayQuietTimes {
   lastAcceptedAt?: number;
 }
 
-function isTrayQuiet(lastAt: number | undefined, now: number) {
-  return lastAt === undefined || now - lastAt >= trayQuietMs;
-}
-
 function readTrayEventTime() {
   return window.event?.timeStamp ?? performance.now();
 }
 
 function takeTrayPress(times: TrayQuietTimes, now: number, isDismiss: boolean, canFire: boolean) {
   const lastAt = isDismiss ? times.lastAcceptedAt : times.lastPressAt;
-  const isAccepted = canFire && isTrayQuiet(lastAt, now);
+  const isAccepted = canFire && isPressQuiet(lastAt, now);
   times.lastPressAt = now;
   if (isAccepted) times.lastAcceptedAt = now;
   return isAccepted;

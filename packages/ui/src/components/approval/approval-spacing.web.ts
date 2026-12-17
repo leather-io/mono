@@ -16,8 +16,6 @@ export const approvalSectionGapStyle = { rowGap: approvalSectionGap };
 export const approvalCompactRowsStyle: ApprovalSpacingStyle = {
   '--approval-label-value-gap': approvalCompactGap,
 };
-
-export const approvalFieldPaddingStyle = {
-  paddingBlockStart: `var(--approval-field-padding-start, ${token.var('spacing.space.02')})`,
-  paddingBlockEnd: `var(--approval-field-padding-end, ${token.var('spacing.space.02')})`,
+export const approvalLabelValueGapStyle = {
+  rowGap: `var(--approval-label-value-gap, ${approvalSectionGap})`,
 };

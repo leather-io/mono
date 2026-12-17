@@ -38,7 +38,7 @@ import {
 import { hasVisibleCharacter } from './approval-format.shared';
 import { useApprovalLaunching } from './approval-launch-state.web';
 import { readReducedMotion, usePrefersReducedMotion } from './approval-reduced-motion.web';
-import { approvalInteractiveTrigger } from './approval-surface.web';
+import { approvalFocusRing, approvalInteractiveTrigger } from './approval-surface.web';
 import { ApprovalSwitchRow } from './approval-switch-row.web';
 import { isActivationKey, isInsideBox } from './approval-tray-host.web';
 
@@ -81,32 +81,34 @@ export function ApprovalWrappingButton(props: ButtonProps) {
   );
 }
 
+export function useArmedAfter(key: string, delayMs: number, isEnabled: boolean) {
+  const [armedKey, setArmedKey] = useState<string | undefined>();
+  useEffect(() => {
+    setArmedKey(undefined);
+    if (!isEnabled) return undefined;
+    const timeout = window.setTimeout(() => setArmedKey(key), delayMs);
+    return () => window.clearTimeout(timeout);
+  }, [key, delayMs, isEnabled]);
+  return isEnabled && armedKey === key;
+}
+
 export function useApprovalReviewTime(reviewKey: string, canConfirm: boolean) {
   const ref = useRef<HTMLButtonElement>(null);
   const isLaunching = useApprovalLaunching();
   const isEnabled = canConfirm && !isLaunching;
-  const [armedKey, setArmedKey] = useState<string | undefined>();
   const [round, setRound] = useState(0);
   const firedRound = useRef<number | undefined>(undefined);
   const key = JSON.stringify([isEnabled, round, reviewKey]);
+  const isArmed = useArmedAfter(key, approvalReviewTimeMs, isEnabled);
   useEffect(() => {
-    setArmedKey(undefined);
-    if (!isEnabled) return undefined;
     const button = ref.current;
-    const animation =
-      button && !readReducedMotion()
-        ? button.animate([{ opacity: guardStartOpacity }, { opacity: 1 }], {
-            duration: approvalReviewTimeMs,
-            easing: 'ease-out',
-          })
-        : undefined;
-    const timeout = window.setTimeout(() => setArmedKey(key), approvalReviewTimeMs);
-    return () => {
-      window.clearTimeout(timeout);
-      animation?.cancel();
-    };
+    if (!isEnabled || !button || readReducedMotion()) return undefined;
+    const animation = button.animate([{ opacity: guardStartOpacity }, { opacity: 1 }], {
+      duration: approvalReviewTimeMs,
+      easing: 'ease-out',
+    });
+    return () => animation.cancel();
   }, [key, isEnabled]);
-  const isArmed = isEnabled && armedKey === key;
   return {
     ref,
     isArmed,
@@ -432,10 +434,7 @@ function RetypeField({ confirmation, requestKey, messageId }: RetypeFieldProps) 
           letterSpacing="0.16em"
           _placeholder={{ color: 'ink.text-non-interactive' }}
           _focus={{ outline: 'none', borderColor: 'ink.action-primary-default' }}
-          _focusVisible={{
-            outline: '2px solid {colors.blue.action-primary-default}',
-            outlineOffset: '2px',
-          }}
+          className={approvalFocusRing}
           style={{ width: retypeInputWidth }}
           placeholder={'·'.repeat(length)}
           onKeyDown={(event: KeyboardEvent<HTMLInputElement>) => {

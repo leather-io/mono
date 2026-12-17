@@ -9,7 +9,7 @@ import {
   useRef,
 } from 'react';
 
-import { css } from 'leather-styles/css';
+import { css, cx } from 'leather-styles/css';
 import { Box, Flex, Stack, styled } from 'leather-styles/jsx';
 
 import { CheckmarkIcon } from '../../icons/checkmark-icon.web';
@@ -19,6 +19,7 @@ import { ApprovalBadge } from './approval-badge.web';
 import { hasVisibleCharacter, isPrintableAscii } from './approval-format.shared';
 import { ApprovalAccountSummary } from './approval-identity.web';
 import { approvalContentInsetStyle } from './approval-spacing.web';
+import { approvalInsetFocusRing } from './approval-surface.web';
 import { ApprovalTray, showInTrayBody } from './approval-tray.web';
 import type { ApprovalNamedAccount } from './approval.types.shared';
 
@@ -44,19 +45,17 @@ const moveKeys = new Set([
   'PageDown',
 ]);
 
-const accountOption = css({
-  display: 'block',
-  width: '100%',
-  textAlign: 'left',
-  cursor: 'pointer',
-  outline: 'none',
-  _focusVisible: {
-    outline: '2px solid {colors.blue.action-primary-default}',
-    outlineOffset: '-2px',
-  },
-  '&:not(:disabled):hover': { bg: 'ink.component-background-hover' },
-  '&:disabled': { cursor: 'not-allowed' },
-});
+const accountOption = cx(
+  css({
+    display: 'block',
+    width: '100%',
+    textAlign: 'left',
+    cursor: 'pointer',
+    '&:not(:disabled):hover': { bg: 'ink.component-background-hover' },
+    '&:disabled': { cursor: 'not-allowed' },
+  }),
+  approvalInsetFocusRing
+);
 
 const ledgerMark = css({
   display: 'inline-flex',

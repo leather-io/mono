@@ -1,10 +1,11 @@
 import { type ReactNode, useLayoutEffect, useRef, useState } from 'react';
 
-import { css } from 'leather-styles/css';
+import { css, cx } from 'leather-styles/css';
 import { styled } from 'leather-styles/jsx';
 
 import { Pressable } from '../pressable/pressable.web';
 import { ApprovalMoreBadge } from './approval-badge.web';
+import { approvalInkFocusRing } from './approval-surface.web';
 import { ApprovalTooltip } from './approval-tooltip.web';
 
 interface ApprovalOriginDisclosureProps {
@@ -81,17 +82,19 @@ export function ApprovalOriginDisclosure({
       <Pressable
         type="button"
         aria-label={`Full site address: ${origin}`}
-        className={css({
-          display: 'block',
-          width: '100%',
-          minHeight: '24px',
-          my: '-2px',
-          py: '2px',
-          textAlign: 'left',
-          textStyle: 'label.02',
-          cursor: 'pointer',
-          _focusVisible: { outline: '2px solid', outlineColor: 'ink.text-primary' },
-        })}
+        className={cx(
+          css({
+            display: 'block',
+            width: '100%',
+            minHeight: '24px',
+            my: '-2px',
+            py: '2px',
+            textAlign: 'left',
+            textStyle: 'label.02',
+            cursor: 'pointer',
+          }),
+          approvalInkFocusRing
+        )}
       >
         {shortened}
       </Pressable>

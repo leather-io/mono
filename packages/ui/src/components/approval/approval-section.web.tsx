@@ -29,7 +29,14 @@ import {
   approvalSectionGap,
   approvalSectionGapStyle,
 } from './approval-spacing.web';
-import { approvalFieldDividers, approvalGroupSurface } from './approval-surface.web';
+import {
+  approvalExternalHeadingMark,
+  approvalFieldDividers,
+  approvalGroupSurface,
+  approvalSectionBeforeStyle,
+  approvalSectionBoundary,
+  approvalSectionMark,
+} from './approval-surface.web';
 import { useTactileRise } from './approval-tactile-motion.web';
 import type { ApprovalGuaranteeKind } from './approval.types.shared';
 
@@ -37,24 +44,9 @@ const noDisclosureLabel = 'Details';
 const limitsLabel = 'Limits';
 const sectionSpacing = {
   ...approvalContentInsetStyle,
-  paddingBlockStart: `var(--approval-section-before, ${approvalSectionGap})`,
+  ...approvalSectionBeforeStyle,
   paddingBlockEnd: approvalSectionGap,
 };
-const sectionBoundary = css({
-  overflowWrap: 'anywhere',
-  '--approval-note-inset': '0px',
-  '[data-approval-section] + &': {
-    '--approval-section-before': '0px',
-    '&[data-external-heading]': {
-      '--approval-section-before': 'token(spacing.space.03)',
-    },
-  },
-  '[data-approval-callout] + &': {
-    '--approval-section-before': 'token(spacing.space.05)',
-  },
-
-  '& button': { scrollMarginBlock: 'token(spacing.space.01)' },
-});
 const groupInset = css({
   paddingInline: 'clamp(0px, calc((100% - 70px) / 2), token(spacing.space.04))',
 });
@@ -291,12 +283,12 @@ function SectionFrame({
   const shownLabel = isHeadingHidden ? undefined : label;
   return (
     <styled.section
-      data-approval-section=""
-      data-external-heading={shownLabel ? '' : undefined}
+      {...approvalSectionMark}
+      {...(shownLabel ? approvalExternalHeadingMark : undefined)}
       aria-labelledby={shownLabel ? headingId : undefined}
       aria-label={shownLabel ? undefined : label}
       style={sectionSpacing}
-      className={sectionBoundary}
+      className={approvalSectionBoundary}
     >
       <Heading id={headingId} level={headingLevel} label={shownLabel} trailing={trailing} />
       <Stack style={approvalSectionGapStyle}>{children}</Stack>
@@ -446,10 +438,10 @@ function DisclosureSection({
   const blockStyle = { ...approvalSectionGapStyle, paddingTop: approvalSectionGap };
   return (
     <styled.section
-      data-approval-section=""
+      {...approvalSectionMark}
       aria-labelledby={headingId}
       style={sectionSpacing}
-      className={sectionBoundary}
+      className={approvalSectionBoundary}
     >
       <Tag>
         <Pressable

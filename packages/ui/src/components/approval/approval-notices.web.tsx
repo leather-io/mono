@@ -14,7 +14,7 @@ import { Callout } from '../callout/callout.web';
 import { Pressable } from '../pressable/pressable.web';
 import { ApprovalExplanation } from './approval-explanation.web';
 import { StatementLane } from './approval-primitives.web';
-import { approvalInset } from './approval-spacing.web';
+import { approvalCalloutMark, approvalNoteInsetStyle } from './approval-surface.web';
 import type { ApprovalGuaranteeKind, ApprovalPermissionKind } from './approval.types.shared';
 
 const guaranteeLabel: Record<ApprovalGuaranteeKind, string> = {
@@ -144,12 +144,7 @@ interface ApprovalNoteProps {
 
 export function ApprovalNote({ children, icon = 'info' }: ApprovalNoteProps) {
   return (
-    <Flex
-      gap="space.02"
-      alignItems="flex-start"
-      style={{ paddingInline: `var(--approval-note-inset, ${approvalInset})` }}
-      py="space.02"
-    >
+    <Flex gap="space.02" alignItems="flex-start" style={approvalNoteInsetStyle} py="space.02">
       <Box pt="2px" flexShrink={0} lineHeight={0}>
         {icon === 'shield' ? (
           <ShieldIcon variant="small" color="ink.text-subdued" />
@@ -178,7 +173,7 @@ export function ApprovalCallout({ variant = 'default', ...props }: ApprovalCallo
       {...props}
       variant={variant}
       icon={variantIcon()}
-      data-approval-callout=""
+      {...approvalCalloutMark}
       css={{
         '& > div': { paddingInline: 'token(spacing.space.05)' },
       }}

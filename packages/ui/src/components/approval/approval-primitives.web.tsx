@@ -4,7 +4,8 @@ import { css, cx } from 'leather-styles/css';
 import { Box, Flex, Stack, styled } from 'leather-styles/jsx';
 
 import { Flag } from '../flag/flag.web';
-import { approvalSectionGap } from './approval-spacing.web';
+import { approvalLabelValueGapStyle } from './approval-spacing.web';
+import { approvalFocusRing } from './approval-surface.web';
 import { tactilePress } from './approval-tactile-motion.web';
 
 const approvalInteractiveSurface = css({
@@ -25,16 +26,10 @@ const approvalInteractiveSurface = css({
 
 export const approvalFilledRow = cx(approvalInteractiveSurface, tactilePress);
 
-const approvalPressableBase = css({
-  display: 'block',
-  width: '100%',
-  textAlign: 'left',
-  outline: 'none',
-  _focusVisible: {
-    outline: '2px solid {colors.blue.action-primary-default}',
-    outlineOffset: '2px',
-  },
-});
+const approvalPressableBase = cx(
+  css({ display: 'block', width: '100%', textAlign: 'left' }),
+  approvalFocusRing
+);
 
 export const approvalPressableRow = cx(approvalFilledRow, approvalPressableBase);
 
@@ -44,16 +39,7 @@ export const approvalPressableGroupedRow = cx(
 );
 
 export function ApprovalLabeledRow({ style, ...props }: ComponentProps<typeof Stack>) {
-  return (
-    <Stack
-      minWidth={0}
-      {...props}
-      style={{
-        rowGap: `var(--approval-label-value-gap, ${approvalSectionGap})`,
-        ...style,
-      }}
-    />
-  );
+  return <Stack minWidth={0} {...props} style={{ ...approvalLabelValueGapStyle, ...style }} />;
 }
 
 interface ApprovalLabelRowProps {

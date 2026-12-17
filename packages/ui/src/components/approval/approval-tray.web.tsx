@@ -21,6 +21,7 @@ import { approvalReviewTimeMs, guardStartOpacity } from './approval-confirm.shar
 import {
   ApprovalWrappingButton,
   approvalFooterActionStyle,
+  useArmedAfter,
   useFreshKeyPress,
 } from './approval-confirm.web';
 import { hasVisibleCharacter } from './approval-format.shared';
@@ -30,8 +31,13 @@ import {
   approvalInset,
   approvalSectionGap,
 } from './approval-spacing.web';
-import { approvalVisibleScrollbar } from './approval-surface.web';
-import { type ApprovalTrayHost, holdEvent, useApprovalTrayHost } from './approval-tray-host.web';
+import { approvalInsetFocusRing, approvalVisibleScrollbar } from './approval-surface.web';
+import {
+  type ApprovalTrayHost,
+  approvalTrayMark,
+  holdEvent,
+  useApprovalTrayHost,
+} from './approval-tray-host.web';
 
 const traySlideMs = 260;
 const trayArmMs = traySlideMs + approvalReviewTimeMs;
@@ -55,12 +61,6 @@ const trayMotion = css({
     },
   },
 });
-
-const focusRingStyle = {
-  outline: '2px solid {colors.blue.action-primary-default}',
-  outlineOffset: '-2px',
-};
-const focusRing = css({ outline: 'none', _focusVisible: focusRingStyle });
 
 const trayWaitFade = css({
   _motionSafe: { transition: 'opacity 150ms ease-out' },
@@ -224,7 +224,6 @@ function TrayContent({
   const { register } = host;
   const [mode, setMode] = useState<TrayMode>('fit');
   const [isOverflowing, setIsOverflowing] = useState(false);
-  const [armedTitle, setArmedTitle] = useState<string>();
   const shownTitle = hasVisibleCharacter(title) ? title : noTrayTitleLabel;
 
   useLayoutEffect(() => {
@@ -265,14 +264,6 @@ function TrayContent({
   }, [mode]);
 
   useEffect(() => {
-    const timer = window.setTimeout(() => setArmedTitle(title), trayArmMs);
-    return () => {
-      window.clearTimeout(timer);
-      setArmedTitle(undefined);
-    };
-  }, [title]);
-
-  useEffect(() => {
     const titleElement = titleRef.current;
     titleElement?.focus({ preventScroll: true });
     const frame = window.requestAnimationFrame(() => {
@@ -287,12 +278,12 @@ function TrayContent({
     if (host.accept(true, true)) onDismiss();
   }
 
-  const isArmed = armedTitle === title;
+  const isArmed = useArmedAfter(title, trayArmMs, true);
   const isPage = mode === 'page';
   const isFilling = isTall || mode === 'full';
 
   return (
-    <Box className={trayMotion} data-approval-tray="">
+    <Box className={trayMotion} {...approvalTrayMark}>
       <Sheet
         variant="contained-drawer"
         isShowing
@@ -328,7 +319,7 @@ function TrayContent({
               minWidth={0}
               textStyle="label.01"
               overflowWrap="anywhere"
-              className={focusRing}
+              className={approvalInsetFocusRing}
               style={trayTitleStyle}
             >
               {shownTitle}
@@ -338,7 +329,7 @@ function TrayContent({
               aria-label="Close"
               flexShrink={0}
               marginLeft="auto"
-              _focusVisible={focusRingStyle}
+              className={approvalInsetFocusRing}
               onClick={dismiss}
             />
           </Flex>
@@ -354,7 +345,7 @@ function TrayContent({
             tabIndex={isOverflowing && !isPage ? 0 : undefined}
             data-approval-tray-body=""
             data-approval-tray-scroller={isPage ? undefined : ''}
-            className={cx(approvalVisibleScrollbar, focusRing)}
+            className={cx(approvalVisibleScrollbar, approvalInsetFocusRing)}
             onClickCapture={isArmed ? undefined : holdEvent}
             onKeyDownCapture={(event: KeyboardEvent) => {
               if (!isArmed && event.key !== 'Tab') holdEvent(event);

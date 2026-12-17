@@ -1,8 +1,9 @@
 import type { ReactNode } from 'react';
 
-import { css } from 'leather-styles/css';
+import { css, cx } from 'leather-styles/css';
 
 import { Pressable } from '../pressable/pressable.web';
+import { approvalInkFocusRing } from './approval-surface.web';
 import { ApprovalTooltip } from './approval-tooltip.web';
 
 type ApprovalExplanationKind = 'caution' | 'estimate';
@@ -23,15 +24,17 @@ export function ApprovalExplanation({ kind, children }: ApprovalExplanationProps
     <ApprovalTooltip content={children}>
       <Pressable
         type="button"
-        className={css({
-          textStyle: isEstimate ? 'label.03' : 'caption.01',
-          color: isEstimate ? 'blue.action-primary-default' : 'ink.text-primary',
-          textDecoration: 'underline',
-          textUnderlineOffset: '3px',
-          px: isEstimate ? '0' : 'space.01',
-          cursor: 'pointer',
-          _focusVisible: { outline: '2px solid', outlineColor: 'ink.text-primary' },
-        })}
+        className={cx(
+          css({
+            textStyle: isEstimate ? 'label.03' : 'caption.01',
+            color: isEstimate ? 'blue.action-primary-default' : 'ink.text-primary',
+            textDecoration: 'underline',
+            textUnderlineOffset: '3px',
+            px: isEstimate ? '0' : 'space.01',
+            cursor: 'pointer',
+          }),
+          approvalInkFocusRing
+        )}
       >
         {explanationLabels[kind]}
       </Pressable>

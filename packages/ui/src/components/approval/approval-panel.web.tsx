@@ -5,15 +5,12 @@ import { Box, Flex, Stack, styled } from 'leather-styles/jsx';
 
 import { hasVisibleCharacter } from './approval-format.shared';
 import { useApprovalShellParts } from './approval-shell.web';
-import { approvalGroupSurface, approvalVisibleScrollbar } from './approval-surface.web';
+import {
+  approvalGroupSurface,
+  approvalInsetFocusRing,
+  approvalVisibleScrollbar,
+} from './approval-surface.web';
 
-const focusRing = css({
-  outline: 'none',
-  _focusVisible: {
-    outline: '2px solid {colors.blue.action-primary-default}',
-    outlineOffset: '-2px',
-  },
-});
 const panelScroller = css({
   minWidth: 0,
   whiteSpace: 'break-spaces',
@@ -97,7 +94,7 @@ export function ApprovalPanel({
         role={isScrolling ? 'group' : undefined}
         aria-label={isScrolling ? panelScrollerLabel : undefined}
         tabIndex={isScrolling ? 0 : undefined}
-        className={cx(panelScroller, approvalVisibleScrollbar, focusRing)}
+        className={cx(panelScroller, approvalVisibleScrollbar, approvalInsetFocusRing)}
       >
         {hasText ? children : noPanelTextLabel}
       </Box>
