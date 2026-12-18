@@ -74,7 +74,13 @@ export async function captureScreenshot(
   }
 }
 
-const unsupportedMethods = ['stxGetNetworks', 'stxUpdateProfile', 'open', 'openSwap'];
+const unsupportedMethods = [
+  'stxGetNetworks',
+  'stxUpdateProfile',
+  'stxSignPqVaultAction',
+  'open',
+  'openSwap',
+];
 
 const supportedMethodsLinks = Object.keys(endpoints)
   .filter(method => !unsupportedMethods.includes(method))
