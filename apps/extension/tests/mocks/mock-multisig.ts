@@ -6,7 +6,10 @@ export const exampleMultisigTransactionId = 'multisig-tx-e2e-123';
 export function makeMultisigTransaction(overrides: Record<string, unknown> = {}) {
   return {
     id: exampleMultisigTransactionId,
+    vaultAccountId: 'vault-account-e2e-123',
+    network: 'stx:mainnet',
     status: 'pending',
+    createdAt: '2026-01-01T00:00:00.000Z',
     signatures: [],
     ...overrides,
   };
