@@ -1,0 +1,222 @@
+import {
+  type ReactNode,
+  type RefObject,
+  createContext,
+  useContext,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
+
+import { cx } from 'leather-styles/css';
+import { Box, styled } from 'leather-styles/jsx';
+
+import { hasVisibleCharacter } from './approval-format.shared';
+import { ApprovalLaunchStateProvider } from './approval-launch-state.web';
+import { useApprovalOptions } from './approval-options.web';
+import { approvalContentInsetStyle, approvalInset } from './approval-spacing.web';
+import {
+  approvalFlushNextSection,
+  approvalInsetFocusRing,
+  approvalVisibleScrollbar,
+} from './approval-surface.web';
+import { ApprovalTrayHostProvider, useApprovalTrayGate } from './approval-tray-host.web';
+
+interface ApprovalShellParts {
+  reasonRef?: RefObject<HTMLDivElement | null>;
+  isCovered?: boolean;
+  hasScroller?: boolean;
+}
+
+const ApprovalShellContext = createContext<ApprovalShellParts>({});
+
+export function useApprovalShellParts() {
+  return useContext(ApprovalShellContext);
+}
+
+const bodyFloorPx = 160;
+const pinnedRows = `auto minmax(${bodyFloorPx}px, 1fr) auto`;
+const pageRows = 'auto max-content auto';
+const pinnedBodyStyle = { minHeight: 0 };
+const pageBodyStyle = { minHeight: `${bodyFloorPx}px` };
+const shellSelector = '[data-approval-shell]';
+const bodyLabel = 'Request details';
+const noTitleLabel = 'Review this request';
+const titleInset = { ...approvalContentInsetStyle, paddingBottom: approvalInset };
+
+function isFocusInsideShell() {
+  const active = document.activeElement;
+  return active !== null && active.closest(shellSelector) !== null;
+}
+
+interface ShellFlip {
+  scrollTop: number;
+  hadBodyFocus: boolean;
+}
+
+interface ShellMode {
+  isPage: boolean;
+  heldAtSize?: string;
+  flip?: ShellFlip;
+}
+
+interface ShellBoxes {
+  shell: HTMLElement;
+  body: HTMLElement;
+  headerBox: HTMLElement;
+  footerBox: HTMLElement;
+}
+
+export function pickShellMode(mode: ShellMode, { shell, body, headerBox, footerBox }: ShellBoxes) {
+  const isTooTall =
+    headerBox.offsetHeight + bodyFloorPx + footerBox.offsetHeight > shell.clientHeight;
+  const size = `${shell.offsetWidth}x${shell.offsetHeight}`;
+  if (isTooTall === mode.isPage) return { isPage: mode.isPage, flip: mode.flip };
+  if (mode.heldAtSize === size) return mode;
+  const scroller = mode.isPage ? shell : body;
+  const flip = { scrollTop: scroller.scrollTop, hadBodyFocus: document.activeElement === body };
+  return { isPage: isTooTall, heldAtSize: size, flip };
+}
+
+function restoreView(flip: ShellFlip, isPage: boolean, { shell, body }: ShellBoxes) {
+  const scroller = isPage ? shell : body;
+  const title = body.querySelector('h1');
+  scroller.scrollTop = flip.scrollTop;
+  if (isPage && flip.hadBodyFocus) title?.focus({ preventScroll: true });
+  const active = document.activeElement;
+  if (active === null || active === title || active === body || !shell.contains(active)) return;
+  active.scrollIntoView({ block: 'nearest' });
+}
+
+interface ApprovalShellProps {
+  title: string;
+  header: ReactNode;
+  footer: ReactNode;
+  overlay?: ReactNode;
+  isLaunching?: boolean;
+  children: ReactNode;
+}
+
+export function ApprovalShell({
+  title,
+  header,
+  footer,
+  overlay,
+  isLaunching = false,
+  children,
+}: ApprovalShellProps) {
+  const { isSolo } = useApprovalOptions();
+  const { isCovered, host, handlers, setElement } = useApprovalTrayGate();
+  const isSoloOnMount = useRef(isSolo);
+  const titleId = useId();
+  const titleRef = useRef<HTMLHeadingElement>(null);
+  const reasonRef = useRef<HTMLDivElement>(null);
+  const shellRef = useRef<HTMLElement>(null);
+  const headerRef = useRef<HTMLDivElement>(null);
+  const footerRef = useRef<HTMLDivElement>(null);
+  const bodyRef = useRef<HTMLDivElement>(null);
+  const mode = useRef<ShellMode>({ isPage: false });
+  const [isPage, setIsPage] = useState(false);
+  const parts = useMemo(() => ({ reasonRef, isCovered, hasScroller: true }), [isCovered]);
+
+  function readBoxes() {
+    const shell = shellRef.current;
+    const body = bodyRef.current;
+    const headerBox = headerRef.current;
+    const footerBox = footerRef.current;
+    if (!shell || !body || !headerBox || !footerBox) return undefined;
+    return { shell, body, headerBox, footerBox };
+  }
+
+  useLayoutEffect(() => {
+    const boxes = readBoxes();
+    if (!boxes) return undefined;
+    const observer = new ResizeObserver(() => {
+      mode.current = pickShellMode(mode.current, boxes);
+      setIsPage(mode.current.isPage);
+    });
+    observer.observe(boxes.shell);
+    observer.observe(boxes.headerBox);
+    observer.observe(boxes.footerBox);
+    return () => observer.disconnect();
+  }, []);
+
+  useLayoutEffect(() => {
+    const boxes = readBoxes();
+    if (!boxes) return;
+    const { flip, heldAtSize } = mode.current;
+    mode.current = { isPage: mode.current.isPage, heldAtSize };
+    if (flip) restoreView(flip, isPage, boxes);
+    mode.current = pickShellMode(mode.current, boxes);
+    setIsPage(mode.current.isPage);
+  }, [isPage]);
+
+  useEffect(() => {
+    if (!isSoloOnMount.current || isFocusInsideShell()) return;
+    const target = reasonRef.current ?? titleRef.current;
+    target?.focus({ preventScroll: true });
+  }, []);
+
+  return (
+    <Box ref={setElement} position="relative" height="100%" minHeight="0" {...handlers}>
+      <ApprovalTrayHostProvider value={host}>
+        <ApprovalShellContext.Provider value={parts}>
+          <ApprovalLaunchStateProvider isLaunching={isLaunching || isCovered}>
+            <styled.section
+              ref={shellRef}
+              data-approval-shell=""
+              inert={isCovered}
+              aria-labelledby={titleId}
+              display="grid"
+              gridTemplateColumns="minmax(0, 1fr)"
+              height="100%"
+              overflowY="auto"
+              bg="ink.background-primary"
+              color="ink.text-primary"
+              className={approvalVisibleScrollbar}
+              style={{ gridTemplateRows: isPage ? pageRows : pinnedRows }}
+            >
+              <Box ref={headerRef} gridRow="1" minWidth={0}>
+                {header}
+              </Box>
+              <Box
+                ref={bodyRef}
+                gridRow="2"
+                minWidth={0}
+                overflowY={isPage ? 'visible' : 'auto'}
+                style={isPage ? pageBodyStyle : pinnedBodyStyle}
+                pb="space.06"
+                scrollPaddingBottom="space.06"
+                role="group"
+                aria-label={bodyLabel}
+                className={cx(approvalVisibleScrollbar, approvalInsetFocusRing)}
+                tabIndex={isPage ? undefined : 0}
+              >
+                <Box style={titleInset} className={approvalFlushNextSection}>
+                  <styled.h1
+                    id={titleId}
+                    ref={titleRef}
+                    tabIndex={-1}
+                    className={approvalInsetFocusRing}
+                    textStyle="heading.03"
+                    overflowWrap="anywhere"
+                  >
+                    {hasVisibleCharacter(title) ? title : noTitleLabel}
+                  </styled.h1>
+                </Box>
+                {children}
+              </Box>
+              <Box ref={footerRef} gridRow="3" minWidth={0}>
+                {footer}
+              </Box>
+            </styled.section>
+          </ApprovalLaunchStateProvider>
+        </ApprovalShellContext.Provider>
+        {overlay}
+      </ApprovalTrayHostProvider>
+    </Box>
+  );
+}
