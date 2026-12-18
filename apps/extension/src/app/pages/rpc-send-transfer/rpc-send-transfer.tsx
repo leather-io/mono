@@ -21,7 +21,7 @@ import { TransactionWrapper } from '@app/components/rpc-transaction-request/tran
 import { SpendSourcesApproverRows } from '@app/components/spend-sources/spend-sources-approver-rows';
 import { SpendSourcesTaprootCallout } from '@app/components/spend-sources/spend-sources-taproot-callout';
 import { FeeEditor } from '@app/features/fee-editor/fee-editor';
-import { useFeeEditorContext } from '@app/features/fee-editor/fee-editor.context';
+import { useFeeEditorContextWithOptionalFees } from '@app/features/fee-editor/fee-editor.context';
 import { SigningAccountCard } from '@app/features/rpc-stacks-transaction-request/signing-account-card/signing-account-card';
 import { useBreakOnNonCompliantEntity } from '@app/query/common/compliance-checker/compliance-checker.query';
 import { useCurrentAccountId } from '@app/store/accounts/account';
@@ -36,7 +36,7 @@ export function RpcSendTransfer() {
   const currentAccount = useCurrentAccountId();
   const policy = useCurrentPolicy();
   const { availableBalance, isLoadingFees, marketData, onUserActivatesFeeEditor, selectedFee } =
-    useFeeEditorContext();
+    useFeeEditorContextWithOptionalFees();
   const { recipients, recipientAddresses, amount, broadcast, origin, isLoadingBalance, tabId } =
     useRpcSendTransferContext();
 
@@ -44,12 +44,12 @@ export function RpcSendTransfer() {
 
   useBreakOnNonCompliantEntity('rpc_send_transfer', recipientAddresses);
 
-  const isInsufficientBalance = availableBalance.amount.isLessThan(amount.amount);
   const isBitcoinPolicy = policy?.chain === 'bitcoin';
   const isSignOnly = !broadcast && !isBitcoinPolicy;
   const generatedTx = useRpcSendTransferTx();
   const unsignedTx = generatedTx.tx;
-  const { approverActions, isBroadcasting, isSubmitted } = useRpcSendTransferActions(generatedTx);
+  const { approverActions, isBroadcasting, isInsufficientBalance, isSubmitted } =
+    useRpcSendTransferActions(generatedTx);
   const showOverlay = isBroadcasting || isSubmitted;
 
   const spendSources = useMemo(() => {
@@ -102,7 +102,7 @@ export function RpcSendTransfer() {
             isSponsored={false}
             marketData={marketData}
             onEditFee={onUserActivatesFeeEditor}
-            selectedFee={selectedFee}
+            selectedFee={selectedFee ?? null}
           />
         </Box>
         <Approver.Actions actions={approverActions}>

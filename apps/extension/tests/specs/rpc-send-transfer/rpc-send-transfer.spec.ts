@@ -16,7 +16,10 @@ import {
   mockTaprootUtxo,
 } from '@tests/mocks/mock-mixed-utxos';
 import { makeBitcoinPolicy, policyStateOverrides } from '@tests/mocks/mock-policies';
-import { mockFundedBitcoinAddressUtxos } from '@tests/mocks/mock-utxos';
+import {
+  mockFundedBitcoinAddressUtxos,
+  mockTestnetTestAccountEmptyUtxosRequests,
+} from '@tests/mocks/mock-utxos';
 import {
   getConnectedTestAppPermissionsState,
   testFingerprint,
@@ -24,7 +27,7 @@ import {
 import { SendCryptoAssetSelectors } from '@tests/selectors/send.selectors';
 
 import { BITCOIN_API_BASE_URL_TESTNET4 } from '@leather.io/models';
-import { type RpcParams, type sendTransfer } from '@leather.io/rpc';
+import { RpcErrorCode, type RpcParams, type sendTransfer } from '@leather.io/rpc';
 import { assertExistence, truncateMiddle } from '@leather.io/utils';
 
 import { test } from '../../fixtures/fixtures';
@@ -178,6 +181,37 @@ test.describe('RPC: sendTransfer', () => {
       },
     });
     test.expect(broadcastCalls).toHaveLength(0);
+  });
+
+  test('that an unfundable request shows insufficient funds and returns an error', async ({
+    page,
+    context,
+  }) => {
+    await mockTestnetTestAccountEmptyUtxosRequests(context);
+
+    const resultPromise = openSendTransfer(page)(baseParams);
+    const popup = await context.waitForEvent('page');
+
+    await test
+      .expect(popup.getByText('Available balance insufficient'))
+      .toBeVisible({ timeout: 15_000 });
+    await test.expect(popup.getByRole('button', { name: 'Approve' })).toBeDisabled();
+    await test.expect(popup.getByRole('button', { name: 'Cancel' })).toBeEnabled();
+    await test.expect(popup.getByText('Leather has crashed', { exact: false })).toHaveCount(0);
+
+    const result = await resultPromise;
+    await popup.close();
+
+    assertExistence(result, 'Expected result');
+    delete result.id;
+
+    test.expect(result).toEqual({
+      jsonrpc: '2.0',
+      error: {
+        code: RpcErrorCode.INTERNAL_ERROR,
+        message: 'Insufficient funds',
+      },
+    });
   });
 
   test('that the request can be cancelled', async ({ page, context }) => {

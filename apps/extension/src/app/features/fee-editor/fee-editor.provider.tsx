@@ -16,9 +16,10 @@ import {
 
 interface FeeEditorProviderProps extends HasChildren {
   availableBalance: Money;
-  fees: Fees;
+  fees: Fees | undefined;
   feeType: FeeType;
   getCustomFee(rate: number): Fee;
+  isInsufficientFunds?: boolean;
   isLoadingFees: boolean;
   isSponsored: boolean;
   marketData: MarketData;
@@ -30,22 +31,24 @@ export function FeeEditorProvider({
   fees,
   feeType,
   getCustomFee,
+  isInsufficientFunds = false,
   isLoadingFees,
   isSponsored,
   marketData,
   onGoBack,
 }: FeeEditorProviderProps) {
-  const defaultFee = fees.standard;
-  const defaultCustomFee = fees.custom.feeRate?.toString() || fees.custom.feeValue?.toString();
+  const defaultFee = fees?.standard;
+  const defaultCustomFee = fees?.custom.feeRate?.toString() || fees?.custom.feeValue?.toString();
 
-  const [loadedFee, setLoadedFee] = useState<Fee>(defaultFee);
-  const [selectedFee, setSelectedFee] = useState<Fee>(defaultFee);
+  const [loadedFee, setLoadedFee] = useState<Fee | undefined>(defaultFee);
+  const [selectedFee, setSelectedFee] = useState<Fee | undefined>(defaultFee);
   const [customFee, setCustomFee] = useState(defaultCustomFee);
   const navigate = useNavigate();
 
   return (
     <FeeEditorContext.Provider
       value={{
+        isInsufficientFunds,
         isLoadingFees,
         isSponsored,
         availableBalance,
