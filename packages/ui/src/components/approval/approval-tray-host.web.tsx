@@ -5,6 +5,7 @@ import {
   type SyntheticEvent,
   createContext,
   useCallback,
+  useContext,
   useEffect,
   useLayoutEffect,
   useMemo,
@@ -20,10 +21,12 @@ const trayPressLinkMs = 350;
 const trayPressDriftPx = 16;
 const trayPointMarginPx = 24;
 const traySelector = '[data-approval-tray]';
+
+export const approvalTrayMark = { 'data-approval-tray': '' };
 const trayControlSelector = 'button, a, input, [role=radio]';
 const trayClosingControlSelector = 'button:not([role=radio]), a';
 
-interface ApprovalTrayHost {
+export interface ApprovalTrayHost {
   element: HTMLElement | null;
   register(readReturnTarget: () => HTMLElement | null): () => void;
   accept(isDismiss: boolean, canFire: boolean): boolean;
@@ -32,6 +35,10 @@ interface ApprovalTrayHost {
 const ApprovalTrayHostContext = createContext<ApprovalTrayHost | undefined>(undefined);
 
 export const ApprovalTrayHostProvider = ApprovalTrayHostContext.Provider;
+
+export function useApprovalTrayHost() {
+  return useContext(ApprovalTrayHostContext);
+}
 
 interface TrayQuietTimes {
   lastPressAt?: number;
@@ -157,7 +164,7 @@ function shouldDropFreshKey(close: TrayClose, event: ReactKeyboardEvent, now: nu
   return isActivationKey(event.key) && event.target === close.returnTarget;
 }
 
-function holdEvent(event: SyntheticEvent) {
+export function holdEvent(event: SyntheticEvent) {
   event.preventDefault();
   event.stopPropagation();
 }

@@ -396,7 +396,7 @@ interface ApprovalAccountSummaryProps {
 const pickerBodyMinWidth = '96px';
 const cardAddressSeparator = '·';
 
-function ApprovalAccountSummary({
+export function ApprovalAccountSummary({
   account,
   bitcoinAddress,
   badge,
