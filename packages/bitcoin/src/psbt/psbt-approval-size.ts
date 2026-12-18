@@ -2,10 +2,10 @@ import { isNumber } from '@leather.io/utils';
 
 import type {
   PsbtApprovalAccountMatch,
+  PsbtApprovalFacts,
   PsbtApprovalFeeRate,
   PsbtApprovalInputReading,
-  PsbtApprovalReading,
-  PsbtApprovalSizedInput,
+  PsbtApprovalPlannedInput,
 } from './psbt-approval-reading.types';
 import { sighashDefault } from './psbt-approval-sighash';
 
@@ -53,7 +53,7 @@ function getLeafWitnessWeights(match: PsbtApprovalAccountMatch) {
   );
 }
 
-function getPlannedWeight({ spend, sighash, reading }: PsbtApprovalSizedInput) {
+function getPlannedWeight({ spend, sighash, reading }: PsbtApprovalPlannedInput) {
   if (spend.kind === 'native-segwit') {
     const isNativeProven = reading.prevout?.source === 'previous-transaction';
     return (
@@ -71,7 +71,7 @@ function getPlannedWeight({ spend, sighash, reading }: PsbtApprovalSizedInput) {
   return Math.max(0, ...keyPathWeights, ...knownLeafWeights);
 }
 
-function getPlannedMinimumWeight({ spend }: PsbtApprovalSizedInput) {
+function getPlannedMinimumWeight({ spend }: PsbtApprovalPlannedInput) {
   if (spend.kind === 'native-segwit') return minNativeSegwitWitnessWeight;
   return spend.keyPath === 'standard'
     ? taprootKeyPathWitnessWeight
@@ -124,8 +124,8 @@ function toCeilingSatsPerVbyte(fee: bigint, weight: number) {
 }
 
 interface EstimateFeeRateArgs {
-  reading: PsbtApprovalReading;
-  planned: PsbtApprovalSizedInput[];
+  reading: PsbtApprovalFacts;
+  planned: PsbtApprovalPlannedInput[];
   fee: bigint | null;
 }
 

@@ -1,6 +1,10 @@
-import { bytesToHex, hexToBytes } from '@stacks/common';
+import { hexToBytes } from '@stacks/common';
 
-import { type PsbtApprovalAccountKeys, toXOnlyAccountKey } from '@leather.io/bitcoin';
+import {
+  type PsbtApprovalAccountKeys,
+  type PsbtApprovalWalletUtxo,
+  maxMoneySats,
+} from '@leather.io/bitcoin';
 import { isEvenLengthHex } from '@leather.io/utils';
 
 import type {
@@ -11,11 +15,9 @@ import type {
   BitcoinPsbtApprovalContext,
   BitcoinPsbtApprovalFailure,
   BitcoinPsbtSignable,
-  BitcoinSigningKey,
   BitcoinWalletUtxo,
 } from './bitcoin-psbt-approval.types';
 
-export const maxMoneySats = 21_000_000n * 100_000_000n;
 const transactionIdHex = /^[0-9a-f]{64}$/;
 const maxWalletUtxos = 100_000;
 export const maxSignIndexes = 10_000;
@@ -46,19 +48,6 @@ export function parseAccountKeys(
   return pass({ nativeSegwit: nativeSegwit.value, taproot: taproot.value });
 }
 
-export type SigningKeys = Record<BitcoinSigningKey, string | null>;
-
-function toKeyHex(key: Uint8Array | null) {
-  return key ? bytesToHex(key) : null;
-}
-
-export function toSigningKeys({ nativeSegwit, taproot }: PsbtApprovalAccountKeys): SigningKeys {
-  return {
-    'native-segwit': toKeyHex(nativeSegwit),
-    taproot: toKeyHex(taproot && toXOnlyAccountKey(taproot)),
-  };
-}
-
 interface BitcoinApprovalExtras {
   bitcoinNetwork: BitcoinPsbtApprovalContext['bitcoinNetwork'];
   accountKeys: BitcoinAccountKeys;
@@ -77,14 +66,7 @@ export interface BitcoinApprovalModel {
   warningReason: BitcoinApprovalWarningReason;
 }
 
-export interface WalletUtxo {
-  sats: bigint;
-  scriptHex: string;
-}
-
-export type WalletUtxos = Map<string, WalletUtxo>;
-
-export function toOutpointKey(txid: string, vout: number) {
+function toOutpointKey(txid: string, vout: number) {
   return `${txid}:${vout}`;
 }
 
@@ -99,18 +81,19 @@ function isValidWalletUtxo(utxo: BitcoinWalletUtxo) {
   );
 }
 
-export function parseWalletUtxos(utxos: BitcoinWalletUtxo[]): Checked<WalletUtxos> {
+export function parseWalletUtxos(utxos: BitcoinWalletUtxo[]): Checked<PsbtApprovalWalletUtxo[]> {
   if (utxos.length > maxWalletUtxos || !utxos.every(isValidWalletUtxo))
     return fail('invalid-wallet-utxos');
-  const byOutpoint: WalletUtxos = new Map();
+  const byOutpoint = new Map<string, PsbtApprovalWalletUtxo>();
   const isConsistent = utxos.every(utxo => {
-    const key = toOutpointKey(utxo.txid.toLowerCase(), utxo.vout);
-    const value = { sats: utxo.sats, scriptHex: utxo.script.toLowerCase() };
+    const txid = utxo.txid.toLowerCase();
+    const value = { txid, vout: utxo.vout, sats: utxo.sats, scriptHex: utxo.script.toLowerCase() };
+    const key = toOutpointKey(txid, utxo.vout);
     const existing = byOutpoint.get(key);
     byOutpoint.set(key, value);
     return !existing || (existing.sats === value.sats && existing.scriptHex === value.scriptHex);
   });
-  return isConsistent ? pass(byOutpoint) : fail('invalid-wallet-utxos');
+  return isConsistent ? pass([...byOutpoint.values()]) : fail('invalid-wallet-utxos');
 }
 
 export function parsePreviousTransactions(transactions: string[]): Checked<Uint8Array[]> {

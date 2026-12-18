@@ -4,16 +4,18 @@ import { RawPSBTV0 } from '@scure/btc-signer/psbt';
 import { bytesToHex, hexToBytes } from '@stacks/common';
 import fc from 'fast-check';
 
-import type { PsbtApprovalInputStatus } from '@leather.io/bitcoin';
+import type {
+  PsbtApprovalInputAmount as BitcoinApprovalAmount,
+  PsbtApprovalInputOwner as BitcoinApprovalOwner,
+  PsbtApprovalTotal as BitcoinApprovalTotal,
+  PsbtApprovalSigningKey as BitcoinSigningKey,
+  PsbtApprovalInputStatus,
+} from '@leather.io/bitcoin';
 
 import { createBitcoinPsbtApproval } from './bitcoin-psbt-approval';
 import type {
-  BitcoinApprovalAmount,
-  BitcoinApprovalOwner,
-  BitcoinApprovalTotal,
   BitcoinPsbtApproval,
   BitcoinPsbtApprovalContext,
-  BitcoinSigningKey,
 } from './bitcoin-psbt-approval.types';
 
 export const accountNativeSegwitKey =

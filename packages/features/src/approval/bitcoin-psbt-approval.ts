@@ -1,67 +1,74 @@
 import { type PsbtApprovalReading, readPsbtForApproval } from '@leather.io/bitcoin';
+import {
+  DEFAULT_MAX_RAW_TX_FEE_RATE_SATS_PER_VBYTE,
+  DEFAULT_TRANSACTION_MAXFEE_SATS,
+  MAX_FEE_RATE_MULTIPLIER,
+} from '@leather.io/constants';
 
 import { createApproval } from './approval-model';
 import type {
+  BitcoinApprovalInput,
+  BitcoinApprovalOutput,
+  BitcoinApprovalWarningReason,
   BitcoinPsbtApprovalContext,
   BitcoinPsbtApprovalResult,
-  BitcoinPsbtSignable,
-  BitcoinSigningInput,
 } from './bitcoin-psbt-approval.types';
 import {
   type BitcoinApprovalModel,
   copyBitcoinExtras,
-  maxMoneySats,
   parseAccountKeys,
   parsePreviousTransactions,
   parseWalletUtxos,
   toReferenceFeeRate,
-  toSigningKeys,
 } from './bitcoin-psbt-context';
-import { getInputFacts, toApprovalInputs } from './bitcoin-psbt-inputs';
+import { isTruncatedScript } from './bitcoin-psbt-display';
+import { toApprovalInputs } from './bitcoin-psbt-inputs';
 import { toApprovalOutputs } from './bitcoin-psbt-outputs';
-import { type PlannedInput, getBinding, getSigningPlan } from './bitcoin-psbt-plan';
-import { getBlockReasons, getWarningReasons } from './bitcoin-psbt-reasons';
-import { type BitcoinPsbtRequest, parseBitcoinPsbtRequest } from './bitcoin-psbt-request';
-import { getTotals } from './bitcoin-psbt-totals';
+import { parseBitcoinPsbtRequest } from './bitcoin-psbt-request';
 import { getTransaction } from './bitcoin-psbt-transaction';
 
-function hasValidAmounts(reading: PsbtApprovalReading) {
-  const outputTotal = reading.outputs.reduce((total, output) => total + output.amount, 0n);
-  const inputTotal = reading.inputs.reduce(
-    (total, input) => total + (input.prevout?.amount ?? 0n),
-    0n
+function exceedsFeeLimits(
+  { fee, feeRate }: PsbtApprovalReading['totals'],
+  referenceFeeRate: number | null
+) {
+  if (fee.status === 'known' && fee.sats > BigInt(DEFAULT_TRANSACTION_MAXFEE_SATS)) return true;
+  if (feeRate.status !== 'bounded') return false;
+  if (feeRate.atMostSatsPerVbyte > DEFAULT_MAX_RAW_TX_FEE_RATE_SATS_PER_VBYTE) return true;
+  return (
+    referenceFeeRate !== null &&
+    feeRate.atMostSatsPerVbyte > referenceFeeRate * MAX_FEE_RATE_MULTIPLIER
   );
-  return outputTotal <= maxMoneySats && inputTotal <= maxMoneySats;
 }
 
-function toSigningInput(input: PlannedInput): BitcoinSigningInput {
-  if (input.spend.kind === 'native-segwit')
-    return {
-      index: input.index,
-      key: 'native-segwit',
-      publicKey: input.publicKey,
-      supplyInternalKey: false,
-      sighashType: input.sighash,
-      taprootKeyPath: false,
-      leafHashes: [],
-    };
-  return {
-    index: input.index,
-    key: 'taproot',
-    publicKey: input.publicKey,
-    supplyInternalKey: input.spend.keyPath !== 'none' && !input.hasInternalKey,
-    sighashType: input.sighash,
-    taprootKeyPath: input.spend.keyPath !== 'none',
-    leafHashes: input.spend.leaves.map(leaf => leaf.leafHash),
-  };
+function isHighFee({ totals }: PsbtApprovalReading, referenceFeeRate: number | null) {
+  const { accountOutflow } = totals;
+  const isReceiving = accountOutflow.status === 'known' && accountOutflow.direction === 'receives';
+  return !isReceiving && exceedsFeeLimits(totals, referenceFeeRate);
 }
 
-function toSignable(request: BitcoinPsbtRequest, planned: PlannedInput[]): BitcoinPsbtSignable {
-  return {
-    psbtHex: request.psbtHex,
-    inputsToSign: planned.map(toSigningInput),
-    broadcast: request.broadcast,
-  };
+function hasTruncatedValue(inputs: BitcoinApprovalInput[], outputs: BitcoinApprovalOutput[]) {
+  return (
+    outputs.some(output => isTruncatedScript(output.script)) ||
+    inputs.some(
+      input =>
+        (input.prevout !== null && isTruncatedScript(input.prevout.script)) ||
+        (input.spend?.kind === 'taproot' && input.spend.leaves.some(leaf => leaf.script.truncated))
+    )
+  );
+}
+
+interface WarningArgs {
+  reading: PsbtApprovalReading;
+  inputs: BitcoinApprovalInput[];
+  outputs: BitcoinApprovalOutput[];
+  referenceFeeRate: number | null;
+}
+
+function getWarningReasons({ reading, inputs, outputs, referenceFeeRate }: WarningArgs) {
+  const reasons: BitcoinApprovalWarningReason[] = [...reading.cautions];
+  if (isHighFee(reading, referenceFeeRate)) reasons.push('high-fee');
+  if (hasTruncatedValue(inputs, outputs)) reasons.push('truncated-value');
+  return reasons;
 }
 
 export function createBitcoinPsbtApproval(
@@ -78,57 +85,48 @@ export function createBitcoinPsbtApproval(
     if (!walletUtxos.ok) return walletUtxos;
     const previousTransactions = parsePreviousTransactions(shown.previousTransactions);
     if (!previousTransactions.ok) return previousTransactions;
-    const read = readPsbtForApproval({
-      psbt: request.psbt,
-      network: shown.bitcoinNetwork,
+    const result = readPsbtForApproval(request.psbt, {
+      signingAccount: shown.signingAccount,
+      network: shown.network,
+      bitcoinNetwork: shown.bitcoinNetwork,
       accountKeys: accountKeys.value,
+      walletUtxos: walletUtxos.value,
       previousTransactions: previousTransactions.value,
+      signAtIndex: request.signAtIndex,
+      allowedSighash: request.allowedSighash,
+      broadcast: request.broadcast,
+      requestedDescriptor: request.descriptor,
+      requestedNetwork: request.network,
+      requestedAccount: request.account,
     });
-    if (!read.ok) return read;
-    const { reading } = read;
-    if (reading.inputs.length === 0 || reading.outputs.length === 0)
-      return { ok: false, reason: 'empty-transaction' };
-    if (!hasValidAmounts(reading)) return { ok: false, reason: 'invalid-amount' };
-
-    const plan = getSigningPlan(
-      reading.inputs,
-      request.signAtIndex,
-      walletUtxos.value,
-      toSigningKeys(accountKeys.value)
-    );
-    const binding = getBinding(plan.planned);
-    const facts = getInputFacts(reading, binding, walletUtxos.value);
-    const inputs = toApprovalInputs(reading, binding, facts);
-    const outputs = toApprovalOutputs(reading, binding);
-    const { totals, isAccountUnknown, hasSharedPlan, isHighFee, signedFee } = getTotals({
-      reading,
-      facts,
-      outputs,
-      binding,
-      referenceFeeRate: toReferenceFeeRate(shown.referenceFeeRate),
-    });
+    if (!result.ok) return result;
+    const { reading } = result;
+    const inputs = toApprovalInputs(reading);
+    const outputs = toApprovalOutputs(reading);
     return {
       ok: true,
       findings: {
-        blockReasons: getBlockReasons({ reading, request, shown, plan, facts, fee: signedFee }),
+        blockReasons: reading.refusals,
         warningReasons: getWarningReasons({
-          planned: plan.planned,
+          reading,
           inputs,
           outputs,
-          isAccountUnknown,
-          hasSharedPlan,
-          isHighFee,
+          referenceFeeRate: toReferenceFeeRate(shown.referenceFeeRate),
         }),
-        signable: toSignable(request, plan.planned),
+        signable: reading.signable && {
+          psbtHex: request.psbtHex,
+          inputsToSign: reading.signable.inputsToSign,
+          broadcast: request.broadcast,
+        },
         toApproval(base) {
           return {
             ...base,
             bitcoinNetwork: shown.bitcoinNetwork,
             accountAddresses: reading.accountAddresses,
-            transaction: getTransaction(reading, binding, facts),
+            transaction: getTransaction(reading),
             inputs,
             outputs,
-            totals,
+            totals: reading.totals,
             broadcast: request.broadcast,
           };
         },

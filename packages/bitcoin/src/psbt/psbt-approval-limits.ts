@@ -6,3 +6,4 @@ export const maxVerifiedLeaves = 256;
 export const maxPreviousTransactions = 1_000;
 export const maxPreviousTransactionBytes = 4_000_000;
 export const maxPreviousTransactionsBytes = 8_000_000;
+export const maxMoneySats = 21_000_000n * 100_000_000n;

@@ -5,7 +5,7 @@ import { isNumber, readHexInput } from '@leather.io/utils';
 
 import { type Checked, fail, maxSignIndexes, pass } from './bitcoin-psbt-context';
 
-export interface BitcoinPsbtRequest {
+interface BitcoinPsbtRequest {
   psbt: Uint8Array;
   psbtHex: string;
   signAtIndex: number[] | null;

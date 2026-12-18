@@ -1,4 +1,5 @@
 import {
+  type PsbtApprovalBinding,
   type PsbtApprovalReading,
   commitsToAllOutputs,
   commitsToSameIndexOutput,
@@ -9,9 +10,8 @@ import type {
   BitcoinApprovalOutputCommitment,
 } from './bitcoin-psbt-approval.types';
 import { toBitcoinApprovalScript } from './bitcoin-psbt-display';
-import type { Binding } from './bitcoin-psbt-plan';
 
-function getOutputCommitments(binding: Binding, outputCount: number) {
+function getOutputCommitments(binding: PsbtApprovalBinding, outputCount: number) {
   const committingAll = binding.planned.filter(input => commitsToAllOutputs(input.sighash)).length;
   const singleIndexes = new Set(
     binding.planned
@@ -25,8 +25,8 @@ function getOutputCommitments(binding: Binding, outputCount: number) {
   });
 }
 
-export function toApprovalOutputs(reading: PsbtApprovalReading, binding: Binding) {
-  const commitments = getOutputCommitments(binding, reading.outputs.length);
+export function toApprovalOutputs(reading: PsbtApprovalReading) {
+  const commitments = getOutputCommitments(reading.binding, reading.outputs.length);
   return reading.outputs.map(
     (output, index): BitcoinApprovalOutput => ({
       index,

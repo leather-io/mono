@@ -1,42 +1,42 @@
-import {
-  type PsbtApprovalAccountMatch,
-  type PsbtApprovalInputReading,
-  commitsToAllOutputs,
-  getEffectiveSighash,
-  isAnyoneCanPay,
-} from '@leather.io/bitcoin';
+import { bytesToHex } from '@noble/hashes/utils';
 
-import type { BitcoinApprovalSpend } from './bitcoin-psbt-approval.types';
-import { type SigningKeys, type WalletUtxos, toOutpointKey } from './bitcoin-psbt-context';
-import { toBitcoinApprovalHex } from './bitcoin-psbt-display';
+import { toXOnlyAccountKey } from './psbt-approval-account-scripts';
+import type {
+  PsbtApprovalAccountKeys,
+  PsbtApprovalAccountMatch,
+  PsbtApprovalBinding,
+  PsbtApprovalInputReading,
+  PsbtApprovalPlannedInput,
+  PsbtApprovalSigningInput,
+  PsbtApprovalSigningKey,
+  PsbtApprovalSpend,
+} from './psbt-approval-reading.types';
+import { commitsToAllOutputs, getEffectiveSighash, isAnyoneCanPay } from './psbt-approval-sighash';
+import { type WalletUtxos, toOutpointKey } from './psbt-approval-wallet-utxos';
 
-export function toSpend(match: PsbtApprovalAccountMatch): BitcoinApprovalSpend | null {
-  if (match.kind === 'native-segwit') return { kind: 'native-segwit' };
-  if (match.kind !== 'taproot') return null;
+type SigningKeys = Record<PsbtApprovalSigningKey, string | null>;
+
+function toKeyHex(key: Uint8Array | null) {
+  return key ? bytesToHex(key) : null;
+}
+
+export function toSigningKeys({ nativeSegwit, taproot }: PsbtApprovalAccountKeys): SigningKeys {
   return {
-    kind: 'taproot',
-    keyPath: match.keyPath,
-    leaves: match.leaves.map(leaf => ({
-      script: toBitcoinApprovalHex(leaf.scriptHex),
-      leafVersion: leaf.leafVersion,
-      leafHash: leaf.leafHash,
-    })),
+    'native-segwit': toKeyHex(nativeSegwit),
+    taproot: toKeyHex(taproot && toXOnlyAccountKey(taproot)),
   };
 }
 
-export interface PlannedInput {
-  index: number;
-  reading: PsbtApprovalInputReading;
-  spend: BitcoinApprovalSpend;
-  publicKey: string;
-  sighash: number;
-  hasInternalKey: boolean;
+export function toSpend(match: PsbtApprovalAccountMatch): PsbtApprovalSpend | null {
+  if (match.kind === 'native-segwit') return { kind: 'native-segwit' };
+  if (match.kind !== 'taproot') return null;
+  return { kind: 'taproot', keyPath: match.keyPath, leaves: match.leaves };
 }
 
 export type UnsignableInput = 'out-of-range' | 'not-owned' | 'finalized' | 'data-missing';
 
 export interface SigningPlan {
-  planned: PlannedInput[];
+  planned: PsbtApprovalPlannedInput[];
   unsignable: UnsignableInput[];
 }
 
@@ -44,7 +44,7 @@ function planInput(
   reading: PsbtApprovalInputReading,
   index: number,
   signingKeys: SigningKeys
-): PlannedInput | null {
+): PsbtApprovalPlannedInput | null {
   const spend = toSpend(reading.accountMatch);
   const publicKey = spend && signingKeys[spend.kind];
   if (!spend || !publicKey || reading.status === 'finalized') return null;
@@ -93,19 +93,11 @@ export function getSigningPlan(
   };
 }
 
-function bindsEveryInput(input: PlannedInput) {
+function bindsEveryInput(input: PsbtApprovalPlannedInput) {
   return input.spend.kind === 'taproot' && !isAnyoneCanPay(input.sighash);
 }
 
-export interface Binding {
-  planned: PlannedInput[];
-  allBindEveryInput: boolean;
-  bindsInputSet: boolean;
-  bindsAllOutputs: boolean;
-  bindsSequences: boolean;
-}
-
-export function getBinding(planned: PlannedInput[]): Binding {
+export function getBinding(planned: PsbtApprovalPlannedInput[]): PsbtApprovalBinding {
   const hasPlan = planned.length > 0;
   return {
     planned,
@@ -119,5 +111,27 @@ export function getBinding(planned: PlannedInput[]): Binding {
           !isAnyoneCanPay(input.sighash) &&
           (input.spend.kind === 'taproot' || commitsToAllOutputs(input.sighash))
       ),
+  };
+}
+
+export function toSigningInput(input: PsbtApprovalPlannedInput): PsbtApprovalSigningInput {
+  if (input.spend.kind === 'native-segwit')
+    return {
+      index: input.index,
+      key: 'native-segwit',
+      publicKey: input.publicKey,
+      supplyInternalKey: false,
+      sighashType: input.sighash,
+      taprootKeyPath: false,
+      leafHashes: [],
+    };
+  return {
+    index: input.index,
+    key: 'taproot',
+    publicKey: input.publicKey,
+    supplyInternalKey: input.spend.keyPath !== 'none' && !input.hasInternalKey,
+    sighashType: input.sighash,
+    taprootKeyPath: input.spend.keyPath !== 'none',
+    leafHashes: input.spend.leaves.map(leaf => leaf.leafHash),
   };
 }

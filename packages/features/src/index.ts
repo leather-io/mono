@@ -114,8 +114,6 @@ export type {
 export { createStacksTransactionApproval } from './approval/stacks-transaction-approval';
 export type {
   BitcoinAccountKeys,
-  BitcoinApprovalAmount,
-  BitcoinApprovalAmountSource,
   BitcoinApprovalBlockReason,
   BitcoinApprovalData,
   BitcoinApprovalHex,
@@ -124,19 +122,14 @@ export type {
   BitcoinApprovalLeaf,
   BitcoinApprovalLockTime,
   BitcoinApprovalOutput,
-  BitcoinApprovalOwner,
   BitcoinApprovalPrevout,
   BitcoinApprovalOutputCommitment,
-  BitcoinApprovalFlowDirection,
-  BitcoinApprovalOutflow,
   BitcoinApprovalOutputOwner,
   BitcoinApprovalRelativeLock,
   BitcoinApprovalReplacementSignal,
   BitcoinWalletUtxo,
   BitcoinApprovalScript,
   BitcoinApprovalSpend,
-  BitcoinApprovalTotal,
-  BitcoinApprovalTotals,
   BitcoinApprovalTransaction,
   BitcoinApprovalWarningReason,
   BitcoinPsbtApproval,
@@ -144,7 +137,5 @@ export type {
   BitcoinPsbtApprovalFailure,
   BitcoinPsbtApprovalResult,
   BitcoinPsbtSignable,
-  BitcoinSigningInput,
-  BitcoinSigningKey,
 } from './approval/bitcoin-psbt-approval.types';
 export { createBitcoinPsbtApproval } from './approval/bitcoin-psbt-approval';

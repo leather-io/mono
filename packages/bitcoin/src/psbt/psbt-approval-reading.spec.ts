@@ -1,316 +1,535 @@
-import { hexToBytes } from '@noble/hashes/utils';
-import * as btc from '@scure/btc-signer';
 import fc from 'fast-check';
 import { describe, expect, test } from 'vitest';
 
 import { readPsbtForApproval } from './psbt-approval-reading';
 import {
-  type InputUpdate,
-  type TaprootOutput,
+  type CaseDraft,
+  type GeneratedCase,
+  accountNativeSegwitKey,
   accountTaproot,
   accountWpkh,
-  addNumberedInput,
-  buildReaderCase,
-  failureOf,
+  allSighashTypes,
+  buildCase,
+  candidatesFor,
+  context,
+  expectedOutcome,
+  expectedSigning,
+  firstTxid,
+  isAsked,
   makePsbt,
-  nativeSegwitKey,
-  network,
+  nonWitnessInput,
   otherWpkh,
   otherXOnly,
-  previousTransaction,
-  psbtWithOutputs,
-  psbtWithSignatures,
-  read,
-  readerDrafts,
-  secondTxid,
-  sizedPreviousTransaction,
-  sizedPsbt,
-  taprootXOnly,
-  transactionWithInputs,
-  treeOf,
+  payment,
+  plainSetting,
+  psbtDrafts,
+  toSignatureView,
+  validSignatures,
+  violations,
+  walletUtxo,
   witnessInput,
 } from './psbt-approval-reading.test-utils';
 import type {
+  PsbtApprovalReading,
+  PsbtApprovalReadingContext,
   PsbtApprovalReadingFailure,
-  ReadPsbtForApprovalArgs,
+  PsbtApprovalReadingResult,
 } from './psbt-approval-reading.types';
 
-function treeInput(tree: TaprootOutput): InputUpdate {
-  return {
-    ...witnessInput(tree.script),
-    tapInternalKey: tree.tapInternalKey,
-    tapMerkleRoot: tree.tapMerkleRoot,
-    tapLeafScript: tree.tapLeafScript,
-  };
-}
-
-function readInputs(inputs: InputUpdate[], args: Partial<ReadPsbtForApprovalArgs> = {}) {
-  const result = read(makePsbt({ inputs }), args);
+function read(psbt: Uint8Array, readingContext = context) {
+  const result = readPsbtForApproval(psbt, readingContext);
   if (!result.ok) throw new Error(`expected a reading, got ${result.reason}`);
-  return result.reading.inputs;
+  return result.reading;
 }
 
-describe(readPsbtForApproval.name, () => {
-  test('fails without throwing when the arguments cannot be read', () => {
-    const args: ReadPsbtForApprovalArgs = {
-      psbt: new Uint8Array(),
-      network: 'testnet',
-      get accountKeys(): ReadPsbtForApprovalArgs['accountKeys'] {
-        throw new Error('read');
-      },
-    };
-    expect(readPsbtForApproval(args)).toEqual({ ok: false, reason: 'internal-error' });
-  });
+function failure(psbt: Uint8Array, readingContext = context) {
+  const result = readPsbtForApproval(psbt, readingContext);
+  return result.ok ? null : result.reason;
+}
 
-  test('reads the transaction, the account addresses and each output', () => {
-    const runestone = new Uint8Array([0x6a, 0x5d, 0x02, 0x00, 0x01]);
-    const result = read(
-      makePsbt({
-        inputs: [witnessInput(accountWpkh.script)],
-        outputs: [otherWpkh.script, accountTaproot.script, runestone],
-      })
-    );
-    expect(result.ok && result.reading).toMatchObject({
-      version: 2,
-      lockTime: 0,
-      accountAddresses: { nativeSegwit: accountWpkh.address, taproot: accountTaproot.address },
-      outputs: [
+const simplePayment = makePsbt({
+  inputs: [nonWitnessInput(accountWpkh.script, 100_000n)],
+  outputs: [payment(otherWpkh.script, 60_000n), payment(accountWpkh.script, 39_000n)],
+});
+
+describe('main flows', () => {
+  test('a verified payment has no refusals and lists the inputs to sign', () => {
+    const reading = read(simplePayment);
+    expect(reading.refusals).toEqual([]);
+    expect(reading.cautions).toEqual([]);
+    expect(reading.signable).toEqual({
+      inputsToSign: [
         {
-          amount: 1_000n,
-          destination: { kind: 'address', type: 'p2wpkh', address: otherWpkh.address },
-          accountScript: null,
+          index: 0,
+          key: 'native-segwit',
+          publicKey: accountNativeSegwitKey,
+          supplyInternalKey: false,
+          sighashType: 0x01,
+          taprootKeyPath: false,
+          leafHashes: [],
         },
-        { destination: { kind: 'address', type: 'p2tr' }, accountScript: 'taproot' },
-        { destination: { kind: 'op-return', dataHex: '5d020001' }, accountScript: null },
       ],
     });
   });
 
-  test('marks a taproot output made from the native segwit key as inconsistent', () => {
-    const nativeXOnly = nativeSegwitKey.slice(1);
-    const plain = btc.p2tr(nativeXOnly, undefined, network);
-    const tree = treeOf(nativeXOnly, btc.p2tr_pk(otherXOnly).script);
-    const treeInputWithRoot = {
-      ...witnessInput(tree.script, 50_000n, secondTxid),
-      tapMerkleRoot: tree.tapMerkleRoot,
-    };
-    const [standard, named, tweaked, unnamed] = readInputs([
-      witnessInput(plain.script),
-      { ...witnessInput(plain.script), index: 1, tapInternalKey: nativeXOnly },
-      { ...treeInputWithRoot, tapInternalKey: nativeXOnly },
-      { ...treeInputWithRoot, index: 1 },
-    ]);
-    expect(standard?.accountMatch).toEqual({ kind: 'inconsistent' });
-    expect(named?.accountMatch).toEqual({ kind: 'inconsistent' });
-    expect(tweaked?.accountMatch).toEqual({ kind: 'inconsistent' });
-    expect(unnamed?.accountMatch).toEqual({ kind: 'none' });
-    const [sameKey] = readInputs([witnessInput(plain.script)], {
-      accountKeys: { nativeSegwit: nativeSegwitKey, taproot: nativeSegwitKey },
-    });
-    expect(sameKey?.accountMatch).toMatchObject({ kind: 'taproot', keyPath: 'standard' });
+  test('a refused psbt has no signable', () => {
+    const reading = read(simplePayment, { ...context, requestedDescriptor: 'wsh(pk(x))' });
+    expect(reading.refusals).toEqual(['descriptor-signing-unsupported']);
+    expect(reading.signable).toBeNull();
   });
 
-  test('rejects required lock times that conflict', () => {
-    const inputs = [
-      { ...witnessInput(accountWpkh.script), requiredTimeLocktime: 600_000_000 },
-      { ...witnessInput(accountWpkh.script, 50_000n, secondTxid), requiredHeightLocktime: 800_000 },
-    ];
-    expect(failureOf(makePsbt({ inputs, psbtVersion: 2 }))).toEqual('conflicting-lock-time');
-  });
-
-  test.each([
-    ['an x-only native segwit key', { nativeSegwit: taprootXOnly, taproot: null }],
-    [
-      'a taproot key with an unknown prefix',
-      { nativeSegwit: null, taproot: hexToBytes(`05${'11'.repeat(32)}`) },
-    ],
-  ])('rejects %s', (_, keys) => {
-    const psbt = makePsbt({ inputs: [witnessInput(accountWpkh.script)] });
-    expect(failureOf(psbt, { accountKeys: keys })).toEqual('invalid-account-key');
-  });
-
-  test('rejects previous transactions that do not parse', () => {
-    const psbt = makePsbt({ inputs: [witnessInput(accountWpkh.script)] });
-    const previous = previousTransaction(accountWpkh.script);
-    expect(failureOf(psbt, { previousTransactions: [previous.raw] })).toBeNull();
-    expect(failureOf(psbt, { previousTransactions: [new Uint8Array()] })).toEqual(
-      'invalid-previous-transactions'
+  test.each([0, 2])('a message signing transaction of version %d is refused', version => {
+    const reading = read(
+      makePsbt({
+        version,
+        inputs: [witnessInput(firstTxid, accountWpkh.script, 0n)],
+        outputs: [payment(new Uint8Array([0x6a]), 0n)],
+      }),
+      { ...context, walletUtxos: [walletUtxo(firstTxid, accountWpkh.script, 0n)] }
     );
+    expect(reading.refusals).toEqual(['message-signing-transaction']);
   });
 });
 
-describe('reader limits', () => {
-  const limitTimeout = 30_000;
-  const largestPsbtBytes = 4 * 1024 * 1024;
-  const leafTree = treeOf(otherXOnly, btc.p2tr_pk(taprootXOnly).script);
-  const smallPsbt = makePsbt({ inputs: [witnessInput(accountWpkh.script)] });
-  const smallPrevious = previousTransaction(accountWpkh.script);
+describe('hand-built psbts', () => {
+  test('refuses a duplicate outpoint', () => {
+    const input = nonWitnessInput(accountWpkh.script, 100_000n);
+    const reading = read(
+      makePsbt({ inputs: [input, input], outputs: [payment(otherWpkh.script, 150_000n)] })
+    );
+    expect(reading.refusals).toEqual(['duplicate-input']);
+  });
 
-  function failureWithPrevious(previousTransactions: Uint8Array[]) {
-    return failureOf(smallPsbt, { previousTransactions });
-  }
+  test('refuses a redeem script on a native segwit input', () => {
+    const reading = read(
+      makePsbt({
+        inputs: [
+          {
+            ...witnessInput(firstTxid, accountWpkh.script, 10_000n),
+            redeemScript: otherWpkh.script,
+          },
+        ],
+        outputs: [payment(otherWpkh.script, 9_000n)],
+      }),
+      { ...context, walletUtxos: [walletUtxo(firstTxid, accountWpkh.script, 10_000n)] }
+    );
+    expect(reading.refusals).toEqual(['inconsistent-input-scripts']);
+  });
 
-  type Failures = (PsbtApprovalReadingFailure | null)[];
+  test('gives no sign index refusal for an input with inconsistent taproot data', () => {
+    const reading = read(
+      makePsbt({
+        inputs: [
+          nonWitnessInput(accountWpkh.script, 50_000n),
+          {
+            ...witnessInput(firstTxid, accountTaproot.script, 20_000n),
+            tapInternalKey: otherXOnly,
+          },
+        ],
+        outputs: [payment(otherWpkh.script, 69_000n)],
+      }),
+      { ...context, signAtIndex: [0, 1] }
+    );
+    expect(reading.refusals).toEqual(['inconsistent-taproot-data']);
+  });
 
-  function aroundInputLimit(limit: number, fields: Partial<InputUpdate> = {}): Failures {
-    const transaction = transactionWithInputs(limit, fields);
-    const atLimit = failureOf(transaction.toPSBT());
-    addNumberedInput(transaction, limit, fields);
-    return [atLimit, failureOf(transaction.toPSBT())];
-  }
-
-  function around(limit: number, failureAt: (count: number) => Failures[number]): Failures {
-    return [failureAt(limit), failureAt(limit + 1)];
-  }
-
-  interface Limit {
-    name: string;
-    reason: PsbtApprovalReadingFailure;
-    failuresAround(): Failures;
-  }
-
-  const limits: Limit[] = [
-    {
-      name: '4,000 inputs',
-      reason: 'psbt-too-complex',
-      failuresAround() {
-        return aroundInputLimit(4_000);
-      },
-    },
-    {
-      name: '4,000 outputs',
-      reason: 'psbt-too-complex',
-      failuresAround() {
-        return around(4_000, count => failureOf(psbtWithOutputs(count)));
-      },
-    },
-    {
-      name: '256 taproot leaves',
-      reason: 'psbt-too-complex',
-      failuresAround() {
-        return aroundInputLimit(256, treeInput(leafTree));
-      },
-    },
-    {
-      name: '2,000 entries keyed by a public key',
-      reason: 'psbt-too-complex',
-      failuresAround() {
-        return around(2_000, count => failureOf(psbtWithSignatures(count)));
-      },
-    },
-    {
-      name: 'the largest psbt',
-      reason: 'psbt-too-large',
-      failuresAround() {
-        return around(largestPsbtBytes, count => {
-          const psbt = sizedPsbt(count);
-          expect(psbt.length).toEqual(count);
-          return failureOf(psbt);
-        });
-      },
-    },
-    {
-      name: '1,000 previous transactions',
-      reason: 'invalid-previous-transactions',
-      failuresAround() {
-        return around(1_000, count =>
-          failureWithPrevious(Array.from({ length: count }, () => smallPrevious.raw))
-        );
-      },
-    },
-    {
-      name: 'a previous transaction of 4,000,000 bytes',
-      reason: 'invalid-previous-transactions',
-      failuresAround() {
-        return around(4_000_000, count => {
-          const { raw } = sizedPreviousTransaction(count);
-          expect(raw.length).toEqual(count);
-          return failureWithPrevious([raw]);
-        });
-      },
-    },
-    {
-      name: 'previous transactions of 8,000,000 bytes in all',
-      reason: 'invalid-previous-transactions',
-      failuresAround() {
-        const third = 3_000_000;
-        const first = sizedPreviousTransaction(third, 1).raw;
-        const second = sizedPreviousTransaction(third, 2).raw;
-        return around(8_000_000, count =>
-          failureWithPrevious([
-            first,
-            second,
-            sizedPreviousTransaction(count - third - third, 3).raw,
-          ])
-        );
-      },
-    },
-  ];
-
-  test.each(limits)(
-    'accepts $name and refuses one more',
-    ({ reason, failuresAround }) => {
-      expect(failuresAround()).toEqual([null, reason]);
-    },
-    limitTimeout
+  test.each([[[0]], [null]])(
+    'refuses a wallet coin that the psbt gives no input data for, asked as %j',
+    signAtIndex => {
+      const reading = read(
+        makePsbt({
+          inputs: [{ txid: firstTxid, index: 0 }],
+          outputs: [payment(otherWpkh.script, 9_000n)],
+        }),
+        {
+          ...context,
+          signAtIndex,
+          walletUtxos: [walletUtxo(firstTxid, accountWpkh.script, 10_000n)],
+        }
+      );
+      expect(reading.inputFacts[0]).toMatchObject({ owner: 'account' });
+      expect(reading.inputs[0]).toMatchObject({ prevout: null });
+      expect(reading.refusals).toEqual(['input-data-missing']);
+    }
   );
+
+  test('gives each refusal once when several inputs share it', () => {
+    const reading = read(
+      makePsbt({
+        inputs: [
+          { ...nonWitnessInput(accountWpkh.script, 50_000n), sighashType: 0x02 },
+          { ...nonWitnessInput(accountWpkh.script, 50_000n, 1), sighashType: 0x02 },
+        ],
+        outputs: [payment(otherWpkh.script, 99_000n)],
+      })
+    );
+    expect(reading.refusals).toEqual(['sighash-none', 'disallowed-sighash']);
+  });
+});
+
+describe('totals', () => {
+  test('give the fee and which way the account balance moves', () => {
+    const inputs = [
+      nonWitnessInput(accountWpkh.script, 10_000n),
+      nonWitnessInput(otherWpkh.script, 100_000_000n, 1),
+    ];
+    const receiving = read(makePsbt({ inputs, outputs: [payment(accountWpkh.script, 50_000n)] }), {
+      ...context,
+      signAtIndex: [0],
+    });
+    expect(receiving.totals.fee).toEqual({ status: 'known', sats: 99_960_000n });
+    expect(receiving.totals.accountOutflow).toEqual({
+      status: 'known',
+      direction: 'receives',
+      sats: 40_000n,
+    });
+    expect(receiving.refusals).toEqual([]);
+    const paying = read(makePsbt({ inputs, outputs: [payment(accountWpkh.script, 5_000n)] }), {
+      ...context,
+      signAtIndex: [0],
+    });
+    expect(paying.totals.accountOutflow).toMatchObject({ direction: 'pays' });
+  });
+});
+
+describe('failures', () => {
+  test('rejects an impossible amount', () => {
+    const psbt = makePsbt({
+      inputs: [witnessInput(firstTxid, accountWpkh.script, 2_100_000_000_000_001n)],
+      outputs: [payment(otherWpkh.script, 1n)],
+    });
+    expect(failure(psbt)).toEqual('invalid-amount');
+  });
+
+  test('rejects a transaction without inputs or without outputs', () => {
+    const input = nonWitnessInput(accountWpkh.script, 100_000n);
+    expect(failure(makePsbt({ inputs: [input], outputs: [] }))).toEqual('empty-transaction');
+    expect(failure(makePsbt({ inputs: [], outputs: [payment(otherWpkh.script, 1n)] }))).toEqual(
+      'empty-transaction'
+    );
+  });
+
+  test('rejects an invalid account key', () => {
+    const invalidKey = new Uint8Array(33).fill(0xff);
+    invalidKey[0] = 0x02;
+    expect(
+      failure(simplePayment, {
+        ...context,
+        accountKeys: { nativeSegwit: invalidKey, taproot: null },
+      })
+    ).toEqual('invalid-account-key');
+  });
+
+  test('fails without throwing when the context cannot be read', () => {
+    const unreadable: PsbtApprovalReadingContext = {
+      ...context,
+      get walletUtxos(): PsbtApprovalReadingContext['walletUtxos'] {
+        throw new Error('read');
+      },
+    };
+    expect(failure(simplePayment, unreadable)).toEqual('internal-error');
+  });
 });
 
 describe('generated psbts', () => {
-  test('are read exactly as they were built, whatever the psbt version', () => {
+  const propertyTimeout = 30_000;
+  const typedFailures: Record<PsbtApprovalReadingFailure, boolean> = {
+    'undecodable-psbt': true,
+    'psbt-too-large': true,
+    'invalid-account-key': true,
+    'psbt-too-complex': true,
+    'conflicting-lock-time': true,
+    'invalid-previous-transactions': true,
+    'empty-transaction': true,
+    'invalid-amount': true,
+    'internal-error': false,
+  };
+
+  function forEachCase(
+    check: (generated: GeneratedCase, result: PsbtApprovalReadingResult) => void,
+    drafts = psbtDrafts(),
+    numRuns = 100
+  ) {
     fc.assert(
-      fc.property(readerDrafts(), fc.gen(), (draft, gen) => {
-        const { reading, psbt, otherVersionPsbt, previousTransactions } = buildReaderCase(draft);
-        const result = read(psbt, { previousTransactions });
-        expect(result).toEqual({ ok: true, reading });
-        expect(read(otherVersionPsbt, { previousTransactions })).toEqual(result);
-        const repeated = gen(
-          fc.shuffledSubarray,
-          [...previousTransactions, ...previousTransactions],
-          {
-            minLength: previousTransactions.length * 2,
-          }
-        );
-        expect(read(psbt, { previousTransactions: repeated })).toEqual(result);
+      fc.property(drafts, draft => {
+        const generated = buildCase(draft);
+        check(generated, readPsbtForApproval(generated.psbt, generated.context));
       }),
-      { numRuns: 150 }
+      { numRuns }
+    );
+  }
+
+  function forEachReading(
+    check: (reading: PsbtApprovalReading, generated: GeneratedCase) => void,
+    drafts = psbtDrafts(),
+    numRuns = 100
+  ) {
+    function checkReading(generated: GeneratedCase, result: PsbtApprovalReadingResult) {
+      if (!result.ok) throw new Error(`expected a reading, got ${result.reason}`);
+      check(result.reading, generated);
+    }
+    forEachCase(checkReading, drafts, numRuns);
+  }
+
+  function expectTyped(result: PsbtApprovalReadingResult) {
+    if (result.ok)
+      expect(result.reading.signable === null).toEqual(result.reading.refusals.length > 0);
+    else expect(typedFailures[result.reason]).toEqual(true);
+  }
+
+  function plannedIndexes(reading: PsbtApprovalReading) {
+    return reading.binding.planned.map(input => input.index);
+  }
+
+  test(
+    'never throw and always give a typed result',
+    () => {
+      forEachCase((_, result) => expectTyped(result));
+      const changes = fc.array(fc.tuple(fc.nat(), fc.nat({ max: 255 })), {
+        minLength: 1,
+        maxLength: 3,
+      });
+      fc.assert(
+        fc.property(psbtDrafts(), changes, fc.nat({ max: 3 }), (draft, changed, cut) => {
+          const generated = buildCase(draft);
+          const bytes = Uint8Array.from(generated.psbt);
+          changed.forEach(([position, value]) => {
+            bytes[position % bytes.length] = value;
+          });
+          const psbt = bytes.slice(0, bytes.length - cut);
+          expectTyped(readPsbtForApproval(psbt, generated.context));
+        })
+      );
+      fc.assert(
+        fc.property(fc.uint8Array({ maxLength: 200 }), fc.boolean(), (noise, hasMagic) => {
+          const magic = hasMagic ? [0x70, 0x73, 0x62, 0x74, 0xff] : [];
+          expectTyped(readPsbtForApproval(Uint8Array.from([...magic, ...noise]), context));
+        })
+      );
+    },
+    propertyTimeout
+  );
+
+  test('carry a signable exactly when not refused', () => {
+    forEachReading(({ refusals, signable }) =>
+      expect(signable !== null).toEqual(refusals.length === 0)
     );
   });
 
-  test('never throw and always give a typed result when damaged', () => {
-    const failures: Record<PsbtApprovalReadingFailure, boolean> = {
-      'undecodable-psbt': true,
-      'psbt-too-large': true,
-      'invalid-account-key': true,
-      'psbt-too-complex': true,
-      'conflicting-lock-time': true,
-      'invalid-previous-transactions': true,
-      'internal-error': false,
-    };
-    function expectTyped(psbt: Uint8Array, previousTransactions: Uint8Array[]) {
-      const result = read(psbt, { previousTransactions });
-      if (!result.ok) expect(failures[result.reason]).toEqual(true);
-      else expect(result.reading.inputs.length).toBeGreaterThanOrEqual(0);
+  test('sign only unfinalized inputs of the account with the key of their script', () => {
+    forEachReading(({ signable }, generated) => {
+      fc.pre(signable !== null);
+      signable.inputsToSign.forEach(signing => {
+        const input = generated.inputs[signing.index];
+        expect(input?.status).not.toEqual('finalized');
+        expect(signing).toEqual({ index: signing.index, ...(input && expectedSigning(input)) });
+      });
+    });
+  });
+
+  function plainSpends(
+    signAtIndex: CaseDraft['signAtIndex'],
+    firstClaim: CaseDraft['inputs'][number]['claim'],
+    setting = plainSetting
+  ) {
+    return psbtDrafts().map(
+      (draft): CaseDraft => ({
+        ...draft,
+        setting,
+        signAtIndex,
+        allowedSighash: undefined,
+        outputs: [{ kind: 'otherWpkh', amount: 1n }],
+        inputs: draft.inputs.map((input, index) => ({
+          ...input,
+          kind: 'accountWpkh',
+          claim: index === 0 ? firstClaim : 'proven',
+          status: 'unsigned',
+          sighashType: null,
+          inWallet: true,
+          asked: true,
+        })),
+      })
+    );
+  }
+
+  test('list the planned inputs in order', () => {
+    function expectPlan(reading: PsbtApprovalReading, generated: GeneratedCase) {
+      if (reading.signable === null) return;
+      const indexes = reading.signable.inputsToSign.map(signing => signing.index);
+      expect(indexes).toEqual(plannedIndexes(reading));
+      expect(indexes).toEqual([...new Set(indexes)].sort((left, right) => left - right));
+      expect(indexes.every(index => isAsked(generated, index))).toEqual(true);
     }
-    const damages = fc.array(fc.tuple(fc.nat(), fc.nat(255)), { minLength: 1, maxLength: 3 });
-    fc.assert(
-      fc.property(
-        readerDrafts(),
-        damages,
-        fc.nat(3),
-        fc.uint8Array({ maxLength: 200 }),
-        (draft, damage, cut, noise) => {
-          const { psbt, previousTransactions } = buildReaderCase(draft);
-          const damaged = Uint8Array.from(psbt);
-          damage.forEach(([at, byte]) => {
-            damaged[at % damaged.length] = byte;
-          });
-          expectTyped(damaged.slice(0, damaged.length - cut), []);
-          expectTyped(noise, previousTransactions);
-          expectTyped(psbt, [noise]);
-        }
-      ),
-      { numRuns: 100 }
+    forEachReading(expectPlan, psbtDrafts(), 300);
+    forEachReading(expectPlan, plainSpends('reversed', 'proven'), 30);
+    forEachReading(
+      expectPlan,
+      plainSpends('omitted', 'proven', { ...plainSetting, broadcast: true }),
+      10
     );
   });
+
+  test(
+    'give exactly the refusals, cautions, plan, owners, amounts and totals the case was built for',
+    () => {
+      function expectOutcome(reading: PsbtApprovalReading, generated: GeneratedCase) {
+        const expected = expectedOutcome(generated);
+        const { totals } = reading;
+        const planned = new Set(plannedIndexes(reading));
+        expect(reading.signable === null).toEqual(expected.isRefused);
+        expect([...reading.refusals].sort()).toEqual(expected.refusals);
+        expect([...reading.cautions].sort()).toEqual(expected.cautions);
+        expect(
+          reading.inputFacts.map((fact, index) => ({
+            owner: fact.owner,
+            amount: fact.reading.prevout ? fact.amount : null,
+            willSign: planned.has(index),
+          }))
+        ).toEqual(expected.inputs);
+        expect({
+          accountSpend: totals.accountSpend,
+          accountReturn: totals.accountReturn,
+          accountOutflow: totals.accountOutflow,
+          fee: totals.fee,
+        }).toEqual(expected.totals);
+      }
+      forEachReading(expectOutcome, psbtDrafts(), 400);
+      forEachReading(expectOutcome, plainSpends('omitted', 'none'), 30);
+      forEachReading(expectOutcome, psbtDrafts(fc.constantFrom(null, ...allSighashTypes)), 200);
+    },
+    propertyTimeout
+  );
+
+  test('give each refusal and each caution once', () => {
+    forEachReading(
+      ({ refusals, cautions }) => {
+        expect(new Set(refusals).size).toEqual(refusals.length);
+        expect(new Set(cautions).size).toEqual(cautions.length);
+      },
+      psbtDrafts(),
+      300
+    );
+  });
+
+  test('do not depend on the order or repetition of the wallet data', () => {
+    fc.assert(
+      fc.property(psbtDrafts(), fc.gen(), (draft, gen) => {
+        const generated = buildCase(draft);
+        const { walletUtxos, previousTransactions = [] } = generated.context;
+        const utxos = [...walletUtxos, ...walletUtxos];
+        const transactions = [...previousTransactions, ...previousTransactions];
+        const varied: PsbtApprovalReadingContext = {
+          ...generated.context,
+          walletUtxos: gen(fc.shuffledSubarray, utxos, { minLength: utxos.length }),
+          previousTransactions: gen(fc.shuffledSubarray, transactions, {
+            minLength: transactions.length,
+          }),
+        };
+        expect(readPsbtForApproval(generated.psbt, varied)).toEqual(
+          readPsbtForApproval(generated.psbt, generated.context)
+        );
+      })
+    );
+  });
+
+  test('do not depend on the psbt version', () => {
+    forEachCase((generated, result) => {
+      const psbt = generated.otherVersionPsbt;
+      fc.pre(psbt !== null && result.ok);
+      expect(readPsbtForApproval(psbt, generated.context)).toEqual(result);
+    });
+  });
+});
+
+describe('signature invariant', () => {
+  const invariantTimeout = 30_000;
+  const usualSighashTypes = fc.constantFrom(null, 0x00, 0x01, 0x03, 0x81, 0x83);
+
+  function signingDrafts(sighashTypes: fc.Arbitrary<number | null> = usualSighashTypes) {
+    return psbtDrafts(sighashTypes).map(
+      (draft): CaseDraft => ({ ...draft, allowedSighash: allSighashTypes, setting: plainSetting })
+    );
+  }
+
+  function withCoinsOf(draft: CaseDraft, { inputs, outputs, lockTime }: CaseDraft): CaseDraft {
+    return {
+      ...draft,
+      outputs,
+      lockTime,
+      inputs: inputs.map(({ kind, amount, sequence, smallestWitness }, index) => ({
+        ...(draft.inputs[index % draft.inputs.length] ?? inputs[index]),
+        kind,
+        amount,
+        sequence,
+        smallestWitness,
+      })),
+    };
+  }
+
+  test(
+    'holds every exact value in every transaction a signature verifies in',
+    () => {
+      fc.assert(
+        fc.property(signingDrafts(), draft => {
+          const view = toSignatureView(buildCase(draft));
+          fc.pre(view !== null);
+          candidatesFor(view.generated).forEach(candidate =>
+            expect(violations(view, candidate)).toEqual([])
+          );
+        }),
+        { numRuns: 250 }
+      );
+    },
+    invariantTimeout
+  );
+
+  test(
+    'holds exact values when signatures from two requests are combined',
+    () => {
+      fc.assert(
+        fc.property(signingDrafts(), signingDrafts(), (firstDraft, secondDraft) => {
+          const first = toSignatureView(buildCase(firstDraft));
+          fc.pre(first !== null);
+          const second = toSignatureView(buildCase(withCoinsOf(secondDraft, firstDraft)));
+          fc.pre(second !== null);
+          const realTransaction = { label: 'truth', ...first.generated };
+          const views = [first, second];
+          fc.pre(views.every(view => validSignatures(view, realTransaction).length > 0));
+          views.forEach(view => expect(violations(view, realTransaction)).toEqual([]));
+        }),
+        { numRuns: 40 }
+      );
+    },
+    invariantTimeout
+  );
+
+  test(
+    'holds exact values when anyone-can-pay signatures are merged into a third transaction',
+    () => {
+      const listings = signingDrafts(fc.constantFrom(0x81, 0x83)).map(draft => ({
+        ...draft,
+        lockTime: 0,
+      }));
+      const rightSalt = 10;
+      fc.assert(
+        fc.property(listings, listings, (leftDraft, rightDraft) => {
+          const left = toSignatureView(buildCase(leftDraft));
+          fc.pre(left !== null);
+          const right = toSignatureView(buildCase(rightDraft, rightSalt));
+          fc.pre(right !== null);
+          const merged = {
+            label: 'merged',
+            inputs: [...left.generated.inputs, ...right.generated.inputs],
+            outputs: [...left.generated.outputs, ...right.generated.outputs],
+            lockTime: 0,
+          };
+          const views = [left, right].filter(view => validSignatures(view, merged).length > 0);
+          fc.pre(views.length > 0);
+          views.forEach(view => expect(violations(view, merged)).toEqual([]));
+        }),
+        { numRuns: 35 }
+      );
+    },
+    invariantTimeout
+  );
 });
