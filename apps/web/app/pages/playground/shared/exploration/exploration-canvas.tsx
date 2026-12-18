@@ -702,7 +702,7 @@ function Overview<V extends string, S extends string>({
         <Stack as="section" gap="space.04" data-overview="today">
           <SheetHeading
             title="Today"
-            meta={recreated ? 'Recreated flow' : 'Screenshots'}
+            meta={recreated ? 'Current flow' : 'Screenshots'}
             onOpen={onOpenToday}
           />
           {recreated ? (

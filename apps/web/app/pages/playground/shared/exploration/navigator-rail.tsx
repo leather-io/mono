@@ -101,7 +101,7 @@ export function NavigatorRail<V extends string, S extends string>({
       data-item="today"
       selected={today}
       onSelect={onSelectToday}
-      title={recreatedToday(config) ? 'Recreated flow' : 'Screenshots'}
+      title={recreatedToday(config) ? 'Current flow' : 'Screenshots'}
       hint={
         recreatedToday(config)
           ? 'The shipped flow, recreated and checked against the captures'
@@ -115,6 +115,7 @@ export function NavigatorRail<V extends string, S extends string>({
         key={id}
         data-item={id}
         selected={!overview && !today && params.variant === id}
+        featured={id === featured}
         onSelect={() => onSelectVariant(id)}
         title={variantTitle(config, id)}
         hint={config.variants[id].module.meta.summary}
