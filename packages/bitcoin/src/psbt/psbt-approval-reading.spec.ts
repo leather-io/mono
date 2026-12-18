@@ -15,6 +15,7 @@ import {
   allSighashTypes,
   buildCase,
   candidatesFor,
+  committedReturn,
   context,
   expectedOutcome,
   expectedSigning,
@@ -146,6 +147,89 @@ describe('hand-built psbts', () => {
     expect(reading.totals).toMatchObject({
       signedSpend: { status: 'known', sats: 100_000n },
       guaranteedReturn: { status: 'known', sats: 39_000n },
+    });
+  });
+
+  test.each([
+    {
+      name: 'all outputs when every signature commits to all',
+      sighashTypes: [0x01, 0x01],
+      sats: 60_546n,
+    },
+    {
+      name: 'the same-index output of a single anyone-can-pay signature beside an all signature',
+      sighashTypes: [0x01, 0x83],
+      sats: 546n,
+    },
+    {
+      name: 'the same-index output of a single signature beside an all signature',
+      sighashTypes: [0x01, 0x03],
+      sats: 546n,
+    },
+    {
+      name: 'the same-index output of a single signature before an all signature',
+      sighashTypes: [0x83, 0x01],
+      sats: 60_000n,
+    },
+    {
+      name: 'the same-index output of a lone single signature',
+      sighashTypes: [0x03],
+      sats: 60_000n,
+    },
+    {
+      name: 'the same-index output of a lone single anyone-can-pay signature',
+      sighashTypes: [0x83],
+      sats: 60_000n,
+    },
+    {
+      name: 'nothing when single signatures commit to different outputs',
+      sighashTypes: [0x03, 0x03],
+      sats: 0n,
+    },
+    {
+      name: 'nothing when single anyone-can-pay signatures commit to different outputs',
+      sighashTypes: [0x83, 0x83],
+      sats: 0n,
+    },
+    {
+      name: 'nothing when the single output belongs to someone else',
+      sighashTypes: [0x01, 0x01, 0x83],
+      sats: 0n,
+    },
+    {
+      name: 'nothing when a signature commits to no outputs',
+      sighashTypes: [0x01, 0x02],
+      sats: 0n,
+    },
+    {
+      name: 'nothing when an anyone-can-pay signature commits to no outputs',
+      sighashTypes: [0x82, 0x01],
+      sats: 0n,
+    },
+  ])('counts as sure to return $name', ({ sighashTypes, sats }) => {
+    const amount = 100_000n;
+    const txids = [firstTxid, 'bb'.repeat(32), 'cc'.repeat(32)].slice(0, sighashTypes.length);
+    const reading = read(
+      makePsbt({
+        inputs: txids.map((txid, index) => ({
+          ...witnessInput(txid, accountWpkh.script, amount),
+          sighashType: sighashTypes[index],
+        })),
+        outputs: [
+          payment(accountWpkh.script, 60_000n),
+          payment(accountTaproot.script, 546n),
+          payment(otherWpkh.script, 1_000n),
+        ],
+      }),
+      {
+        ...context,
+        walletUtxos: txids.map(txid => walletUtxo(txid, accountWpkh.script, amount)),
+        allowedSighash: allSighashTypes,
+      }
+    );
+    expect(reading.totals).toMatchObject({
+      signedSpend: { status: 'known', sats: amount * BigInt(txids.length) },
+      guaranteedReturn: { status: 'known', sats },
     });
   });
 
@@ -362,6 +446,19 @@ describe('generated psbts', () => {
     },
     propertyTimeout
   );
+
+  test('never show a sure return above what any one planned signature commits to', () => {
+    function expectSureReturn(reading: PsbtApprovalReading, generated: GeneratedCase) {
+      const { guaranteedReturn } = reading.totals;
+      const planned = plannedIndexes(reading);
+      expect(guaranteedReturn.status === 'known').toEqual(planned.length > 0);
+      if (guaranteedReturn.status !== 'known') return;
+      const committed = planned.map(index => committedReturn(generated, index));
+      expect(committed.filter(sats => sats < guaranteedReturn.sats)).toEqual([]);
+    }
+    forEachReading(expectSureReturn, psbtDrafts(), 300);
+    forEachReading(expectSureReturn, psbtDrafts(fc.constantFrom(null, ...allSighashTypes)), 300);
+  });
 
   test('do not depend on the order or repetition of the wallet data', () => {
     fc.assert(
