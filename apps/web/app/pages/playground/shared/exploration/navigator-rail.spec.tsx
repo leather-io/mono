@@ -201,13 +201,13 @@ describe('navigator rail', () => {
     expect(screen.getByRole('heading', { name: 'Chosen direction' })).toBeDefined();
     expect(screen.getByText('Variant B')).toBeDefined();
     expect(screen.queryByText('Variant A')).toBeNull();
-    expect(screen.queryByText('Recreated flow')).toBeNull();
+    expect(screen.queryByText('Current flow')).toBeNull();
 
     const group = screen.getByRole('button', { name: /Other explorations/ });
     expect(group.getAttribute('aria-expanded')).toBe('false');
     fireEvent.click(group);
     expect(group.getAttribute('aria-expanded')).toBe('true');
-    expect(screen.getByText('Recreated flow')).toBeDefined();
+    expect(screen.getByText('Current flow')).toBeDefined();
     fireEvent.click(screen.getByText('Variant A'));
     expect(onSelectVariant).toHaveBeenCalledWith('a');
   });

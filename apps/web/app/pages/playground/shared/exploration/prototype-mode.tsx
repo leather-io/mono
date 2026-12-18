@@ -102,6 +102,8 @@ function MarkedFrame({ target, onInterrupt, aside = false, children }: MarkedFra
   );
 }
 
+const controlHeight = '32px';
+
 interface ControlProps {
   label: string;
   title?: string;
@@ -127,8 +129,7 @@ function Control({ label, title, disabled, icon, onClick, children, ...rest }: C
       justifyContent="center"
       gap="space.02"
       flexShrink={0}
-      width={icon ? '32px' : 'auto'}
-      height="32px"
+      style={{ height: controlHeight, width: icon ? controlHeight : 'auto' }}
       px={icon ? '0' : 'space.04'}
       borderWidth={1}
       borderStyle="solid"
@@ -200,7 +201,9 @@ function Segment({ label, options, value, onChange }: SegmentProps) {
     <Flex
       role="group"
       aria-label={label}
-      bg="ink.component-background-pressed"
+      alignItems="center"
+      gap="2px"
+      bg="ink.component-background-default"
       borderRadius="round"
       p="2px"
     >
@@ -212,12 +215,18 @@ function Segment({ label, options, value, onChange }: SegmentProps) {
           aria-pressed={option === value}
           bg={option === value ? 'ink.background-primary' : 'transparent'}
           color={option === value ? 'ink.text-primary' : 'ink.text-secondary'}
+          boxShadow={option === value ? '0 1px 2px rgba(0, 0, 0, 0.12)' : undefined}
           borderRadius="round"
+          alignItems="center"
+          justifyContent="center"
+          flex="none"
+          width="auto"
           px="space.03"
           height="28px"
           textStyle="label.03"
           cursor="pointer"
           whiteSpace="nowrap"
+          _hover={{ color: 'ink.text-primary' }}
           onClick={() => onChange(option)}
         >
           {option}
