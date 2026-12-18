@@ -24,6 +24,7 @@ const leatherMultisigUrl = 'https://leather.io/multisig';
 const popupViewport = { width: 390, height: 600 };
 const uuidProposalId = '3f2b8c1e-9a47-4d2e-b6f0-1c5e7a9d4b23';
 const proposalIdHoverPadding = 4;
+const unknownProposalStatus = 'awaiting-quorum';
 
 const mainnetChainId = 1;
 // The propose flow re-derives + asserts the multisig sender, so the policy's
@@ -200,5 +201,30 @@ test.describe('send stx from a policy (multisig) account', () => {
     );
     await expectProposalIdAlignedWithValues(page, 'Queued');
     test.expect(proposalIdLines).toEqual(['3f2b8c1e-9a47-4d2e-', 'b6f0-1c5e7a9d4b23']);
+  });
+
+  test('shows a proposal with an unknown status as awaiting co-signers', async ({
+    sendPage,
+    page,
+    context,
+  }) => {
+    test.slow();
+
+    await mockProposeMultisigTransaction(
+      context,
+      makeMultisigTransaction({ status: unknownProposalStatus })
+    );
+
+    await sendPage.amountInput.fill('0.5');
+    await sendPage.amountInput.blur();
+    await sendPage.recipientInput.fill(TEST_ACCOUNT_2_STX_ADDRESS);
+    await sendPage.recipientInput.blur();
+    await sendPage.previewSendTxButton.click();
+    await page.getByTestId(SendCryptoAssetSelectors.ConfirmSendTxBtn).click();
+
+    await test.expect(page.getByText('Proposed STX send')).toBeVisible({ timeout: 20_000 });
+    await test.expect(page.getByText(exampleMultisigTransactionId)).toBeVisible();
+    await test.expect(page.getByText('Awaiting co-signers')).toBeVisible();
+    await test.expect(page.getByRole('button', { name: 'View in Multisig' })).toBeVisible();
   });
 });

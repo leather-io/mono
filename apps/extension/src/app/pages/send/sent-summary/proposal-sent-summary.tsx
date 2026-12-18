@@ -4,7 +4,6 @@ import { Navigate } from 'react-router';
 import { Box, HStack, Stack, styled } from 'leather-styles/jsx';
 import { z } from 'zod';
 
-import { multisigTransactionStatuses } from '@leather.io/models';
 import { Button, CopyIcon, ExternalLinkIcon, Pressable } from '@leather.io/ui';
 
 import { RouteUrls } from '@shared/route-urls';
@@ -35,7 +34,7 @@ const proposalSentSummaryStateSchema = z.object({
   feeRowValue: z.string().optional(),
   memoDisplayText: z.string().optional(),
   proposalId: z.string().optional(),
-  status: z.enum(multisigTransactionStatuses).optional(),
+  status: z.string().optional(),
   network: z.string().optional(),
   vaultAccountId: z.string().optional(),
   createdAt: z.string().optional(),
