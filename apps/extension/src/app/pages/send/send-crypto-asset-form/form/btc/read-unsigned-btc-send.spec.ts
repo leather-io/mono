@@ -56,4 +56,8 @@ describe(readUnsignedBtcSend.name, () => {
   test('treats an unsigned psbt without outputs as invalid', () => {
     expect(readUnsignedBtcSend(bytesToHex(makeUnsignedTx().toPSBT()))).toBeNull();
   });
+
+  test('treats a malformed psbt hex as invalid', () => {
+    expect(readUnsignedBtcSend('not-a-psbt')).toBeNull();
+  });
 });
