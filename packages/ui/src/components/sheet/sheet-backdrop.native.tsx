@@ -56,6 +56,7 @@ function BlurBackdrop({ animatedIndex }: BlurBackdropProps) {
     // Instead, double the backdrop to compensate for separation.
     android: (
       <Animated.View
+        pointerEvents="none"
         style={[StyleSheet.absoluteFill, { backgroundColor: backdropColor }, animatedStyle]}
       />
     ),
