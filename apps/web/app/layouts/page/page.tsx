@@ -59,12 +59,13 @@ export function LearnMoreLink({ destination }: LearnMoreLinkProps) {
 
 interface PageHeaderProps {
   title?: React.ReactNode;
+  titleAccessory?: ReactNode;
   backTo?: string;
   onBack?(): void;
   notice?: ReactNode;
   children?: React.ReactElement | React.ReactElement[];
 }
-function PageHeader({ title, backTo, onBack, notice, children }: PageHeaderProps) {
+function PageHeader({ title, titleAccessory, backTo, onBack, notice, children }: PageHeaderProps) {
   const signInSlot = useSignInSlot();
   const navigate = useNavigate();
   const handleBack = onBack ?? (backTo ? () => void navigate(backTo) : undefined);
@@ -77,7 +78,12 @@ function PageHeader({ title, backTo, onBack, notice, children }: PageHeaderProps
       py={notice ? 'space.02' : undefined}
       alignItems="center"
     >
-      <Flex alignItems="center" justifyContent="space-between" flex={1}>
+      <Flex
+        alignItems="center"
+        justifyContent="space-between"
+        flex={1}
+        minWidth={titleAccessory ? 0 : undefined}
+      >
         <Flex alignItems="center" gap="space.02" minWidth={0}>
           {handleBack && (
             <Button
@@ -93,6 +99,7 @@ function PageHeader({ title, backTo, onBack, notice, children }: PageHeaderProps
             />
           )}
           {title && <styled.h1 textStyle="heading.05">{title}</styled.h1>}
+          {titleAccessory}
         </Flex>
         <MockModeToggle />
         {children}

@@ -2,8 +2,8 @@ import { type VaultAction, type VaultRequestKind } from './utils/quantum-vault-p
 
 export const quantumVaultContent = {
   title: 'Post-quantum vault',
-  testnetBadge: 'Testnet',
-  testnetCallout: 'Primary Testnet only. Testnet STX has no value.',
+  testnetBadge: 'Primary Testnet',
+  testnetNotice: 'Primary Testnet only. Testnet STX has no value.',
   connectPrompt: 'Connect Leather to see your vault.',
   mainnetMessage:
     'The post-quantum vault is on Primary Testnet only. Switch Leather to Primary Testnet and connect again.',

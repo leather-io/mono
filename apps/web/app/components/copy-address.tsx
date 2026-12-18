@@ -1,10 +1,16 @@
-import { type KeyboardEvent } from 'react';
+import { type KeyboardEvent, useId } from 'react';
 
 import { css } from 'leather-styles/css';
 import { styled } from 'leather-styles/jsx';
 
-import { CheckmarkIcon, CopyIcon, ExternalLinkIcon, useClipboard } from '@leather.io/ui';
+import { CheckmarkIcon, CopyIcon, ExternalLinkIcon, Pressable, useClipboard } from '@leather.io/ui';
 import { isEven, truncateMiddle } from '@leather.io/utils';
+
+interface CopyAddressRow {
+  label: string;
+  copyLabel: string;
+  valueTestId?: string;
+}
 
 interface CopyAddressProps {
   addr: string;
@@ -18,6 +24,7 @@ interface CopyAddressProps {
   wide?: boolean;
   compact?: boolean;
   underlined?: boolean;
+  row?: CopyAddressRow;
 }
 
 const iconSize = 12;
@@ -150,8 +157,10 @@ export function CopyAddress({
   wide,
   compact,
   underlined,
+  row,
 }: CopyAddressProps) {
-  const { onCopy, hasCopied } = useClipboard(addr);
+  const valueId = useId();
+  const { onCopy, hasCopied, hasCopyFailed } = useClipboard(addr);
 
   const icon = hasCopied ? (
     <styled.span flexShrink={0} display="inline-flex" alignItems="center" verticalAlign="middle">
@@ -173,6 +182,56 @@ export function CopyAddress({
       <CopyIcon variant="small" width={iconSize} height={iconSize} color="ink.text-subdued" />
     </styled.span>
   );
+
+  if (row) {
+    return (
+      <>
+        <Pressable
+          type="button"
+          aria-label={row.copyLabel}
+          aria-describedby={valueId}
+          title={row.copyLabel}
+          onClick={() => void onCopy()}
+          alignItems="center"
+          textAlign="left"
+          px="space.03"
+          py="space.02"
+          borderWidth={1}
+          borderStyle="solid"
+          borderColor="ink.border-default"
+          _before={{ display: 'none' }}
+          _hover={{ bg: 'ink.component-background-hover' }}
+          _active={{ bg: 'ink.component-background-pressed' }}
+          _focusVisible={{ boxShadow: 'inset 0 0 0 2px {colors.blue.text-primary}' }}
+        >
+          <styled.span display="flex" flexDirection="column" minWidth={0} gap="space.01">
+            <styled.span textStyle="label.02" color="ink.text-secondary">
+              {row.label}
+            </styled.span>
+            <styled.span
+              id={valueId}
+              data-testid={row.valueTestId}
+              textStyle="code"
+              lineHeight={defaultLineHeight}
+              wordBreak="break-all"
+            >
+              {addr.slice(0, -wideTailChars)}
+              <styled.span whiteSpace="nowrap">
+                {addr.slice(-wideTailChars)}
+                <styled.span aria-hidden ml="space.01">
+                  {icon}
+                </styled.span>
+              </styled.span>
+            </styled.span>
+          </styled.span>
+        </Pressable>
+        <styled.span role="status" srOnly>
+          {hasCopied && 'Copied'}
+          {hasCopyFailed && 'Unable to copy. Try again.'}
+        </styled.span>
+      </>
+    );
+  }
 
   function onKeyActivate(event: KeyboardEvent) {
     if (event.key === 'Enter' || event.key === ' ') {

@@ -21,6 +21,7 @@ describe('routeSupportsNetwork', () => {
     '/multisig',
     '/multisig/vault',
     '/quantumvault',
+    '/playground/quantum-vault-preview',
   ])('supports %s on testnet', pathname => {
     expect(routeSupportsNetwork(pathname, 'testnet')).toBe(true);
   });

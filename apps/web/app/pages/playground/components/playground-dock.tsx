@@ -158,6 +158,8 @@ export function PlaygroundDock() {
     setOpen(false);
   }, [location.pathname]);
 
+  if (activeArea?.hideDock) return null;
+
   return (
     <>
       {open ? (

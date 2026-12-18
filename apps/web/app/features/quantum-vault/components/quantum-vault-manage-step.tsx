@@ -7,7 +7,6 @@ import {
   type BadgeProps,
   BasicTooltip,
   Button,
-  Callout,
   CheckmarkIcon,
   CopyIcon,
   ExternalLinkIcon,
@@ -25,6 +24,7 @@ import {
 import { quantumVaultContent } from '../quantum-vault-content';
 import { type VaultTxKind, type VaultTxOutcome } from '../transactions/quantum-vault-tx-status';
 import { formatStxAmount } from '../utils/quantum-vault-amount';
+import { QuantumVaultCallout } from './quantum-vault-callout';
 import { QuantumVaultStepCard } from './quantum-vault-step-card';
 
 interface StatusCopy {
@@ -130,7 +130,7 @@ function ActivityCard({ title, badge, line, children, testId }: ActivityCardProp
         <styled.span textStyle="label.01">{title}</styled.span>
         {badge}
       </Flex>
-      <styled.p textStyle="caption.01" color="ink.text-secondary">
+      <styled.p maxWidth="60ch" textStyle="caption.01" color="ink.text-secondary">
         {line}
       </styled.p>
       {children}
@@ -226,12 +226,16 @@ export function QuantumVaultManageStep({ flow }: QuantumVaultManageStepProps) {
       <Stack gap="space.03">
         <styled.h3 textStyle="label.01">Next steps</styled.h3>
         {flow.reads.pendingVaultCall.isError && (
-          <Callout variant="error">{quantumVaultContent.pendingReadFailedNote}</Callout>
+          <QuantumVaultCallout variant="error">
+            {quantumVaultContent.pendingReadFailedNote}
+          </QuantumVaultCallout>
         )}
         {flow.isVaultCallPending && (
-          <Callout variant="info">{quantumVaultContent.pendingNote}</Callout>
+          <QuantumVaultCallout variant="info">
+            {quantumVaultContent.pendingNote}
+          </QuantumVaultCallout>
         )}
-        <styled.p textStyle="body.02" color="ink.text-secondary">
+        <styled.p maxWidth="60ch" textStyle="body.02" color="ink.text-secondary">
           Deposit more, or take STX out. Your vault and its balance are on chain, so you can also
           come back to this page later and connect the same account.
         </styled.p>

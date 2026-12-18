@@ -1,7 +1,8 @@
+import { css } from 'leather-styles/css';
 import { Box, Flex, Stack, styled } from 'leather-styles/jsx';
 import { quantumVaultNetworkConfig } from '~/data/quantum-vault-network-config';
 
-import { Accordion, Badge, Callout } from '@leather.io/ui';
+import { Accordion, Badge } from '@leather.io/ui';
 import { assertUnreachable } from '@leather.io/utils';
 
 import { type QuantumVaultFlow } from '../hooks/use-quantum-vault-flow';
@@ -12,6 +13,7 @@ import {
   type VaultRequestKind,
   formatRequestCount,
 } from '../utils/quantum-vault-plan';
+import { QuantumVaultCallout } from './quantum-vault-callout';
 import { QuantumVaultFooterActions, QuantumVaultStepCard } from './quantum-vault-step-card';
 
 const contractFunctionNames: Partial<Record<VaultRequestKind, string>> = {
@@ -109,9 +111,9 @@ export function QuantumVaultReviewStep({ flow }: QuantumVaultReviewStepProps) {
       subtitle={getReviewSubtitle(action, amount)}
       notices={
         flow.error && (
-          <Callout variant="error" data-testid="quantum-vault-error">
+          <QuantumVaultCallout variant="error" data-testid="quantum-vault-error">
             {flow.error}
-          </Callout>
+          </QuantumVaultCallout>
         )
       }
       footer={
@@ -153,7 +155,7 @@ export function QuantumVaultReviewStep({ flow }: QuantumVaultReviewStepProps) {
           </SummaryRow>
         )}
         <SummaryRow label="Conditions">
-          <styled.p textStyle="body.02" color="ink.text-secondary">
+          <styled.p maxWidth="60ch" textStyle="body.02" color="ink.text-secondary">
             {getConditions(action, amount)}
           </styled.p>
         </SummaryRow>
@@ -177,7 +179,7 @@ export function QuantumVaultReviewStep({ flow }: QuantumVaultReviewStepProps) {
                   <styled.span textStyle="label.02">{title}</styled.span>
                   <RequestBadge state={getBadgeState(index)} />
                 </Flex>
-                <styled.span textStyle="caption.01" color="ink.text-secondary">
+                <styled.span maxWidth="60ch" textStyle="caption.01" color="ink.text-secondary">
                   {line}
                 </styled.span>
               </Stack>
@@ -186,7 +188,14 @@ export function QuantumVaultReviewStep({ flow }: QuantumVaultReviewStepProps) {
         })}
       </styled.ol>
 
-      <Accordion.Root type="single" collapsible>
+      <Accordion.Root
+        type="single"
+        collapsible
+        className={css({
+          textStyle: 'label.02',
+          '& button[data-state="closed"]': { borderBottom: 'none' },
+        })}
+      >
         <Accordion.Item value="details">
           <Accordion.Trigger>Details</Accordion.Trigger>
           <Accordion.Content>
