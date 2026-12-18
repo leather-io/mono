@@ -50,6 +50,10 @@ vi.mock('../flows/pair-device/ledger-pair-device', () => ({
   LedgerPairDevice: () => null,
 }));
 
+vi.mock('../flows/pq-vault-seed-signing/ledger-sign-pq-vault-seed-container', () => ({
+  LedgerSignPqVaultSeedContainer: () => null,
+}));
+
 vi.mock('../flows/request-bitcoin-keys/ledger-request-bitcoin-keys', () => ({
   LedgerRequestBitcoinKeys: () => null,
 }));

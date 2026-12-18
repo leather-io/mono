@@ -78,6 +78,10 @@ export const supportedMethodsHandler = defineRpcRequestHandler(
               docsUrl:
                 'https://docs.leather.io/developers/stacks-methods/stx_signstructuredmessage',
             },
+            {
+              name: 'stx_signPqVaultAction',
+              docsUrl: LEATHER_GITBOOK_DEVS,
+            },
           ],
         },
       })

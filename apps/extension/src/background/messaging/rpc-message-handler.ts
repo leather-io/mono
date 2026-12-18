@@ -25,6 +25,7 @@ import {
 import { stxAddAccountHandler } from './rpc-methods/stx-add-account';
 import { stxCallContractHandler } from './rpc-methods/stx-call-contract';
 import { stxDeployContractHandler } from './rpc-methods/stx-deploy-contract';
+import { stxSignPqVaultActionHandler } from './rpc-methods/stx-sign-pq-vault-action';
 import { stxSignTransactionHandler } from './rpc-methods/stx-sign-transaction';
 import { stxTransferSip9NftHandler } from './rpc-methods/stx-transfer-sip9-nft';
 import { stxTransferSip10FtHandler } from './rpc-methods/stx-transfer-sip10-ft';
@@ -101,6 +102,7 @@ registerRpcRequestHandler(...stxDeployContractHandler);
 registerRpcRequestHandler(...stxGetAddressesHandler);
 registerRpcRequestHandler(...stxSignMessageHandler);
 registerRpcRequestHandler(...stxSignStructuredMessageHandler);
+registerRpcRequestHandler(...stxSignPqVaultActionHandler);
 registerRpcRequestHandler(...stxSignTransactionHandler);
 registerRpcRequestHandler(...stxTransferSip9NftHandler);
 registerRpcRequestHandler(...stxTransferSip10FtHandler);

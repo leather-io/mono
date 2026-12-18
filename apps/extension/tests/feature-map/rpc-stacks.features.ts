@@ -2,6 +2,7 @@ import { AccountSelectors } from '@tests/selectors/account.selectors';
 import {
   ConnectAccountSelectors,
   PostConditionSelectors,
+  PqVaultActionSelectors,
 } from '@tests/selectors/requests.selectors';
 import { SettingsSelectors } from '@tests/selectors/settings.selectors';
 import { SharedComponentsSelectors } from '@tests/selectors/shared-component.selectors';
@@ -59,6 +60,35 @@ export const rpcStacksFeatures = [
     specs: ['apps/extension/tests/specs/rpc-add-account/rpc-add-account.spec.ts'],
     description:
       'Approver that registers (add mode, title "Add multisig account") or only verifies (verify mode, title "Verify multisig address") a Stacks multisig policy: it shows the multisig address, the signing account, the account name, the M-of-N signing policy and the public keys. The confirm button (ConnectAccountSelectors.StxAddAccountApproveBtn) reads "Verify" in verify mode or "Confirm" otherwise and is enabled only when the active account is one of the co-signers and the address could be derived (use-stx-add-account.ts canApprove). Add mode returns { added: true, accountId, address, publicKeys, threshold, role }; verify mode returns { added: false, address, publicKeys, threshold, role }. In add mode a failed registration sends -32603 "Failed to register policy" (use-stx-add-account.ts). "Deny" or closing the popup returns 4001. Params that fail the schema return -32602 before any popup (stx-add-account.ts). The origin needs no prior connection.',
+  },
+  {
+    id: 'rpc-stx-sign-pq-vault-action',
+    anchor: { kind: 'route' },
+    routes: [RouteUrls.RpcStxSignPqVaultAction],
+    params: [],
+    entry: [
+      {
+        kind: 'rpc',
+        method: 'stx_signPqVaultAction',
+        steps: [
+          'From an allowlisted origin (isWhitelistedOrigin in shared/constants.ts: the Leather web origins, and loopback only in a development build) call window.LeatherProvider.request("stx_signPqVaultAction", { action: "register" | "withdraw-stx" | "rotate-key", amount?, recipient?, network? }); the spec stubs https://app.leather.io with stubWhitelistedOriginPage',
+          'An origin or top origin outside the allowlist gets 7 with no popup, before the connected-wallet check (stx-sign-pq-vault-action.ts)',
+          'The background opens /stx-sign-pq-vault-action?requestId=…&rpcRequest=…',
+          popupStep,
+        ],
+      },
+    ],
+    gate: 'account',
+    flags: [],
+    preconditions: { session: 'signed-in', mocks: [...defaultMocks] },
+    selectors: {
+      ready: PqVaultActionSelectors.ApproveBtn,
+      others: [PqVaultActionSelectors.CancelBtn],
+    },
+    actions: ['OnboardingPage.signInWithTestAccount'],
+    specs: ['apps/extension/tests/specs/rpc-sip30-requests/rpc-stx-sign-pq-vault-action.spec.ts'],
+    description:
+      'Post-quantum vault approver: shows the origin, the account, the action, and for withdraw-stx the amount in STX and the full recipient; on a Ledger account it says the device will ask to sign the text pqSTX and, for withdraw-stx and rotate-key, that the next transaction needs blind signing. Works on Primary Testnet only, against the pinned ST22AD155SXP2B6GKCVAXKXW0RC6MVE6YWFRSQV80.pqstx (pq-vault-contract.ts). "Approve" reads get-vault and, for withdraw-stx and rotate-key, the owner history and mempool, then returns { key } for register or { signature, nextKey? }; refusals return -32603 with a message ending "Nothing was signed." (pq-vault-refusal.ts). "Cancel" returns 4001. The spec covers register and Cancel with a software wallet and a mocked get-vault, and the allowlist refusal; the Ledger path has no spec.',
   },
   {
     id: 'rpc-stx-sign-transaction',

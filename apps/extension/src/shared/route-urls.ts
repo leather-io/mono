@@ -73,6 +73,7 @@ export const RouteUrls = {
   // Request routes stacks
   RpcStxAddAccount: '/stx-add-account',
   RpcStxSignTransaction: '/stx-sign-transaction',
+  RpcStxSignPqVaultAction: '/stx-sign-pq-vault-action',
   RpcStxCallContract: '/stx-call-contract',
   RpcStxDeployContract: '/stx-deploy-contract',
   RpcStxTransferStx: '/stx-transfer-stx',
