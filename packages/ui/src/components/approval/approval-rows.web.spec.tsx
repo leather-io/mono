@@ -73,12 +73,12 @@ describe(ApprovalIdentifier.name, () => {
     );
 
     expect(container.querySelector('code')?.className).toContain(isolate);
-    expect(screen.getByText(`${address}\u202E`).className).toContain(isolate);
+    expect(screen.getByText(`${address}\\u{202e}`).className).toContain(isolate);
     expect(screen.getByText(`.${contractName}`).className).toContain(isolate);
   });
 
   test.each([true, false])('shows whitespace exactly (principal: %s)', principal => {
-    const value = '  a          b\n\tc  ';
+    const value = '  a          b\n c  ';
     const { container } = render(
       <ApprovalIdentifier principal={principal}>{value}</ApprovalIdentifier>
     );
@@ -88,6 +88,19 @@ describe(ApprovalIdentifier.name, () => {
     expect(code?.className).toContain(exactWhitespace);
     expect(code?.className).toContain(isolate);
   });
+
+  test.each([true, false])(
+    'writes out characters that hide or change direction (principal: %s)',
+    principal => {
+      const { container } = render(
+        <ApprovalIdentifier principal={principal}>
+          {'a\u202Eb\u200Bc\td.e\u2066f'}
+        </ApprovalIdentifier>
+      );
+
+      expect(container.textContent).toBe('a\\u{202e}b\\u{200b}c\\u{9}d.e\\u{2066}f');
+    }
+  );
 
   test('shows any other identifier in full', () => {
     const { container } = render(<ApprovalIdentifier>{longUnbroken}</ApprovalIdentifier>);

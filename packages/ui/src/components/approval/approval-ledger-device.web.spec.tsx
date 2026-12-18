@@ -12,12 +12,19 @@ const animation = vi.hoisted(() => ({ shouldThrow: false }));
 
 interface MockAnimationProps {
   isAnimated: boolean;
+  isPluggedIn: boolean;
 }
 
 vi.mock('./approval-ledger-animation.web', () => ({
-  ApprovalLedgerAnimation({ isAnimated }: MockAnimationProps) {
+  ApprovalLedgerAnimation({ isAnimated, isPluggedIn }: MockAnimationProps) {
     if (animation.shouldThrow) throw new Error('The animation failed');
-    return <div data-testid="animation" data-animated={String(isAnimated)} />;
+    return (
+      <div
+        data-testid="animation"
+        data-animated={String(isAnimated)}
+        data-plugged-in={String(isPluggedIn)}
+      />
+    );
   },
 }));
 
@@ -40,20 +47,21 @@ const stageTitles: [Stage, string][] = [
   ['outdated-app', 'Update the app on your Ledger'],
   ['invalid-payload', 'Your Ledger could not sign this data'],
 ];
-const connectionStages: Stage[] = [
-  'connect',
-  'locked',
-  'opening-app',
-  'chooser',
-  'checking',
-  'chooser-canceled',
-];
+const connectionStages: Stage[] = ['connect', 'locked', 'opening-app', 'chooser', 'checking'];
 const ledgerPicture = '/assets/ledger/';
 const plainPicture = 'ledger-device-plain';
 const errorPicture = 'connect-ledger-error';
 const waitingLabel = 'Waiting for confirmation on your Ledger';
 
-const stillStages: Stage[] = ['policy', 'device', 'signed', 'rejected', 'disconnected', 'busy'];
+const stillStages: Stage[] = [
+  'chooser-canceled',
+  'policy',
+  'device',
+  'signed',
+  'rejected',
+  'disconnected',
+  'busy',
+];
 
 interface DeviceProps {
   stage: Stage;
@@ -97,6 +105,34 @@ describe(ApprovalLedgerDevice.name, () => {
     picture?.remove();
     expect(container.innerHTML).not.toContain(ledgerPicture);
   });
+
+  test.each(stageTitles)('the stage %s shows "%s" on screen', (stage, title) => {
+    render(device(stage));
+    expect(screen.getByText(title).className).not.toContain('sr_true');
+  });
+
+  test('no Ledger selected shows the plain device, with no cable and no error mark', async () => {
+    const { container } = render(device('chooser-canceled'));
+    await Promise.resolve();
+    await Promise.resolve();
+    const picture = container.querySelector('[aria-hidden="true"]')?.innerHTML;
+    expect(screen.queryByTestId('animation')).toBeNull();
+    expect(picture).toContain(plainPicture);
+    expect(picture).not.toContain(errorPicture);
+  });
+
+  test.each(connectionStages)(
+    '%s shows the cable plugged in only once a Ledger is connected',
+    async stage => {
+      const view = render(device(stage, true));
+      const solo = await screen.findByTestId('animation');
+      expect(solo.getAttribute('data-plugged-in')).toBe(String(stage !== 'connect'));
+      view.rerender(device(stage, false));
+      expect(screen.getByTestId('animation').getAttribute('data-plugged-in')).toBe(
+        String(stage !== 'connect')
+      );
+    }
+  );
 
   test.each(['review', 'broadcast', 'Connect', '', '__proto__', 'toString'])(
     'the unknown stage %j draws nothing',

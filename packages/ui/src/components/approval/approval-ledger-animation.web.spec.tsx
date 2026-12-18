@@ -101,7 +101,7 @@ afterEach(() => {
 
 describe(ApprovalLedgerAnimation.name, () => {
   test('plays only the connection segment when the active animation becomes ready', () => {
-    render(<ApprovalLedgerAnimation isAnimated />);
+    render(<ApprovalLedgerAnimation isAnimated isPluggedIn />);
     expect(playback.playSegments).not.toHaveBeenCalled();
 
     loadAnimation();
@@ -115,7 +115,7 @@ describe(ApprovalLedgerAnimation.name, () => {
 
   test('shows the connected frame without motion when reduced motion is requested', () => {
     motionPreference.isReducedMotion = true;
-    render(<ApprovalLedgerAnimation isAnimated />);
+    render(<ApprovalLedgerAnimation isAnimated isPluggedIn />);
 
     loadAnimation();
 
@@ -125,7 +125,7 @@ describe(ApprovalLedgerAnimation.name, () => {
   });
 
   test('stops ongoing motion when the user enables reduced motion', () => {
-    render(<ApprovalLedgerAnimation isAnimated />);
+    render(<ApprovalLedgerAnimation isAnimated isPluggedIn />);
     loadAnimation();
     expect(playback.playSegments).toHaveBeenCalledOnce();
 
@@ -137,7 +137,7 @@ describe(ApprovalLedgerAnimation.name, () => {
   });
 
   test('keeps a noninteractive preview on the connected frame', () => {
-    render(<ApprovalLedgerAnimation isAnimated={false} />);
+    render(<ApprovalLedgerAnimation isAnimated={false} isPluggedIn />);
 
     loadAnimation();
     setReducedMotion(true);
@@ -148,11 +148,34 @@ describe(ApprovalLedgerAnimation.name, () => {
     expect(screen.getByRole('button').getAttribute('data-loop')).toBe('false');
   });
 
-  test('stops playback when the active preview becomes noninteractive', () => {
-    const { rerender } = render(<ApprovalLedgerAnimation isAnimated />);
+  test.each([true, false])(
+    'rests on the first frame, with the cable out, when no Ledger is connected (animated: %s)',
+    isAnimated => {
+      motionPreference.isReducedMotion = true;
+      render(<ApprovalLedgerAnimation isAnimated={isAnimated} isPluggedIn={false} />);
+
+      loadAnimation();
+
+      expect(playback.playSegments).not.toHaveBeenCalled();
+      expect(playback.goToAndStop).toHaveBeenCalledWith(0, true);
+      expect(playback.goToAndStop).not.toHaveBeenCalledWith(90, true);
+    }
+  );
+
+  test('moves to the connected frame when the Ledger becomes connected', () => {
+    const { rerender } = render(<ApprovalLedgerAnimation isAnimated={false} isPluggedIn={false} />);
     loadAnimation();
 
-    rerender(<ApprovalLedgerAnimation isAnimated={false} />);
+    rerender(<ApprovalLedgerAnimation isAnimated={false} isPluggedIn />);
+
+    expect(playback.goToAndStop).toHaveBeenLastCalledWith(90, true);
+  });
+
+  test('stops playback when the active preview becomes noninteractive', () => {
+    const { rerender } = render(<ApprovalLedgerAnimation isAnimated isPluggedIn />);
+    loadAnimation();
+
+    rerender(<ApprovalLedgerAnimation isAnimated={false} isPluggedIn />);
 
     expect(playback.playSegments).toHaveBeenCalledOnce();
     expect(playback.goToAndStop).toHaveBeenCalledWith(90, true);

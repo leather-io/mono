@@ -6,6 +6,7 @@ import animationData from '../../assets/ledger/plugged-in-cable-bright.lottie.js
 import { usePrefersReducedMotion } from './approval-reduced-motion.web';
 
 const connectedFrame = 90;
+const unpluggedFrame = 0;
 const connectionSegment: [number, number] = [0, 93];
 const fullBleedRendererSettings = {
   preserveAspectRatio: 'xMidYMid slice',
@@ -14,22 +15,24 @@ const fullBleedRendererSettings = {
 
 interface ApprovalLedgerAnimationProps {
   isAnimated: boolean;
+  isPluggedIn: boolean;
 }
 
-export function ApprovalLedgerAnimation({ isAnimated }: ApprovalLedgerAnimationProps) {
+export function ApprovalLedgerAnimation({ isAnimated, isPluggedIn }: ApprovalLedgerAnimationProps) {
   const player = useRef<LottieRefCurrentProps | null>(null);
   const isReducedMotion = usePrefersReducedMotion(true);
   const shouldPlay = isAnimated && !isReducedMotion;
+  const restFrame = isPluggedIn ? connectedFrame : unpluggedFrame;
 
   function updatePlayback() {
     if (shouldPlay) {
       player.current?.playSegments(connectionSegment, true);
     } else {
-      player.current?.goToAndStop(connectedFrame, true);
+      player.current?.goToAndStop(restFrame, true);
     }
   }
 
-  useEffect(updatePlayback, [shouldPlay]);
+  useEffect(updatePlayback, [shouldPlay, restFrame]);
 
   return (
     <Lottie

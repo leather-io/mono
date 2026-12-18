@@ -50,10 +50,17 @@ const flagTexts: Record<ApprovalLegFlag, LegFlagText> = {
   },
   'inscription-or-rune': { detail: 'May hold an inscription or rune', tone: 'warning' },
 };
-const unreadableText: LegFlagText = {
-  label: 'Unreadable script',
-  detail: 'Not yours and not change. Counted in what you send.',
-  tone: 'error',
+const unreadableTexts: Record<ApprovalLegSide, LegFlagText> = {
+  input: {
+    label: 'Unreadable script',
+    detail: 'Leather can’t tell who owns this input.',
+    tone: 'error',
+  },
+  output: {
+    label: 'Unreadable script',
+    detail: 'Not yours and not change. Counted in what you send.',
+    tone: 'error',
+  },
 };
 const unverifiedTag: LegTag = { label: 'Can’t verify', tone: 'error' };
 const flagPrefix = 'Warning: ';
@@ -140,9 +147,9 @@ function readLegTag(leg: ApprovalLegTarget, isUnverified: boolean) {
   return ownerTags[leg.owner];
 }
 
-function readLegFlags(flags: ApprovalLegFlag[], script?: ApprovalLegScript) {
+function readLegFlags(flags: ApprovalLegFlag[], leg: ApprovalLegTarget) {
   const known = flags.flatMap(flag => (Object.hasOwn(flagTexts, flag) ? [flagTexts[flag]] : []));
-  return script === 'unreadable' ? [unreadableText, ...known] : known;
+  return leg.script === 'unreadable' ? [unreadableTexts[leg.side], ...known] : known;
 }
 
 export function ApprovalLegRow({
@@ -154,7 +161,7 @@ export function ApprovalLegRow({
 }: ApprovalLegRowProps) {
   const isUnverified = flags.includes('unverified');
   const tag = readLegTag(leg, isUnverified);
-  const shownFlags = readLegFlags(flags, leg.script);
+  const shownFlags = readLegFlags(flags, leg);
   const hasIndex = Number.isSafeInteger(index) && index >= 0;
   return (
     <ApprovalLabeledRow py="space.02">

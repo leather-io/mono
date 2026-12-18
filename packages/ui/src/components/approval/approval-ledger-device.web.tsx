@@ -63,7 +63,7 @@ const stageStills: Record<ApprovalLedgerStage, LedgerStill | null> = {
   locked: null,
   'opening-app': null,
   chooser: null,
-  'chooser-canceled': null,
+  'chooser-canceled': LedgerDevicePlain,
   checking: null,
   policy: SignLedgerTransaction,
   device: SignLedgerTransaction,
@@ -87,6 +87,7 @@ const titleByStage = new Map<string, string>(entries(stageTitles));
 
 interface LedgerAnimationProps {
   isAnimated: boolean;
+  isPluggedIn: boolean;
 }
 
 function useLedgerAnimation() {
@@ -154,11 +155,7 @@ function LedgerStillFrame({ children }: LedgerStillFrameProps) {
   );
 }
 
-interface LedgerConnectionArtworkProps {
-  isAnimated: boolean;
-}
-
-function LedgerConnectionArtwork({ isAnimated }: LedgerConnectionArtworkProps) {
+function LedgerConnectionArtwork({ isAnimated, isPluggedIn }: LedgerAnimationProps) {
   const Animation = useLedgerAnimation();
   const still = (
     <LedgerStillFrame>
@@ -176,7 +173,7 @@ function LedgerConnectionArtwork({ isAnimated }: LedgerConnectionArtworkProps) {
         css={{ '& svg > g': { clipPath: 'none' } }}
         _dark={{ filter: 'invert(1)' }}
       >
-        <Animation isAnimated={isAnimated} />
+        <Animation isAnimated={isAnimated} isPluggedIn={isPluggedIn} />
       </Box>
     </LedgerAnimationBoundary>
   );
@@ -209,11 +206,21 @@ export function ApprovalLedgerDevice({ stage }: ApprovalLedgerDeviceProps) {
             <Still />
           </LedgerStillFrame>
         ) : (
-          <LedgerConnectionArtwork isAnimated={isSolo && stage === 'connect'} />
+          <LedgerConnectionArtwork
+            isAnimated={isSolo && stage === 'connect'}
+            isPluggedIn={stage !== 'connect'}
+          />
         )}
       </Flex>
       <Stack gap="space.01" alignItems="center" maxWidth="100%" aria-live="polite" aria-atomic>
-        <styled.p srOnly>{title}</styled.p>
+        <styled.p
+          textStyle="label.02"
+          color="ink.text-primary"
+          textAlign="center"
+          overflowWrap="anywhere"
+        >
+          {title}
+        </styled.p>
         {waitingStages.includes(stage) && (
           <styled.span
             textStyle="caption.01"
