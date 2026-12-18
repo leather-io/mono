@@ -1,7 +1,7 @@
 import { bytesToHex } from '@noble/hashes/utils';
 import * as btc from '@scure/btc-signer';
 import { type TransactionInput } from '@scure/btc-signer/psbt';
-import { equalBytes } from '@scure/btc-signer/utils';
+import { equalBytes, hash160, sha256 } from '@scure/btc-signer/utils';
 
 import { getBtcSignerLibNetworkConfigByMode } from '../utils/bitcoin.network';
 import {
@@ -84,13 +84,16 @@ function isNativeWitnessProgram(script: Uint8Array) {
 }
 
 function hasConsistentScripts(input: TransactionInput, prevoutScript: Uint8Array | null) {
-  const decoded = prevoutScript ? decodeOutScript(prevoutScript) : null;
-  const redeemType = input.redeemScript ? decodeOutScript(input.redeemScript)?.type : undefined;
-  if (input.redeemScript && decoded?.type !== 'sh') return false;
-  const isWitnessScriptHash =
-    decoded?.type === 'wsh' || (decoded?.type === 'sh' && redeemType === 'wsh');
-  if (input.witnessScript && !isWitnessScriptHash) return false;
-  return true;
+  const { redeemScript, witnessScript } = input;
+  if (!redeemScript && !witnessScript) return true;
+  if (!prevoutScript) return false;
+  if (redeemScript) {
+    const scriptHash = btc.OutScript.encode({ type: 'sh', hash: hash160(redeemScript) });
+    if (!equalBytes(scriptHash, prevoutScript)) return false;
+  }
+  if (!witnessScript) return true;
+  const witnessScriptHash = btc.OutScript.encode({ type: 'wsh', hash: sha256(witnessScript) });
+  return equalBytes(witnessScriptHash, redeemScript ?? prevoutScript);
 }
 
 function hasFinalScriptSig(input: TransactionInput) {

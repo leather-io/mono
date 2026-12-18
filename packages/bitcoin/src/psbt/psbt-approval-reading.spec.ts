@@ -112,6 +112,43 @@ describe('hand-built psbts', () => {
     expect(reading.refusals).toEqual(['inconsistent-input-scripts']);
   });
 
+  test('shows what a single anyone-can-pay signature gives and is sure to get back', () => {
+    const singleAnyoneCanPay = 0x83;
+    const reading = read(
+      makePsbt({
+        inputs: [
+          {
+            ...witnessInput(firstTxid, accountWpkh.script, 100_000n),
+            sighashType: singleAnyoneCanPay,
+          },
+        ],
+        outputs: [payment(accountWpkh.script, 546n), payment(accountWpkh.script, 99_000n)],
+      }),
+      {
+        ...context,
+        walletUtxos: [walletUtxo(firstTxid, accountWpkh.script, 100_000n)],
+        allowedSighash: [singleAnyoneCanPay],
+      }
+    );
+    expect(reading.refusals).toEqual([]);
+    expect(reading.cautions).toEqual(['sighash-single', 'sighash-anyone-can-pay']);
+    expect(reading.totals).toMatchObject({
+      accountSpend: { status: 'unknown' },
+      accountReturn: { status: 'unknown' },
+      accountOutflow: { status: 'unknown' },
+      signedSpend: { status: 'known', sats: 100_000n },
+      guaranteedReturn: { status: 'known', sats: 546n },
+    });
+  });
+
+  test('counts every account output as sure once a signature commits to all outputs', () => {
+    const reading = read(simplePayment);
+    expect(reading.totals).toMatchObject({
+      signedSpend: { status: 'known', sats: 100_000n },
+      guaranteedReturn: { status: 'known', sats: 39_000n },
+    });
+  });
+
   test('gives no sign index refusal for an input with inconsistent taproot data', () => {
     const reading = read(
       makePsbt({

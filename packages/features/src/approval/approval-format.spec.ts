@@ -7,6 +7,7 @@ describe(displayOrigin.name, () => {
     expect(displayOrigin('https://app.bitflow.finance')).toEqual({
       ok: true,
       origin: 'app.bitflow.finance',
+      webOrigin: 'https://app.bitflow.finance',
     });
   });
 
@@ -14,15 +15,24 @@ describe(displayOrigin.name, () => {
     expect(displayOrigin('http://localhost:3000')).toEqual({
       ok: true,
       origin: 'http://localhost:3000',
+      webOrigin: 'http://localhost:3000',
     });
   });
 
   test('drops a default port and lowercases the host', () => {
-    expect(displayOrigin('https://LEATHER.io:443')).toEqual({ ok: true, origin: 'leather.io' });
+    expect(displayOrigin('https://LEATHER.io:443')).toEqual({
+      ok: true,
+      origin: 'leather.io',
+      webOrigin: 'https://leather.io',
+    });
   });
 
   test('accepts a single root slash', () => {
-    expect(displayOrigin('https://leather.io/')).toEqual({ ok: true, origin: 'leather.io' });
+    expect(displayOrigin('https://leather.io/')).toEqual({
+      ok: true,
+      origin: 'leather.io',
+      webOrigin: 'https://leather.io',
+    });
   });
 
   test.each([
@@ -42,6 +52,7 @@ describe(displayOrigin.name, () => {
     expect(displayOrigin('https://xn--lather-3of.io')).toEqual({
       ok: true,
       origin: 'xn--lather-3of.io',
+      webOrigin: 'https://xn--lather-3of.io',
     });
   });
 
@@ -49,6 +60,7 @@ describe(displayOrigin.name, () => {
     expect(displayOrigin('http://leather.io:80/')).toEqual({
       ok: true,
       origin: 'http://leather.io',
+      webOrigin: 'http://leather.io',
     });
   });
 
@@ -69,11 +81,16 @@ describe(displayOrigin.name, () => {
     expect(displayOrigin('http://127.0.0.1:3000')).toEqual({
       ok: true,
       origin: 'http://127.0.0.1:3000',
+      webOrigin: 'http://127.0.0.1:3000',
     });
   });
 
   test('keeps an IPv6 host and port', () => {
-    expect(displayOrigin('http://[::1]:3000')).toEqual({ ok: true, origin: 'http://[::1]:3000' });
+    expect(displayOrigin('http://[::1]:3000')).toEqual({
+      ok: true,
+      origin: 'http://[::1]:3000',
+      webOrigin: 'http://[::1]:3000',
+    });
   });
 
   test.each(['data:text/html,hi', 'javascript:alert(1)', 'file:///etc/passwd'])(

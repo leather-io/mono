@@ -7,6 +7,7 @@ import type {
   PsbtApprovalTotal,
   PsbtApprovalTotals,
 } from './psbt-approval-reading.types';
+import { commitsToAllOutputs, commitsToSameIndexOutput } from './psbt-approval-sighash';
 import { estimateFeeRate } from './psbt-approval-size';
 
 function toTotal(sats: bigint | null): PsbtApprovalTotal {
@@ -46,6 +47,24 @@ function isAccountOutput(output: PsbtApprovalOutputReading) {
   return output.accountScript === 'native-segwit' || output.accountScript === 'taproot';
 }
 
+function getSignedSpend(facts: InputFacts[], { planned }: PsbtApprovalBinding) {
+  const signed = planned.flatMap(input => facts[input.index] ?? []);
+  const isAccountPlan = signed.length > 0 && signed.every(fact => fact.owner === 'account');
+  return isAccountPlan ? sumTotals(signed) : null;
+}
+
+function getGuaranteedReturn({ outputs }: PsbtApprovalFacts, { planned }: PsbtApprovalBinding) {
+  if (planned.length === 0) return null;
+  const bindsAllOutputs = planned.some(input => commitsToAllOutputs(input.sighash));
+  const sameIndexOutputs = new Set(
+    planned.filter(input => commitsToSameIndexOutput(input.sighash)).map(input => input.index)
+  );
+  return outputs
+    .filter((_, index) => bindsAllOutputs || sameIndexOutputs.has(index))
+    .filter(isAccountOutput)
+    .reduce((total, output) => total + output.amount, 0n);
+}
+
 export function getTotals({ reading, facts, binding }: TotalsArgs): TotalsResult {
   const isOwnershipUnknown = facts.some(fact => fact.owner === 'unknown');
   const hasSharedPlan = binding.planned.some(input => facts[input.index]?.owner === 'shared');
@@ -69,6 +88,8 @@ export function getTotals({ reading, facts, binding }: TotalsArgs): TotalsResult
       accountSpend: toTotal(spend),
       accountReturn: toTotal(returned),
       accountOutflow: toOutflow(spend, returned),
+      signedSpend: toTotal(getSignedSpend(facts, binding)),
+      guaranteedReturn: toTotal(getGuaranteedReturn(reading, binding)),
       fee: toTotal(fee !== null && fee >= 0n ? fee : null),
       feeRate: estimateFeeRate({ reading, planned: binding.planned, fee }),
     },
