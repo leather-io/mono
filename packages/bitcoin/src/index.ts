@@ -30,8 +30,14 @@ export * from './psbt/psbt-inputs';
 export * from './psbt/psbt-outputs';
 export * from './psbt/psbt-totals';
 export * from './psbt/psbt-details';
+export * from './psbt/psbt-approval-reading';
 export { maxMoneySats, maxPsbtApprovalBytes } from './psbt/psbt-approval-limits';
 export * from './psbt/psbt-approval-reading.types';
+export {
+  commitsToAllOutputs,
+  commitsToSameIndexOutput,
+  getSighashName,
+} from './psbt/psbt-approval-sighash';
 export * from './psbt/utils';
 
 export * from './signer/bitcoin-payer';
