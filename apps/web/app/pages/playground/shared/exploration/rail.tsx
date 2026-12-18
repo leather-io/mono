@@ -2,7 +2,7 @@ import { type ReactNode, useEffect, useState } from 'react';
 
 import { Box, Flex, HStack, Stack, styled } from 'leather-styles/jsx';
 
-import { ChevronsRightIcon, Pressable } from '@leather.io/ui';
+import { ChevronsRightIcon, InlineIcon, Pressable, StarIcon } from '@leather.io/ui';
 
 export const plainPressable = {
   _before: { display: 'none' },
@@ -175,6 +175,7 @@ interface RailItemProps {
   title: ReactNode;
   caption?: ReactNode;
   muted?: boolean;
+  featured?: boolean;
   hint?: string;
   'data-item'?: string;
 }
@@ -186,6 +187,7 @@ export function RailItem({
   title,
   caption,
   muted,
+  featured,
   hint,
   ...rest
 }: RailItemProps) {
@@ -197,6 +199,7 @@ export function RailItem({
       onClick={onSelect}
       title={hint}
       data-rail-item={rest['data-item']}
+      data-featured={featured ? '' : undefined}
       display="flex"
       gap="space.02"
       alignItems="flex-start"
@@ -206,7 +209,7 @@ export function RailItem({
       py="space.02"
       borderRadius="xs"
       borderLeftWidth={2}
-      borderColor={selected ? 'ink.text-primary' : 'transparent'}
+      borderColor={selected || featured ? 'ink.text-primary' : 'transparent'}
       bg={selected ? 'ink.component-background-hover' : 'transparent'}
       color={selected || !muted ? 'ink.text-primary' : 'ink.text-secondary'}
       cursor="pointer"
@@ -225,8 +228,9 @@ export function RailItem({
         </styled.span>
       ) : null}
       <Stack gap="0" minWidth="0" flex="1">
-        <styled.span textStyle="label.03" color="inherit">
+        <styled.span textStyle={featured ? 'label.02' : 'label.03'} color="inherit">
           {title}
+          {featured ? <InlineIcon icon={StarIcon} placement="end" /> : null}
         </styled.span>
         {caption ? (
           <styled.span
@@ -274,7 +278,7 @@ export function Choice<T extends string>({
       <styled.span textStyle="caption.02" color="ink.text-secondary" width="44px" flexShrink={0}>
         {label}
       </styled.span>
-      <Flex flex="1" p="2px" gap="2px" borderRadius="xs" bg="ink.component-background-default">
+      <Flex flex="1" p="2px" gap="2px" borderRadius="round" bg="ink.component-background-default">
         {options.map(option => {
           const checked = option === value;
           return (
@@ -293,7 +297,7 @@ export function Choice<T extends string>({
               py="2px"
               textStyle="label.03"
               whiteSpace="nowrap"
-              borderRadius="xs"
+              borderRadius="round"
               bg={checked ? 'ink.background-primary' : 'transparent'}
               color={checked ? 'ink.text-primary' : 'ink.text-secondary'}
               boxShadow={checked ? '0 1px 2px rgba(0, 0, 0, 0.12)' : undefined}

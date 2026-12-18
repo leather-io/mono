@@ -9,6 +9,59 @@ For a fixed feature brief, build one coherent feature with its required states, 
 only when there is a consequential workflow or UX trade-off to decide. Cosmetic spacing choices
 come from the recipes, rather than A/B screens.
 
+## Choose the review format
+
+Start with the question a reviewer needs to answer. Use the smallest view that lets them
+answer it. Add interaction only when trying the behaviour could change the decision.
+
+| Review question                                                | What to share                                                                  |
+| -------------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| Can I tell which address I copied?                             | A focused screen showing the feedback.                                         |
+| Can I tell pending, failed and confirmed transactions apart?   | One **Screens** group with those states side by side.                          |
+| Can I recover from a failed send without losing the recipient? | A **Prototype** with a retry path and a way to check the retained details.     |
+| Where would I look for a receipt without guidance?             | A free exploration flow. Let the reviewer try it before showing a walkthrough. |
+
+If the question is which of two treatments works better, compare the same state with the
+same data, theme and frame. Keep a detail choice within the screen. Split it into variants
+when it changes the steps or the decision a person has to make.
+
+Opt in per variant with `modes`. Without it,
+**All / Single / Sheet** still work. Existing explorations can stay as they are.
+
+### Screens
+
+Set `modes.groups` for a review of individual screens. Give each group one screen's name
+and list its states in the order someone encounters them. For example, put the default,
+copied and copy-failed states of Receive together. A group can have just one state.
+
+- **Changed** (default) marks a new or revised frame the reviewer should assess.
+- **Context** (`role: 'context'`) marks an unchanged shipped frame needed to follow the path.
+  For a change to Send review, the preceding amount form might be Context.
+
+The grid shows Changed frames. Use **Prototype** for the complete journey, including
+Context. For scripted journeys, switch between **Player** and **Flow map** in the footer.
+Choose a step on the map to inspect it in the player. Keep
+at least one Changed frame. These roles guide attention. Still account for kept and cut
+steps in the [flow inventory](#2-name-the-structure-explicitly).
+
+Open a frame to share a focused link or use **Back to all screens** to return to the grid.
+For a decision about a single state, send the focused link.
+
+### Prototype
+
+Omit `modes.prototype` when Screens answers the question. Add it when sequence, timing,
+navigation or recovery matters. Use the same interactive screen for the paths through a
+variant. Set `prototype.screen` to its ID and give each entry in `prototype.flows` a task.
+
+- For a repeatable demonstration, name the starting state and the result of each action.
+  Play highlights the next target and waits for automatic transitions. A click inside the
+  frame pauses playback. A different path shows **Off script**. Use **Restart** to replay.
+- For an unguided task, use `steps: []`. A scripted walkthrough shows how a path works.
+  Let someone find the path unaided to test discoverability.
+
+Use `modes.summary` to say what to inspect or try. See the [Playground README](../../apps/web/app/pages/playground/README.md#sharing-an-exploration-screens-and-prototype)
+for the flow configuration and how the screen reports actions to the shared player.
+
 ## Frames
 
 The canvas draws three frames, read from the same tokens the extension uses (`?frame=`):
@@ -139,9 +192,11 @@ say so in the concept's open questions.
 
 ## 7. Quality pass before showing
 
-1. Screenshot every screen in popup light and dark with the contact sheet (`?sheet=1&v=<x>`),
-   and in tab light one screen at a time (`?v=<x>&screen=<s>&frame=tab`; the sheet is
-   popup-only). Approval screens also get `frame=request-window`.
+1. Capture every screen in popup light and dark. Use `?v=<x>&mode=screens&show=full` for
+   grouped screens or `?sheet=1&v=<x>` for the legacy contact sheet. Both grids use popup
+   frames. Check tab light one screen at a time (`?v=<x>&screen=<s>&frame=tab`). Approval
+   screens also get `frame=request-window`. For scripted flows, check manual interaction,
+   playback, previous and next steps, and reopening a link mid-flow.
 2. Critique it against [review-checklist.md](./review-checklist.md) steps 2–5, and the copy budget
    in the `leather-ui` skill.
 3. Remove repetition and optional background that does not change a decision. Keep needed
@@ -171,8 +226,13 @@ The answer becomes a recipe or a component, and the variant then uses it.
 ## Tools
 
 **Template.** Write `<area>.config.ts` as an `ExplorationConfig`, and render
-`<ExplorationCanvas config={…} />`. It deep-links with
-`?v=&screen=&theme=&frame=popup|request-window|tab&sheet=1&compare=1`.
+`<ExplorationCanvas config={…} />`. Start with `?v=<variant>` and add the relevant parameters:
+
+- `&mode=screens&screen=<id>` focuses a frame. Add `&show=full` to include Context in navigation.
+- `&mode=prototype&flow=<id>&step=<n>` opens a flow at a zero-based step.
+- `&sheet=1` opens the legacy contact sheet or the Screens grid for a variant with modes.
+- `&theme=<theme>&frame=popup|request-window|tab` selects the theme and focused frame.
+- `&compare=1` compares a focused screen with today's flow when a baseline is configured.
 
 **Alignment.** Checks the one-gutter rule on the render:
 

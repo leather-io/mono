@@ -19,11 +19,20 @@ interface ScaleToFitProps {
   children: ReactNode;
   inset?: number;
   fitHeight?: boolean;
+  below?: ReactNode;
+  scale?: number;
 }
 
-export function ScaleToFit({ children, inset = 0, fitHeight = false }: ScaleToFitProps) {
+export function ScaleToFit({
+  children,
+  inset = 0,
+  fitHeight = false,
+  below,
+  scale: fixedScale,
+}: ScaleToFitProps) {
   const outerRef = useRef<HTMLDivElement>(null);
   const innerRef = useRef<HTMLDivElement>(null);
+  const belowRef = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState({ available: 0, availableHeight: 0, width: 0, height: 0 });
 
   useLayoutEffect(() => {
@@ -34,7 +43,7 @@ export function ScaleToFit({ children, inset = 0, fitHeight = false }: ScaleToFi
       if (!outer || !inner) return;
       setSize({
         available: outer.clientWidth,
-        availableHeight: outer.clientHeight,
+        availableHeight: outer.clientHeight - (belowRef.current?.offsetHeight ?? 0),
         width: inner.offsetWidth,
         height: inner.offsetHeight,
       });
@@ -43,6 +52,7 @@ export function ScaleToFit({ children, inset = 0, fitHeight = false }: ScaleToFi
     const observer = new ResizeObserver(measure);
     observer.observe(outer);
     observer.observe(inner);
+    if (belowRef.current) observer.observe(belowRef.current);
     return () => observer.disconnect();
   }, []);
 
@@ -51,14 +61,17 @@ export function ScaleToFit({ children, inset = 0, fitHeight = false }: ScaleToFi
     fitHeight && size.height > 0 && size.availableHeight > 0
       ? size.availableHeight / size.height
       : 1;
-  const scale = Math.max(0.1, Math.min(1, Math.floor(Math.min(byWidth, byHeight) * 1000) / 1000));
+  const scale =
+    fixedScale ?? Math.max(0.1, Math.min(1, Math.floor(Math.min(byWidth, byHeight) * 1000) / 1000));
 
   return (
     <Box
       ref={outerRef}
       width="100%"
       minWidth="0"
-      {...(fitHeight ? { flex: '1', minHeight: '0', overflow: 'hidden' } : {})}
+      {...(fitHeight
+        ? { flex: '1', minHeight: '0', overflow: fixedScale ? 'auto' : 'hidden' }
+        : {})}
     >
       <Box
         mx="auto"
@@ -79,6 +92,7 @@ export function ScaleToFit({ children, inset = 0, fitHeight = false }: ScaleToFi
           <ScaleContext.Provider value={scale}>{children}</ScaleContext.Provider>
         </Box>
       </Box>
+      {below ? <Box ref={belowRef}>{below}</Box> : null}
     </Box>
   );
 }
