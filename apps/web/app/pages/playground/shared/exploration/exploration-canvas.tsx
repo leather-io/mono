@@ -4,7 +4,6 @@ import { Box, Flex, Stack, styled } from 'leather-styles/jsx';
 
 import { ChevronLeftIcon, ChevronRightIcon, Pressable } from '@leather.io/ui';
 
-import { dockClearance } from '../../components/playground-dock';
 import { ClickThrough } from './click-through';
 import {
   type ExplorationConfig,
@@ -1153,7 +1152,6 @@ export function ExplorationCanvas<V extends string, S extends string>({
                 {canvas()}
               </CanvasBoundary>
             </Box>
-            <Box aria-hidden flexShrink={0} style={{ height: dockClearance }} />
           </Flex>
           <CanvasBoundary key={`info-${selection}`} label={`${config.title} · information`}>
             <InfoRail

@@ -2,7 +2,6 @@ import { Outlet, data } from 'react-router';
 
 import { Box } from 'leather-styles/jsx';
 
-import { PlaygroundDock } from './components/playground-dock';
 import { playgroundEnabled } from './playground.constants';
 
 // Gate the entire /playground/* area: when disabled (production deploy),
@@ -19,7 +18,6 @@ export default function PlaygroundLayout() {
   return (
     <Box minHeight="100vh">
       <Outlet />
-      <PlaygroundDock />
     </Box>
   );
 }

@@ -88,7 +88,13 @@ export function Rail({
       borderColor="ink.border-default"
       bg="ink.background-primary"
     >
-      <RailToggle label={label} open={open} shortcut={shortcut} onToggle={onToggle} />
+      <RailToggle
+        label={label}
+        open={open}
+        shortcut={shortcut}
+        onToggle={onToggle}
+        side={as === 'aside' ? 'right' : 'left'}
+      />
       {open ? (
         <>
           {header ? (
@@ -121,9 +127,11 @@ interface RailToggleProps {
   open: boolean;
   shortcut: string;
   onToggle(): void;
+  side: 'left' | 'right';
 }
 
-function RailToggle({ label, open, shortcut, onToggle }: RailToggleProps) {
+function RailToggle({ label, open, shortcut, onToggle, side }: RailToggleProps) {
+  const pointsLeft = side === 'left' ? open : !open;
   const action = `${open ? 'Hide' : 'Show'} ${label.toLowerCase()}`;
   return (
     <Pressable
@@ -142,7 +150,7 @@ function RailToggle({ label, open, shortcut, onToggle }: RailToggleProps) {
         width: toggleSize,
         height: toggleSize,
         top: 16,
-        right: -toggleSize / 2,
+        ...(side === 'left' ? { right: -toggleSize / 2 } : { left: -toggleSize / 2 }),
       }}
       borderRadius="round"
       borderWidth={1}
@@ -153,7 +161,7 @@ function RailToggle({ label, open, shortcut, onToggle }: RailToggleProps) {
       _hover={{ color: 'ink.text-primary', bg: 'ink.component-background-hover' }}
       _focusVisible={{ outline: 'focus', outlineOffset: '2px' }}
     >
-      <Box lineHeight={0} transform={open ? 'rotate(180deg)' : undefined}>
+      <Box lineHeight={0} transform={pointsLeft ? 'rotate(180deg)' : undefined}>
         <ChevronsRightIcon variant="small" />
       </Box>
     </Pressable>

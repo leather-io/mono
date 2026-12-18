@@ -18,13 +18,7 @@
 // Extension UI is browser-renderable web tech, so it can plausibly get
 // playground areas later; mobile (Expo/React Native) can't render here and is
 // deliberately absent.
-export const playgroundSections = [
-  { id: 'multisig', label: 'Multisig' },
-  { id: 'web-app', label: 'Web App' },
-  { id: 'extension', label: 'Extension' },
-] as const;
-
-export type PlaygroundSectionId = (typeof playgroundSections)[number]['id'];
+type PlaygroundSectionId = 'multisig' | 'web-app' | 'extension';
 
 export interface PlaygroundArea {
   slug: string;
