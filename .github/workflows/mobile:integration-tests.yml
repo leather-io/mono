@@ -173,7 +173,15 @@ jobs:
           avdmanager="$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager"
           image="system-images;android-${API_LEVEL};google_apis;x86_64"
           yes | "$sdkmanager" --licenses > /dev/null || true
-          "$sdkmanager" --install emulator platform-tools "$image" > /dev/null
+          installed=""
+          for _ in 1 2 3; do
+            if "$sdkmanager" --install emulator platform-tools "$image" > /dev/null && [ -x "$ANDROID_HOME/emulator/emulator" ]; then
+              installed=1
+              break
+            fi
+            sleep 10
+          done
+          [ -n "$installed" ]
           mkdir -p "$ANDROID_AVD_HOME"
           echo no | "$avdmanager" create avd --force -n e2e --package "$image" --path "$ANDROID_AVD_HOME/e2e.avd"
           config="$ANDROID_AVD_HOME/e2e.avd/config.ini"
@@ -311,6 +319,7 @@ jobs:
           mkdir -p "$RUNNER_TEMP/maestro-e2e"
           cp "$RUNNER_TEMP/metro.log" "$RUNNER_TEMP/test-app.log" "$RUNNER_TEMP/emulator.log" "$RUNNER_TEMP/maestro-e2e/" || true
           sudo dmesg | grep -i -E 'killed process|out of memory|qemu' > "$RUNNER_TEMP/maestro-e2e/dmesg.txt" || true
+          find "$RUNNER_TEMP/maestro-e2e" -depth -name '*[":<>|*?]*' -exec bash -c 'mv "$1" "$(dirname "$1")/$(basename "$1" | tr "\":<>|*?" "-------")"' _ {} \;
 
       - name: upload-shard-output
         if: always()
