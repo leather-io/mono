@@ -16,8 +16,15 @@ export {
   AddressDisplayer,
   type AddressDisplayerProps,
 } from './components/address-displayer/address-displayer.web';
+export { ApprovalArgumentRow } from './components/approval/approval-argument-row.web';
+export {
+  ApprovalDetailGroup,
+  ApprovalDetailGroups,
+} from './components/approval/approval-detail-group.web';
+export { ApprovalFeeIcon } from './components/approval/approval-fee-speed.web';
 export { ApprovalFingerprint } from './components/approval/approval-fingerprint.web';
 export { ApprovalHeader } from './components/approval/approval-header.web';
+export { ApprovalLegRow } from './components/approval/approval-leg-row.web';
 export {
   ApprovalAccountAvatar,
   ApprovalAccountCard,
@@ -26,7 +33,38 @@ export {
   ApprovalRecipientAvatar,
   ApprovalRequesterIcon,
 } from './components/approval/approval-identity.web';
+export {
+  ApprovalCallout,
+  ApprovalCaution,
+  ApprovalCheck,
+  ApprovalGuarantee,
+  ApprovalWeakGuarantee,
+  ApprovalInlineAction,
+  ApprovalNote,
+  ApprovalPermission,
+} from './components/approval/approval-notices.web';
+export { ApprovalOptionsProvider } from './components/approval/approval-options.web';
+export {
+  ApprovalAssetRow,
+  ApprovalContractRow,
+  ApprovalCopyAction,
+  ApprovalExactAmount,
+  ApprovalFeeRow,
+  ApprovalIdentifier,
+  ApprovalRecipientRow,
+  ApprovalRow,
+} from './components/approval/approval-rows.web';
+export {
+  ApprovalFieldGroup,
+  ApprovalGroup,
+  ApprovalLimits,
+  ApprovalMovements,
+  ApprovalCollapsibleSection,
+  ApprovalSection,
+} from './components/approval/approval-section.web';
+export { ApprovalSourceCheck } from './components/approval/approval-source.web';
 export { ApprovalStatusLabel } from './components/approval/approval-status-label.web';
+export { ApprovalSwitchRow } from './components/approval/approval-switch-row.web';
 export { Avatar, AvatarIndicatorBadge, type AvatarProps } from './components/avatar/avatar.web';
 export { Badge, type BadgeProps } from './components/badge/badge.web';
 export {
