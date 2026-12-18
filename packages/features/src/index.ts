@@ -110,8 +110,8 @@ export type {
   StacksTransactionApproval,
   StacksTransactionApprovalContext,
   StacksTransactionApprovalResult,
-} from './approval/stacks-transaction-approval.types';
-export { createStacksTransactionApproval } from './approval/stacks-transaction-approval';
+} from './approval/stacks/stacks-transaction-approval.types';
+export { createStacksTransactionApproval } from './approval/stacks/stacks-transaction-approval';
 export type {
   BitcoinAccountKeys,
   BitcoinApprovalBlockReason,
@@ -137,5 +137,5 @@ export type {
   BitcoinPsbtApprovalFailure,
   BitcoinPsbtApprovalResult,
   BitcoinPsbtSignable,
-} from './approval/bitcoin-psbt-approval.types';
-export { createBitcoinPsbtApproval } from './approval/bitcoin-psbt-approval';
+} from './approval/bitcoin/bitcoin-psbt-approval.types';
+export { createBitcoinPsbtApproval } from './approval/bitcoin/bitcoin-psbt-approval';

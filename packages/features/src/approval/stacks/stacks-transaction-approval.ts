@@ -7,7 +7,7 @@ import {
   readStacksTransaction,
 } from '@leather.io/stacks';
 
-import { createApproval } from './approval-model';
+import { createApproval } from '../approval-model';
 import type {
   StacksApprovalBlockReason,
   StacksApprovalWarningReason,

@@ -5,7 +5,7 @@ import {
   MAX_FEE_RATE_MULTIPLIER,
 } from '@leather.io/constants';
 
-import { createApproval } from './approval-model';
+import { createApproval } from '../approval-model';
 import type {
   BitcoinApprovalInput,
   BitcoinApprovalOutput,

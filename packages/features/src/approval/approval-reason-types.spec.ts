@@ -10,12 +10,12 @@ import type {
   BitcoinApprovalBlockReason,
   BitcoinApprovalWarningReason,
   BitcoinPsbtApproval,
-} from './bitcoin-psbt-approval.types';
+} from './bitcoin/bitcoin-psbt-approval.types';
 import type {
   StacksApprovalBlockReason,
   StacksApprovalWarningReason,
   StacksTransactionApproval,
-} from './stacks-transaction-approval.types';
+} from './stacks/stacks-transaction-approval.types';
 
 type BlockedReasons<TState> = TState extends { status: 'blocked'; reasons: infer TReasons }
   ? TReasons

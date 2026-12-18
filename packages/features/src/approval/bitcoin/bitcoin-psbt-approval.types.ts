@@ -20,7 +20,7 @@ import type {
   ApprovalRequesterBlockReason,
   ApprovalRequesterWarningReason,
   ApprovalResult,
-} from './approval.types';
+} from '../approval.types';
 
 export type BitcoinApprovalBlockReason = ApprovalRequesterBlockReason | PsbtApprovalRefusal;
 

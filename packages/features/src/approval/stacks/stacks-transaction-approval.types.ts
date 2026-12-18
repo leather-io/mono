@@ -21,7 +21,7 @@ import type {
   ApprovalRequesterBlockReason,
   ApprovalRequesterWarningReason,
   ApprovalResult,
-} from './approval.types';
+} from '../approval.types';
 
 export type StacksApprovalBlockReason = StacksTransactionRefusal | ApprovalRequesterBlockReason;
 

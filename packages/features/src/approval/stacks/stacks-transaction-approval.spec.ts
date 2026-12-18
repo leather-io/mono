@@ -11,8 +11,8 @@ import { ChainId } from '@leather.io/models';
 import type { StacksExpectedSender } from '@leather.io/stacks';
 import { isString } from '@leather.io/utils';
 
-import { describeApprovalContract } from './approval-contract.test-utils';
-import type { ApprovalNetwork, ApprovalRequester, ApprovalSigningAccount } from './approval.types';
+import { describeApprovalContract } from '../approval-contract.test-utils';
+import type { ApprovalNetwork, ApprovalRequester, ApprovalSigningAccount } from '../approval.types';
 import { createStacksTransactionApproval } from './stacks-transaction-approval';
 import type { StacksTransactionApprovalContext } from './stacks-transaction-approval.types';
 

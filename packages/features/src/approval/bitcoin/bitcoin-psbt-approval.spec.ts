@@ -3,7 +3,7 @@ import { bytesToHex, hexToBytes } from '@stacks/common';
 import fc from 'fast-check';
 import { describe, expect, test } from 'vitest';
 
-import { describeApprovalContract } from './approval-contract.test-utils';
+import { describeApprovalContract } from '../approval-contract.test-utils';
 import { createBitcoinPsbtApproval } from './bitcoin-psbt-approval';
 import {
   type CaseDraft,
