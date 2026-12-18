@@ -3,7 +3,7 @@ import type { StacksNetworkName } from '@stacks/network';
 // Path prefixes that work on non-mainnet networks. Everything else is treated as
 // mainnet-only and gets gated when the app is switched to testnet. Add a prefix
 // here as each area gains testnet support.
-const nonMainnetRoutePrefixes = ['/multisig'];
+const nonMainnetRoutePrefixes = ['/multisig', '/quantumvault'];
 
 // Marketing and content pages don't depend on the network.
 const networkAgnosticPaths = ['/'];

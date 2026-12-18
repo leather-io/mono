@@ -20,6 +20,7 @@ describe('routeSupportsNetwork', () => {
     '/terms',
     '/multisig',
     '/multisig/vault',
+    '/quantumvault',
   ])('supports %s on testnet', pathname => {
     expect(routeSupportsNetwork(pathname, 'testnet')).toBe(true);
   });

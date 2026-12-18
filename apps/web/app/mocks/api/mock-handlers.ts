@@ -26,6 +26,7 @@ import {
 } from './hiro.so/pox5-signer-manager';
 import { principalsBalancesStxHandler } from './hiro.so/principals-balances-stx';
 import { principalsMempoolTransactionsHandler } from './hiro.so/principals-mempool-transactions';
+import { quantumVaultMockHandlers } from './hiro.so/quantum-vault-mock-handlers';
 import { stackingDaoContractCallHandler } from './hiro.so/stacking-dao-core-v4';
 import { ststxTokenBalanceContractCallHandler } from './hiro.so/ststx-token-get-balance';
 import { leatherMarketPricesHandler } from './leather.io/market-prices';
@@ -80,4 +81,5 @@ export const successHandlers = [
     http[endpoint.method](endpoint.path, async () => delayedJsonResponse(endpoint.resp))
   ),
   ...multisigHandlers,
+  ...quantumVaultMockHandlers,
 ];
