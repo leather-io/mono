@@ -112,3 +112,30 @@ export type {
   StacksTransactionApprovalResult,
 } from './approval/stacks/stacks-transaction-approval.types';
 export { createStacksTransactionApproval } from './approval/stacks/stacks-transaction-approval';
+export type {
+  BitcoinAccountKeys,
+  BitcoinApprovalBlockReason,
+  BitcoinApprovalData,
+  BitcoinApprovalHex,
+  BitcoinApprovalInput,
+  BitcoinApprovalInputSigning,
+  BitcoinApprovalLeaf,
+  BitcoinApprovalLockTime,
+  BitcoinApprovalOutput,
+  BitcoinApprovalPrevout,
+  BitcoinApprovalOutputCommitment,
+  BitcoinApprovalOutputOwner,
+  BitcoinApprovalRelativeLock,
+  BitcoinApprovalReplacementSignal,
+  BitcoinWalletUtxo,
+  BitcoinApprovalScript,
+  BitcoinApprovalSpend,
+  BitcoinApprovalTransaction,
+  BitcoinApprovalWarningReason,
+  BitcoinPsbtApproval,
+  BitcoinPsbtApprovalContext,
+  BitcoinPsbtApprovalFailure,
+  BitcoinPsbtApprovalResult,
+  BitcoinPsbtSignable,
+} from './approval/bitcoin/bitcoin-psbt-approval.types';
+export { createBitcoinPsbtApproval } from './approval/bitcoin/bitcoin-psbt-approval';
