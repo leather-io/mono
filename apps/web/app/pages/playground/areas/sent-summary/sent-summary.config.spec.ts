@@ -66,3 +66,56 @@ describe('variant f prototype flows', () => {
     expect(flow('free').steps).toEqual([]);
   });
 });
+
+const todayFlows = sentSummaryConfig.variants.today.modes?.prototype?.flows ?? [];
+
+function todayFlow(id: string) {
+  const found = todayFlows.find(item => item.id === id);
+  if (!found) throw new Error(`No today flow ${id}`);
+  return found;
+}
+
+describe('current flow prototype flows', () => {
+  test('every scripted step after the first names the action that produces it', () => {
+    expect(todayFlows.map(item => item.id)).toEqual([
+      'send-stx',
+      'send-btc',
+      'send-btc-ledger',
+      'propose-stx',
+      'from-activity',
+      'free',
+    ]);
+    for (const item of todayFlows)
+      expect(item.steps.slice(1).every(step => Boolean(step.action))).toBe(true);
+  });
+
+  test('a send ends on the Sent summary, then leaves through the close X', () => {
+    for (const id of ['send-stx', 'send-btc', 'send-btc-ledger']) {
+      const steps = todayFlow(id).steps.slice(-2);
+      expect(steps.map(step => step.action)).toEqual(['confirm', 'done']);
+      expect(steps[0]?.label).toBe('Sent');
+      expect(steps[1]?.target).toBe('close');
+    }
+  });
+
+  test('a Ledger BTC send signs at the fee choice, before Review', () => {
+    const found = todayFlow('send-btc-ledger');
+    const fee = found.steps.findIndex(step => step.action === 'choose-fee');
+    expect(found.start).toBe('ledger');
+    expect(found.steps[fee]?.label).toBe('Ledger sheet over the fee choice');
+    expect(found.steps[fee + 1]?.action).toBe('ledger-approve');
+    expect(found.steps[fee + 1]?.label).toBe('Review, already signed');
+    expect(found.steps[fee + 2]?.action).toBe('confirm');
+  });
+
+  test('a proposal ends on Proposal submitted and leaves through Done', () => {
+    const steps = todayFlow('propose-stx').steps.slice(-2);
+    expect(steps.map(step => step.action)).toEqual(['confirm', 'done']);
+    expect(steps[0]?.label).toBe('Proposal submitted');
+  });
+
+  test('an Activity row opens a stand-in for the block explorer', () => {
+    const steps = todayFlow('from-activity').steps;
+    expect(steps[2]?.label).toContain('stand-in');
+  });
+});

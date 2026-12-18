@@ -1,6 +1,7 @@
 import { type ComponentType, useCallback, useEffect, useReducer, useRef } from 'react';
 
 import type { ScreenProps } from '../../../../shared/exploration/exploration-config';
+import { ScreenPlaceholder } from '../../../../shared/exploration/screen-placeholder';
 import type { HomeTab } from '../../shared/extension-parts';
 import {
   type AccountFixture,
@@ -15,7 +16,10 @@ import {
   scenarios,
   sentActivityRow,
 } from '../../shared/fixtures';
+import { ReviewScreen } from '../../shared/ledger-screens';
+import { BtcReviewScreen, VaultReviewScreen } from '../../shared/review-screens';
 import { SendScreen } from '../d/d-layout';
+import { TodaySummary } from '../today/today-layout';
 import { LedgerDevice, type LedgerOperation, LedgerSheet, type LedgerSheetStep } from './f-ledger';
 import {
   BtcFeeScreen,
@@ -58,6 +62,7 @@ type Route =
     }
   // Details opened from an Activity row, on Home or on token details.
   | { name: 'details'; tx: string }
+  | { name: 'explorer' }
   | { name: 'token'; asset: SendableAsset };
 
 type ProposalKind = 'proposal' | 'proposal-queued' | 'proposal-btc';
@@ -84,7 +89,11 @@ interface FlowState {
   openProposals: number;
   confirmRequests: number;
   ledger: boolean;
+  baseline: Baseline | undefined;
+  signing: LedgerSheetStep | undefined;
 }
+
+type Baseline = 'today';
 
 type FlowAction =
   | { type: 'script'; id: string; instant: boolean }
@@ -162,6 +171,44 @@ function ledgerScript(state: FlowState, id: string, instant: boolean): FlowState
   return id.startsWith('ledger-') ? state : undefined;
 }
 
+function signedChain(top: Route | undefined): SendChain | undefined {
+  if (top?.name === 'form') return top.chain;
+  return top?.name === 'fee' ? 'bitcoin' : undefined;
+}
+
+function todayLedgerScript(state: FlowState, id: string, instant: boolean): FlowState | undefined {
+  const chain = signedChain(state.stack.at(-1));
+  if (!state.ledger || !chain) return undefined;
+  const reviewed: FlowState = {
+    ...state,
+    signing: undefined,
+    stack: [...state.stack, reviewFor(state, chain)],
+  };
+  if (id === 'continue' && chain === 'stacks') return { ...state, signing: 'approve' };
+  if (id === 'choose-fee') return { ...state, signing: 'approve' };
+  if (id === 'ledger-approve' && state.signing === 'approve')
+    return instant ? reviewed : { ...state, signing: 'approved' };
+  if (id === 'ledger-reject' && state.signing === 'approve')
+    return { ...state, signing: 'rejected' };
+  if (id === 'ledger-close' && state.signing !== 'approved')
+    return { ...state, signing: undefined };
+  if (id === 'ledger-approved' && state.signing === 'approved') return reviewed;
+  if (id.startsWith('ledger-') || state.signing) return state;
+  return undefined;
+}
+
+function todayScript(state: FlowState, id: string, instant: boolean): FlowState | undefined {
+  const top = state.stack.at(-1);
+  const signed = todayLedgerScript(state, id, instant);
+  if (signed) return signed;
+  if (id.startsWith('ledger-')) return state;
+  if (id === 'confirm' && top?.name === 'send')
+    return top.pressed ? state : withDetailsOpen(reduce(state, { type: 'confirm-pressed' }));
+  if (id.startsWith(itemPrefix))
+    return reduce(state, { type: 'push', route: { name: 'explorer' } });
+  return undefined;
+}
+
 function ledgerOperation(chain: SendChain, proposal: ProposalKind | undefined): LedgerOperation {
   if (chain === 'bitcoin') return proposal ? 'btc-commitment' : 'btc';
   return proposal ? 'stx-commitment' : 'stx';
@@ -172,6 +219,8 @@ function script(state: FlowState, id: string, instant: boolean): FlowState {
   function push(route: Route) {
     return reduce(state, { type: 'push', route });
   }
+  const baseline = state.baseline === 'today' ? todayScript(state, id, instant) : undefined;
+  if (baseline) return baseline;
   const signed = ledgerScript(state, id, instant);
   if (signed) return signed;
   if (id === 'open-transfer') return push({ name: 'transfer' });
@@ -222,7 +271,9 @@ function reduce(state: FlowState, action: FlowAction): FlowState {
       return {
         ...state,
         stack: pressed,
-        proposed: withProposed(state.proposed, state.account, top.proposal),
+        proposed: state.baseline
+          ? state.proposed
+          : withProposed(state.proposed, state.account, top.proposal),
         openProposals: state.openProposals + (top.chain === 'stacks' ? 1 : 0),
       };
     if (action.type === 'confirm-pressed')
@@ -295,12 +346,14 @@ const starts: Partial<Record<string, FlowStart>> = {
   },
   ledger: { stack: [homeTokens], ledger: true },
   'vault-ledger': { stack: [homeTokens], account: 'treasury', ledger: true },
+  vault: { stack: [homeTokens], account: 'treasury' },
 };
 
 function openingState(
   initial: FlowStart,
   start: string | undefined,
-  performed: readonly string[]
+  performed: readonly string[],
+  baseline: Baseline | undefined
 ): FlowState {
   const base: FlowState = {
     stack: [homeTokens],
@@ -310,19 +363,22 @@ function openingState(
     openProposals: 0,
     confirmRequests: 0,
     ledger: false,
+    signing: undefined,
     ...((start ? starts[start] : undefined) ?? initial),
+    baseline,
   };
   return performed.reduce((state, id) => script(state, id, true), base);
 }
 
 interface SendFlowProps extends ScreenProps {
   initial: FlowStart;
+  baseline?: Baseline | undefined;
 }
 
-function SendFlow({ frame, theme, start, initial, prototype }: SendFlowProps) {
+function SendFlow({ frame, theme, start, initial, baseline, prototype }: SendFlowProps) {
   const rootRef = useRef<HTMLDivElement>(null);
   const [state, dispatch] = useReducer(reduce, undefined, () =>
-    openingState(initial, start, prototype?.initialActions ?? [])
+    openingState(initial, start, prototype?.initialActions ?? [], baseline)
   );
   const account = accounts[state.account];
   const isVault = Boolean(account.vault);
@@ -351,7 +407,8 @@ function SendFlow({ frame, theme, start, initial, prototype }: SendFlowProps) {
     topRef.current = top.name;
     ledgerRef.current = state.ledger;
   });
-  const sheetStep = top.name === 'send' ? top.ledger : undefined;
+  const reviewSheetStep = top.name === 'send' ? top.ledger : undefined;
+  const sheetStep = baseline ? state.signing : reviewSheetStep;
   useEffect(() => {
     if (sheetStep !== 'approved') return;
     const timer = window.setTimeout(
@@ -390,6 +447,8 @@ function SendFlow({ frame, theme, start, initial, prototype }: SendFlowProps) {
   }, []);
   const back = useCallback(() => act('back'), [act]);
   const requestSignature = useCallback(() => act('confirm'), [act]);
+  const todayConfirm = useCallback(() => act('confirm'), [act]);
+  const todayLeave = useCallback(() => act('done'), [act]);
 
   function openItem(item: ActivityItem) {
     if (item.id) act(`${itemPrefix}${item.id}`);
@@ -434,8 +493,33 @@ function SendFlow({ frame, theme, start, initial, prototype }: SendFlowProps) {
     );
   }
 
+  function todayScreen(route: Extract<Route, { name: 'send' }>) {
+    if (route.opened)
+      return (
+        <TodaySummary
+          frame={frame}
+          theme={theme}
+          scenario={route.proposal ? scenarios[route.proposal] : sendScenarios[route.chain]}
+          onNavigate={todayLeave}
+        />
+      );
+    if (route.proposal === 'proposal' || route.proposal === 'proposal-queued')
+      return <VaultReviewScreen frame={frame} theme={theme} onNavigate={todayConfirm} />;
+    if (route.chain === 'bitcoin')
+      return <BtcReviewScreen frame={frame} theme={theme} onNavigate={todayConfirm} />;
+    return <ReviewScreen frame={frame} theme={theme} onNavigate={todayConfirm} />;
+  }
+
   function screen() {
     if (top.name === 'home') return home(top.tab, undefined);
+    if (top.name === 'explorer')
+      return (
+        <ScreenPlaceholder
+          title="Opens the block explorer in a new tab"
+          note="Stand-in, not a screen. Today a row on Activity leaves the wallet for the explorer; the extension has no details screen."
+        />
+      );
+    if (top.name === 'send' && baseline) return todayScreen(top);
     if (top.name === 'transfer' || top.name === 'accounts')
       return home(below?.name === 'home' ? below.tab : 'tokens', top.name);
     if (top.name === 'choose-asset')
@@ -540,6 +624,9 @@ function SendFlow({ frame, theme, start, initial, prototype }: SendFlowProps) {
     );
   }
 
+  const signing = signedChain(top);
+  const reviewStep = top.name === 'send' && !top.opened ? top.ledger : undefined;
+
   return (
     <>
       <div ref={rootRef} hidden data-flow-route={top.name} />
@@ -552,9 +639,17 @@ function SendFlow({ frame, theme, start, initial, prototype }: SendFlowProps) {
           onClose={() => act('ledger-close')}
         />
       ) : null}
+      {state.signing && signing ? (
+        <LedgerSheet
+          frame={frame}
+          step={state.signing}
+          operation={ledgerOperation(signing, isVault ? 'proposal' : undefined)}
+          onClose={() => act('ledger-close')}
+        />
+      ) : null}
       {state.ledger ? (
         <LedgerDevice
-          step={top.name === 'send' && !top.opened ? top.ledger : undefined}
+          step={baseline ? state.signing : reviewStep}
           onApprove={() => act('ledger-approve')}
           onReject={() => act('ledger-reject')}
         />
@@ -563,10 +658,14 @@ function SendFlow({ frame, theme, start, initial, prototype }: SendFlowProps) {
   );
 }
 
-function flowScreen(stack: Route[], preset: FlowStart = {}): ComponentType<ScreenProps> {
+function flowScreen(
+  stack: Route[],
+  preset: FlowStart = {},
+  baseline?: Baseline
+): ComponentType<ScreenProps> {
   const initial = { ...preset, stack };
   return function FlowScreen(props: ScreenProps) {
-    return <SendFlow {...props} initial={initial} />;
+    return <SendFlow {...props} initial={initial} baseline={baseline} />;
   };
 }
 
@@ -596,4 +695,27 @@ export const flowScreens = {
   accounts: flowScreen([homeTokens, { name: 'accounts' }]),
   'vault-home': flowScreen([homeTokens], { account: 'treasury' }),
   'vault-form-stx': flowScreen(stxForm, { account: 'treasury' }),
+};
+
+export const todayFlowScreens = {
+  flow: flowScreen([homeTokens], {}, 'today'),
+  home: flowScreen([homeTokens], {}, 'today'),
+  transfer: flowScreen([homeTokens, { name: 'transfer' }], {}, 'today'),
+  'choose-asset': flowScreen([homeTokens, { name: 'choose-asset' }], {}, 'today'),
+  'form-stx': flowScreen(stxForm, {}, 'today'),
+  'form-btc': flowScreen(
+    [homeTokens, { name: 'choose-asset' }, { name: 'form', chain: 'bitcoin' }],
+    {},
+    'today'
+  ),
+  'fee-btc': flowScreen(
+    [homeTokens, { name: 'choose-asset' }, { name: 'form', chain: 'bitcoin' }, { name: 'fee' }],
+    {},
+    'today'
+  ),
+  'token-stx': flowScreen([homeTokens, { name: 'token', asset: 'stx' }], {}, 'today'),
+  'token-btc': flowScreen([homeTokens, { name: 'token', asset: 'btc' }], {}, 'today'),
+  accounts: flowScreen([homeTokens, { name: 'accounts' }], {}, 'today'),
+  'vault-home': flowScreen([homeTokens], { account: 'treasury' }, 'today'),
+  'vault-form-stx': flowScreen(stxForm, { account: 'treasury' }, 'today'),
 };

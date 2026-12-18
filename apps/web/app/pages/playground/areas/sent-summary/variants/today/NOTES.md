@@ -1,4 +1,6 @@
-# Today: notes
+# Current flow (today): notes
+
+Listed in the navigator as **Current flow**. It has the same Screens and Prototype views as variant F. The Prototype walks today's behaviour through F's router (`variants/f/f-flow.tsx`, `baseline: 'today'`): Review and the Sent summary are separate screens, a Ledger BTC send signs in the sheet over the fee choice before Review, a proposal adds no row to Activity, and an Activity row opens a stand-in for the block explorer.
 
 Recreated from the extension source at `edefd20e5`. **No hosted captures exist** for these screens, so every today step reads "Not captured" and `?compare=1` has nothing to compare with. To fix that, capture each step at 390×600 in light and dark, host the images outside the repository (PR attachments work) and add their URLs to `hostedCaptures` in `sent-summary.config.ts`.
 

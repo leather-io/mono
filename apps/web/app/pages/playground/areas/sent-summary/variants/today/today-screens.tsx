@@ -22,6 +22,7 @@ import {
   flowNotDrawnScreens,
   swapNotDrawn,
 } from '../../shared/swap-placeholder';
+import { todayFlowScreens } from '../f/f-flow';
 import { TodayBitcoinError, TodayStacksErrorSheet, TodaySummary } from './today-layout';
 
 // Today, recreated from the extension source at edefd20e5. Every screen cites
@@ -56,6 +57,7 @@ function ActivityScreen({ frame }: ScreenProps) {
 
 export const todayScreens: Record<ScreenId, ComponentType<ScreenProps>> = {
   ...flowNotDrawnScreens,
+  ...todayFlowScreens,
   'btc-confirmed': BtcConfirmedNotDrawnScreen,
   'btc-confirmed-after-send': BtcConfirmedNotDrawnScreen,
   review: ReviewScreen,

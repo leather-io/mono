@@ -992,6 +992,165 @@ const flowModes: VariantModes<ScreenId> = {
   prototype: { screen: 'flow', flows: prototypeFlows },
 };
 
+const todaySent = { label: 'Sent', action: 'confirm', target: 'confirm' };
+const todayClose = { label: 'Home, Tokens', action: 'done', target: 'close' };
+
+const todayPrototypeFlows: PrototypeFlow[] = [
+  {
+    id: 'send-stx',
+    label: 'Send STX today',
+    description: 'Home to the Sent summary with its wax seal, then the close X back Home.',
+    steps: [...sendStxSteps, todaySent, todayClose],
+  },
+  {
+    id: 'send-btc',
+    label: 'Send BTC today',
+    description: 'The same walk with the fee choice before Review.',
+    steps: [...sendBtcSteps, todaySent, todayClose],
+  },
+  {
+    id: 'send-btc-ledger',
+    label: 'Send BTC with Ledger today',
+    description:
+      'The fee choice opens the Ledger sheet and signs there. Review and its confirm button come after the device.',
+    start: 'ledger',
+    steps: [
+      ...sendBtcSteps.slice(0, -1),
+      {
+        label: 'Ledger sheet over the fee choice',
+        action: 'choose-fee',
+        target: 'fee-tier',
+        waitMs: 3000,
+      },
+      {
+        label: 'Review, already signed',
+        action: 'ledger-approve',
+        target: 'ledger-approve',
+        waitMs: 3600,
+      },
+      todaySent,
+      todayClose,
+    ],
+  },
+  {
+    id: 'propose-stx',
+    label: 'Propose STX from a vault today',
+    description:
+      'Vault Home to Proposal submitted, then Done. Activity shows no row for the proposal.',
+    start: 'vault',
+    steps: [
+      { label: 'Vault Home' },
+      ...vaultToAsset,
+      { label: 'Send form', action: 'choose-stx', target: 'asset-stx' },
+      { label: 'Review', action: 'continue', target: 'continue', waitMs: 2200 },
+      { label: 'Proposal submitted', action: 'confirm', target: 'confirm', waitMs: 3000 },
+      { label: 'Vault Home, Activity', action: 'done', target: 'done' },
+    ],
+  },
+  {
+    id: 'from-activity',
+    label: 'Open a transaction from Activity today',
+    description: 'A row leaves the wallet for the block explorer. There is no details screen.',
+    steps: [
+      { label: 'Home' },
+      { label: 'Home, Activity', action: 'open-tab:activity', target: 'tab-activity' },
+      {
+        label: 'Block explorer in a new tab (stand-in)',
+        action: 'open-item:stx-pending',
+        target: 'row-stx-pending',
+        waitMs: 2400,
+      },
+      { label: 'Back on Activity', action: 'back' },
+    ],
+  },
+  {
+    id: 'free',
+    label: 'Explore freely',
+    description: 'Starts on Home with no script. Click anywhere.',
+    steps: [],
+  },
+];
+
+const todayModes: VariantModes<ScreenId> = {
+  summary:
+    'Screens shows what ships today. Prototype lets you click through a send as it works today.',
+  groups: [
+    {
+      id: 'send-stx',
+      label: 'Send STX',
+      description:
+        'Review is one route and the Sent summary another: a wax seal, View details and Copy ID, and a close X that returns Home.',
+      screens: [
+        { screen: 'home', label: 'Home', role: context },
+        { screen: 'transfer', label: 'Transfer sheet', role: context },
+        { screen: 'choose-asset', label: 'Choose asset', role: context },
+        { screen: 'form-stx', label: 'Send form', role: context },
+        { screen: 'review', label: 'Review' },
+        { screen: 'stx', label: 'Sent, pending' },
+        { screen: 'confirmed', label: 'Sent, confirmed' },
+        { screen: 'failed', label: 'Failed' },
+      ],
+    },
+    {
+      id: 'send-btc',
+      label: 'Send BTC',
+      description:
+        'The fee choice signs, Review broadcasts. The summary has no Status row and shows the fee as a rate.',
+      screens: [
+        { screen: 'form-btc', label: 'Send form', role: context },
+        { screen: 'fee-btc', label: 'Fee choice', role: context },
+        { screen: 'review-btc', label: 'Review' },
+        { screen: 'btc', label: 'Sent' },
+      ],
+    },
+    {
+      id: 'other',
+      label: 'Other assets and activity',
+      description: 'The SIP-10 summaries, and Activity, whose rows open the block explorer.',
+      screens: [
+        { screen: 'sip10', label: 'SIP-10 send' },
+        { screen: 'sbtc-sponsored', label: 'sBTC, sponsored fee' },
+        { screen: 'activity', label: 'Home, Activity' },
+      ],
+    },
+    {
+      id: 'vault',
+      label: 'Vault proposal',
+      description:
+        'Propose transaction ends on Proposal submitted with Done. Nothing is added to Activity.',
+      screens: [
+        { screen: 'vault-home', label: 'Vault Home', role: context },
+        { screen: 'vault-form-stx', label: 'Send form', role: context },
+        { screen: 'review-vault', label: 'Propose STX, Review' },
+        { screen: 'proposal', label: 'Proposal submitted' },
+        { screen: 'proposal-queued', label: 'Queued' },
+        { screen: 'proposal-btc', label: 'BTC proposal' },
+        { screen: 'proposal-error', label: 'Propose error' },
+      ],
+    },
+    {
+      id: 'ledger',
+      label: 'Ledger',
+      description: 'The sheet where a Ledger account signs, before Review for a BTC send.',
+      screens: [
+        { screen: 'ledger', label: 'Approve on the device' },
+        { screen: 'ledger-rejected', label: 'Rejected' },
+      ],
+    },
+    {
+      id: 'errors',
+      label: 'Errors',
+      description: 'A page with no way out for BTC, a sheet over the form for Stacks.',
+      screens: [
+        { screen: 'error-btc', label: 'BTC broadcast error' },
+        { screen: 'error-stx', label: 'Stacks broadcast error' },
+        { screen: 'status-unknown', label: 'Status unknown' },
+      ],
+    },
+  ],
+  prototype: { screen: 'flow', flows: todayPrototypeFlows },
+};
+
 // Variant f, round 9: what the designer settled about leaving the screen.
 const fWhy: ConceptLine[] = [
   {
@@ -1067,13 +1226,14 @@ export const sentSummaryConfig: ExplorationConfig<VariantId, ScreenId> = {
       label: 'Today',
       module: {
         meta: {
-          title: 'Today (recreated)',
+          title: 'Current flow',
           summary:
             'Three separately built summaries with different rows, errors with no way out, and Activity rows that open the block explorer.',
         },
         screens: todayScreens,
       },
       flow: { transitions: todayTransitions },
+      modes: todayModes,
     },
     a: {
       label: 'A',
@@ -1468,7 +1628,7 @@ export const sentSummaryConfig: ExplorationConfig<VariantId, ScreenId> = {
   },
   concepts: {
     today: {
-      title: 'Today (recreated)',
+      title: 'Current flow',
       builtFrom: ['FramePage', 'ReviewRow', 'AmountDisplay', 'Badge', 'ListItemBox', 'SheetHeader'],
       bet: {
         text: 'Each route built its own end screen: /sent/btc/:txId, /sent/:symbol/:txid and /sent/proposal share a wax seal and little else.',
