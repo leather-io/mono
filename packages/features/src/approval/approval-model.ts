@@ -20,7 +20,7 @@ interface ApprovalModelTypes {
   context: ApprovalContextBase;
   extras: object;
   signable: unknown;
-  approval: unknown;
+  approval: object;
   failure: string;
   blockReason: ApprovalBlockReason;
   warningReason: ApprovalWarningReason;
@@ -106,10 +106,8 @@ export function createApproval<TModel extends ApprovalModelTypes>(
     );
     if (!state) return { ok: false, reason: 'internal-error' };
     const { signingAccount, network } = base;
-    return {
-      ok: true,
-      approval: findings.toApproval({ requester, signingAccount, network, state }),
-    };
+    const owned = { requester, signingAccount, network, state };
+    return { ok: true, approval: { ...findings.toApproval(owned), ...owned } };
   } catch {
     return { ok: false, reason: 'internal-error' };
   }

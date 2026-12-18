@@ -103,7 +103,7 @@ describe(createApproval.name, () => {
     expect(approve(context)).toEqual({
       requester: {
         source: 'external',
-        origin: { ok: true, origin: 'app.example' },
+        origin: { ok: true, origin: 'app.example', webOrigin: 'https://app.example' },
         connection: 'connected',
       },
       signingAccount: context.signingAccount,
@@ -163,6 +163,34 @@ describe(createApproval.name, () => {
     );
   });
 
+  test('keeps its own state, requester, account and network over what the chain returns', () => {
+    const notConnected = withRequester({ ...connected, connection: 'not-connected' });
+    const approval = approve(notConnected, {
+      blockReasons: ['network-mismatch'],
+      toApproval(base) {
+        return {
+          ...base,
+          detail: 'shown',
+          requester: { source: 'internal' },
+          signingAccount: { address: 'other', index: 1, signer: 'ledger' },
+          network: { id: 'mainnet', name: 'Mainnet', mode: 'mainnet' },
+          state: { status: 'ready', notes: [], signable },
+        };
+      },
+    });
+    expect(approval).toEqual({
+      requester: {
+        source: 'external',
+        origin: { ok: true, origin: 'app.example', webOrigin: 'https://app.example' },
+        connection: 'not-connected',
+      },
+      signingAccount: context.signingAccount,
+      network: context.network,
+      state: { status: 'blocked', reasons: ['requester-not-connected', 'network-mismatch'] },
+      detail: 'shown',
+    });
+  });
+
   test('does not block an in-app request', () => {
     const approval = approve(withRequester({ source: 'internal' }));
     expect(approval.requester).toEqual({ source: 'internal' });
@@ -219,8 +247,12 @@ describe(createApproval.name, () => {
     );
     expect(approval.requester).toEqual({
       source: 'external',
-      origin: { ok: true, origin: 'app.example' },
-      frameOrigin: { ok: true, origin: 'http://embed.example:8080' },
+      origin: { ok: true, origin: 'app.example', webOrigin: 'https://app.example' },
+      frameOrigin: {
+        ok: true,
+        origin: 'http://embed.example:8080',
+        webOrigin: 'http://embed.example:8080',
+      },
       connection: 'connected',
     });
     expect(approval.state).toEqual({
