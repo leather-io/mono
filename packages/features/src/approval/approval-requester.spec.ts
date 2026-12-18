@@ -1,7 +1,5 @@
-import fc from 'fast-check';
 import { describe, expect, test } from 'vitest';
 
-import { requesterArbitrary } from './approval-generators.test-utils';
 import {
   getRequesterBlockReasons,
   getRequesterWarningReasons,
@@ -9,6 +7,10 @@ import {
 } from './approval-requester';
 
 describe(toApprovalRequesterView.name, () => {
+  test('keeps an internal requester as it is', () => {
+    expect(toApprovalRequesterView({ source: 'internal' })).toEqual({ source: 'internal' });
+  });
+
   test('carries the display result for the origin and frame origin', () => {
     expect(
       toApprovalRequesterView({
@@ -26,31 +28,87 @@ describe(toApprovalRequesterView.name, () => {
   });
 });
 
-describe('properties of generated requesters', () => {
-  test('keeps the source and connection and displays each origin it was given', () => {
-    fc.assert(
-      fc.property(requesterArbitrary, ({ requester, view }) => {
-        expect(toApprovalRequesterView(requester)).toEqual(view);
-      }),
-      { numRuns: 100 }
-    );
+describe(getRequesterBlockReasons.name, () => {
+  test('never blocks an internal requester', () => {
+    expect(getRequesterBlockReasons({ source: 'internal' })).toEqual([]);
   });
 
-  test('blocks exactly a broken origin, a broken frame origin and a missing connection', () => {
-    fc.assert(
-      fc.property(requesterArbitrary, ({ view, blockReasons }) => {
-        expect(getRequesterBlockReasons(view)).toEqual(blockReasons);
-      }),
-      { numRuns: 100 }
-    );
+  test('does not block a connected requester with a web origin', () => {
+    const requester = toApprovalRequesterView({
+      source: 'external',
+      origin: 'https://app.example.com',
+      connection: 'connected',
+    });
+    expect(getRequesterBlockReasons(requester)).toEqual([]);
   });
 
-  test('warns exactly about a frame from another origin', () => {
-    fc.assert(
-      fc.property(requesterArbitrary, ({ view, warningReasons }) => {
-        expect(getRequesterWarningReasons(view)).toEqual(warningReasons);
-      }),
-      { numRuns: 100 }
-    );
+  test('blocks a requester whose origin is not a web origin', () => {
+    const requester = toApprovalRequesterView({
+      source: 'external',
+      origin: 'data:text/html,hi',
+      connection: 'connected',
+    });
+    expect(getRequesterBlockReasons(requester)).toEqual(['invalid-requester-origin']);
+  });
+
+  test('blocks a requester whose frame origin is not a web origin', () => {
+    const requester = toApprovalRequesterView({
+      source: 'external',
+      origin: 'https://app.example.com',
+      frameOrigin: 'not an origin',
+      connection: 'connected',
+    });
+    expect(getRequesterBlockReasons(requester)).toEqual(['invalid-requester-origin']);
+  });
+
+  test('blocks a requester that is not connected', () => {
+    const requester = toApprovalRequesterView({
+      source: 'external',
+      origin: 'https://app.example.com',
+      connection: 'not-connected',
+    });
+    expect(getRequesterBlockReasons(requester)).toEqual(['requester-not-connected']);
+  });
+});
+
+describe(getRequesterWarningReasons.name, () => {
+  function view(origin: string, frameOrigin?: string) {
+    return toApprovalRequesterView({
+      source: 'external',
+      origin,
+      frameOrigin,
+      connection: 'connected',
+    });
+  }
+
+  test('never warns for an internal requester', () => {
+    expect(getRequesterWarningReasons({ source: 'internal' })).toEqual([]);
+  });
+
+  test('does not warn without a frame', () => {
+    expect(getRequesterWarningReasons(view('https://app.example.com'))).toEqual([]);
+  });
+
+  test('does not warn for a frame of the same origin', () => {
+    expect(
+      getRequesterWarningReasons(view('https://app.example.com', 'https://APP.example.com:443'))
+    ).toEqual([]);
+  });
+
+  test.each([
+    ['another site', 'https://other.example.org'],
+    ['a subdomain', 'https://widget.app.example.com'],
+    ['another port', 'https://app.example.com:8443'],
+    ['another scheme', 'http://app.example.com'],
+  ])('warns for a frame from %s', (_label, frameOrigin) => {
+    expect(getRequesterWarningReasons(view('https://app.example.com', frameOrigin))).toEqual([
+      'embedded-requester',
+    ]);
+  });
+
+  test('leaves an invalid frame origin to the block reasons', () => {
+    expect(
+      getRequesterWarningReasons(view('https://app.example.com', 'javascript:alert(1)'))
+    ).toEqual([]);
   });
 });

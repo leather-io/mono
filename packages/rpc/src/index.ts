@@ -17,6 +17,7 @@ import { stxDeployContract } from './methods/stacks/stx-deploy-contract';
 import { stxGetAddresses } from './methods/stacks/stx-get-addresses';
 import { stxGetNetworks } from './methods/stacks/stx-get-networks';
 import { stxSignMessage } from './methods/stacks/stx-sign-message';
+import { stxSignPqVaultAction } from './methods/stacks/stx-sign-pq-vault-action';
 import { stxSignStructuredMessage } from './methods/stacks/stx-sign-structured-message';
 import { stxSignTransaction } from './methods/stacks/stx-sign-transaction';
 import { stxTransferSip9Nft } from './methods/stacks/stx-transfer-sip9-nft';
@@ -42,6 +43,7 @@ export * from './methods/bitcoin/sign-message';
 export * from './methods/stacks/_clarity-values';
 export * from './methods/stacks/_stacks-helpers';
 export * from './methods/stacks/stx-sign-message';
+export * from './methods/stacks/stx-sign-pq-vault-action';
 export * from './methods/stacks/stx-sign-structured-message';
 export * from './methods/stacks/stx-sign-transaction';
 export * from './methods/stacks/stx-call-contract';
@@ -70,6 +72,7 @@ export const endpoints = {
   stxGetAddresses,
   stxGetNetworks,
   stxSignMessage,
+  stxSignPqVaultAction,
   stxSignStructuredMessage,
   stxSignTransaction,
   stxTransferSip10Ft,

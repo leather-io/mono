@@ -35,7 +35,14 @@ export function useProposeBtcSendTransaction() {
       analytics.track('propose_multisig_transaction', { symbol: 'btc' });
 
       void navigate(RouteUrls.SentProposalSummary, {
-        state: { ...summary, proposalId: proposal.id },
+        state: {
+          ...summary,
+          proposalId: proposal.id,
+          status: proposal.status,
+          network: proposal.network,
+          vaultAccountId: proposal.vaultAccountId,
+          createdAt: proposal.createdAt,
+        },
       });
     } catch (error) {
       const detail = getErrorDetail(error);

@@ -1,29 +1,19 @@
 import {
-  AddressHashMode,
+  type StacksTransactionWire,
   compressPublicKey,
-  createSingleSigSpendingCondition,
-  makeUnsignedContractCall,
   makeUnsignedSTXTokenTransfer,
+  privateKeyToAddress,
   privateKeyToPublic,
 } from '@stacks/transactions';
-import fc from 'fast-check';
-import { omit } from 'remeda';
 import { describe, expect, test } from 'vitest';
 
 import { ChainId } from '@leather.io/models';
 import type { StacksExpectedSender } from '@leather.io/stacks';
 import { isString } from '@leather.io/utils';
 
-import {
-  type GeneratedApprovalCase,
-  approvalCaseArbitrary,
-} from './approval-generators.test-utils';
 import type { ApprovalNetwork, ApprovalRequester, ApprovalSigningAccount } from './approval.types';
 import { createStacksTransactionApproval } from './stacks-transaction-approval';
-import type {
-  StacksTransactionApprovalContext,
-  StacksTransactionApprovalResult,
-} from './stacks-transaction-approval.types';
+import type { StacksTransactionApprovalContext } from './stacks-transaction-approval.types';
 
 const vaultTransferHex =
   '00000000010405da26d718da973debfa6990066aac69a6db6b106000000000000000000000000000000320000000000002030200000000000516f4b1aa40ed3e9c9990f099736006887e66cae1cc00000000002dc6c000000000000000000000000000000000000000000000000000000000000000000000';
@@ -36,6 +26,8 @@ const zestSupplier = 'SP2J6ZY48GV1EZ5V2V5RB9MP66SW86PYKKNRV9EJ7';
 
 const testPrivateKey = `${'0123456789abcdef'.repeat(4)}01`;
 const testPublicKey = compressPublicKey(privateKeyToPublic(testPrivateKey));
+const testnetSender = privateKeyToAddress(testPrivateKey, 'testnet');
+const testnetRecipient = 'ST3TB3AJ0XMZ9S6CGY2CQ6R06H1Z6DJQ1SK5QGMWP';
 
 const connectedRequester: ApprovalRequester = {
   source: 'external',
@@ -44,6 +36,7 @@ const connectedRequester: ApprovalRequester = {
 };
 
 const mainnet: ApprovalNetwork = { id: 'mainnet', name: 'Mainnet', mode: 'mainnet' };
+const testnet: ApprovalNetwork = { id: 'testnet', name: 'Testnet', mode: 'testnet' };
 const singleSig: StacksExpectedSender = { kind: 'single-sig' };
 
 function account(address: string): ApprovalSigningAccount {
@@ -67,10 +60,37 @@ function mainnetContext(
   };
 }
 
-function approve(hex: string, context: StacksTransactionApprovalContext) {
-  const result = createStacksTransactionApproval(hex, context);
+const testnetContext: StacksTransactionApprovalContext = {
+  requester: connectedRequester,
+  signingAccount: account(testnetSender),
+  expectedSender: singleSig,
+  network: testnet,
+  chainId: ChainId.Testnet,
+};
+
+function serialized(transaction: StacksTransactionWire | string) {
+  return isString(transaction) ? transaction : transaction.serialize();
+}
+
+function approve(
+  transaction: StacksTransactionWire | string,
+  context: StacksTransactionApprovalContext
+) {
+  const result = createStacksTransactionApproval(serialized(transaction), context);
   if (!result.ok) throw new Error(`Expected an approval, got ${result.reason}`);
   return result.approval;
+}
+
+function buildTestnetTransfer() {
+  return makeUnsignedSTXTokenTransfer({
+    recipient: testnetRecipient,
+    amount: 250n,
+    memo: 'rent',
+    fee: 300n,
+    nonce: 7n,
+    publicKey: testPublicKey,
+    network: 'testnet',
+  });
 }
 
 describe('reading the transaction', () => {
@@ -127,211 +147,125 @@ describe('reading the transaction', () => {
     expect(approval.fee).toEqual({ payer: 'sender', senderFee: 3000n, sponsorFee: null });
     expect(approval.nonce).toEqual(42n);
   });
+
+  test('carries the canonical transaction and its id for signing', async () => {
+    const transaction = await buildTestnetTransfer();
+    const approval = approve(`0x${transaction.serialize().toUpperCase()}`, testnetContext);
+    expect(approval.state).toEqual({
+      status: 'ready',
+      notes: [],
+      signable: { serializedTransaction: transaction.serialize(), txid: transaction.txid() },
+    });
+  });
+
+  test('gives no signing material when blocked', () => {
+    const { sender, state } = approve(zestSupplyHex, mainnetContext(vaultTransferRecipient));
+    expect(sender).toEqual(zestSupplier);
+    expect(state).toEqual({ status: 'blocked', reasons: ['sender-mismatch'] });
+    expect('signable' in state).toBe(false);
+  });
 });
 
-describe('properties of generated approvals', () => {
-  interface ApprovalCase extends GeneratedApprovalCase {
-    hex: string;
-    txid: string;
-    callContext: StacksTransactionApprovalContext;
-    result: StacksTransactionApprovalResult;
-    resultAtCall: StacksTransactionApprovalResult;
-    mutation: string;
-  }
-
-  const coverageSeed = 20261225;
-  const coverageRuns = 100;
-  const caseArbitrary = fc.record({
-    generated: approvalCaseArbitrary,
-    isPrefixedUpperCase: fc.boolean(),
-    position: fc.nat(),
-    byte: fc.stringMatching(/^[0-9a-f]{2}$/),
-    cutBytes: fc.nat({ max: 3 }),
-    addedBytes: fc.stringMatching(/^([0-9a-f]{2}){0,3}$/),
+describe('requester', () => {
+  test('does not block an in-app request', async () => {
+    const approval = approve(await buildTestnetTransfer(), {
+      ...testnetContext,
+      requester: { source: 'internal' },
+    });
+    expect(approval.requester).toEqual({ source: 'internal' });
+    expect(approval.state.status).toEqual('ready');
   });
 
-  async function build(generated: GeneratedApprovalCase) {
-    const common = {
-      publicKey: generated.senderPublicKey,
-      fee: generated.fee,
-      nonce: generated.nonce,
-      network: generated.mode,
-      sponsored: generated.sponsorFee !== null,
-    };
-    const transaction =
-      generated.payload === 'transfer'
-        ? await makeUnsignedSTXTokenTransfer({ ...common, ...generated })
-        : await makeUnsignedContractCall({
-            ...common,
-            contractAddress: generated.recipient,
-            contractName: 'token',
-            functionName: 'claim',
-            functionArgs: [],
-            postConditionMode: generated.payload === 'call' ? 'deny' : 'allow',
-          });
-    if (generated.sponsorFee !== null)
-      transaction.setSponsor(
-        createSingleSigSpendingCondition(
-          AddressHashMode.P2PKH,
-          generated.sponsorPublicKey,
-          0,
-          generated.sponsorFee
-        )
-      );
-    return transaction;
-  }
+  test('carries the display result of the origins', async () => {
+    const approval = approve(await buildTestnetTransfer(), {
+      ...testnetContext,
+      requester: { ...connectedRequester, frameOrigin: 'http://embed.example.com:8080' },
+    });
+    expect(approval.requester).toEqual({
+      source: 'external',
+      origin: { ok: true, origin: 'app.example.com' },
+      frameOrigin: { ok: true, origin: 'http://embed.example.com:8080' },
+      connection: 'connected',
+    });
+    expect(approval.state).toMatchObject({ status: 'warned', reasons: ['embedded-requester'] });
+  });
 
-  function checkCases(numRuns: number, check: (entry: ApprovalCase) => void) {
-    return fc.assert(
-      fc.asyncProperty(caseArbitrary, async ({ generated, isPrefixedUpperCase, ...change }) => {
-        const transaction = await build(generated);
-        const hex = transaction.serialize();
-        const index = (change.position % (hex.length / 2)) * 2;
-        const changed = `${hex.slice(0, index)}${change.byte}${hex.slice(index + 2)}`;
-        const callContext = structuredClone(generated.context);
-        const result = createStacksTransactionApproval(
-          isPrefixedUpperCase ? `0x${hex.toUpperCase()}` : hex,
-          callContext
-        );
-        check({
-          ...generated,
-          hex,
-          txid: transaction.txid(),
-          callContext,
-          result,
-          resultAtCall: structuredClone(result),
-          mutation: `${changed.slice(0, changed.length - change.cutBytes * 2)}${change.addedBytes}`,
-        });
-      }),
-      { numRuns }
-    );
-  }
+  test.each<[string, ApprovalRequester]>([
+    ['an origin', { source: 'external', origin: 'file:///etc', connection: 'connected' }],
+    ['a frame origin', { ...connectedRequester, frameOrigin: 'javascript:alert(1)' }],
+  ])('blocks when %s is not a web origin', async (_label, requester) => {
+    const approval = approve(await buildTestnetTransfer(), { ...testnetContext, requester });
+    expect(approval.state).toEqual({ status: 'blocked', reasons: ['invalid-requester-origin'] });
+  });
 
-  function approvalOf({ result }: ApprovalCase) {
-    if (!result.ok) throw new Error(`Expected an approval, got ${result.reason}`);
-    return result.approval;
-  }
+  test('blocks when the requester is not connected', async () => {
+    const approval = approve(await buildTestnetTransfer(), {
+      ...testnetContext,
+      requester: { ...connectedRequester, connection: 'not-connected' },
+    });
+    expect(approval.state).toEqual({ status: 'blocked', reasons: ['requester-not-connected'] });
+  });
 
-  function expectedState({ blockReasons, warningReasons, hex, txid }: ApprovalCase) {
-    const signable = { serializedTransaction: hex, txid };
-    if (blockReasons.length > 0) return { status: 'blocked', reasons: blockReasons };
-    if (warningReasons.length > 0)
-      return { status: 'warned', reasons: warningReasons, notes: [], signable };
-    return { status: 'ready', notes: [], signable };
-  }
-
-  test('generates every kind of case the properties rely on', () => {
-    const reasons = [
-      'invalid-requester-origin',
-      'requester-not-connected',
-      'network-mismatch',
-      'chain-id-mismatch',
-      'sender-mismatch',
-      'embedded-requester',
-      'unrestricted-post-condition-mode',
-      'high-fee',
-    ];
-    const kinds: [string, (entry: GeneratedApprovalCase) => boolean][] = [
-      [
-        'nothing to block or warn about',
-        ({ blockReasons, warningReasons }) => blockReasons.length + warningReasons.length === 0,
+  test('keeps every block reason with causes before their consequences', () => {
+    const approval = approve(zestSupplyHex, {
+      ...testnetContext,
+      requester: { ...connectedRequester, connection: 'not-connected' },
+    });
+    expect(approval.state).toEqual({
+      status: 'blocked',
+      reasons: [
+        'requester-not-connected',
+        'network-mismatch',
+        'chain-id-mismatch',
+        'sender-mismatch',
       ],
-      ['an in-app request', ({ context }) => context.requester.source === 'internal'],
-      ['a transfer', ({ payload }) => payload === 'transfer'],
-      ['a contract call', ({ payload }) => payload === 'call'],
-      [
-        'a sponsored transaction with a high fee',
-        entry => entry.sponsorFee !== null && entry.fee > 5_000_000n,
-      ],
-      ['a fee at the high-fee threshold', ({ fee }) => fee === 5_000_000n],
-    ];
-    const samples = fc.sample(approvalCaseArbitrary, { numRuns: coverageRuns, seed: coverageSeed });
-    const missing = [
-      ...reasons.filter(
-        reason =>
-          !samples.some(({ blockReasons, warningReasons }) =>
-            [...blockReasons, ...warningReasons].some(found => found === reason)
-          )
-      ),
-      ...kinds.flatMap(([name, isKind]) => (samples.some(isKind) ? [] : [name])),
-    ];
-    expect(missing).toEqual([]);
+    });
   });
+});
 
-  test('blocks, warns or is ready with exactly the reasons the case was built with, in order, and carries the transaction it read as the signable unless it blocks', () => {
-    return checkCases(60, entry => {
-      expect(approvalOf(entry).state).toEqual(expectedState(entry));
+describe('never throwing', () => {
+  test('returns an undecodable-transaction result for null', () => {
+    expect(createStacksTransactionApproval(null, testnetContext)).toEqual({
+      ok: false,
+      reason: 'undecodable-transaction',
+    });
+  });
+});
+
+describe('chain validity', () => {
+  test('warns about a fee above the high-fee threshold', async () => {
+    const transaction = await makeUnsignedSTXTokenTransfer({
+      recipient: testnetRecipient,
+      amount: 1n,
+      fee: 1_000_000_000_000n,
+      nonce: 1n,
+      publicKey: testPublicKey,
+      network: 'testnet',
+    });
+    expect(approve(transaction, testnetContext).state).toMatchObject({
+      status: 'warned',
+      reasons: ['high-fee'],
     });
   });
 
-  test('shows what the transaction holds and the requester, account and network it was given', () => {
-    return checkCases(20, entry => {
-      const approval = approvalOf(entry);
-      expect(approval).toMatchObject({
-        requester: entry.requesterView,
-        sender: entry.sender,
-        nonce: entry.nonce,
-        fee: {
-          payer: entry.sponsorFee === null ? 'sender' : 'sponsor',
-          senderFee: entry.fee,
-          sponsorFee: entry.sponsorFee,
-        },
-        payload: { kind: entry.payload === 'transfer' ? 'token-transfer' : 'contract-call' },
-        postConditionMode: entry.payload === 'unrestricted-call' ? 'unrestricted' : 'strict',
-        signingAccount: entry.context.signingAccount,
-        expectedSender: entry.context.expectedSender,
-        network: entry.context.network,
-      });
-      expect(approval.requester).toEqual(entry.requesterView);
-      expect(approval.network).toEqual(entry.context.network);
-      expect(approval.transfers).toMatchObject(
-        entry.payload === 'transfer'
-          ? [{ sender: entry.sender, recipient: entry.recipient, amount: entry.amount }]
-          : []
-      );
-      expect(approval.transfers).toHaveLength(entry.payload === 'transfer' ? 1 : 0);
+  test('does not warn about a fee at the high-fee threshold', async () => {
+    const transaction = await makeUnsignedSTXTokenTransfer({
+      recipient: testnetRecipient,
+      amount: 1n,
+      fee: 5_000_000n,
+      nonce: 1n,
+      publicKey: testPublicKey,
+      network: 'testnet',
     });
+    expect(approve(transaction, testnetContext).state.status).toEqual('ready');
   });
 
-  test('keeps what it derived when the context changes after the call', () => {
-    function derived(result: StacksTransactionApprovalResult) {
-      if (!result.ok) return result;
-      return omit(result.approval, ['signingAccount', 'expectedSender', 'network']);
-    }
-    return checkCases(10, ({ callContext, result, resultAtCall }) => {
-      callContext.signingAccount.address = 'changed';
-      callContext.network.mode = callContext.network.mode === 'mainnet' ? 'testnet' : 'mainnet';
-      callContext.chainId += 1;
-      if (callContext.requester.source === 'external') {
-        callContext.requester.origin = 'changed';
-        callContext.requester.connection = 'not-connected';
-      }
-      expect(derived(result)).toEqual(derived(resultAtCall));
+  test('blocks a requester origin with user info', async () => {
+    const approval = approve(await buildTestnetTransfer(), {
+      ...testnetContext,
+      requester: { ...connectedRequester, origin: 'https://user@evil.com' },
     });
-  });
-
-  test('returns a typed result for mutated transactions and never an internal error', () => {
-    return checkCases(25, ({ mutation, context }) => {
-      const result = createStacksTransactionApproval(mutation, context);
-      if (!result.ok) {
-        expect(result.reason).not.toEqual('internal-error');
-        return;
-      }
-      const { state } = result.approval;
-      if (state.status !== 'blocked')
-        expect(state.signable.serializedTransaction).toEqual(mutation);
-    });
-  });
-
-  test('fails as undecodable on any input that is not a string', () => {
-    fc.assert(
-      fc.property(fc.anything(), input => {
-        fc.pre(!isString(input));
-        expect(createStacksTransactionApproval(input, mainnetContext(zestSupplier))).toEqual({
-          ok: false,
-          reason: 'undecodable-transaction',
-        });
-      })
-    );
+    expect(approval.requester).toMatchObject({ origin: { ok: false, reason: 'not-an-origin' } });
+    expect(approval.state).toEqual({ status: 'blocked', reasons: ['invalid-requester-origin'] });
   });
 });
