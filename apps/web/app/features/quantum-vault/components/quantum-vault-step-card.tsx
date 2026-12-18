@@ -2,7 +2,7 @@ import { type ReactNode } from 'react';
 
 import { Box, Grid, Stack, styled } from 'leather-styles/jsx';
 
-import { Button } from '@leather.io/ui';
+import { Button, Tabs } from '@leather.io/ui';
 
 import { type VaultStep } from './quantum-vault-step-rail';
 
@@ -22,31 +22,22 @@ export function QuantumVaultStepCard({
   footer,
 }: QuantumVaultStepCardProps) {
   return (
-    <Box
-      id="quantum-vault-step-panel"
-      role="tabpanel"
-      aria-labelledby={`quantum-vault-tab-${step}`}
-      borderWidth={1}
-      borderColor="ink.border-default"
-      borderRadius="md"
-      borderTopLeftRadius={step === 1 ? '0' : 'md'}
-      bg="ink.background-primary"
-      minWidth={0}
-      overflow="hidden"
-    >
-      {notices}
-      <Stack p="space.05" gap="space.05">
-        <styled.p textStyle="body.02" color="ink.text-secondary">
-          {subtitle}
-        </styled.p>
-        {children}
-      </Stack>
-      {footer && (
-        <Box borderTop="default" p="space.05">
-          {footer}
-        </Box>
-      )}
-    </Box>
+    <Tabs.Content value={String(step)} asChild>
+      <Box minWidth={0} overflow="hidden" borderBottomRadius="md">
+        {notices}
+        <Stack p="space.05" gap="space.05">
+          <styled.p maxWidth="60ch" textStyle="body.02" color="ink.text-secondary">
+            {subtitle}
+          </styled.p>
+          {children}
+        </Stack>
+        {footer && (
+          <Box px="space.05" pb="space.05">
+            {footer}
+          </Box>
+        )}
+      </Box>
+    </Tabs.Content>
   );
 }
 

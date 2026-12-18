@@ -1,18 +1,12 @@
 import { Flex, styled } from 'leather-styles/jsx';
 import { token } from 'leather-styles/tokens';
+import { NetworkStatus } from '~/components/network-status';
 import { customNetworkConfig } from '~/constants/custom-network-config';
 import { useMultisigNetworks } from '~/features/multisig/auth/use-multisig-networks';
 import { useSession } from '~/features/multisig/auth/use-session';
 import { useStacksNetwork } from '~/store/stacks-network';
 
-import {
-  Button,
-  CheckmarkIcon,
-  ChevronDownIcon,
-  DropdownMenu,
-  Flag,
-  GlobeIcon,
-} from '@leather.io/ui';
+import { Button, CheckmarkIcon, ChevronDownIcon, DropdownMenu, Flag } from '@leather.io/ui';
 
 import {
   type NetworkMode,
@@ -30,6 +24,7 @@ export function NetworkModeSwitcher() {
   const mode: NetworkMode = networkName === 'mainnet' ? 'mainnet' : 'testnet';
   const active = networkModeInfo[mode];
   const connected = Boolean(btcSession || stxSession);
+  const testnetLabel = customNetworkConfig?.name ?? active.label;
 
   return (
     <DropdownMenu.Root modal={false}>
@@ -44,30 +39,10 @@ export function NetworkModeSwitcher() {
           color={active.isProduction ? undefined : active.tone.text}
         >
           <Flag reverse spacing="space.01" img={<ChevronDownIcon variant="small" />}>
-            <Flex alignItems="center" gap="space.02">
-              <styled.span position="relative" display="inline-flex">
-                <GlobeIcon variant="small" />
-                <styled.span
-                  position="absolute"
-                  right="-3px"
-                  bottom="-2px"
-                  width="9px"
-                  height="9px"
-                  borderRadius="round"
-                  borderWidth="2px"
-                  borderStyle="solid"
-                  borderColor="ink.background-primary"
-                  bg={connected ? 'green.action-primary-default' : 'ink.border-default'}
-                />
-              </styled.span>
-              {!active.isProduction && (
-                <styled.span>
-                  {customNetworkConfig && mode === 'testnet'
-                    ? customNetworkConfig.name
-                    : active.label}
-                </styled.span>
-              )}
-            </Flex>
+            <NetworkStatus
+              connected={connected}
+              label={active.isProduction ? undefined : testnetLabel}
+            />
           </Flag>
         </Button>
       </DropdownMenu.Trigger>

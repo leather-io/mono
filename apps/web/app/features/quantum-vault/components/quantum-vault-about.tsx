@@ -15,7 +15,12 @@ export function QuantumVaultAbout({ step }: QuantumVaultAboutProps) {
       <styled.h2 id="quantum-vault-about-title" textStyle="heading.05">
         About this step
       </styled.h2>
-      <styled.p textStyle="body.02" color="ink.text-secondary" data-testid="quantum-vault-about">
+      <styled.p
+        maxWidth="60ch"
+        textStyle="body.02"
+        color="ink.text-secondary"
+        data-testid="quantum-vault-about"
+      >
         {quantumVaultContent.about[step - 1]}
       </styled.p>
       <Stack as="ul" gap="space.02">

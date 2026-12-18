@@ -124,7 +124,7 @@ export function QuantumVaultAmountStep({ flow }: QuantumVaultAmountStepProps) {
   return (
     <QuantumVaultStepCard step={2} subtitle={subtitle} footer={footer}>
       <Stack gap="space.02">
-        <Input.Root hasError={showAmountError}>
+        <Input.Root hasError={showAmountError} shrink={flow.amountInput.length > 0}>
           <Input.Label htmlFor="quantum-vault-amount">Amount (STX)</Input.Label>
           <Input.Field
             id="quantum-vault-amount"
@@ -149,7 +149,7 @@ export function QuantumVaultAmountStep({ flow }: QuantumVaultAmountStepProps) {
             Max
           </Pressable>
         </Flex>
-        <styled.p textStyle="caption.01" color="ink.text-secondary">
+        <styled.p maxWidth="60ch" textStyle="caption.01" color="ink.text-secondary">
           {isDeposit
             ? 'Max leaves 0.5 STX in your account for fees.'
             : `This vault key has ${signaturesLeft ?? 0} vault signatures left. Leather replaces the vault key before it runs out.`}
