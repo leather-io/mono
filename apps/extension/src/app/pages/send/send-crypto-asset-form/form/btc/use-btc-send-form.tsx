@@ -25,6 +25,7 @@ import {
   btcAmountPrecisionValidator,
   currencyAmountValidator,
 } from '@app/common/validation/forms/currency-validators';
+import { useFlags } from '@app/features/feature-flags';
 import { useUpdatePersistedSendFormValues } from '@app/features/popup-send-form-restoration/use-update-persisted-send-form-values';
 import { useCurrentBtcBalanceWithFallback } from '@app/query/bitcoin/balance/btc-balance.hooks';
 import { useCurrentUtxos } from '@app/query/bitcoin/utxos/utxos.hooks';
@@ -47,6 +48,7 @@ export function useBtcSendForm() {
   const sendFormNavigate = useSendFormNavigate();
   const calcMaxSpend = useCalculateMaxBitcoinSpend();
   const { onFormStateChange } = useUpdatePersistedSendFormValues();
+  const { complianceScreening } = useFlags();
 
   // Forcing a refetch to ensure UTXOs are fresh
   useOnMount(() => {
@@ -80,7 +82,9 @@ export function useBtcSendForm() {
           nonEmptyStringValidator(),
           btcAddressValidator(),
           btcAddressNetworkValidator(currentNetwork.chain.bitcoin.mode),
-          complianceValidator(btcAddressValidator(), 'send_form_btc')
+          ...(complianceScreening
+            ? []
+            : [complianceValidator(btcAddressValidator(), 'send_form_btc')])
         ),
       })
     ),

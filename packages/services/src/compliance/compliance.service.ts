@@ -16,6 +16,17 @@ export type AddressComplianceCheckResult =
   | { status: 'non_compliant'; reason: string }
   | { status: 'unavailable'; reason: string };
 
+export interface AddressComplianceCheckWait {
+  timeoutMs: number;
+  retries: number;
+}
+
+interface CheckAddressComplianceWithinOptions extends AddressComplianceCheckWait {
+  signal?: AbortSignal;
+}
+
+const complianceCheckTimeoutReason = 'leather_api_timeout';
+
 @injectable()
 export class ComplianceService {
   constructor(
@@ -45,6 +56,37 @@ export class ComplianceService {
     } catch (error) {
       if (signal?.aborted) throw error;
       return { status: 'unavailable', reason: this.getLeatherApiUnavailableReason(error) };
+    }
+  }
+
+  public async checkAddressComplianceWithin(
+    address: string,
+    { timeoutMs, retries, signal }: CheckAddressComplianceWithinOptions
+  ): Promise<AddressComplianceCheckResult> {
+    const result = await this.checkAddressComplianceOnceWithin(address, timeoutMs, signal);
+    if (result.status !== 'unavailable' || retries <= 0) return result;
+    return this.checkAddressComplianceWithin(address, { timeoutMs, retries: retries - 1, signal });
+  }
+
+  private async checkAddressComplianceOnceWithin(
+    address: string,
+    timeoutMs: number,
+    signal?: AbortSignal
+  ): Promise<AddressComplianceCheckResult> {
+    const controller = new AbortController();
+    function abort() {
+      controller.abort();
+    }
+    const timeout = setTimeout(abort, timeoutMs);
+    signal?.addEventListener('abort', abort, { once: true });
+    try {
+      return await this.checkAddressCompliance(address, controller.signal);
+    } catch (error) {
+      if (signal?.aborted) throw error;
+      return { status: 'unavailable', reason: complianceCheckTimeoutReason };
+    } finally {
+      clearTimeout(timeout);
+      signal?.removeEventListener('abort', abort);
     }
   }
 

@@ -32,6 +32,7 @@ export function createLaunchDarklyProvider() {
 }
 
 interface FeatureFlags {
+  complianceScreening: boolean;
   swapSbtcBridging: boolean;
 }
 
