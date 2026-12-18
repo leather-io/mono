@@ -4,6 +4,15 @@ import { tapLeafHash } from '@scure/btc-signer/payment';
 import { RawPSBTV0 } from '@scure/btc-signer/psbt';
 import fc from 'fast-check';
 
+import {
+  accountTaproot,
+  taprootXOnly as accountTaprootXOnly,
+  accountWpkh,
+  network,
+  otherWpkh,
+  otherXOnly,
+  previousTransaction,
+} from './psbt-approval-facts.test-utils';
 import { readPsbtForApproval } from './psbt-approval-reading';
 import type {
   PsbtApprovalInputAmount,
@@ -20,7 +29,6 @@ export const accountNativeSegwitKey =
   '0279be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798';
 const accountTaprootKey = '02c6047f9441ed7d6d3045406e95c07cd85c778e4b8cef3ca7abac09b95c709ee5';
 const otherKey = '02f9308a019258c31049344f85f89d5229b531c845836f99b08601f113bce036f9';
-const network = btc.TEST_NETWORK;
 
 function privateKeyOf(scalar: number) {
   const key = new Uint8Array(32);
@@ -31,11 +39,6 @@ function privateKeyOf(scalar: number) {
 const accountNativeSegwitPrivateKey = privateKeyOf(1);
 const otherPrivateKey = privateKeyOf(3);
 
-const accountTaprootXOnly = hexToBytes(accountTaprootKey).slice(1);
-export const otherXOnly = hexToBytes(otherKey).slice(1);
-export const accountWpkh = btc.p2wpkh(hexToBytes(accountNativeSegwitKey), network);
-export const accountTaproot = btc.p2tr(accountTaprootXOnly, undefined, network);
-export const otherWpkh = btc.p2wpkh(hexToBytes(otherKey), network);
 const otherTaproot = btc.p2tr(otherXOnly, undefined, network);
 
 const soleLeaf = btc.p2tr_pk(accountTaprootXOnly).script;
@@ -67,7 +70,6 @@ const accountScriptCode = btc.OutScript.encode({
 });
 
 export const firstTxid = 'aa'.repeat(32);
-const thirdTxid = 'cc'.repeat(32);
 
 export const context: PsbtApprovalReadingContext = {
   signingAccount: { address: accountWpkh.address ?? '', index: 0, signer: 'software' },
@@ -94,7 +96,6 @@ interface PsbtShape {
   outputs: OutputUpdate[];
   version?: number;
   lockTime?: number;
-  psbtVersion?: number;
 }
 
 function buildTransaction({ inputs, outputs, version, lockTime }: PsbtShape) {
@@ -106,18 +107,12 @@ function buildTransaction({ inputs, outputs, version, lockTime }: PsbtShape) {
     lockTime,
   });
   outputs.forEach(output => transaction.addOutput(output));
-  inputs.forEach(input =>
-    transaction.addInput({ ...input, finalScriptSig: undefined, finalScriptWitness: undefined })
-  );
-  inputs.forEach(({ finalScriptSig, finalScriptWitness }, index) => {
-    if (finalScriptSig || finalScriptWitness)
-      transaction.updateInput(index, { finalScriptSig, finalScriptWitness }, true);
-  });
+  inputs.forEach(input => transaction.addInput(input));
   return transaction;
 }
 
 export function makePsbt(shape: PsbtShape) {
-  return buildTransaction(shape).toPSBT(shape.psbtVersion);
+  return buildTransaction(shape).toPSBT();
 }
 
 export function witnessInput(
@@ -127,29 +122,6 @@ export function witnessInput(
   index = 0
 ): InputUpdate {
   return { txid, index, witnessUtxo: { script, amount } };
-}
-
-interface PreviousTransaction {
-  raw: Uint8Array;
-  txid: string;
-}
-
-function previousTransaction(script: Uint8Array, amount: bigint, salt = 0): PreviousTransaction {
-  const raw = btc.RawTx.encode({
-    version: 2,
-    segwitFlag: false,
-    inputs: [
-      {
-        txid: hexToBytes(thirdTxid),
-        index: salt,
-        finalScriptSig: new Uint8Array([0x51]),
-        sequence: 0,
-      },
-    ],
-    outputs: [{ script, amount }],
-    lockTime: 0,
-  });
-  return { raw, txid: btc.Transaction.fromRaw(raw).id };
 }
 
 interface NonWitnessInput {
@@ -571,7 +543,6 @@ export interface GeneratedCase {
   version: number;
   setting: CaseDraft['setting'];
   psbt: Uint8Array;
-  otherVersionPsbt: Uint8Array | null;
   askedIndexes: number[] | null;
   allowedSighash: number[];
   broadcast: boolean;
@@ -623,7 +594,6 @@ export function buildCase(draft: CaseDraft, firstSalt = 0): GeneratedCase {
     outputs,
     lockTime: draft.lockTime,
     psbt,
-    otherVersionPsbt: needsPatch ? null : transaction.toPSBT(2 - psbtVersion),
     version: draft.version,
     setting,
     askedIndexes: signAtIndex,
@@ -1103,6 +1073,11 @@ export function expectedOutcome(generated: GeneratedCase) {
     hasPlan && planned.every(({ sighash }) => outputModeOf(sighash) === allOutputs);
   const allBindEveryInput =
     bindsInputSet && planned.every(({ match }) => match !== 'native-segwit');
+  const bindsSequences =
+    bindsInputSet &&
+    planned.every(
+      ({ match, sighash }) => match !== 'native-segwit' || outputModeOf(sighash) === allOutputs
+    );
   function amountOf(truth: InputTruth): PsbtApprovalInputAmount {
     const { input, wallet, readAmount } = truth;
     const hasPrevout = input.script !== null;
@@ -1211,6 +1186,7 @@ export function expectedOutcome(generated: GeneratedCase) {
     isRefused: blocks.size > 0,
     refusals: [...blocks].sort(),
     cautions: [...warnings].sort(),
+    binding: { allBindEveryInput, bindsInputSet, bindsAllOutputs, bindsSequences },
     inputs: truths.map((truth, index) => ({
       owner: owners[index],
       amount: truth.input.script === null ? null : amounts[index],

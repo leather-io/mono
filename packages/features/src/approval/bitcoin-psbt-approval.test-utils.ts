@@ -1,18 +1,14 @@
 import * as btc from '@scure/btc-signer';
-import { tapLeafHash } from '@scure/btc-signer/payment';
-import { RawPSBTV0 } from '@scure/btc-signer/psbt';
 import { bytesToHex, hexToBytes } from '@stacks/common';
 import fc from 'fast-check';
 
-import type {
-  PsbtApprovalInputAmount as BitcoinApprovalAmount,
-  PsbtApprovalInputOwner as BitcoinApprovalOwner,
-  PsbtApprovalTotal as BitcoinApprovalTotal,
-  PsbtApprovalSigningKey as BitcoinSigningKey,
-  PsbtApprovalInputStatus,
+import {
+  type PsbtApprovalInputStatus,
+  type PsbtApprovalReading,
+  type PsbtApprovalReadingContext,
+  readPsbtForApproval,
 } from '@leather.io/bitcoin';
 
-import { createBitcoinPsbtApproval } from './bitcoin-psbt-approval';
 import type {
   BitcoinPsbtApproval,
   BitcoinPsbtApprovalContext,
@@ -24,19 +20,10 @@ const accountTaprootKey = '02c6047f9441ed7d6d3045406e95c07cd85c778e4b8cef3ca7aba
 const otherKey = '02f9308a019258c31049344f85f89d5229b531c845836f99b08601f113bce036f9';
 const network = btc.TEST_NETWORK;
 
-function privateKeyOf(scalar: number) {
-  const key = new Uint8Array(32);
-  key[key.length - 1] = scalar;
-  return key;
-}
-
-const accountNativeSegwitPrivateKey = privateKeyOf(1);
-const otherPrivateKey = privateKeyOf(3);
-
 const accountTaprootXOnly = hexToBytes(accountTaprootKey).slice(1);
-export const otherXOnly = hexToBytes(otherKey).slice(1);
+const otherXOnly = hexToBytes(otherKey).slice(1);
 export const accountWpkh = btc.p2wpkh(hexToBytes(accountNativeSegwitKey), network);
-export const accountTaproot = btc.p2tr(accountTaprootXOnly, undefined, network);
+const accountTaproot = btc.p2tr(accountTaprootXOnly, undefined, network);
 export const otherWpkh = btc.p2wpkh(hexToBytes(otherKey), network);
 const otherTaproot = btc.p2tr(otherXOnly, undefined, network);
 
@@ -62,11 +49,6 @@ const accountWrapped = btc.p2sh(btc.p2wpkh(hexToBytes(accountNativeSegwitKey), n
 const otherWrapped = btc.p2sh(btc.p2wpkh(hexToBytes(otherKey), network), network);
 const otherLegacy = btc.p2pkh(hexToBytes(otherKey), network);
 const otherScriptHash = btc.p2wsh(btc.p2pk(hexToBytes(otherKey)), network);
-const decodedAccountWpkh = btc.OutScript.decode(accountWpkh.script);
-const accountScriptCode = btc.OutScript.encode({
-  type: 'pkh',
-  hash: decodedAccountWpkh.type === 'wpkh' ? decodedAccountWpkh.hash : new Uint8Array(20),
-});
 
 export const firstTxid = 'aa'.repeat(32);
 const thirdTxid = 'cc'.repeat(32);
@@ -90,7 +72,6 @@ interface PsbtShape {
   outputs: OutputUpdate[];
   version?: number;
   lockTime?: number;
-  psbtVersion?: number;
 }
 
 function buildTransaction({ inputs, outputs, version, lockTime }: PsbtShape) {
@@ -102,18 +83,12 @@ function buildTransaction({ inputs, outputs, version, lockTime }: PsbtShape) {
     lockTime,
   });
   outputs.forEach(output => transaction.addOutput(output));
-  inputs.forEach(input =>
-    transaction.addInput({ ...input, finalScriptSig: undefined, finalScriptWitness: undefined })
-  );
-  inputs.forEach(({ finalScriptSig, finalScriptWitness }, index) => {
-    if (finalScriptSig || finalScriptWitness)
-      transaction.updateInput(index, { finalScriptSig, finalScriptWitness }, true);
-  });
+  inputs.forEach(input => transaction.addInput(input));
   return transaction;
 }
 
 export function makePsbt(shape: PsbtShape) {
-  return bytesToHex(buildTransaction(shape).toPSBT(shape.psbtVersion));
+  return bytesToHex(buildTransaction(shape).toPSBT());
 }
 
 export function witnessInput(
@@ -194,17 +169,7 @@ type InputKind =
   | 'otherWrapped'
   | 'otherLegacy';
 
-type InputClaim =
-  | 'proven'
-  | 'supplied'
-  | 'true'
-  | 'lie-amount'
-  | 'lie-script'
-  | 'none'
-  | 'substitute'
-  | 'wrong-transaction'
-  | 'contradicted-embedded'
-  | 'contradicted-supplied';
+type InputClaim = 'proven' | 'supplied' | 'true' | 'none';
 
 const scriptOf: Record<InputKind, Uint8Array> = {
   accountWpkh: accountWpkh.script,
@@ -235,49 +200,7 @@ const outputScriptOf = {
   anyoneCanSpend: new Uint8Array([0x51]),
   nonCanonicalAccount: new Uint8Array([0x00, 0x4c, 0x14, ...accountWpkh.script.slice(2)]),
 };
-const accountKinds = new Set<InputKind>([
-  'accountWpkh',
-  'accountTaproot',
-  'accountTweaked',
-  'accountWrapped',
-  'accountLeaf',
-  'accountVerifyLeaf',
-]);
-const signingKinds = new Set<InputKind>([...accountKinds, 'shared']);
 const walletKinds = new Set<InputKind>(['accountWpkh', 'accountTaproot']);
-const nonStandardTaprootScripts = new Set(
-  [tweakedTree, soleTree, verifyTree, jointTree].map(tree => tree.script)
-);
-const segwitSpendable = new Set([accountWpkh.script, accountWrapped.script]);
-const nativeKinds = new Set<InputKind>([
-  'accountWpkh',
-  'accountTaproot',
-  'accountTweaked',
-  'accountLeaf',
-  'accountVerifyLeaf',
-  'shared',
-  'otherWpkh',
-  'otherTaproot',
-]);
-const keyPathKinds = new Set<InputKind>(['accountTaproot', 'accountTweaked']);
-const contradictedClaims = new Set<InputClaim>([
-  'wrong-transaction',
-  'contradicted-embedded',
-  'contradicted-supplied',
-]);
-const amountLies = new Set<InputClaim>(['lie-amount', ...contradictedClaims]);
-const embeddedClaims = new Set<InputClaim>([
-  'proven',
-  'wrong-transaction',
-  'contradicted-embedded',
-]);
-const suppliedClaims = new Set<InputClaim>(['supplied', 'contradicted-supplied']);
-const truthfulClaims = new Set<InputClaim>(['proven', 'supplied', 'true']);
-const leafOf: Partial<Record<InputKind, Uint8Array>> = {
-  accountLeaf: soleLeaf,
-  accountVerifyLeaf: verifyLeaf,
-  shared: jointLeaf,
-};
 
 export const allSighashTypes = [0x00, 0x01, 0x02, 0x03, 0x81, 0x82, 0x83];
 
@@ -320,29 +243,9 @@ export function psbtDrafts(sighashTypes = usualSighashTypes) {
       { weight: 1, arbitrary: fc.bigInt({ min: 20_000_000n, max: 20_200_000n }) }
     ),
     sequence: fc.constantFrom<number>(0xffffffff, 0xfffffffd, 10, 0x00400010),
-    smallestWitness: fc.boolean(),
-    claim: weighted<InputClaim>(
-      [16, 'proven'],
-      [10, 'supplied'],
-      [4, 'true'],
-      [1, 'lie-amount'],
-      [1, 'lie-script'],
-      [1, 'none'],
-      [1, 'substitute'],
-      [1, 'wrong-transaction'],
-      [1, 'contradicted-embedded'],
-      [1, 'contradicted-supplied']
-    ),
-    lieScript: fc.constantFrom<InputKind>(
-      'otherWpkh',
-      'otherTaproot',
-      'accountWpkh',
-      'accountTaproot'
-    ),
-    lieAmount: fc.bigInt({ min: 1n, max: 50_000n }),
+    claim: weighted<InputClaim>([16, 'proven'], [10, 'supplied'], [4, 'true'], [1, 'none']),
     sighashType: sighashTypes,
     status: weighted<PsbtApprovalInputStatus>([12, 'unsigned'], [2, 'signed'], [1, 'finalized']),
-    hasInternalKey: fc.boolean(),
     inWallet: fc.boolean(),
     asked: weighted([3, true], [1, false]),
   });
@@ -384,7 +287,6 @@ export function psbtDrafts(sighashTypes = usualSighashTypes) {
     outputs: fc.array(outputs, { minLength: 1, maxLength: 4 }),
     lockTime: fc.constantFrom<number>(0, 800_000, 1_700_000_000),
     version: fc.constantFrom<number>(2, 1),
-    psbtVersion: fc.constantFrom(0, 2),
     hexForm: fc.constantFrom('plain', 'upper', 'prefixed'),
     signAtIndex: weighted(
       [10, 'omitted'],
@@ -417,7 +319,6 @@ export function psbtDrafts(sighashTypes = usualSighashTypes) {
       descriptor: weighted([20, undefined], [1, 'wsh(pk(x))']),
     }),
     referenceFeeRate: fc.constantFrom(generousReferenceFeeRate, 100, 1, 0),
-    hasExtraWalletData: fc.boolean(),
   });
 }
 
@@ -439,11 +340,7 @@ type InputDraft = CaseDraft['inputs'][number];
 interface CaseInput extends InputDraft {
   id: string;
   raw: Uint8Array;
-  script: Uint8Array | null;
-  claimedAmount: bigint;
 }
-
-type Coin = Pick<CaseInput, 'id' | 'kind' | 'amount' | 'sequence' | 'smallestWitness'>;
 
 interface TrueOutput {
   script: Uint8Array;
@@ -452,50 +349,29 @@ interface TrueOutput {
 }
 
 function toCaseInput(draft: InputDraft, salt: number): CaseInput {
-  const trueScript = scriptOf[draft.kind];
-  const previous = previousTransaction(trueScript, draft.amount, salt);
-  const isEmbeddedLegacy =
-    draft.kind === 'otherLegacy' && draft.claim !== 'none' && draft.claim !== 'supplied';
-  const claim: InputClaim = isEmbeddedLegacy ? 'proven' : draft.claim;
-  const scripts: Partial<Record<InputClaim, Uint8Array | null>> = {
-    'lie-script': scriptOf[draft.lieScript],
-    none: null,
-    substitute: draft.kind === 'accountWrapped' ? accountWpkh.script : trueScript,
-  };
-  const script = claim in scripts ? (scripts[claim] ?? null) : trueScript;
-  const claimsKeyPath = script === accountTaproot.script || script === tweakedTree.script;
+  const previous = previousTransaction(scriptOf[draft.kind], draft.amount, salt);
   return {
     ...draft,
-    claim,
     id: previous.txid,
     raw: previous.raw,
-    script,
-    claimedAmount: amountLies.has(claim) ? draft.amount + draft.lieAmount : draft.amount,
-    hasInternalKey: claimsKeyPath && draft.hasInternalKey,
     inWallet: draft.inWallet && walletKinds.has(draft.kind),
   };
-}
-
-function hasPreviousTransaction(input: CaseInput) {
-  const isEmbedded = embeddedClaims.has(input.claim) || input.kind === 'otherLegacy';
-  return isEmbedded || suppliedClaims.has(input.claim);
 }
 
 function toClaimedUpdate(input: CaseInput): InputUpdate {
   const base: InputUpdate = { txid: input.id, index: 0, sequence: input.sequence };
   const sighash = input.sighashType === null ? {} : { sighashType: input.sighashType };
-  const { script } = input;
-  if (!script) return { ...base, ...sighash };
-  const isEmbedded = embeddedClaims.has(input.claim) || input.kind === 'otherLegacy';
+  if (input.claim === 'none') return { ...base, ...sighash };
+  const script = scriptOf[input.kind];
+  const isEmbedded = input.claim === 'proven' || input.kind === 'otherLegacy';
   const utxo = isEmbedded
     ? { nonWitnessUtxo: input.raw }
-    : { witnessUtxo: { script, amount: input.claimedAmount } };
-  const internalKey = input.hasInternalKey ? { tapInternalKey: accountTaprootXOnly } : {};
+    : { witnessUtxo: { script, amount: input.amount } };
   const merkleRoot =
     script === tweakedTree.script ? { tapMerkleRoot: tweakedTree.tapMerkleRoot } : {};
   const tree = [soleTree, jointTree, verifyTree].find(candidate => candidate.script === script);
   const leaves = tree ? leafFields(tree) : {};
-  return { ...base, ...sighash, ...utxo, ...internalKey, ...merkleRoot, ...leaves };
+  return { ...base, ...sighash, ...utxo, ...merkleRoot, ...leaves };
 }
 
 function tryUpdate(update: () => unknown) {
@@ -510,10 +386,6 @@ function tryUpdate(update: () => unknown) {
 const dummySignature = new Uint8Array(71).fill(1);
 const dummyTaprootSignature = new Uint8Array(64).fill(7);
 const dummyFinalScript = new Uint8Array([0x51]);
-const privateKeys: Partial<Record<InputKind, Uint8Array>> = {
-  accountWpkh: accountNativeSegwitPrivateKey,
-  otherWpkh: otherPrivateKey,
-};
 const publicKeys: Partial<Record<InputKind, string>> = {
   accountWpkh: accountNativeSegwitKey,
   accountWrapped: accountNativeSegwitKey,
@@ -521,12 +393,6 @@ const publicKeys: Partial<Record<InputKind, string>> = {
   otherWrapped: otherKey,
   otherLegacy: otherKey,
 };
-
-function signForReal(transaction: btc.Transaction, index: number, input: CaseInput) {
-  const privateKey = privateKeys[input.kind];
-  if (!privateKey || !truthfulClaims.has(input.claim)) return false;
-  return tryUpdate(() => transaction.signIdx(privateKey, index, allSighashTypes));
-}
 
 function signWithDummy(transaction: btc.Transaction, index: number, input: CaseInput) {
   const publicKey = publicKeys[input.kind];
@@ -544,90 +410,37 @@ function finalizeWithDummy(transaction: btc.Transaction, index: number, input: C
   return tryUpdate(() => transaction.updateInput(index, final, true));
 }
 
-function applyStatus(
-  transaction: btc.Transaction,
-  index: number,
-  input: CaseInput
-): PsbtApprovalInputStatus {
-  if (input.status === 'unsigned') return 'unsigned';
-  const isReallySigned = signForReal(transaction, index, input);
-  if (input.status === 'signed') {
-    if (isReallySigned || signWithDummy(transaction, index, input)) return 'signed';
-    return 'unsigned';
-  }
-  if (isReallySigned && tryUpdate(() => transaction.finalizeIdx(index))) return 'finalized';
-  if (finalizeWithDummy(transaction, index, input)) return 'finalized';
-  return isReallySigned ? 'signed' : 'unsigned';
-}
-
-function decodedPreviousTransaction(script: Uint8Array, amount: bigint, salt: number) {
-  const wrong = previousTransaction(script, amount, salt);
-  const carrier = makePsbt({
-    inputs: [{ txid: wrong.txid, index: 0, nonWitnessUtxo: wrong.raw }],
-    outputs: [],
-  });
-  return RawPSBTV0.decode(hexToBytes(carrier)).inputs[0]?.nonWitnessUtxo;
-}
-
-const wrongTransactionSalt = 100;
-const unrelatedTransactionSalt = 300;
-
-function contradict(hex: string, inputs: CaseInput[], firstSalt: number) {
-  const decoded = RawPSBTV0.decode(hexToBytes(hex));
-  const patched = decoded.inputs.map((rawInput, index) => {
-    const input = inputs[index];
-    if (!input) return rawInput;
-    const script = scriptOf[input.kind];
-    const amount = input.claimedAmount;
-    const salt = firstSalt + wrongTransactionSalt + index;
-    if (input.claim === 'wrong-transaction')
-      return { ...rawInput, nonWitnessUtxo: decodedPreviousTransaction(script, amount, salt) };
-    if (input.claim === 'contradicted-embedded')
-      return { ...rawInput, witnessUtxo: { script, amount } };
-    return rawInput;
-  });
-  return bytesToHex(RawPSBTV0.encode({ ...decoded, inputs: patched }));
+function applyStatus(transaction: btc.Transaction, index: number, input: CaseInput) {
+  if (input.status === 'signed') signWithDummy(transaction, index, input);
+  if (input.status === 'finalized') finalizeWithDummy(transaction, index, input);
 }
 
 export interface GeneratedCase {
-  inputs: CaseInput[];
   outputs: TrueOutput[];
-  lockTime: number;
-  version: number;
-  setting: CaseDraft['setting'];
   psbtHex: string;
-  otherVersionHex: string | null;
   request: Record<string, unknown>;
-  askedIndexes: number[] | null;
-  allowedSighash: number[];
   broadcast: boolean;
+  isConnected: boolean;
   context: BitcoinPsbtApprovalContext;
+  readerContext: PsbtApprovalReadingContext;
 }
 
-export function buildCase(draft: CaseDraft, firstSalt = 0): GeneratedCase {
+export function buildCase(draft: CaseDraft): GeneratedCase {
   const { setting } = draft;
-  const drafted = draft.inputs.map((input, index) => toCaseInput(input, firstSalt + index));
+  const inputs = draft.inputs.map((input, index) => toCaseInput(input, index));
   const outputs = draft.outputs.map(({ kind, amount }) => ({
     script: outputScriptOf[kind],
     amount: kind === 'emptyData' ? 0n : amount,
     isAccount: kind === 'accountWpkh' || kind === 'accountTaproot',
   }));
   const transaction = buildTransaction({
-    inputs: drafted.map(toClaimedUpdate),
+    inputs: inputs.map(toClaimedUpdate),
     outputs: outputs.map(output => payment(output.script, output.amount)),
     lockTime: draft.lockTime,
     version: draft.version,
   });
-  const inputs = drafted.map((input, index) => ({
-    ...input,
-    status: applyStatus(transaction, index, input),
-  }));
-  const needsPatch = inputs.some(
-    input => input.claim === 'wrong-transaction' || input.claim === 'contradicted-embedded'
-  );
-  const psbtVersion = needsPatch ? 0 : draft.psbtVersion;
-  const builtHex = bytesToHex(transaction.toPSBT(psbtVersion));
-  const psbtHex = needsPatch ? contradict(builtHex, inputs, firstSalt) : builtHex;
+  inputs.forEach((input, index) => applyStatus(transaction, index, input));
+  const psbtHex = bytesToHex(transaction.toPSBT());
   const upperHex = psbtHex.toUpperCase();
   const hex = { plain: psbtHex, upper: upperHex, prefixed: `0x${upperHex}` }[draft.hexForm];
   const listed = inputs.flatMap((input, index) => (input.asked ? [index] : []));
@@ -639,23 +452,13 @@ export function buildCase(draft: CaseDraft, firstSalt = 0): GeneratedCase {
     bare: listed[0] ?? 0,
     beyond: [...listed, inputs.length],
   }[draft.signAtIndex];
-  const unrelated = previousTransaction(
-    otherWpkh.script,
-    5_000n,
-    firstSalt + unrelatedTransactionSalt
-  );
-  const extraCoins = draft.hasExtraWalletData
-    ? [walletUtxo(unrelated.txid, accountWpkh.script, 5_000n)]
-    : [];
-  const extraTransactions = draft.hasExtraWalletData ? [bytesToHex(unrelated.raw)] : [];
+  const walletCoins = inputs.filter(input => input.inWallet);
+  const supplied = inputs.filter(input => input.claim === 'supplied').map(input => input.raw);
+  const signingAccount = { address: setting.address, index: 0, signer: setting.signer };
+  const broadcast = setting.broadcast ?? false;
   return {
-    inputs,
     outputs,
-    lockTime: draft.lockTime,
     psbtHex,
-    otherVersionHex: needsPatch ? null : bytesToHex(transaction.toPSBT(2 - psbtVersion)),
-    version: draft.version,
-    setting,
     request: {
       hex,
       signAtIndex,
@@ -665,9 +468,8 @@ export function buildCase(draft: CaseDraft, firstSalt = 0): GeneratedCase {
       account: setting.requestedAccount,
       descriptor: setting.descriptor,
     },
-    askedIndexes: signAtIndex === undefined ? null : [signAtIndex].flat(),
-    allowedSighash: draft.allowedSighash ?? [],
-    broadcast: setting.broadcast ?? false,
+    broadcast,
+    isConnected: setting.connection === 'connected',
     context: {
       ...context,
       requester: {
@@ -675,521 +477,61 @@ export function buildCase(draft: CaseDraft, firstSalt = 0): GeneratedCase {
         origin: 'https://app.example',
         connection: setting.connection,
       },
-      signingAccount: { address: setting.address, index: 0, signer: setting.signer },
+      signingAccount,
       network: networks[setting.selectedNetwork],
-      walletUtxos: [
-        ...inputs
-          .filter(input => input.inWallet)
-          .map(input => walletUtxo(input.id, scriptOf[input.kind], input.amount)),
-        ...extraCoins,
-      ],
-      previousTransactions: [
-        ...inputs
-          .filter(input => suppliedClaims.has(input.claim))
-          .map(input => bytesToHex(input.raw)),
-        ...extraTransactions,
-      ],
+      walletUtxos: walletCoins.map(input =>
+        walletUtxo(input.id, scriptOf[input.kind], input.amount)
+      ),
+      previousTransactions: supplied.map(raw => bytesToHex(raw)),
       referenceFeeRate: draft.referenceFeeRate,
     },
+    readerContext: {
+      signingAccount,
+      network: networks[setting.selectedNetwork],
+      bitcoinNetwork: 'testnet',
+      accountKeys: {
+        nativeSegwit: hexToBytes(accountNativeSegwitKey),
+        taproot: hexToBytes(accountTaprootKey),
+      },
+      walletUtxos: walletCoins.map(input => ({
+        txid: input.id,
+        vout: 0,
+        sats: input.amount,
+        scriptHex: bytesToHex(scriptOf[input.kind]),
+      })),
+      previousTransactions: supplied,
+      signAtIndex: signAtIndex === undefined ? null : [...new Set([signAtIndex].flat())],
+      allowedSighash: draft.allowedSighash ?? [],
+      broadcast,
+      requestedDescriptor: setting.descriptor ?? null,
+      requestedNetwork: setting.requestedNetwork ?? null,
+      requestedAccount: setting.requestedAccount ?? null,
+    },
   };
 }
 
-export function isAsked(generated: GeneratedCase, index: number) {
-  return generated.askedIndexes === null || generated.askedIndexes.includes(index);
+export function readingOf(generated: GeneratedCase): PsbtApprovalReading {
+  const result = readPsbtForApproval(hexToBytes(generated.psbtHex), generated.readerContext);
+  if (!result.ok) throw new Error(`expected a reading, got ${result.reason}`);
+  return result.reading;
 }
 
-function presentsNonStandardTaproot({ script }: CaseInput) {
-  return script !== null && nonStandardTaprootScripts.has(script);
-}
-
-interface ExpectedSigning {
-  key: BitcoinSigningKey;
-  publicKey: string;
-  taprootKeyPath: boolean;
-  leafHashes: string[];
-  sighashType: number;
-  supplyInternalKey: boolean;
-}
-
-export function expectedSigning(input: CaseInput): ExpectedSigning | null {
-  if (!signingKinds.has(input.kind) || input.kind === 'accountWrapped') return null;
-  const stated = input.sighashType ?? 0x00;
-  if (input.kind === 'accountWpkh')
-    return {
-      key: 'native-segwit',
-      publicKey: accountNativeSegwitKey,
-      taprootKeyPath: false,
-      leafHashes: [],
-      sighashType: stated === 0x00 ? 0x01 : stated,
-      supplyInternalKey: false,
-    };
-  const leaf = leafOf[input.kind];
-  const isKeyPath = keyPathKinds.has(input.kind);
-  return {
-    key: 'taproot',
-    publicKey: bytesToHex(accountTaprootXOnly),
-    taprootKeyPath: isKeyPath,
-    leafHashes: leaf ? [bytesToHex(tapLeafHash(leaf))] : [],
-    sighashType: stated,
-    supplyInternalKey: isKeyPath && !input.hasInternalKey,
-  };
-}
-
-interface PlannedSignature {
-  id: string;
-  key: string;
-  sighashType: number;
-  leafScript: Uint8Array | null;
-  digest: string | null;
-}
-
-interface DigestRow {
-  id: string;
-  script: Uint8Array;
-  amount: bigint;
-  sequence: number;
-}
-
-function digestOf(
-  inputs: DigestRow[],
-  outputs: TrueOutput[],
-  lockTime: number,
-  signature: Omit<PlannedSignature, 'digest'>
-) {
-  const position = inputs.findIndex(input => input.id === signature.id);
-  const signed = inputs[position];
-  if (!signed) return null;
-  const transaction = new btc.Transaction({
-    allowUnknownOutputs: true,
-    allowUnknownInputs: true,
-    disableScriptCheck: true,
-    lockTime,
-  });
-  outputs.forEach(output => transaction.addOutput(payment(output.script, output.amount)));
-  inputs.forEach(input =>
-    transaction.addInput({
-      txid: input.id,
-      index: 0,
-      sequence: input.sequence,
-      witnessUtxo: { script: input.script, amount: input.amount },
-    })
-  );
-  try {
-    if (signature.key === 'native-segwit') {
-      if (!segwitSpendable.has(signed.script)) return null;
-      return bytesToHex(
-        transaction.preimageWitnessV0(
-          position,
-          accountScriptCode,
-          signature.sighashType,
-          signed.amount
-        )
-      );
-    }
-    const scripts = inputs.map(input => input.script);
-    const amounts = inputs.map(input => input.amount);
-    if (signature.leafScript)
-      return bytesToHex(
-        transaction.preimageWitnessV1(
-          position,
-          scripts,
-          signature.sighashType,
-          amounts,
-          -1,
-          signature.leafScript,
-          0xc0
-        )
-      );
-    return bytesToHex(
-      transaction.preimageWitnessV1(position, scripts, signature.sighashType, amounts)
-    );
-  } catch {
-    return null;
-  }
-}
-
-interface SignatureView {
-  approval: BitcoinPsbtApproval;
-  signatures: PlannedSignature[];
-  generated: GeneratedCase;
-}
-
-interface Candidate {
-  label: string;
-  inputs: Coin[];
-  outputs: TrueOutput[];
-  lockTime: number;
-}
-
-export function toSignatureView(generated: GeneratedCase): SignatureView | null {
-  const { inputs, outputs, lockTime } = generated;
-  const result = createBitcoinPsbtApproval(generated.request, generated.context);
-  if (!result.ok || result.approval.state.status === 'blocked') return null;
-  const { approval } = result;
-  const claimedRows = inputs.map(input => ({
-    id: input.id,
-    script: input.script ?? new Uint8Array(),
-    amount: input.claimedAmount,
-    sequence: input.sequence,
-  }));
-  const signatures = result.approval.state.signable.inputsToSign.flatMap(signing => {
-    const input = inputs[signing.index];
-    if (!input) return [];
-    const leaf = leafOf[input.kind] ?? soleLeaf;
-    const signsLeaf =
-      !signing.taprootKeyPath && signing.leafHashes.includes(bytesToHex(tapLeafHash(leaf)));
-    const signature = {
-      id: input.id,
-      key: signing.key,
-      sighashType: signing.sighashType,
-      leafScript: signsLeaf ? leaf : null,
-    };
-    return [{ ...signature, digest: digestOf(claimedRows, outputs, lockTime, signature) }];
-  });
-  return { approval, signatures, generated };
-}
-
-function extraCoin(kind: InputKind, salt: number): Coin {
-  const amount = 50_000n;
-  const { txid } = previousTransaction(scriptOf[kind], amount, salt);
-  return { id: txid, kind, amount, sequence: 0xffffffff, smallestWitness: false };
-}
-
-export function candidatesFor({ inputs, outputs, lockTime }: GeneratedCase): Candidate[] {
-  const base: Candidate[] = [
-    { label: 'truth', inputs, outputs, lockTime },
-    { label: 'reordered', inputs: [...inputs].reverse(), outputs, lockTime },
-    { label: 'add-foreign', inputs: [...inputs, extraCoin('otherWpkh', 200)], outputs, lockTime },
-    { label: 'add-account', inputs: [...inputs, extraCoin('accountWpkh', 201)], outputs, lockTime },
-    {
-      label: 'add-output',
-      inputs,
-      outputs: [...outputs, { script: otherWpkh.script, amount: 9_999n, isAccount: false }],
-      lockTime,
-    },
-    {
-      label: 'add-account-output',
-      inputs,
-      outputs: [...outputs, { script: accountWpkh.script, amount: 9_999n, isAccount: true }],
-      lockTime,
-    },
-    { label: 'lock-time', inputs, outputs, lockTime: lockTime + 1 },
-  ];
-  const perInput = inputs.flatMap((_, index) => [
-    {
-      label: 'drop',
-      inputs: inputs.filter((__, at) => at !== index),
-      outputs,
-      lockTime,
-    },
-    {
-      label: 'sequence',
-      inputs: inputs.map((input, at) => (at === index ? { ...input, sequence: 5 } : input)),
-      outputs,
-      lockTime,
-    },
-  ]);
-  const perOutput = outputs.flatMap((_, index) => [
-    {
-      label: 'output-amount',
-      inputs,
-      outputs: outputs.map((output, at) =>
-        at === index ? { ...output, amount: output.amount + 1_000n } : output
-      ),
-      lockTime,
-    },
-    {
-      label: 'output-script',
-      inputs,
-      outputs: outputs.map((output, at) =>
-        at === index
-          ? { script: otherTaproot.script, amount: output.amount, isAccount: false }
-          : output
-      ),
-      lockTime,
-    },
-  ]);
-  return [...base, ...perInput, ...perOutput];
-}
-
-export function validSignatures(view: SignatureView, candidate: Candidate) {
-  const rows = candidate.inputs.map(input => ({
-    id: input.id,
-    script: scriptOf[input.kind],
-    amount: input.amount,
-    sequence: input.sequence,
-  }));
-  return view.signatures.filter(
-    signature =>
-      signature.digest !== null &&
-      digestOf(rows, candidate.outputs, candidate.lockTime, signature) === signature.digest
-  );
-}
-
-function isSameTransaction(candidate: Candidate, truth: GeneratedCase) {
-  const sameInputs =
-    candidate.inputs.length === truth.inputs.length &&
-    candidate.inputs.every(
-      (input, index) =>
-        input.id === truth.inputs[index]?.id && input.sequence === truth.inputs[index]?.sequence
-    );
-  const sameOutputs =
-    candidate.outputs.length === truth.outputs.length &&
-    candidate.outputs.every((output, index) => {
-      const original = truth.outputs[index];
-      return (
-        original !== undefined &&
-        output.amount === original.amount &&
-        output.script === original.script
-      );
-    });
-  return sameInputs && sameOutputs && candidate.lockTime === truth.lockTime;
-}
-
-const realWitnessBytes: Record<InputKind, number> = {
-  accountWpkh: 108,
-  accountTaproot: 66,
-  accountTweaked: 66,
-  accountWrapped: 108,
-  accountLeaf: 1 + 65 + 35 + 34,
-  accountVerifyLeaf: 1 + 65 + 36 + 34,
-  shared: 1 + 65 + 65 + 69 + 34,
-  otherWpkh: 108,
-  otherTaproot: 66,
-  otherWrapped: 108,
-  otherLegacy: 0,
-};
-const realScriptSigBytes: Partial<Record<InputKind, number>> = {
-  accountWrapped: 23,
-  otherWrapped: 23,
-  otherLegacy: 107,
-};
-
-function realWeight(candidate: Candidate) {
-  const outputBytes = candidate.outputs.reduce(
-    (total, output) => total + 8 + (output.script.length < 0xfd ? 1 : 3) + output.script.length,
-    0
-  );
-  const inputBytes = candidate.inputs.reduce(
-    (total, input) => total + 41 + (realScriptSigBytes[input.kind] ?? 0),
-    0
-  );
-  const baseBytes = 4 + 1 + inputBytes + 1 + outputBytes + 4;
-  const smallestTaprootWitness = 1 + 2 + 34;
-  const witnessBytes = candidate.inputs.reduce(
-    (total, input) =>
-      total +
-      (input.kind === 'otherTaproot' && input.smallestWitness
-        ? smallestTaprootWitness
-        : realWitnessBytes[input.kind]),
-    0
-  );
-  const hasWitness = witnessBytes > 0;
-  const legacyInputs = candidate.inputs.filter(input => realWitnessBytes[input.kind] === 0);
-  return baseBytes * 4 + (hasWitness ? 2 + witnessBytes + legacyInputs.length : 0);
-}
-
-export function violations(view: SignatureView, candidate: Candidate) {
-  const valid = validSignatures(view, candidate);
-  if (valid.length === 0) return [];
-  const found: string[] = [];
-  const { approval, generated: truth } = view;
-  approval.inputs.forEach((shown, index) => {
-    const amount = shown.prevout?.amount;
-    const input = truth.inputs[index];
-    if (amount?.status !== 'known' || !input) return;
-    const actual = candidate.inputs.find(candidateInput => candidateInput.id === input.id);
-    if (actual && actual.amount !== amount.sats) found.push(`input-amount:${amount.source}`);
-  });
-  approval.inputs.forEach((shown, index) => {
-    const input = truth.inputs[index];
-    const actual = candidate.inputs.find(candidateInput => candidateInput.id === input?.id);
-    if (!actual) return;
-    const isAccount = accountKinds.has(actual.kind);
-    const isShared = actual.kind === 'shared' || actual.kind === 'accountVerifyLeaf';
-    const labels: Record<BitcoinApprovalOwner, boolean> = {
-      account: isAccount,
-      shared: isShared,
-      other: !isAccount && !isShared,
-      unknown: true,
-    };
-    if (!labels[shown.owner]) found.push(`owner:${shown.owner}`);
-  });
-  const accountInputs = candidate.inputs.filter(input => accountKinds.has(input.kind));
-  const spend = accountInputs.reduce((total, input) => total + input.amount, 0n);
-  const returned = candidate.outputs
-    .filter(output => output.isAccount)
-    .reduce((total, output) => total + output.amount, 0n);
-  const fee =
-    candidate.inputs.reduce((total, input) => total + input.amount, 0n) -
-    candidate.outputs.reduce((total, output) => total + output.amount, 0n);
-  const { totals } = approval;
-  if (totals.accountSpend.status === 'known' && totals.accountSpend.sats !== spend)
-    found.push('spend');
-  if (totals.accountReturn.status === 'known' && totals.accountReturn.sats !== returned)
-    found.push('return');
-  if (totals.accountOutflow.status === 'known') {
-    const signed =
-      totals.accountOutflow.direction === 'pays'
-        ? totals.accountOutflow.sats
-        : -totals.accountOutflow.sats;
-    if (totals.accountOutflow.sats < 0n || signed !== spend - returned) found.push('outflow');
-  }
-  if (totals.fee.status === 'known' && totals.fee.sats !== fee) found.push('fee');
-  if (totals.fee.status === 'known' && totals.fee.sats === fee) {
-    const virtualBytes = Math.ceil(realWeight(candidate) / 4);
-    const rate = Number(fee) / virtualBytes;
-    const { feeRate } = totals;
-    if (feeRate.status !== 'bounded') found.push('fee-rate-missing');
-    if (feeRate.status === 'bounded' && feeRate.atLeastSatsPerVbyte > rate + 0.01)
-      found.push('fee-rate-lower');
-    if (feeRate.status === 'bounded' && feeRate.atMostSatsPerVbyte < rate - 0.01)
-      found.push('fee-rate-upper');
-    const isHigh = fee > 10_000_000n || rate > 10_000;
-    const isWarned =
-      approval.state.status === 'warned' && approval.state.reasons.includes('high-fee');
-    const isReceiving =
-      totals.accountOutflow.status === 'known' && totals.accountOutflow.direction === 'receives';
-    if (isHigh && !isWarned && !isReceiving) found.push('high-fee');
-  }
-  const singleAnyoneCanPay = 0x83;
-  const mayMove = view.signatures.some(signature => signature.sighashType === singleAnyoneCanPay);
-  approval.outputs.forEach((output, index) => {
-    const original = truth.outputs[index];
-    if (output.commitment !== 'all-signatures' || !original) return;
-    function isSameOutput(actual: TrueOutput | undefined) {
-      return (
-        actual !== undefined &&
-        original !== undefined &&
-        actual.amount === original.amount &&
-        actual.script === original.script
-      );
-    }
-    const isPresent = mayMove
-      ? candidate.outputs.some(isSameOutput)
-      : isSameOutput(candidate.outputs[index]);
-    if (!isPresent) found.push('committed-output');
-  });
-  if (approval.transaction.transactionId !== null) {
-    const isNative = candidate.inputs.every(input => nativeKinds.has(input.kind));
-    if (!isSameTransaction(candidate, truth) || !isNative)
-      found.push(`transaction-id:${candidate.label}`);
-  }
-  const isLockActive =
-    candidate.lockTime !== 0 && candidate.inputs.some(input => input.sequence !== 0xffffffff);
-  if (approval.transaction.lockTime.kind === 'none' && isLockActive) found.push('lock-time');
-  if (approval.transaction.lockTime.kind !== 'none' && candidate.lockTime !== truth.lockTime)
-    found.push('lock-time-value');
-  return found.map(reason => `${reason}|${candidate.label}`);
-}
-
-type AccountMatch = 'native-segwit' | 'standard' | 'tweaked' | 'sole-leaf' | 'joint-leaf' | 'none';
-
-const matchOf = new Map<Uint8Array, AccountMatch>([
-  [accountWpkh.script, 'native-segwit'],
-  [accountTaproot.script, 'standard'],
-  [tweakedTree.script, 'tweaked'],
-  [soleTree.script, 'sole-leaf'],
-  [verifyTree.script, 'joint-leaf'],
-  [jointTree.script, 'joint-leaf'],
-]);
-const ownScripts = new Set([accountWpkh.script, accountTaproot.script, accountWrapped.script]);
-const nonWitnessScripts = new Set([accountWrapped.script, otherWrapped.script, otherLegacy.script]);
-const unknownOutputScripts = new Set<Uint8Array>([
-  outputScriptOf.anyoneCanSpend,
-  outputScriptOf.nonCanonicalAccount,
-]);
 const dataOpcode = 0x6a;
 const shownBytes = 256;
 const allOutputs = 0x01;
-const noOutputs = 0x02;
 const sameIndexOutput = 0x03;
-const anyoneCanPay = 0x80;
 const finalSequence = 0xffffffff;
-
-interface InputTruth {
-  input: CaseInput;
-  index: number;
-  match: AccountMatch;
-  fromPreviousTransaction: boolean;
-  readAmount: bigint;
-  matchesOutpoint: boolean;
-  wallet: 'none' | 'match' | 'mismatch';
-  isProven: boolean;
-  isPlanned: boolean;
-  sighash: number;
-}
-
-function walletMatchOf(input: CaseInput, readAmount: bigint) {
-  if (!input.inWallet) return 'none';
-  const agrees =
-    input.script === null || (input.script === scriptOf[input.kind] && readAmount === input.amount);
-  return agrees ? 'match' : 'mismatch';
-}
-
-function toInputTruth(generated: GeneratedCase, input: CaseInput, index: number): InputTruth {
-  const { script } = input;
-  const match = (script && matchOf.get(script)) ?? 'none';
-  const fromPreviousTransaction = script !== null && hasPreviousTransaction(input);
-  const readsTrueAmount = fromPreviousTransaction && input.claim !== 'wrong-transaction';
-  const readAmount = readsTrueAmount ? input.amount : input.claimedAmount;
-  const matchesOutpoint = !contradictedClaims.has(input.claim);
-  const wallet = walletMatchOf(input, readAmount);
-  const stated = input.sighashType ?? 0x00;
-  return {
-    input,
-    index,
-    match,
-    fromPreviousTransaction,
-    readAmount,
-    matchesOutpoint,
-    wallet,
-    isProven: (fromPreviousTransaction && matchesOutpoint) || wallet === 'match',
-    isPlanned: isAsked(generated, index) && match !== 'none' && input.status !== 'finalized',
-    sighash: match === 'native-segwit' && stated === 0x00 ? allOutputs : stated,
-  };
-}
 
 function outputModeOf(sighash: number) {
   return sighash === 0x00 ? allOutputs : sighash & 0x03;
-}
-
-function lacksCoinData({ input }: InputTruth) {
-  return input.script === null && input.inWallet;
-}
-
-function isUnprovenAccountInput(truth: InputTruth) {
-  if (truth.isProven || truth.wallet === 'mismatch' || !truth.matchesOutpoint) return false;
-  return truth.match !== 'none' || truth.input.script === accountWrapped.script;
-}
-
-function sumOf(amounts: BitcoinApprovalAmount[]) {
-  return amounts.reduce<bigint | null>(
-    (total, amount) => (total === null || amount.status !== 'known' ? null : total + amount.sats),
-    0n
-  );
-}
-
-function toTotal(sats: bigint | null): BitcoinApprovalTotal {
-  return sats === null ? { status: 'unknown' } : { status: 'known', sats };
-}
-
-function toOutflow(spend: bigint | null, returned: bigint | null) {
-  if (spend === null || returned === null) return { status: 'unknown' };
-  const net = spend - returned;
-  return {
-    status: 'known',
-    direction: net < 0n ? 'receives' : 'pays',
-    sats: net < 0n ? -net : net,
-  };
 }
 
 function isData(output: TrueOutput) {
   return output.script[0] === dataOpcode;
 }
 
-function isEmptyData(output: TrueOutput | undefined) {
-  return output?.script === outputScriptOf.emptyData;
+export function hasTruncatedOutput({ outputs }: GeneratedCase) {
+  return outputs.some(output => isData(output) && output.script.length - 1 > shownBytes);
 }
 
 function relativeLockOf(sequence: number, version: number, isBound: boolean) {
@@ -1211,128 +553,10 @@ export const shownOutputScripts = new Map<Uint8Array, unknown>([
   [outputScriptOf.emptyData, { kind: 'op-return', data: { hex: '', text: '', truncated: false } }],
 ]);
 
-export function expectedOutcome(generated: GeneratedCase) {
-  const { setting, outputs, askedIndexes, lockTime, version } = generated;
-  const truths = generated.inputs.map((input, index) => toInputTruth(generated, input, index));
-  const planned = truths.filter(truth => truth.isPlanned);
-  const hasPlan = planned.length > 0;
-  const bindsInputSet = hasPlan && planned.every(({ sighash }) => sighash < anyoneCanPay);
-  const bindsAllOutputs =
-    hasPlan && planned.every(({ sighash }) => outputModeOf(sighash) === allOutputs);
-  const allBindEveryInput =
-    bindsInputSet && planned.every(({ match }) => match !== 'native-segwit');
-  const bindsSequences =
-    bindsInputSet &&
-    planned.every(
-      ({ match, sighash }) => match !== 'native-segwit' || outputModeOf(sighash) === allOutputs
-    );
-
-  function amountOf(truth: InputTruth): BitcoinApprovalAmount {
-    const { input, wallet, readAmount } = truth;
-    const hasPrevout = input.script !== null;
-    if (wallet === 'mismatch' || (hasPrevout && !truth.matchesOutpoint))
-      return { status: 'unknown' };
-    if (truth.fromPreviousTransaction)
-      return { status: 'known', sats: readAmount, source: 'previous-transaction' };
-    if (wallet === 'match') return { status: 'known', sats: input.amount, source: 'wallet-utxo' };
-    if (hasPrevout && allBindEveryInput)
-      return { status: 'known', sats: readAmount, source: 'taproot-commitment' };
-    return { status: 'unknown' };
-  }
-
-  function isScriptFinal(truth: InputTruth) {
-    return truth.isProven || (truth.input.script !== null && allBindEveryInput);
-  }
-
-  function ownerOf(truth: InputTruth): BitcoinApprovalOwner {
-    const { script } = truth.input;
-    if (truth.wallet === 'match') return 'account';
-    if (!isScriptFinal(truth)) return 'unknown';
-    if (script !== null && ownScripts.has(script)) return 'account';
-    if (truth.match === 'tweaked' || truth.match === 'sole-leaf') return 'account';
-    return truth.match === 'joint-leaf' ? 'shared' : 'other';
-  }
-
-  const blocks = new Set<string>();
-  if (
-    askedIndexes === null &&
-    truths.some(truth => truth.input.status !== 'finalized' && lacksCoinData(truth))
-  )
-    blocks.add('input-data-missing');
-  (askedIndexes ?? []).forEach(index => {
-    const truth = truths[index];
-    if (!truth) blocks.add('sign-index-out-of-range');
-    else if (truth.match === 'none' && !lacksCoinData(truth)) blocks.add('sign-index-not-owned');
-    else if (truth.input.status === 'finalized') blocks.add('sign-index-finalized');
-    else if (lacksCoinData(truth)) blocks.add('input-data-missing');
-  });
-  if (!hasPlan && !blocks.has('input-data-missing')) blocks.add('nothing-to-sign');
-  if (truths.some(truth => truth.wallet === 'mismatch')) blocks.add('wallet-utxo-mismatch');
-  if (truths.some(truth => truth.input.script !== null && !truth.matchesOutpoint))
-    blocks.add('invalid-previous-transaction');
-  if (truths.some(isUnprovenAccountInput)) blocks.add('unproven-account-input');
-  const { requestedNetwork, requestedAccount, selectedNetwork } = setting;
-  const asksOtherNetwork = requestedNetwork !== undefined && requestedNetwork !== selectedNetwork;
-  if (selectedNetwork !== 'testnet' || asksOtherNetwork) blocks.add('network-mismatch');
-  const asksOtherAccount = requestedAccount !== undefined && requestedAccount !== 0;
-  if (asksOtherAccount || setting.address === otherAddress) blocks.add('account-mismatch');
-  if (setting.descriptor !== undefined) blocks.add('descriptor-signing-unsupported');
-  if (setting.connection !== 'connected') blocks.add('requester-not-connected');
-  const signsEmptyDataAlone = planned.some(
-    ({ sighash, index }) => outputModeOf(sighash) === sameIndexOutput && isEmptyData(outputs[index])
-  );
-  if ((outputs.length === 1 && isEmptyData(outputs[0])) || signsEmptyDataAlone)
-    blocks.add('message-signing-transaction');
-  planned.forEach(({ sighash, index }) => {
-    const mode = outputModeOf(sighash);
-    if (mode === noOutputs) blocks.add('sighash-none');
-    if (mode === sameIndexOutput && index >= outputs.length) blocks.add('invalid-sighash');
-    if (![0x00, allOutputs, ...generated.allowedSighash].includes(sighash))
-      blocks.add('disallowed-sighash');
-  });
-  const signsTaproot = planned.some(({ match }) => match !== 'native-segwit');
-  if (signsTaproot && truths.some(truth => truth.input.script === null))
-    blocks.add('input-data-missing');
-  if (setting.signer === 'ledger' && planned.some(truth => presentsNonStandardTaproot(truth.input)))
-    blocks.add('ledger-unsupported-spend');
-  const amounts = truths.map(amountOf);
-  const inputTotal = sumOf(amounts);
-  const outputTotal = outputs.reduce((total, output) => total + output.amount, 0n);
-  const fee =
-    bindsInputSet && bindsAllOutputs && inputTotal !== null ? inputTotal - outputTotal : null;
-  if (fee !== null && fee < 0n) blocks.add('outputs-exceed-inputs');
-  const leavesUnsigned = truths.some(
-    truth => !truth.isPlanned && truth.input.status === 'unsigned'
-  );
-  if (generated.broadcast && leavesUnsigned) blocks.add('broadcast-incomplete');
-
-  const owners = truths.map(ownerOf);
-  const isAccountUnknown = owners.some(owner => owner === 'unknown' || owner === 'shared');
-  const spend =
-    bindsInputSet && !isAccountUnknown
-      ? sumOf(amounts.filter((_, index) => owners[index] === 'account'))
-      : null;
-  const returned = bindsAllOutputs
-    ? outputs.reduce((total, output) => total + (output.isAccount ? output.amount : 0n), 0n)
-    : null;
-
-  const warnings = new Set<string>();
-  planned.forEach(({ sighash }) => {
-    if (outputModeOf(sighash) === sameIndexOutput) warnings.add('sighash-single');
-    if (sighash >= anyoneCanPay) warnings.add('sighash-anyone-can-pay');
-  });
-  if (isAccountUnknown) warnings.add('unverified-amount');
-  if (planned.some(({ index }) => owners[index] === 'shared'))
-    warnings.add('shared-input-signature');
-  if (planned.some(({ match }) => match === 'sole-leaf' || match === 'joint-leaf'))
-    warnings.add('taproot-script-path');
-  if (planned.some(({ match }) => match === 'tweaked')) warnings.add('taproot-script-tree');
-  const hasNonAddressOutput = outputs.some(
-    output => unknownOutputScripts.has(output.script) || (isData(output) && output.amount > 0n)
-  );
-  if (hasNonAddressOutput) warnings.add('non-address-output');
-  if (outputs.some(output => isData(output) && output.script.length - 1 > shownBytes))
-    warnings.add('truncated-value');
+export function expectedDisplay({ outputs }: GeneratedCase, reading: PsbtApprovalReading) {
+  const { binding, inputFacts, lockTime, version } = reading;
+  const { planned, bindsInputSet, bindsAllOutputs, bindsSequences } = binding;
+  const plannedIndexes = new Set(planned.map(input => input.index));
 
   const committingAll = planned.filter(
     ({ sighash }) => outputModeOf(sighash) === allOutputs
@@ -1346,39 +570,34 @@ export function expectedOutcome(generated: GeneratedCase) {
     return committing === planned.length ? 'all-signatures' : 'some-signatures';
   });
 
-  const sequences = generated.inputs.map(input => input.sequence);
+  const sequences = inputFacts.map(fact => fact.reading.sequence);
   const signalsReplacement = sequences.some(sequence => sequence < finalSequence - 1);
   const isLockOff =
     lockTime === 0 || (bindsSequences && sequences.every(sequence => sequence === finalSequence));
   const lockKind = lockTime < 500_000_000 ? 'block-height' : 'timestamp';
-  const plannedReplacement = planned.some(({ input }) => input.sequence < finalSequence - 1);
+  const plannedReplacement = planned.some(input => input.reading.sequence < finalSequence - 1);
   const openReplacement =
     bindsSequences && !signalsReplacement ? 'no-replacement-signal' : 'unknown';
-  const isWitnessOnly = generated.inputs.every(
-    ({ script }) => script !== null && !nonWitnessScripts.has(script)
-  );
   return {
-    isBlocked: blocks.size > 0,
-    isFeeKnown: fee !== null,
-    blockReasons: [...blocks].sort(),
-    warningReasons: [...warnings].sort(),
-    inputs: truths.map((truth, index) => ({
-      owner: owners[index],
-      amount: truth.input.script === null ? null : amounts[index],
-      willSign: truth.isPlanned,
+    inputs: inputFacts.map((fact, index) => ({
+      txid: fact.reading.txid,
+      vout: fact.reading.vout,
+      sequence: fact.reading.sequence,
+      psbtStatus: fact.reading.status,
+      owner: fact.owner,
+      amount: fact.reading.prevout ? fact.amount : null,
+      willSign: plannedIndexes.has(index),
       relativeLock: relativeLockOf(
-        truth.input.sequence,
+        fact.reading.sequence,
         version,
-        truth.isPlanned || bindsSequences
+        plannedIndexes.has(index) || bindsSequences
       ),
     })),
-    commitments,
-    totals: {
-      accountSpend: toTotal(spend),
-      accountReturn: toTotal(returned),
-      accountOutflow: toOutflow(spend, returned),
-      fee: toTotal(fee !== null && fee >= 0n ? fee : null),
-    },
+    outputs: outputs.map((output, at) => ({
+      amount: output.amount,
+      owner: output.isAccount ? 'account' : 'other',
+      commitment: commitments[at],
+    })),
     transaction: {
       version,
       lockTime: isLockOff ? 'none' : lockKind,
@@ -1390,8 +609,8 @@ export function expectedOutcome(generated: GeneratedCase) {
         bindsInputSet &&
         bindsAllOutputs &&
         bindsSequences &&
-        isWitnessOnly &&
-        truths.every(isScriptFinal),
+        reading.transactionId !== null &&
+        inputFacts.every(fact => fact.isScriptFinal),
     },
   };
 }

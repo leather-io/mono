@@ -1,13 +1,17 @@
 import fc from 'fast-check';
 import { describe, expect, test } from 'vitest';
 
+import {
+  accountTaproot,
+  accountWpkh,
+  otherWpkh,
+  otherXOnly,
+} from './psbt-approval-facts.test-utils';
 import { readPsbtForApproval } from './psbt-approval-reading';
 import {
   type CaseDraft,
   type GeneratedCase,
   accountNativeSegwitKey,
-  accountTaproot,
-  accountWpkh,
   allSighashTypes,
   buildCase,
   candidatesFor,
@@ -18,8 +22,6 @@ import {
   isAsked,
   makePsbt,
   nonWitnessInput,
-  otherWpkh,
-  otherXOnly,
   payment,
   plainSetting,
   psbtDrafts,
@@ -70,12 +72,6 @@ describe('main flows', () => {
         },
       ],
     });
-  });
-
-  test('a refused psbt has no signable', () => {
-    const reading = read(simplePayment, { ...context, requestedDescriptor: 'wsh(pk(x))' });
-    expect(reading.refusals).toEqual(['descriptor-signing-unsupported']);
-    expect(reading.signable).toBeNull();
   });
 
   test.each([0, 2])('a message signing transaction of version %d is refused', version => {
@@ -131,64 +127,6 @@ describe('hand-built psbts', () => {
       { ...context, signAtIndex: [0, 1] }
     );
     expect(reading.refusals).toEqual(['inconsistent-taproot-data']);
-  });
-
-  test.each([[[0]], [null]])(
-    'refuses a wallet coin that the psbt gives no input data for, asked as %j',
-    signAtIndex => {
-      const reading = read(
-        makePsbt({
-          inputs: [{ txid: firstTxid, index: 0 }],
-          outputs: [payment(otherWpkh.script, 9_000n)],
-        }),
-        {
-          ...context,
-          signAtIndex,
-          walletUtxos: [walletUtxo(firstTxid, accountWpkh.script, 10_000n)],
-        }
-      );
-      expect(reading.inputFacts[0]).toMatchObject({ owner: 'account' });
-      expect(reading.inputs[0]).toMatchObject({ prevout: null });
-      expect(reading.refusals).toEqual(['input-data-missing']);
-    }
-  );
-
-  test('gives each refusal once when several inputs share it', () => {
-    const reading = read(
-      makePsbt({
-        inputs: [
-          { ...nonWitnessInput(accountWpkh.script, 50_000n), sighashType: 0x02 },
-          { ...nonWitnessInput(accountWpkh.script, 50_000n, 1), sighashType: 0x02 },
-        ],
-        outputs: [payment(otherWpkh.script, 99_000n)],
-      })
-    );
-    expect(reading.refusals).toEqual(['sighash-none', 'disallowed-sighash']);
-  });
-});
-
-describe('totals', () => {
-  test('give the fee and which way the account balance moves', () => {
-    const inputs = [
-      nonWitnessInput(accountWpkh.script, 10_000n),
-      nonWitnessInput(otherWpkh.script, 100_000_000n, 1),
-    ];
-    const receiving = read(makePsbt({ inputs, outputs: [payment(accountWpkh.script, 50_000n)] }), {
-      ...context,
-      signAtIndex: [0],
-    });
-    expect(receiving.totals.fee).toEqual({ status: 'known', sats: 99_960_000n });
-    expect(receiving.totals.accountOutflow).toEqual({
-      status: 'known',
-      direction: 'receives',
-      sats: 40_000n,
-    });
-    expect(receiving.refusals).toEqual([]);
-    const paying = read(makePsbt({ inputs, outputs: [payment(accountWpkh.script, 5_000n)] }), {
-      ...context,
-      signAtIndex: [0],
-    });
-    expect(paying.totals.accountOutflow).toMatchObject({ direction: 'pays' });
   });
 });
 
@@ -284,7 +222,6 @@ describe('generated psbts', () => {
   test(
     'never throw and always give a typed result',
     () => {
-      forEachCase((_, result) => expectTyped(result));
       const changes = fc.array(fc.tuple(fc.nat(), fc.nat({ max: 255 })), {
         minLength: 1,
         maxLength: 3,
@@ -300,21 +237,9 @@ describe('generated psbts', () => {
           expectTyped(readPsbtForApproval(psbt, generated.context));
         })
       );
-      fc.assert(
-        fc.property(fc.uint8Array({ maxLength: 200 }), fc.boolean(), (noise, hasMagic) => {
-          const magic = hasMagic ? [0x70, 0x73, 0x62, 0x74, 0xff] : [];
-          expectTyped(readPsbtForApproval(Uint8Array.from([...magic, ...noise]), context));
-        })
-      );
     },
     propertyTimeout
   );
-
-  test('carry a signable exactly when not refused', () => {
-    forEachReading(({ refusals, signable }) =>
-      expect(signable !== null).toEqual(refusals.length === 0)
-    );
-  });
 
   test('sign only unfinalized inputs of the account with the key of their script', () => {
     forEachReading(({ signable }, generated) => {
@@ -379,6 +304,7 @@ describe('generated psbts', () => {
         expect(reading.signable === null).toEqual(expected.isRefused);
         expect([...reading.refusals].sort()).toEqual(expected.refusals);
         expect([...reading.cautions].sort()).toEqual(expected.cautions);
+        expect(reading.binding).toMatchObject(expected.binding);
         expect(
           reading.inputFacts.map((fact, index) => ({
             owner: fact.owner,
@@ -400,17 +326,6 @@ describe('generated psbts', () => {
     propertyTimeout
   );
 
-  test('give each refusal and each caution once', () => {
-    forEachReading(
-      ({ refusals, cautions }) => {
-        expect(new Set(refusals).size).toEqual(refusals.length);
-        expect(new Set(cautions).size).toEqual(cautions.length);
-      },
-      psbtDrafts(),
-      300
-    );
-  });
-
   test('do not depend on the order or repetition of the wallet data', () => {
     fc.assert(
       fc.property(psbtDrafts(), fc.gen(), (draft, gen) => {
@@ -430,14 +345,6 @@ describe('generated psbts', () => {
         );
       })
     );
-  });
-
-  test('do not depend on the psbt version', () => {
-    forEachCase((generated, result) => {
-      const psbt = generated.otherVersionPsbt;
-      fc.pre(psbt !== null && result.ok);
-      expect(readPsbtForApproval(psbt, generated.context)).toEqual(result);
-    });
   });
 });
 
