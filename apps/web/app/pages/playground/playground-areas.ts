@@ -34,6 +34,7 @@ export interface PlaygroundArea {
   section: PlaygroundSectionId;
   issue?: number;
   appShell?: boolean;
+  hideDock?: boolean;
 }
 
 export const playgroundAreas: PlaygroundArea[] = [
@@ -113,5 +114,22 @@ export const playgroundAreas: PlaygroundArea[] = [
       'Static handoff board of the new compliance UI: lockout, why locked, refusals, screening and no answer, every variant for extension and mobile on one page, with the copy deck and build notes.',
     status: 'exploration',
     section: 'extension',
+  },
+  {
+    slug: 'quantum-vault-preview',
+    title: 'Quantum vault page preview',
+    description: 'Review Vault fixtures at the real page width and responsive breakpoints.',
+    status: 'exploration',
+    section: 'web-app',
+    appShell: true,
+    hideDock: true,
+  },
+  {
+    slug: 'quantum-vault-states',
+    title: 'Quantum vault states',
+    description:
+      'Every state of the post-quantum vault page at /quantumvault, side by side: the four steps, balances, errors and the pre-flow page, rendered with the real components and fixture data.',
+    status: 'exploration',
+    section: 'web-app',
   },
 ];
