@@ -1,6 +1,9 @@
-import { act } from 'react';
+import { type ReactElement, type ReactNode, act, createElement } from 'react';
 
+import { type RenderResult, render } from '@testing-library/react';
 import { expect, vi } from 'vitest';
+
+import { ApprovalTrayHostProvider, useApprovalTrayGate } from './approval-tray-host.web';
 
 export const longUnbroken = 'x'.repeat(180);
 export const textShorteningStyles = ['nowrap', 'trunc_', 'lc_', 'tov_', 'title=', '…'];
@@ -24,6 +27,13 @@ export class ResizeObserverStub {
 
 export function expectNothingShortened(container: HTMLElement) {
   shorteningStyles.forEach(style => expect(container.innerHTML).not.toContain(style));
+}
+
+export function describedText(element: HTMLElement) {
+  return String(element.getAttribute('aria-describedby'))
+    .split(' ')
+    .map(id => element.ownerDocument.getElementById(id)?.textContent)
+    .join(' | ');
 }
 
 export function advanceTime(durationMs: number) {
@@ -52,4 +62,22 @@ export function stubAnimationFrame(frameMs: number) {
     window.setTimeout(() => callback(performance.now()), frameMs)
   );
   vi.stubGlobal('cancelAnimationFrame', (handle: number) => window.clearTimeout(handle));
+}
+
+interface TrayHostProps {
+  children: ReactNode;
+}
+
+function TrayHost({ children }: TrayHostProps) {
+  const { host, setElement } = useApprovalTrayGate();
+  return createElement(
+    ApprovalTrayHostProvider,
+    { value: host },
+    createElement('div', { ref: setElement }),
+    children
+  );
+}
+
+export function renderInTrayHost(ui: ReactElement): RenderResult {
+  return render(ui, { wrapper: TrayHost });
 }

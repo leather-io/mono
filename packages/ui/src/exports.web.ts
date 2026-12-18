@@ -16,11 +16,14 @@ export {
   AddressDisplayer,
   type AddressDisplayerProps,
 } from './components/address-displayer/address-displayer.web';
+export { ApprovalAccountPickerSheet } from './components/approval/approval-account-picker-sheet.web';
 export { ApprovalArgumentRow } from './components/approval/approval-argument-row.web';
+export { ApprovalChoice, ApprovalChoiceList } from './components/approval/approval-choice.web';
 export {
   ApprovalDetailGroup,
   ApprovalDetailGroups,
 } from './components/approval/approval-detail-group.web';
+export { ApprovalFeePicker } from './components/approval/approval-fee-picker.web';
 export { ApprovalFeeIcon } from './components/approval/approval-fee-speed.web';
 export { ApprovalFingerprint } from './components/approval/approval-fingerprint.web';
 export { ApprovalFooter } from './components/approval/approval-footer.web';
@@ -45,6 +48,7 @@ export {
   ApprovalPermission,
 } from './components/approval/approval-notices.web';
 export { ApprovalOptionsProvider } from './components/approval/approval-options.web';
+export { ApprovalPanel } from './components/approval/approval-panel.web';
 export {
   ApprovalAssetRow,
   ApprovalContractRow,
@@ -68,6 +72,7 @@ export { ApprovalShell } from './components/approval/approval-shell.web';
 export { ApprovalSourceCheck } from './components/approval/approval-source.web';
 export { ApprovalStatusLabel } from './components/approval/approval-status-label.web';
 export { ApprovalSwitchRow } from './components/approval/approval-switch-row.web';
+export { ApprovalTray } from './components/approval/approval-tray.web';
 export { Avatar, AvatarIndicatorBadge, type AvatarProps } from './components/avatar/avatar.web';
 export { Badge, type BadgeProps } from './components/badge/badge.web';
 export {
