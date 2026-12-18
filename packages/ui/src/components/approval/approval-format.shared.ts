@@ -62,3 +62,9 @@ export const noAddressLabel = 'No address';
 export function isPrintableAscii(text: string) {
   return printableAscii.test(text);
 }
+
+export function splitContractId(contractId: string) {
+  const dotIndex = contractId.indexOf('.');
+  if (dotIndex === -1) return { address: contractId, name: undefined };
+  return { address: contractId.slice(0, dotIndex), name: contractId.slice(dotIndex + 1) };
+}

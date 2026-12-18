@@ -1,3 +1,5 @@
+import type { ReactNode } from 'react';
+
 export type ApprovalAccountIconName =
   | 'pizza'
   | 'sparkles'
@@ -29,6 +31,18 @@ export interface ApprovalRequesterContext extends ApprovalIdentityContext {
   kind?: 'new-site';
   description: string;
 }
+
+export type ApprovalLines = ReactNode | ReactNode[];
+
+export type ApprovalGuaranteeKind =
+  | 'strict'
+  | 'account-only'
+  | 'unrestricted'
+  | 'final'
+  | 'open'
+  | 'staking';
+
+export type ApprovalPermissionKind = 'can' | 'cannot';
 
 type ApprovalSigner = 'software' | 'ledger';
 

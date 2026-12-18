@@ -1,8 +1,9 @@
 import type { ComponentProps, ReactNode } from 'react';
 
 import { css, cx } from 'leather-styles/css';
-import { Flex, Stack, styled } from 'leather-styles/jsx';
+import { Box, Flex, Stack, styled } from 'leather-styles/jsx';
 
+import { Flag } from '../flag/flag.web';
 import { approvalLabelValueGapStyle } from './approval-spacing.web';
 import { approvalFocusRing } from './approval-surface.web';
 import { tactilePress } from './approval-tactile-motion.web';
@@ -23,7 +24,7 @@ const approvalInteractiveSurface = css({
   },
 });
 
-const approvalFilledRow = cx(approvalInteractiveSurface, tactilePress);
+export const approvalFilledRow = cx(approvalInteractiveSurface, tactilePress);
 
 const approvalPressableBase = cx(
   css({ display: 'block', width: '100%', textAlign: 'left' }),
@@ -31,6 +32,11 @@ const approvalPressableBase = cx(
 );
 
 export const approvalPressableRow = cx(approvalFilledRow, approvalPressableBase);
+
+export const approvalPressableGroupedRow = cx(
+  approvalPressableBase,
+  css({ cursor: 'pointer', borderRadius: 'md' })
+);
 
 export function ApprovalLabeledRow({ style, ...props }: ComponentProps<typeof Stack>) {
   return <Stack minWidth={0} {...props} style={{ ...approvalLabelValueGapStyle, ...style }} />;
@@ -96,6 +102,64 @@ export function ApprovalLabelRow({
   );
 }
 
+interface ApprovalValueRowProps {
+  centerIcon?: boolean;
+  icon?: ReactNode;
+  children: ReactNode;
+}
+
+export function ApprovalValueRow({ icon, children, centerIcon }: ApprovalValueRowProps) {
+  if (!icon) return <Box minWidth={0}>{children}</Box>;
+
+  return (
+    <Flag
+      align={centerIcon ? 'middle' : 'top'}
+      width="100%"
+      minWidth={0}
+      img={
+        <Flex
+          minWidth="32px"
+          minHeight="36px"
+          flexShrink={0}
+          alignItems="center"
+          justifyContent="center"
+          lineHeight={0}
+        >
+          {icon}
+        </Flex>
+      }
+    >
+      <Box minHeight="36px" alignContent="center">
+        {children}
+      </Box>
+    </Flag>
+  );
+}
+
+interface ApprovalTileProps {
+  children: ReactNode;
+}
+
+export function ApprovalTile({ children }: ApprovalTileProps) {
+  return (
+    <Flex
+      width="32px"
+      height="32px"
+      flexShrink={0}
+      alignItems="center"
+      justifyContent="center"
+      borderRadius="round"
+      borderWidth={1}
+      borderColor="ink.border-default"
+      bg="ink.background-primary"
+      lineHeight={0}
+      aria-hidden
+    >
+      {children}
+    </Flex>
+  );
+}
+
 interface ApprovalActionCueProps {
   label: string;
 }
@@ -115,5 +179,17 @@ export function ApprovalActionCue({ label }: ApprovalActionCueProps) {
     >
       {label}
     </styled.span>
+  );
+}
+
+interface StatementLaneProps {
+  children: ReactNode;
+}
+
+export function StatementLane({ children }: StatementLaneProps) {
+  return (
+    <Box width="16px" flexShrink={0} pt="2px" lineHeight={0}>
+      {children}
+    </Box>
   );
 }
