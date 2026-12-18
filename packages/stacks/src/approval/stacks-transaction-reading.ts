@@ -16,6 +16,7 @@ import {
 } from '@stacks/transactions';
 
 import type { NetworkModes } from '@leather.io/models';
+import { readHexInput } from '@leather.io/utils';
 
 import {
   findClarityValueProblem,
@@ -48,8 +49,6 @@ import type {
 import { analyseVaultSigner } from './stacks-vault';
 
 const maxTransactionBytes = 2 * 1024 * 1024;
-const hexPrefix = '0x';
-const hexDigits = /^[0-9a-fA-F]*$/;
 const memoByteLength = 34;
 const codeBody = /^[\t\n\x20-\x7e]*$/;
 const poxContractName = 'pox-5';
@@ -86,12 +85,9 @@ function pass<T>(value: T): Checked<T> {
 }
 
 function toCleanHex(input: unknown): Checked<string> {
-  if (typeof input !== 'string') return fail('undecodable-transaction');
-  const hex = input.startsWith(hexPrefix) ? input.slice(hexPrefix.length) : input;
-  if (hex.length > maxTransactionBytes * 2) return fail('transaction-too-large');
-  if (hex.length === 0 || hex.length % 2 !== 0 || !hexDigits.test(hex))
-    return fail('undecodable-transaction');
-  return pass(hex.toLowerCase());
+  const read = readHexInput(input, maxTransactionBytes);
+  if (read.ok) return pass(read.hex);
+  return fail(read.reason === 'too-large' ? 'transaction-too-large' : 'undecodable-transaction');
 }
 
 interface DecodedTransaction {

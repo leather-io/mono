@@ -31,6 +31,60 @@ describe(resolveApprovalState.name, () => {
     });
   });
 
+  test('lists each warning reason once, in a fixed order, whatever order it is given', () => {
+    const state = resolveApprovalState({
+      blockReasons: [],
+      warningReasons: [
+        'truncated-value',
+        'non-address-output',
+        'taproot-script-tree',
+        'taproot-script-path',
+        'vault-signer-unverified',
+        'vault-repeated-key',
+        'high-fee',
+        'shared-input-signature',
+        'unverified-amount',
+        'sighash-anyone-can-pay',
+        'sighash-single',
+        'unreadable-pox-address',
+        'unreadable-payout-settings',
+        'argument-network-mismatch',
+        'unspecified-pox-action',
+        'unbounded-sender-outflow',
+        'unprotected-staking',
+        'unrestricted-post-condition-mode',
+        'embedded-requester',
+        'high-fee',
+      ],
+      noteReasons: [],
+      signable,
+    });
+    expect(state).toMatchObject({
+      status: 'warned',
+      reasons: [
+        'embedded-requester',
+        'unrestricted-post-condition-mode',
+        'unprotected-staking',
+        'unbounded-sender-outflow',
+        'unspecified-pox-action',
+        'argument-network-mismatch',
+        'unreadable-payout-settings',
+        'unreadable-pox-address',
+        'sighash-single',
+        'sighash-anyone-can-pay',
+        'unverified-amount',
+        'shared-input-signature',
+        'high-fee',
+        'vault-repeated-key',
+        'vault-signer-unverified',
+        'taproot-script-path',
+        'taproot-script-tree',
+        'non-address-output',
+        'truncated-value',
+      ],
+    });
+  });
+
   test('is blocked with every block reason, causes before their consequences, and no signable', () => {
     expect(
       resolveApprovalState({

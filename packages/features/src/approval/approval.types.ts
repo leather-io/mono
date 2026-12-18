@@ -44,14 +44,35 @@ export type ApprovalWarningReason =
   | 'unreadable-pox-address'
   | 'high-fee'
   | 'vault-repeated-key'
-  | 'vault-signer-unverified';
+  | 'vault-signer-unverified'
+  | 'truncated-value'
+  | 'sighash-single'
+  | 'sighash-anyone-can-pay'
+  | 'unverified-amount'
+  | 'taproot-script-path'
+  | 'shared-input-signature'
+  | 'taproot-script-tree'
+  | 'non-address-output';
 
 export type ApprovalBlockReason =
   | 'sender-mismatch'
   | 'sender-kind-mismatch'
   | 'network-mismatch'
+  | 'account-mismatch'
   | 'chain-id-mismatch'
   | 'recipient-network-mismatch'
+  | 'message-signing-transaction'
+  | 'descriptor-signing-unsupported'
+  | 'duplicate-input'
+  | 'wallet-utxo-mismatch'
+  | 'invalid-previous-transaction'
+  | 'unproven-account-input'
+  | 'inconsistent-input-scripts'
+  | 'inconsistent-taproot-data'
+  | 'sighash-none'
+  | 'invalid-sighash'
+  | 'disallowed-sighash'
+  | 'outputs-exceed-inputs'
   | 'self-transfer'
   | 'invalid-vault-key'
   | 'vault-keys-mismatch'
@@ -60,10 +81,24 @@ export type ApprovalBlockReason =
   | 'signer-already-signed'
   | 'signer-out-of-order'
   | 'enough-signatures'
+  | 'sign-index-out-of-range'
+  | 'sign-index-not-owned'
+  | 'sign-index-finalized'
+  | 'nothing-to-sign'
+  | 'input-data-missing'
+  | 'ledger-unsupported-spend'
+  | 'broadcast-incomplete'
   | 'invalid-requester-origin'
   | 'requester-not-connected';
 
 export type ApprovalReason = ApprovalWarningReason | ApprovalBlockReason;
+
+export type ApprovalRequesterWarningReason = Extract<ApprovalWarningReason, 'embedded-requester'>;
+
+export type ApprovalRequesterBlockReason = Extract<
+  ApprovalBlockReason,
+  'invalid-requester-origin' | 'requester-not-connected'
+>;
 
 export type ApprovalReasonTarget =
   | 'requester'
@@ -74,14 +109,42 @@ export type ApprovalReasonTarget =
   | 'post-condition-mode'
   | 'post-conditions'
   | 'arguments'
-  | 'fee';
+  | 'fee'
+  | 'inputs'
+  | 'outputs'
+  | 'signing';
 
-export type ApprovalState<TSignable> =
+export type ApprovalState<
+  TSignable,
+  TBlockReason extends ApprovalBlockReason = ApprovalBlockReason,
+  TWarningReason extends ApprovalWarningReason = ApprovalWarningReason,
+> =
   | { status: 'ready'; notes: ApprovalNoteReason[]; signable: TSignable }
   | {
       status: 'warned';
-      reasons: ApprovalWarningReason[];
+      reasons: TWarningReason[];
       notes: ApprovalNoteReason[];
       signable: TSignable;
     }
-  | { status: 'blocked'; reasons: ApprovalBlockReason[] };
+  | { status: 'blocked'; reasons: TBlockReason[] };
+
+export interface ApprovalContextBase {
+  requester: ApprovalRequester;
+  signingAccount: ApprovalSigningAccount;
+  network: ApprovalNetwork;
+}
+
+export interface ApprovalBase<
+  TSignable,
+  TBlockReason extends ApprovalBlockReason = ApprovalBlockReason,
+  TWarningReason extends ApprovalWarningReason = ApprovalWarningReason,
+> {
+  requester: ApprovalRequesterView;
+  signingAccount: ApprovalSigningAccount;
+  network: ApprovalNetwork;
+  state: ApprovalState<TSignable, TBlockReason, TWarningReason>;
+}
+
+export type ApprovalResult<TApproval, TFailure> =
+  | { ok: true; approval: TApproval }
+  | { ok: false; reason: TFailure | 'internal-error' };

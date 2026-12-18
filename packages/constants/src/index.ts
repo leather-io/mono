@@ -28,6 +28,9 @@ export const HIGH_FEE_WARNING_LEARN_MORE_URL_STX =
   'https://docs.leather.io/transactions/configure-transaction-fees';
 
 export const DEFAULT_FEE_RATE = 400;
+export const MAX_FEE_RATE_MULTIPLIER = 50;
+export const DEFAULT_MAX_RAW_TX_FEE_RATE_SATS_PER_VBYTE = 10_000;
+export const DEFAULT_TRANSACTION_MAXFEE_SATS = 10_000_000;
 
 export const PERSISTENCE_CACHE_TIME: number = 1000 * 60 * 60 * 12; // 12 hours
 

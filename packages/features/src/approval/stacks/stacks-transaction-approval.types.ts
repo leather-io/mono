@@ -10,30 +10,34 @@ import type {
   StacksSignable,
   StacksSignerMembership,
   StacksTransactionApprovalFailure,
+  StacksTransactionCaution,
+  StacksTransactionRefusal,
   StacksVaultSignatures,
 } from '@leather.io/stacks';
 
 import type {
-  ApprovalNetwork,
-  ApprovalRequester,
-  ApprovalRequesterView,
-  ApprovalSigningAccount,
-  ApprovalState,
-} from './approval.types';
+  ApprovalBase,
+  ApprovalContextBase,
+  ApprovalRequesterBlockReason,
+  ApprovalRequesterWarningReason,
+  ApprovalResult,
+} from '../approval.types';
 
-export interface StacksTransactionApprovalContext {
-  requester: ApprovalRequester;
-  signingAccount: ApprovalSigningAccount;
+export type StacksApprovalBlockReason = StacksTransactionRefusal | ApprovalRequesterBlockReason;
+
+export type StacksApprovalWarningReason =
+  | StacksTransactionCaution
+  | 'high-fee'
+  | ApprovalRequesterWarningReason;
+
+export interface StacksTransactionApprovalContext extends ApprovalContextBase {
   expectedSender: StacksExpectedSender;
-  network: ApprovalNetwork;
   chainId: number;
 }
 
-export interface StacksTransactionApproval {
-  requester: ApprovalRequesterView;
-  signingAccount: ApprovalSigningAccount;
+export interface StacksTransactionApproval
+  extends ApprovalBase<StacksSignable, StacksApprovalBlockReason, StacksApprovalWarningReason> {
   expectedSender: StacksExpectedSender;
-  network: ApprovalNetwork;
   transactionNetwork: StacksApprovalTransactionNetwork;
   sender: string;
   signerMembership: StacksSignerMembership;
@@ -45,9 +49,9 @@ export interface StacksTransactionApproval {
   fee: StacksApprovalFee;
   nonce: bigint;
   anchorMode: StacksApprovalAnchorMode;
-  state: ApprovalState<StacksSignable>;
 }
 
-export type StacksTransactionApprovalResult =
-  | { ok: true; approval: StacksTransactionApproval }
-  | { ok: false; reason: StacksTransactionApprovalFailure };
+export type StacksTransactionApprovalResult = ApprovalResult<
+  StacksTransactionApproval,
+  StacksTransactionApprovalFailure
+>;

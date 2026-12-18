@@ -1,13 +1,13 @@
 import { displayOrigin } from './approval-format';
 import type {
-  ApprovalBlockReason,
   ApprovalRequester,
+  ApprovalRequesterBlockReason,
   ApprovalRequesterView,
-  ApprovalWarningReason,
+  ApprovalRequesterWarningReason,
 } from './approval.types';
 
 export function toApprovalRequesterView(requester: ApprovalRequester): ApprovalRequesterView {
-  if (requester.source === 'internal') return requester;
+  if (requester.source === 'internal') return { source: 'internal' };
   const { origin, frameOrigin, connection } = requester;
   if (frameOrigin === undefined)
     return { source: 'external', origin: displayOrigin(origin), connection };
@@ -20,7 +20,7 @@ export function toApprovalRequesterView(requester: ApprovalRequester): ApprovalR
 }
 
 export function getRequesterBlockReasons(requester: ApprovalRequesterView) {
-  const reasons: ApprovalBlockReason[] = [];
+  const reasons: ApprovalRequesterBlockReason[] = [];
   if (requester.source === 'internal') return reasons;
   const hasInvalidOrigin = !requester.origin.ok || requester.frameOrigin?.ok === false;
   if (hasInvalidOrigin) reasons.push('invalid-requester-origin');
@@ -29,7 +29,7 @@ export function getRequesterBlockReasons(requester: ApprovalRequesterView) {
 }
 
 export function getRequesterWarningReasons(requester: ApprovalRequesterView) {
-  const reasons: ApprovalWarningReason[] = [];
+  const reasons: ApprovalRequesterWarningReason[] = [];
   if (requester.source === 'internal') return reasons;
   const { origin, frameOrigin } = requester;
   if (origin.ok && frameOrigin?.ok && frameOrigin.origin !== origin.origin)
