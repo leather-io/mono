@@ -36,12 +36,16 @@ import {
 } from './stacks-approval-fixtures';
 import {
   type GeneratedReading,
+  type GeneratedReadingKind,
+  bootAddresses,
   buildTransaction,
   parseClarityDisplay,
+  poxContractName,
   readingArbitrary,
 } from './stacks-approval-generators.test-utils';
 import { readStacksTransaction } from './stacks-transaction-reading';
 import type {
+  StacksApprovalPostCondition,
   StacksExpectedSender,
   StacksTransactionReadingContext,
   StacksTransactionReadingResult,
@@ -361,7 +365,111 @@ describe('properties of generated transactions', () => {
 
   const coverageSeed = 20261215;
   const coverageRuns = 100;
+  const focusedRuns = 8;
   const bitcoinPrefixes = { mainnet: /^(1|3|bc1)/, testnet: /^(m|n|2|tb1)/ };
+  const failures = [
+    'invalid-name',
+    'invalid-address',
+    'invalid-clarity-value',
+    'invalid-code-body',
+    'token-transfer-with-post-conditions',
+  ];
+  const vaultReasons = [
+    'invalid-vault-key',
+    'vault-keys-mismatch',
+    'signer-not-in-vault',
+    'signature-outside-vault',
+    'signer-already-signed',
+    'signer-out-of-order',
+    'enough-signatures',
+    'vault-repeated-key',
+  ];
+
+  type ShownMatch = (shown: StacksApprovalPostCondition) => boolean;
+
+  function hasCondition(
+    { transaction }: GeneratedReading,
+    party: StacksApprovalPostCondition['party'],
+    isMatch: ShownMatch
+  ) {
+    return transaction.postConditions.some(({ shown }) => shown.party === party && isMatch(shown));
+  }
+
+  function isStaking(shown: StacksApprovalPostCondition) {
+    return shown.kind === 'staking';
+  }
+
+  function isBoundedStaking(shown: StacksApprovalPostCondition) {
+    return shown.kind === 'staking' && shown.bound !== 'unbounded';
+  }
+
+  function isNoPoxAction(shown: StacksApprovalPostCondition) {
+    return shown.kind === 'pox' && shown.condition === 'will-not-perform';
+  }
+
+  function isPoxAction(shown: StacksApprovalPostCondition) {
+    return shown.kind === 'pox' && shown.condition === 'will-perform';
+  }
+
+  function callsContract({ transaction: { payload, mode } }: GeneratedReading) {
+    return {
+      isAtBootAddress:
+        payload.kind === 'contract-call' && payload.contractAddress === bootAddresses[mode],
+      isNamedPox: payload.kind === 'contract-call' && payload.contractName === poxContractName,
+    };
+  }
+
+  const poxCalls: [string, boolean, (entry: GeneratedReading) => boolean][] = [
+    [
+      'does not caution about a sender PoX action in a pox-5 call that sets no payout',
+      false,
+      entry => callsContract(entry).isAtBootAddress && callsContract(entry).isNamedPox,
+    ],
+    [
+      'cautions about a sender PoX action in a call to an older PoX contract',
+      true,
+      entry => callsContract(entry).isAtBootAddress && !callsContract(entry).isNamedPox,
+    ],
+    [
+      'cautions about a sender PoX action in a call to pox-5 at another address',
+      true,
+      entry => !callsContract(entry).isAtBootAddress && callsContract(entry).isNamedPox,
+    ],
+  ];
+
+  const stakingPairs: [string, boolean, (entry: GeneratedReading) => boolean][] = [
+    [
+      'does not caution about staking when the sender bounds it and performs no PoX action',
+      false,
+      entry =>
+        hasCondition(entry, 'sender', isBoundedStaking) &&
+        hasCondition(entry, 'sender', isNoPoxAction),
+    ],
+    [
+      'cautions about staking when the sender leaves it unbounded',
+      true,
+      entry =>
+        hasCondition(entry, 'sender', isStaking) &&
+        !hasCondition(entry, 'sender', isBoundedStaking) &&
+        hasCondition(entry, 'sender', isNoPoxAction),
+    ],
+    [
+      'cautions about staking when the bound sits on another principal',
+      true,
+      entry =>
+        hasCondition(entry, 'other', isBoundedStaking) &&
+        !hasCondition(entry, 'sender', isStaking) &&
+        hasCondition(entry, 'sender', isNoPoxAction),
+    ],
+    [
+      'cautions about staking when the PoX condition sits on another principal',
+      true,
+      entry =>
+        hasCondition(entry, 'sender', isBoundedStaking) &&
+        hasCondition(entry, 'other', isNoPoxAction) &&
+        !hasCondition(entry, 'sender', isNoPoxAction),
+    ],
+  ];
   const shape = {
     isUpperCase: fc.boolean(),
     hasPrefix: fc.boolean(),
@@ -376,11 +484,12 @@ describe('properties of generated transactions', () => {
   };
 
   function checkCases(
-    kind: 'valid' | 'failing',
+    kind: GeneratedReadingKind,
     numRuns: number,
-    check: (entry: ReadingCase) => void
+    check: (entry: ReadingCase) => void,
+    isCase: (entry: GeneratedReading) => boolean = () => true
   ) {
-    const cases = fc.record({ reading: readingArbitrary(kind), ...shape });
+    const cases = fc.record({ reading: readingArbitrary(kind).filter(isCase), ...shape });
     return fc.assert(
       fc.asyncProperty(cases, async ({ reading, changes, ...change }) => {
         const built = await buildTransaction(reading.transaction);
@@ -452,13 +561,6 @@ describe('properties of generated transactions', () => {
       'unreadable-pox-address',
       'vault-signer-unverified',
     ];
-    const failures = [
-      'invalid-name',
-      'invalid-address',
-      'invalid-clarity-value',
-      'invalid-code-body',
-      'token-transfer-with-post-conditions',
-    ];
     const kinds: [string, (entry: GeneratedReading) => boolean][] = [
       [
         'nothing to refuse or caution about',
@@ -529,6 +631,54 @@ describe('properties of generated transactions', () => {
     });
   });
 
+  test.each(vaultReasons)('gives %s for a vault transaction built to give it', reason => {
+    return checkCases(
+      'vault',
+      focusedRuns,
+      entry => {
+        const { refusals, cautions } = readCase(entry);
+        expect([...refusals, ...cautions]).toContain(reason);
+        expect({ refusals, cautions }).toEqual({
+          refusals: entry.refusals,
+          cautions: entry.cautions,
+        });
+      },
+      ({ refusals, cautions }) => [...refusals, ...cautions].some(found => found === reason)
+    );
+  });
+
+  test.each(poxCalls)('%s', (_name, isCautioned, isCase) => {
+    return checkCases(
+      'pox-call',
+      focusedRuns,
+      entry => {
+        const { cautions } = readCase(entry);
+        expect(cautions.includes('unspecified-pox-action')).toBe(isCautioned);
+        expect(cautions).toEqual(entry.cautions);
+      },
+      entry => hasCondition(entry, 'sender', isPoxAction) && isCase(entry)
+    );
+  });
+
+  test('cautions about a PoX action in a PoX contract call only when the sender performs it and the call is not to pox-5', () => {
+    return checkCases('pox-call', 30, entry => {
+      expect(readCase(entry).cautions).toEqual(entry.cautions);
+    });
+  });
+
+  test.each(stakingPairs)('%s', (_name, isCautioned, isCase) => {
+    return checkCases(
+      'staking',
+      focusedRuns,
+      entry => {
+        const { cautions } = readCase(entry);
+        expect(cautions.includes('unprotected-staking')).toBe(isCautioned);
+        expect(cautions).toEqual(entry.cautions);
+      },
+      isCase
+    );
+  });
+
   test('shows exactly the sender, network, fee, nonce, anchor mode, payload, transfer and post conditions the transaction holds', () => {
     return checkCases('valid', 30, entry => {
       const { transaction } = entry;
@@ -580,6 +730,17 @@ describe('properties of generated transactions', () => {
     return checkCases('failing', 25, ({ result, transaction }) => {
       expect(result).toEqual({ ok: false, reason: transaction.failure });
     });
+  });
+
+  test.each(failures)('fails with %s for a transaction built to fail with it', reason => {
+    return checkCases(
+      'failing',
+      focusedRuns,
+      ({ result }) => {
+        expect(result).toEqual({ ok: false, reason });
+      },
+      ({ transaction }) => transaction.failure === reason
+    );
   });
 
   test('keeps its result when the context changes after the call', () => {

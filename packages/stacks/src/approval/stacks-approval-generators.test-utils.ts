@@ -99,10 +99,13 @@ const chainIds: Record<NetworkModes, number> = {
   testnet: ChainId.Testnet,
 };
 
-const bootAddresses: Record<NetworkModes, string> = {
+export const bootAddresses: Record<NetworkModes, string> = {
   mainnet: 'SP000000000000000000002Q6VF78',
   testnet: 'ST000000000000000000002AMW42H',
 };
+
+export const poxContractName = 'pox-5';
+const olderPoxContractNames = ['pox', 'pox-2', 'pox-3', 'pox-4'];
 
 const multiSigVersions: Record<NetworkModes, AddressVersion> = {
   mainnet: AddressVersion.MainnetMultiSig,
@@ -798,6 +801,11 @@ function postConditionArbitraries(mode: NetworkModes, sender: string) {
     stakingArbitrary(onSender, amountComparisons.slice(0, 3)),
     poxArbitrary(onSender, poxComparisons.slice(1, 2))
   );
+  const onSenderOrOther = fc.oneof(onSender, principal);
+  const stakingPair = fc.tuple(
+    stakingArbitrary(onSenderOrOther, amountComparisons),
+    poxArbitrary(onSenderOrOther, poxComparisons.slice(1, 2))
+  );
   function withPoxAction(on: fc.Arbitrary<GeneratedPrincipal>) {
     return fc
       .tuple(poxArbitrary(on, poxComparisons.slice(0, 1)), fc.array(any, { maxLength: 1 }))
@@ -807,6 +815,9 @@ function postConditionArbitraries(mode: NetworkModes, sender: string) {
   return {
     any,
     senderPoxAction: withPoxAction(onSender),
+    stakingPair: fc
+      .tuple(stakingPair, fc.array(any, { maxLength: 1 }))
+      .map(([pair, rest]) => [...pair, ...rest]),
     list: fc.oneof(
       { arbitrary: withPoxAction(onSender), weight: 1 },
       { arbitrary: fc.array(any, { maxLength: 3 }), weight: 4 },
@@ -932,7 +943,7 @@ function bodyArbitraries(mode: NetworkModes, sender: string) {
       return {
         kind: 'contract-call',
         contractAddress: bootAddresses[mode],
-        contractName: 'pox-5',
+        contractName: poxContractName,
         functionName,
         functionArgs: [
           ...Array.from({ length: settings.extraArgs }, () => uintCV(0)),
@@ -947,6 +958,40 @@ function bodyArbitraries(mode: NetworkModes, sender: string) {
         poxAddresses: [],
       };
     });
+  const signerManager = address.map(manager => contractPrincipalCV(manager, 'signer-manager'));
+  const poxContractCall = fc
+    .oneof(
+      fc.record({
+        contractAddress: fc.constant(bootAddresses[mode]),
+        contractName: fc.constant(poxContractName),
+        functionName: fc.oneof(
+          fc.constant('unstake'),
+          clarityNameArbitrary.filter(name => !payoutFunctionNames.some(payout => payout === name))
+        ),
+      }),
+      fc.record({
+        contractAddress: fc.constantFrom(bootAddresses[mode], ...addresses),
+        contractName: fc.constantFrom(...olderPoxContractNames),
+        functionName: fc.constantFrom('unstake', ...payoutFunctionNames),
+      }),
+      fc.record({
+        contractAddress: fc.oneof(address, fc.constant(bootAddresses[otherMode(mode)])),
+        contractName: fc.constant(poxContractName),
+        functionName: fc.constantFrom('unstake', ...payoutFunctionNames),
+      })
+    )
+    .chain(target =>
+      signerManager.map((manager): GeneratedCall => {
+        return {
+          kind: 'contract-call',
+          ...target,
+          functionArgs: [manager],
+          hasOtherNetworkPrincipal: false,
+          payout: null,
+          poxAddresses: [],
+        };
+      })
+    );
   const poxAddressCall = fc
     .record({
       ...call,
@@ -1031,6 +1076,16 @@ function bodyArbitraries(mode: NetworkModes, sender: string) {
         ),
         weight: 2,
       }
+    ),
+    'pox-call': toBody(
+      poxContractCall,
+      fc.oneof(
+        { arbitrary: postConditions.senderPoxAction, weight: 3 },
+        { arbitrary: postConditions.list, weight: 1 }
+      )
+    ),
+    staking: toBody(fc.oneof(plainCall, deploy), postConditions.stakingPair).map(
+      (body): GeneratedBody => ({ ...body, postConditionLevel: 'unrestricted' })
     ),
     failing: fc.oneof(
       toFailingBody(
@@ -1474,7 +1529,8 @@ function expectRefusals(
 
 function expectCautions(
   { payload, postConditionLevel, postConditions }: GeneratedBody,
-  { analysis }: GeneratedContext
+  { analysis }: GeneratedContext,
+  mode: NetworkModes
 ): StacksTransactionCaution[] {
   const onSender = postConditions.flatMap(({ shown }) => (shown.party === 'sender' ? [shown] : []));
   const isUnrestricted = postConditionLevel === 'unrestricted' && payload.kind !== 'token-transfer';
@@ -1485,7 +1541,10 @@ function expectCautions(
     shown => shown.kind === 'pox' && shown.condition === 'will-perform'
   );
   const isCall = payload.kind === 'contract-call';
-  const isPoxCall = isCall && payload.payout !== null;
+  const isPoxCall =
+    isCall &&
+    payload.contractAddress === bootAddresses[mode] &&
+    payload.contractName === poxContractName;
   return [
     ...(isUnrestricted ? ['unrestricted-post-condition-mode' as const] : []),
     ...(isUnrestricted && !isStakingProtected ? ['unprotected-staking' as const] : []),
@@ -1514,8 +1573,10 @@ const vaultRarity = 4;
 const sponsorRarity = 5;
 const signedRarity = 10;
 
+export type GeneratedReadingKind = 'valid' | 'failing' | 'vault' | 'pox-call' | 'staking';
+
 export function readingArbitrary(
-  kind: 'valid' | 'failing' | 'vault' = 'valid'
+  kind: GeneratedReadingKind = 'valid'
 ): fc.Arbitrary<GeneratedReading> {
   return fc
     .record({
@@ -1532,7 +1593,7 @@ export function readingArbitrary(
       const bodies = bodyArbitraries(mode, sender);
       return fc
         .record({
-          body: kind === 'failing' ? bodies.failing : bodies.valid,
+          body: bodies[kind === 'vault' ? 'valid' : kind],
           fee: amountArbitrary,
           nonce: amountArbitrary,
           isSponsored: oneIn(sponsorRarity),
@@ -1559,7 +1620,7 @@ export function readingArbitrary(
           },
           generated,
           refusals: expectRefusals(body, generated),
-          cautions: expectCautions(body, generated),
+          cautions: expectCautions(body, generated, mode),
         }));
     });
 }

@@ -148,18 +148,34 @@ describe('properties of generated vault transactions', () => {
   const numRuns = 40;
   const coverageSeed = 20261216;
   const coverageRuns = 100;
+  const focusedRuns = 10;
   const cases = readingArbitrary('vault');
+  const findings = [
+    'invalid-vault-key',
+    'vault-keys-mismatch',
+    'signer-not-in-vault',
+    'signature-outside-vault',
+    'signer-already-signed',
+    'signer-out-of-order',
+    'enough-signatures',
+  ];
+
+  function checkCases(arbitrary: fc.Arbitrary<GeneratedReading>, runs: number) {
+    return fc.assert(
+      fc.asyncProperty(arbitrary, async ({ transaction, generated }) => {
+        const { hex } = await buildTransaction(transaction);
+        const analysis = analyseVaultSigner({
+          transaction: deserializeTransaction(hex),
+          expectedSender: generated.context.expectedSender,
+          sender: transaction.sender,
+        });
+        expect(analysis).toEqual(generated.analysis);
+      }),
+      { numRuns: runs }
+    );
+  }
 
   test('generates every kind of case the properties rely on', () => {
-    const findings = [
-      'invalid-vault-key',
-      'vault-keys-mismatch',
-      'signer-not-in-vault',
-      'signature-outside-vault',
-      'signer-already-signed',
-      'signer-out-of-order',
-      'enough-signatures',
-    ];
     const memberships = ['verified', 'not-in-vault', 'vault-keys-mismatch', 'invalid-key'];
     const kinds: [string, (entry: GeneratedReading) => boolean][] = [
       ['a sequential vault', ({ transaction }) => transaction.vault?.isSequential === true],
@@ -198,17 +214,13 @@ describe('properties of generated vault transactions', () => {
   });
 
   test('gives exactly the membership, signature count, findings and repeated-key flag the vault, its signatures and the saved policy were built to give', () => {
-    return fc.assert(
-      fc.asyncProperty(cases, async ({ transaction, generated }) => {
-        const { hex } = await buildTransaction(transaction);
-        const analysis = analyseVaultSigner({
-          transaction: deserializeTransaction(hex),
-          expectedSender: generated.context.expectedSender,
-          sender: transaction.sender,
-        });
-        expect(analysis).toEqual(generated.analysis);
-      }),
-      { numRuns }
+    return checkCases(cases, numRuns);
+  });
+
+  test.each(findings)('finds %s in a vault built to give it', finding => {
+    return checkCases(
+      cases.filter(({ generated }) => generated.analysis.findings.some(found => found === finding)),
+      focusedRuns
     );
   });
 });
