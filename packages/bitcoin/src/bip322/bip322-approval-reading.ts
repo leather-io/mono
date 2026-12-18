@@ -4,12 +4,12 @@ import * as bitcoin from 'bitcoinjs-lib';
 
 import type { BitcoinNetworkModes } from '@leather.io/models';
 
-import { toXOnlyAccountKey } from '../psbt/psbt-approval-reading';
+import { toXOnlyAccountKey } from '../psbt/psbt-approval-account-scripts';
+import { tryOrNull } from '../psbt/psbt-approval-decode';
 import type {
   PsbtApprovalAccountAddresses,
   PsbtApprovalAccountKeys,
 } from '../psbt/psbt-approval-reading.types';
-import { tryOrNull } from '../psbt/psbt-approval-scan';
 import { getBtcSignerLibNetworkConfigByMode } from '../utils/bitcoin.network';
 import { createBitcoinAddress } from '../validation/bitcoin-address';
 import { hashBip322Message } from './bip322-utils';

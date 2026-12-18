@@ -1,6 +1,6 @@
 import type { BitcoinNetworkModes } from '@leather.io/models';
 
-import type { PsbtApprovalReading, PsbtApprovalWitnessBounds } from './psbt-approval-reading.types';
+import type { PsbtApprovalFacts, PsbtApprovalWitnessBounds } from './psbt-approval-reading.types';
 
 export interface PsbtApprovalSavedPolicy {
   address: string;
@@ -9,7 +9,7 @@ export interface PsbtApprovalSavedPolicy {
 
 export interface ReadPsbtPolicyForApprovalArgs {
   psbt: Uint8Array;
-  reading: PsbtApprovalReading;
+  reading: PsbtApprovalFacts;
   descriptor: string;
   network: BitcoinNetworkModes;
   accountExtendedKey: string;

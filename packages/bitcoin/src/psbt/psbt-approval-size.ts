@@ -2,29 +2,29 @@ import { isNumber } from '@leather.io/utils';
 
 import type {
   PsbtApprovalAccountMatch,
+  PsbtApprovalFacts,
   PsbtApprovalFeeRate,
   PsbtApprovalInputReading,
-  PsbtApprovalReading,
   PsbtApprovalSizedInput,
   PsbtApprovalWitnessBounds,
 } from './psbt-approval-reading.types';
 import { sighashDefault } from './psbt-approval-sighash';
 
 const witnessScaleFactor = 4;
-const witnessMarkerAndFlagBytes = 2;
-const emptyWitnessBytes = 1;
-const maxNativeSegwitWitnessBytes = 109;
-const minNativeSegwitWitnessBytes = 45;
+const witnessMarkerAndFlagWeight = 2;
+const emptyWitnessWeight = 1;
+const maxNativeSegwitWitnessWeight = 109;
+const minNativeSegwitWitnessWeight = 45;
 const minLegacyScriptSigBytes = 44;
-const wrappedScriptSigWeight = 24 * 4;
+const wrappedScriptSigBytes = 24;
 const maxLegacyScriptSigBytes = 140;
-const maxStandardWitnessScriptHashBytes = 11_704;
-const taprootKeyPathWitnessBytes = 66;
-const minTaprootScriptPathWitnessBytes = 1 + 2 + 34;
-const minWitnessScriptHashWitnessBytes = 1 + 2;
+const maxStandardWitnessScriptHashWeight = 11_704;
+const taprootKeyPathWitnessWeight = 66;
+const minTaprootScriptPathWitnessWeight = 1 + 2 + 34;
+const minWitnessScriptHashWitnessWeight = 1 + 2;
 const minScriptHashScriptSigBytes = 2;
-const taprootSignatureItemBytes = 66;
-const sighashSuffixBytes = 1;
+const taprootSignatureItemWeight = 66;
+const sighashSuffixWeight = 1;
 const maxStandardTransactionWeight = 400_000;
 const centsPerUnit = 100;
 const smallCompactSizeLimit = 0xfd;
@@ -42,6 +42,10 @@ function itemBytes(length: number) {
   return compactSizeBytes(length) + length;
 }
 
+function witnessItemWeight(length: number) {
+  return itemBytes(length);
+}
+
 interface PolicyWitnessShape {
   scriptBytes: number;
   signatures: number | null;
@@ -56,28 +60,28 @@ export function getPolicyWitnessBounds({
   const scriptItemBytes = itemBytes(scriptBytes);
   if (signatures === null)
     return {
-      atLeast: emptyWitnessBytes + scriptItemBytes,
-      atMost: maxStandardWitnessScriptHashBytes,
+      atLeast: emptyWitnessWeight + scriptItemBytes,
+      atMost: maxStandardWitnessScriptHashWeight,
     };
-  const fixedBytes = emptyWitnessBytes + emptyWitnessBytes + scriptItemBytes;
+  const fixedBytes = emptyWitnessWeight + emptyWitnessWeight + scriptItemBytes;
   return {
     atLeast:
       fixedBytes + signatures * minSignatureItemBytes + (isBond ? branchSelectorItemBytes : 0),
     atMost:
       fixedBytes +
       signatures * maxSignatureItemBytes +
-      (isBond ? maxSignatureItemBytes + hashPreimageItemBytes + emptyWitnessBytes : 0),
+      (isBond ? maxSignatureItemBytes + hashPreimageItemBytes + emptyWitnessWeight : 0),
   };
 }
 
-function getLeafWitnessBytes(match: PsbtApprovalAccountMatch) {
+function getLeafWitnessWeights(match: PsbtApprovalAccountMatch) {
   if (match.kind !== 'taproot') return [];
   return match.leaves.map(leaf =>
     leaf.control === 'sole'
-      ? emptyWitnessBytes +
-        taprootSignatureItemBytes +
-        itemBytes(leaf.scriptBytes) +
-        itemBytes(leaf.controlBlockBytes)
+      ? emptyWitnessWeight +
+        taprootSignatureItemWeight +
+        witnessItemWeight(leaf.scriptBytes) +
+        witnessItemWeight(leaf.controlBlockBytes)
       : null
   );
 }
@@ -86,24 +90,27 @@ function getPlannedWeight({ spend, sighash, reading }: PsbtApprovalSizedInput) {
   if (spend.kind === 'policy') return spend.witnessBytes.atMost;
   if (spend.kind === 'native-segwit') {
     const isNativeProven = reading.prevout?.source === 'previous-transaction';
-    return maxNativeSegwitWitnessBytes + (isNativeProven ? 0 : wrappedScriptSigWeight);
+    return (
+      maxNativeSegwitWitnessWeight +
+      (isNativeProven ? 0 : wrappedScriptSigBytes * witnessScaleFactor)
+    );
   }
-  const keyPathBytes =
+  const keyPathWeights =
     spend.keyPath === 'none'
       ? []
-      : [taprootKeyPathWitnessBytes + (sighash === sighashDefault ? 0 : sighashSuffixBytes)];
-  const leafBytes = getLeafWitnessBytes(reading.accountMatch);
-  const knownLeafBytes = leafBytes.filter(isNumber);
-  if (knownLeafBytes.length !== leafBytes.length) return null;
-  return Math.max(0, ...keyPathBytes, ...knownLeafBytes);
+      : [taprootKeyPathWitnessWeight + (sighash === sighashDefault ? 0 : sighashSuffixWeight)];
+  const leafWeights = getLeafWitnessWeights(reading.accountMatch);
+  const knownLeafWeights = leafWeights.filter(isNumber);
+  if (knownLeafWeights.length !== leafWeights.length) return null;
+  return Math.max(0, ...keyPathWeights, ...knownLeafWeights);
 }
 
 function getPlannedMinimumWeight({ spend }: PsbtApprovalSizedInput) {
   if (spend.kind === 'policy') return spend.witnessBytes.atLeast;
-  if (spend.kind === 'native-segwit') return minNativeSegwitWitnessBytes;
+  if (spend.kind === 'native-segwit') return minNativeSegwitWitnessWeight;
   return spend.keyPath === 'standard'
-    ? taprootKeyPathWitnessBytes
-    : minTaprootScriptPathWitnessBytes;
+    ? taprootKeyPathWitnessWeight
+    : minTaprootScriptPathWitnessWeight;
 }
 
 function getAddressType(input: PsbtApprovalInputReading) {
@@ -114,11 +121,11 @@ function getAddressType(input: PsbtApprovalInputReading) {
 function getOtherWeight(input: PsbtApprovalInputReading) {
   switch (getAddressType(input)) {
     case 'p2wpkh':
-      return maxNativeSegwitWitnessBytes;
+      return maxNativeSegwitWitnessWeight;
     case 'p2pkh':
-      return itemBytes(maxLegacyScriptSigBytes) * witnessScaleFactor + emptyWitnessBytes;
+      return itemBytes(maxLegacyScriptSigBytes) * witnessScaleFactor + emptyWitnessWeight;
     case 'p2wsh':
-      return maxStandardWitnessScriptHashBytes;
+      return maxStandardWitnessScriptHashWeight;
     default:
       return null;
   }
@@ -127,13 +134,13 @@ function getOtherWeight(input: PsbtApprovalInputReading) {
 function getOtherMinimumWeight(input: PsbtApprovalInputReading) {
   switch (getAddressType(input)) {
     case 'p2wpkh':
-      return minNativeSegwitWitnessBytes;
+      return minNativeSegwitWitnessWeight;
     case 'p2pkh':
       return minLegacyScriptSigBytes * witnessScaleFactor;
     case 'p2tr':
-      return minTaprootScriptPathWitnessBytes;
+      return minTaprootScriptPathWitnessWeight;
     case 'p2wsh':
-      return minWitnessScriptHashWitnessBytes;
+      return minWitnessScriptHashWitnessWeight;
     case 'p2sh':
       return minScriptHashScriptSigBytes * witnessScaleFactor;
     default:
@@ -152,7 +159,7 @@ function toCeilingSatsPerVbyte(fee: bigint, weight: number) {
 }
 
 interface EstimateFeeRateArgs {
-  reading: PsbtApprovalReading;
+  reading: PsbtApprovalFacts;
   planned: PsbtApprovalSizedInput[];
   fee: bigint | null;
 }
@@ -175,7 +182,7 @@ export function estimateFeeRate({
   const baseWeight = reading.unsignedSize * witnessScaleFactor;
   const knownWeight =
     baseWeight +
-    witnessMarkerAndFlagBytes +
+    witnessMarkerAndFlagWeight +
     inputWeights.reduce<number>((total, weight) => total + (weight ?? 0), 0);
   const isBounded = inputWeights.every(weight => weight !== null);
   const largestWeight = isBounded

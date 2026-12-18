@@ -13,7 +13,7 @@ import {
   readRequestField,
   toRequestObject,
 } from './approval-request';
-import { parseBitcoinAccountKeys } from './bitcoin-account-keys';
+import { parseBitcoinAccountKeys } from './bitcoin/bitcoin-account-keys';
 import type {
   ConnectAddress,
   ConnectApproval,

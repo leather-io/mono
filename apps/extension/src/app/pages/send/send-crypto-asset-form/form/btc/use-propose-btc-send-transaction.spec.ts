@@ -45,6 +45,13 @@ vi.mock('../../hooks/use-send-form-navigate', () => ({
 const policyAddress = 'tb1qpolicyaddress';
 const psbt = 'cHNidP8BAA==';
 const summary = { symbol: 'BTC', txValue: '0.001', recipient: 'tb1qrecipient' };
+const proposal = {
+  id: 'proposal-1',
+  status: 'queued',
+  network: 'btc:testnet',
+  vaultAccountId: 'vault-account-1',
+  createdAt: '2026-01-01T00:00:00.000Z',
+};
 
 describe(useProposeBtcSendTransaction.name, () => {
   beforeEach(() => {
@@ -53,7 +60,7 @@ describe(useProposeBtcSendTransaction.name, () => {
   });
 
   test('navigates to the sent proposal summary once the proposal is created', async () => {
-    mocks.proposeMultisigTransaction.mockResolvedValue({ id: 'proposal-1' });
+    mocks.proposeMultisigTransaction.mockResolvedValue(proposal);
 
     await useProposeBtcSendTransaction().proposeSendTransaction(psbt, summary);
 
@@ -64,7 +71,14 @@ describe(useProposeBtcSendTransaction.name, () => {
     });
     expect(mocks.track).toHaveBeenCalledWith('propose_multisig_transaction', { symbol: 'btc' });
     expect(mocks.navigate).toHaveBeenCalledWith(RouteUrls.SentProposalSummary, {
-      state: { ...summary, proposalId: 'proposal-1' },
+      state: {
+        ...summary,
+        proposalId: 'proposal-1',
+        status: 'queued',
+        network: 'btc:testnet',
+        vaultAccountId: 'vault-account-1',
+        createdAt: '2026-01-01T00:00:00.000Z',
+      },
     });
     expect(mocks.toErrorPage).not.toHaveBeenCalled();
   });

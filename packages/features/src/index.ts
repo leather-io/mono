@@ -111,60 +111,38 @@ export type {
   StacksTransactionApprovalContext,
   StacksTransactionApprovalResult,
   StacksTransactionView,
-} from './approval/stacks-transaction-approval.types';
-export { createStacksTransactionApproval } from './approval/stacks-transaction-approval';
+} from './approval/stacks/stacks-transaction-approval.types';
+export { createStacksTransactionApproval } from './approval/stacks/stacks-transaction-approval';
 export type {
-  BitcoinAccountAddresses,
   BitcoinAccountKeys,
-  BitcoinApprovalAddressType,
-  BitcoinApprovalAmount,
-  BitcoinApprovalAmountSource,
   BitcoinApprovalBlockReason,
   BitcoinApprovalData,
-  BitcoinApprovalFeeRate,
   BitcoinApprovalHex,
   BitcoinApprovalInput,
   BitcoinApprovalInputSigning,
-  BitcoinApprovalInputStatus,
   BitcoinApprovalLeaf,
   BitcoinApprovalLockTime,
   BitcoinApprovalOutput,
-  BitcoinApprovalOwner,
   BitcoinApprovalPolicy,
-  BitcoinApprovalPolicyCompletion,
-  BitcoinApprovalPolicyScript,
   BitcoinApprovalPolicySigner,
-  BitcoinApprovalPolicySignerRole,
-  BitcoinApprovalPolicyTotals,
-  BitcoinApprovalPolicyTrust,
   BitcoinApprovalPrevout,
   BitcoinApprovalOutputCommitment,
-  BitcoinApprovalFlowDirection,
-  BitcoinApprovalOutflow,
   BitcoinApprovalOutputOwner,
   BitcoinApprovalRelativeLock,
   BitcoinApprovalReplacementSignal,
   BitcoinWalletUtxo,
   BitcoinApprovalScript,
-  BitcoinApprovalSighash,
   BitcoinApprovalSpend,
-  BitcoinApprovalTaprootKeyPath,
-  BitcoinApprovalTotal,
-  BitcoinApprovalTotals,
   BitcoinApprovalTransaction,
   BitcoinApprovalWarningReason,
   BitcoinPsbtApproval,
   BitcoinPsbtApprovalContext,
   BitcoinPsbtApprovalFailure,
   BitcoinPsbtApprovalResult,
-  BitcoinPolicySignable,
-  BitcoinPolicySigningInput,
   BitcoinPsbtSignable,
   BitcoinSavedPolicy,
-  BitcoinSigningInput,
-  BitcoinSigningKey,
-} from './approval/bitcoin-psbt-approval.types';
-export { createBitcoinPsbtApproval } from './approval/bitcoin-psbt-approval';
+} from './approval/bitcoin/bitcoin-psbt-approval.types';
+export { createBitcoinPsbtApproval } from './approval/bitcoin/bitcoin-psbt-approval';
 export type { ApprovalText } from './approval/approval-text';
 export type {
   StacksApprovalMessage,
@@ -176,11 +154,11 @@ export type {
   StacksMessageBlockReason,
   StacksMessageSignable,
   StacksMessageWarningReason,
-} from './approval/stacks-message-approval.types';
+} from './approval/stacks/stacks-message-approval.types';
 export {
   createStacksMessageApproval,
   createStacksStructuredMessageApproval,
-} from './approval/stacks-message-approval';
+} from './approval/stacks/stacks-message-approval';
 export type {
   BitcoinMessageApproval,
   BitcoinMessageApprovalContext,
@@ -190,8 +168,8 @@ export type {
   BitcoinMessagePaymentType,
   BitcoinMessageSignable,
   BitcoinMessageWarningReason,
-} from './approval/bitcoin-message-approval.types';
-export { createBitcoinMessageApproval } from './approval/bitcoin-message-approval';
+} from './approval/bitcoin/bitcoin-message-approval.types';
+export { createBitcoinMessageApproval } from './approval/bitcoin/bitcoin-message-approval';
 export type {
   ConnectAddress,
   ConnectApproval,
@@ -234,14 +212,11 @@ export type {
   BitcoinProposalApprovalContext,
   BitcoinProposalApprovalResult,
   BitcoinProposalBlockReason,
-  BitcoinProposalBond,
   BitcoinProposalOutput,
-  BitcoinProposalOutputOwner,
   BitcoinProposalSignable,
-  BitcoinProposalTotals,
   BitcoinProposalWarningReason,
-} from './approval/bitcoin-proposal-approval.types';
-export { createBitcoinProposalApproval } from './approval/bitcoin-proposal-approval';
+} from './approval/bitcoin/bitcoin-proposal-approval.types';
+export { createBitcoinProposalApproval } from './approval/bitcoin/bitcoin-proposal-approval';
 export type {
   StacksProposalApproval,
   StacksProposalApprovalContext,
@@ -250,5 +225,5 @@ export type {
   StacksProposalBlockReason,
   StacksProposalSignable,
   StacksProposalWarningReason,
-} from './approval/stacks-proposal-approval.types';
-export { createStacksProposalApproval } from './approval/stacks-proposal-approval';
+} from './approval/stacks/stacks-proposal-approval.types';
+export { createStacksProposalApproval } from './approval/stacks/stacks-proposal-approval';

@@ -31,25 +31,23 @@ export * from './psbt/psbt-inputs';
 export * from './psbt/psbt-outputs';
 export * from './psbt/psbt-totals';
 export * from './psbt/psbt-details';
-export * from './psbt/psbt-approval-reading';
+export { readPsbtForApproval } from './psbt/psbt-approval-reading';
+export { readAccountAddressesForApproval } from './psbt/psbt-approval-account-scripts';
+export { maxMoneySats, maxPsbtApprovalBytes } from './psbt/psbt-approval-limits';
 export * from './psbt/psbt-approval-reading.types';
 export {
   isAccountExtendedKey,
   maxSavedPolicies,
   readPolicyRegistrationForApproval,
-  readPsbtPolicyForApproval,
 } from './psbt/psbt-approval-policy';
 export * from './psbt/psbt-approval-policy.types';
+export { readPsbtProposalForApproval } from './psbt/psbt-approval-proposal';
+export * from './psbt/psbt-approval-proposal.types';
 export {
   commitsToAllOutputs,
   commitsToSameIndexOutput,
-  getEffectiveSighash,
-  getSighashBlockReasons,
   getSighashName,
-  getSighashWarningReasons,
-  isAnyoneCanPay,
 } from './psbt/psbt-approval-sighash';
-export { estimateFeeRate } from './psbt/psbt-approval-size';
 export * from './psbt/utils';
 
 export * from './signer/bitcoin-payer';

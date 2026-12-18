@@ -17,9 +17,9 @@ import {
   makeNativeSegwitAddressPubkey,
   makeNativeSegwitAccountXpub as xpubOf,
 } from '../mocks/key-mocks';
+import { readPsbtFacts } from './psbt-approval-facts';
 import { isAccountExtendedKey, readPsbtPolicyForApproval } from './psbt-approval-policy';
 import type { ReadPsbtPolicyForApprovalArgs } from './psbt-approval-policy.types';
-import { readPsbtForApproval } from './psbt-approval-reading';
 
 const base58check = createBase58check(sha256);
 const accountPath = "m/84'/0'/0'";
@@ -118,7 +118,7 @@ function readPolicy(
   descriptor: string,
   overrides: Partial<ReadPsbtPolicyForApprovalArgs> = {}
 ) {
-  const read = readPsbtForApproval({
+  const read = readPsbtFacts({
     psbt,
     network: 'mainnet',
     accountKeys: { nativeSegwit: accountKey, taproot: null },

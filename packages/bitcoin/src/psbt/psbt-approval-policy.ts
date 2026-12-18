@@ -30,6 +30,7 @@ import {
   deriveAddressIndexZeroFromAccount,
   getAddressFromOutScript,
 } from '../utils/bitcoin.utils';
+import { tryOrNull } from './psbt-approval-decode';
 import type {
   PsbtApprovalPolicyFailure,
   PsbtApprovalPolicyInput,
@@ -43,7 +44,6 @@ import type {
   ReadPolicyRegistrationForApprovalArgs,
   ReadPsbtPolicyForApprovalArgs,
 } from './psbt-approval-policy.types';
-import { tryOrNull } from './psbt-approval-scan';
 import { getPolicyWitnessBounds } from './psbt-approval-size';
 
 const maxPolicyDescriptorLength = 8_000;

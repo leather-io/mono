@@ -10,24 +10,24 @@ import type {
 import type {
   BitcoinMessageBlockReason,
   BitcoinMessageWarningReason,
-} from './bitcoin-message-approval.types';
-import type { BitcoinProposalBlockReason } from './bitcoin-proposal-approval.types';
+} from './bitcoin/bitcoin-message-approval.types';
+import type { BitcoinProposalBlockReason } from './bitcoin/bitcoin-proposal-approval.types';
 import type {
   BitcoinApprovalBlockReason,
   BitcoinApprovalWarningReason,
   BitcoinPsbtApproval,
-} from './bitcoin-psbt-approval.types';
+} from './bitcoin/bitcoin-psbt-approval.types';
 import type { ConnectBlockReason } from './connect-approval.types';
 import type {
   StacksMessageBlockReason,
   StacksMessageWarningReason,
-} from './stacks-message-approval.types';
-import type { StacksProposalBlockReason } from './stacks-proposal-approval.types';
+} from './stacks/stacks-message-approval.types';
+import type { StacksProposalBlockReason } from './stacks/stacks-proposal-approval.types';
 import type {
   StacksApprovalBlockReason,
   StacksApprovalWarningReason,
   StacksTransactionApproval,
-} from './stacks-transaction-approval.types';
+} from './stacks/stacks-transaction-approval.types';
 
 type BlockedReasons<TState> = TState extends { status: 'blocked'; reasons: infer TReasons }
   ? TReasons
