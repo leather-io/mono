@@ -113,6 +113,11 @@ describe(ApprovalOriginName.name, () => {
     ['https://sub.example.co.uk', 'sub.', 'example.co.uk'],
     ['https://sub.example.co.uk:8443', 'sub.', 'example.co.uk:8443'],
     ['https://leather.io.foo.invalidtld', 'leather.io.', 'foo.invalidtld'],
+    ['https://leather.io.-x.evil.com', 'leather.io.-x.', 'evil.com'],
+    ['https://leather.io.x-.evil.com', 'leather.io.x-.', 'evil.com'],
+    ['https://app.leather-.io.evil.com', 'app.leather-.io.', 'evil.com'],
+    ['http://leather.io.-x.evil.com', 'http://leather.io.-x.', 'evil.com'],
+    ['https://leather.io.-x.evil.co.uk:8443', 'leather.io.-x.', 'evil.co.uk:8443'],
   ])('shows %s in full, with %s quiet and %s strong', (origin, quiet, strong) => {
     const { container } = render(<ApprovalOriginName origin={origin} />);
 

@@ -33,6 +33,7 @@ const flagCases: [LegFlags[number], string][] = [
 ];
 const unreadableLine =
   'Warning: Unreadable script. Not yours and not change. Counted in what you send.';
+const unreadableInputLine = 'Warning: Unreadable script. Leather can’t tell who owns this input.';
 
 type OutputLegProps = Omit<Extract<LegProps, { side: 'output'; address: string }>, 'side'>;
 
@@ -152,6 +153,16 @@ describe(ApprovalLegRow.name, () => {
     expect(marks(view.container)).toHaveLength(1);
     view.rerender(<ApprovalLegRow side="output" index={1} script="data" amount={amount} />);
     expect(marks(view.container)).toHaveLength(0);
+  });
+
+  test('an unreadable input draws a warning about its owner, not about what you send', () => {
+    const { container } = render(
+      <ApprovalLegRow side="input" index={1} script="unreadable" amount={amount} />
+    );
+    expect(container.textContent).toContain(unreadableInputLine);
+    expect(container.textContent).not.toContain('change');
+    expect(container.textContent).not.toContain('what you send');
+    expect(marks(container)).toHaveLength(1);
   });
 
   test.each([
