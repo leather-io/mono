@@ -381,6 +381,62 @@ describe('ApprovalFooter review time', () => {
     expect(onPrimaryClick).not.toHaveBeenCalled();
   });
 
+  test('a pointer press that starts on one request does not confirm the next one', () => {
+    const onPrimaryClick = vi.fn();
+    const { rerender } = render(footer({}, onPrimaryClick));
+    advanceTime(reviewTimeMs);
+    fireEvent.pointerDown(primary(), { button: 0 });
+    rerender(footer({ requestKey: 'request-2' }, onPrimaryClick));
+    advanceTime(reviewTimeMs);
+    fireEvent.click(primary(), { detail: 1 });
+    expect(onPrimaryClick).not.toHaveBeenCalled();
+    fireEvent.pointerDown(primary(), { button: 0 });
+    fireEvent.click(primary(), { detail: 1 });
+    expect(onPrimaryClick).toHaveBeenCalledOnce();
+  });
+
+  test('a pointer press that starts before the review time does not confirm on release', () => {
+    const onPrimaryClick = vi.fn();
+    render(footer({}, onPrimaryClick));
+    advanceTime(reviewTimeMs - 1);
+    fireEvent.pointerDown(primary(), { button: 0 });
+    advanceTime(reviewTimeMs);
+    fireEvent.click(primary(), { detail: 1 });
+    expect(onPrimaryClick).not.toHaveBeenCalled();
+    fireEvent.click(primary(), { detail: 1 });
+    expect(onPrimaryClick).not.toHaveBeenCalled();
+    fireEvent.pointerDown(primary(), { button: 0 });
+    fireEvent.click(primary(), { detail: 1 });
+    expect(onPrimaryClick).toHaveBeenCalledOnce();
+  });
+
+  test('a Space press that starts before the review time does not confirm on release', () => {
+    const onPrimaryClick = vi.fn();
+    render(footer({}, onPrimaryClick));
+    advanceTime(reviewTimeMs - 1);
+    fireEvent.keyDown(primary(), { key: ' ' });
+    advanceTime(reviewTimeMs);
+    fireEvent.keyUp(primary(), { key: ' ' });
+    fireEvent.click(primary());
+    expect(onPrimaryClick).not.toHaveBeenCalled();
+    fireEvent.keyDown(primary(), { key: ' ' });
+    fireEvent.keyUp(primary(), { key: ' ' });
+    fireEvent.click(primary());
+    expect(onPrimaryClick).toHaveBeenCalledOnce();
+  });
+
+  test('a Space press that starts on one request does not confirm the next one', () => {
+    const onPrimaryClick = vi.fn();
+    const { rerender } = render(footer({}, onPrimaryClick));
+    advanceTime(reviewTimeMs);
+    fireEvent.keyDown(primary(), { key: ' ' });
+    rerender(footer({ requestKey: 'request-2' }, onPrimaryClick));
+    advanceTime(reviewTimeMs);
+    fireEvent.keyUp(primary(), { key: ' ' });
+    fireEvent.click(primary());
+    expect(onPrimaryClick).not.toHaveBeenCalled();
+  });
+
   test('starts again after the action becomes available and after it fires', () => {
     const onPrimaryClick = vi.fn();
     const { rerender } = render(footer({ confirmation: acknowledge() }, onPrimaryClick));

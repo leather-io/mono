@@ -86,6 +86,23 @@ describe(ApprovalAccountPicker.name, () => {
     );
   });
 
+  test('names a Ledger account in the description of the button and in the card', () => {
+    const ledgerAccount: ComponentProps<typeof ApprovalAccountPicker>['account'] = {
+      ...account,
+      signer: 'ledger',
+      name: 'Account 1',
+      address,
+    };
+    const { unmount } = render(
+      <ApprovalAccountPicker account={ledgerAccount} isOpen={false} onChange={vi.fn()} />
+    );
+    expect(describedText(screen.getByRole('button'))).toBe(`Account 1Ledger${shortAddress}`);
+    unmount();
+    const { container } = render(<ApprovalAccountCard account={ledgerAccount} />);
+    expect(container.textContent).toBe(`AccountAccount 1Ledger${shortAddress}`);
+    expect(screen.getByText('Ledger').className).toContain('sr_true');
+  });
+
   test('shows both addresses in the short form, each isolated', () => {
     const { container } = render(
       <ApprovalAccountCard

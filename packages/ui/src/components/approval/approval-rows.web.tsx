@@ -17,7 +17,13 @@ import { Pressable } from '../pressable/pressable.web';
 import { ApprovalBadge } from './approval-badge.web';
 import { ApprovalExplanation } from './approval-explanation.web';
 import { ApprovalFeeIcon } from './approval-fee-speed.web';
-import { hasVisibleCharacter, noAddressLabel, splitContractId } from './approval-format.shared';
+import {
+  hasVisibleCharacter,
+  isPrintableAscii,
+  noAddressLabel,
+  showHiddenCharacters,
+  splitContractId,
+} from './approval-format.shared';
 import { ApprovalHighlightedAddress } from './approval-highlighted-address.web';
 import { ApprovalIdentityContextLabel } from './approval-identity-context.web';
 import { ApprovalRequesterIcon } from './approval-identity.web';
@@ -64,8 +70,8 @@ interface ApprovalIdentifierProps {
 }
 
 export function ApprovalIdentifier({ children, principal }: ApprovalIdentifierProps) {
-  const contract =
-    principal && typeof children === 'string' ? splitContractId(children) : undefined;
+  const shown = typeof children === 'string' ? showHiddenCharacters(children) : children;
+  const contract = principal && typeof shown === 'string' ? splitContractId(shown) : undefined;
   return (
     <styled.code
       textStyle="code"
@@ -87,7 +93,7 @@ export function ApprovalIdentifier({ children, principal }: ApprovalIdentifierPr
           )}
         </>
       ) : (
-        children
+        shown
       )}
     </styled.code>
   );
@@ -460,7 +466,12 @@ export function ApprovalRecipientRow({
   context,
 }: ApprovalRecipientRowProps) {
   const hasAddress = hasVisibleCharacter(address);
-  const shownName = name && hasAddress && hasVisibleCharacter(name.value) ? name : undefined;
+  const hasShownName =
+    name !== undefined &&
+    hasAddress &&
+    hasVisibleCharacter(name.value) &&
+    (name.kind !== 'bns' || isPrintableAscii(name.value));
+  const shownName = hasShownName ? name : undefined;
   const highlighted = addressHighlight
     ? readHighlightedCharacters(address, addressHighlight.start, addressHighlight.length)
     : undefined;

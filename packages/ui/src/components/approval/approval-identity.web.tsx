@@ -298,6 +298,7 @@ export function ApprovalRequesterAccountPair({
 }
 
 const unnamedAccountLabel = 'Unnamed account';
+const ledgerSignerLabel = 'Ledger';
 
 function toShownName(name: string) {
   return hasVisibleCharacter(name) ? name : unnamedAccountLabel;
@@ -333,6 +334,7 @@ export function ApprovalAccountCaption({ account }: ApprovalAccountCaptionProps)
           </styled.span>
         )}
       </styled.span>
+      {account.signer === 'ledger' && <styled.span srOnly> · {ledgerSignerLabel}</styled.span>}
     </styled.span>
   );
 }
@@ -423,6 +425,7 @@ function ApprovalAccountSummary({
           >
             {toShownName(account.name)}
           </styled.span>
+          {account.signer === 'ledger' && <styled.span srOnly>{ledgerSignerLabel}</styled.span>}
           {badge}
         </Flex>
         <Flex

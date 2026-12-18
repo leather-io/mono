@@ -155,17 +155,43 @@ interface PrimaryButtonProps {
   onClick(): boolean;
 }
 
+interface PressStart {
+  reviewKey: string;
+  isArmed: boolean;
+}
+
+interface TapPrimaryButtonProps extends PrimaryButtonProps {
+  isArmed: boolean;
+  reviewKey: string;
+}
+
 function TapPrimaryButton({
   label,
   intent,
   isDisabled,
   isBusy,
   isFullWidth,
+  isArmed,
+  reviewKey,
   describedBy,
   buttonRef,
   onClick,
-}: PrimaryButtonProps) {
+}: TapPrimaryButtonProps) {
   const keyPress = useFreshKeyPress();
+  const pressStart = useRef<PressStart | undefined>(undefined);
+
+  function takePressStart() {
+    const start = pressStart.current;
+    pressStart.current = undefined;
+    return start;
+  }
+
+  function isPressFromThisReview(isFromPointer: boolean) {
+    const start = takePressStart();
+    if (!start) return !isFromPointer;
+    return start.isArmed && start.reviewKey === reviewKey;
+  }
+
   return (
     <ApprovalWrappingButton
       ref={buttonRef}
@@ -177,15 +203,22 @@ function TapPrimaryButton({
       disabled={isDisabled}
       aria-busy={isBusy}
       aria-describedby={describedBy}
+      onPointerDown={(event: PointerEvent<HTMLButtonElement>) => {
+        if (event.button === 0) pressStart.current = { reviewKey, isArmed };
+      }}
       onKeyDown={(event: KeyboardEvent<HTMLButtonElement>) => {
         keyPress.onKeyDown(event);
         if (event.key === 'Enter') event.preventDefault();
+        if (event.key === ' ' && !event.repeat) pressStart.current = { reviewKey, isArmed };
       }}
       onKeyUp={keyPress.onKeyUp}
-      onBlur={keyPress.onBlur}
+      onBlur={() => {
+        keyPress.onBlur();
+        pressStart.current = undefined;
+      }}
       onClick={(event: MouseEvent<HTMLButtonElement>) => {
         event.preventDefault();
-        onClick();
+        if (isPressFromThisReview(event.detail > 0)) onClick();
       }}
     >
       {label}
@@ -364,7 +397,14 @@ export function ApprovalPrimaryButton({
       />
     );
   }
-  return <TapPrimaryButton {...props} isFullWidth={isFullWidth} />;
+  return (
+    <TapPrimaryButton
+      {...props}
+      isFullWidth={isFullWidth}
+      isArmed={isArmed}
+      reviewKey={reviewKey}
+    />
+  );
 }
 
 interface UnavailableCheckProps {

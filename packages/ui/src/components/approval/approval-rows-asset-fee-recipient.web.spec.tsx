@@ -449,36 +449,53 @@ describe(ApprovalRecipientRow.name, () => {
   );
 
   test.each([
-    address,
     reversedName,
-    `${longUnbroken}.btc`,
     'alice.btc\nSP000000000000000000002Q6VF78',
     'a\t\tb          c',
     '  alice.btc  ',
     '<img src=x onerror=alert(1)>',
-  ])('keeps the hostile name %j apart from the address and unlike it', value => {
+    '\u0430lice.btc',
+    '\u0430lice\u202E.btc',
+    'al\u200Bice.btc',
+    'alice\u00A0.btc',
+  ])('draws no name block for the BNS name %j, which is not plain text', value => {
     const { container } = render(
-      <ApprovalRecipientRow
-        address={address}
-        name={{ value, kind: 'bns' }}
-        context={{ status: 'neutral', label: 'BNS resolved' }}
-      />
+      <ApprovalRecipientRow address={address} name={{ value, kind: 'bns', source: 'Source' }} />
     );
-    const name = nameElement(container, value);
 
-    expect(name?.className).toContain(isolate);
-    expect(name?.className).toContain(wraps);
-    expect(name?.className).not.toContain('white-space');
-    expect(name?.className).not.toContain('leather-ff_');
-    expect(name?.className).not.toContain(addressFont);
-    expect(name?.className).not.toContain(codeFont);
-    expect(screen.getByText('BNS name')).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'BNS name' })).toBeNull();
-    expect(shownAddress(container)).toBe(address);
-    expect(container.querySelector(`[class*="${addressFont}"]`)?.className).not.toContain(nameFont);
+    expect(container.textContent).toBe(`Recipient${address}`);
+    expect(screen.queryByText('BNS name')).toBeNull();
     expect(container.querySelector('img')).toBeNull();
-    expectNothingShortened(container);
   });
+
+  test.each([address, `${longUnbroken}.btc`, '<img/src=x/onerror=alert(1)>'])(
+    'keeps the hostile name %j apart from the address and unlike it',
+    value => {
+      const { container } = render(
+        <ApprovalRecipientRow
+          address={address}
+          name={{ value, kind: 'bns' }}
+          context={{ status: 'neutral', label: 'BNS resolved' }}
+        />
+      );
+      const name = nameElement(container, value);
+
+      expect(name?.className).toContain(isolate);
+      expect(name?.className).toContain(wraps);
+      expect(name?.className).not.toContain('white-space');
+      expect(name?.className).not.toContain('leather-ff_');
+      expect(name?.className).not.toContain(addressFont);
+      expect(name?.className).not.toContain(codeFont);
+      expect(screen.getByText('BNS name')).toBeTruthy();
+      expect(screen.queryByRole('button', { name: 'BNS name' })).toBeNull();
+      expect(shownAddress(container)).toBe(address);
+      expect(container.querySelector(`[class*="${addressFont}"]`)?.className).not.toContain(
+        nameFont
+      );
+      expect(container.querySelector('img')).toBeNull();
+      expectNothingShortened(container);
+    }
+  );
 
   test.each(blankValues)(
     'draws no name block for the name %j, which has no visible character',
