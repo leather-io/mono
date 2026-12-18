@@ -563,6 +563,7 @@ describe(ApprovalAccountPickerSheet.name, () => {
       const radio = radios()[0] ?? list();
       expect(within(radio).getByText('No address')).toBeTruthy();
       expect(radio).toHaveProperty('disabled', true);
+      expect(radio.className).toContain('[&:disabled]:leather-c_ink.text-non-interactive');
       expect(apply()).toHaveProperty('disabled', true);
       fireEvent.click(radio);
       fireEvent.click(apply());

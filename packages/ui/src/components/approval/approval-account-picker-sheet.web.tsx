@@ -52,7 +52,7 @@ const accountOption = cx(
     textAlign: 'left',
     cursor: 'pointer',
     '&:not(:disabled):hover': { bg: 'ink.component-background-hover' },
-    '&:disabled': { cursor: 'not-allowed' },
+    '&:disabled': { cursor: 'not-allowed', color: 'ink.text-non-interactive' },
   }),
   approvalInsetFocusRing
 );

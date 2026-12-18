@@ -61,6 +61,34 @@ describe(ApprovalArgumentRow.name, () => {
     expect(container.querySelector('img')).toBeNull();
   });
 
+  test.each([
+    ['a direction override', 'pay \u202Eecila', 'pay \\u{202e}ecila'],
+    ['a direction isolate', 'pay \u2067ecila\u2069', 'pay \\u{2067}ecila\\u{2069}'],
+    ['a zero-width space', 'ali\u200Bce', 'ali\\u{200b}ce'],
+    ['a no-break space', 'a\u00A0b', 'a\\u{a0}b'],
+    ['an unassigned code point', 'a\u0378b', 'a\\u{378}b'],
+    ['an object replacement character', 'a\uFFFCb', 'a\\u{fffc}b'],
+    ['a tag character', 'a\u{E0061}b', 'a\\u{e0061}b'],
+    ['a lone surrogate', 'a\uD800b', 'a\\u{d800}b'],
+  ])('writes out %s in a value and in a field value', (_, value, shown) => {
+    const { container } = render(
+      <ApprovalArgumentRow
+        argument={{ name: 'memo', type: 'string-utf8', value, fields: [{ key: 'k', value }] }}
+      />
+    );
+
+    expect(container.textContent).toBe(`memostring-utf8${shown}k${shown}`);
+  });
+
+  test('keeps letters of any script, spaces and line breaks as they are', () => {
+    const value = 'оплата 支払い\nline 2';
+    const { container } = render(
+      <ApprovalArgumentRow argument={{ name: 'memo', type: 'string-utf8', value }} />
+    );
+
+    expect(container.querySelector('code')?.textContent).toBe(value);
+  });
+
   test('shows every field key and value in full, with repeated keys', () => {
     const { container } = render(
       <ApprovalArgumentRow

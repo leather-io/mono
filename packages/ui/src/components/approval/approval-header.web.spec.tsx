@@ -218,6 +218,19 @@ describe('ApprovalHeader account', () => {
     expect(view.container.textContent).not.toContain(address);
   });
 
+  test('names a Ledger account in text for screen readers only', () => {
+    const view = header({ account: { ...account, signer: 'ledger' } });
+    expect(view.container.textContent).toContain(`Account 1 · ${shortAddress} · Ledger`);
+    expect(screen.getByText(/Ledger/).className).toContain('sr_true');
+    view.unmount();
+    const vault = header({
+      account: { ...account, signer: 'ledger', vault: { name: 'Team Treasury' } },
+    });
+    expect(vault.container.textContent).toContain('Team Treasury · as Account 1 · Ledger');
+    vault.unmount();
+    expect(header({ account }).container.textContent).not.toContain('Ledger');
+  });
+
   test('an address too short to shorten is shown whole', () => {
     const view = header({ account: { ...account, address: 'SP2J9EJ7A' } });
     expect(view.container.textContent).toContain('Account 1 · SP2J9EJ7A');

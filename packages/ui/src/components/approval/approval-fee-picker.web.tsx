@@ -27,7 +27,7 @@ interface ApprovalFeeCustomRate {
   label: string;
   value: string;
   hint?: string;
-  isInvalid?: boolean;
+  isValid: boolean;
   onChange(value: string): void;
 }
 
@@ -47,15 +47,23 @@ interface FeeCustomRateProps {
   customRate: ApprovalFeeCustomRate;
 }
 
+function isValidCustomRate(customRate: ApprovalFeeCustomRate) {
+  return customRate.isValid === true;
+}
+
 function FeeCustomRate({ customRate }: FeeCustomRateProps) {
   const fieldId = useId();
+  const hintId = useId();
+  const hasError = !isValidCustomRate(customRate) && hasVisibleCharacter(customRate.value);
   return (
     <Stack gap="space.02">
-      <Input.Root>
+      <Input.Root hasError={hasError}>
         <Input.Label htmlFor={fieldId}>{customRate.label}</Input.Label>
         <Input.Field
           id={fieldId}
           inputMode="decimal"
+          aria-invalid={hasError || undefined}
+          aria-describedby={customRate.hint ? hintId : undefined}
           value={customRate.value}
           onChange={(event: ChangeEvent<HTMLInputElement>) =>
             customRate.onChange(event.target.value)
@@ -64,8 +72,9 @@ function FeeCustomRate({ customRate }: FeeCustomRateProps) {
       </Input.Root>
       {customRate.hint && (
         <styled.p
+          id={hintId}
           textStyle="caption.01"
-          color="ink.text-subdued"
+          color={hasError ? 'red.text-primary' : 'ink.text-subdued'}
           overflowWrap="anywhere"
           unicodeBidi="isolate"
         >
@@ -139,7 +148,8 @@ export function ApprovalFeePicker({
   onDismiss,
 }: ApprovalFeePickerProps) {
   const chosen = options.find(option => option.id === value && option.disabledReason === undefined);
-  const hasChoice = chosen !== undefined && !chosen.customRate?.isInvalid;
+  const hasChoice =
+    chosen !== undefined && (!chosen.customRate || isValidCustomRate(chosen.customRate));
   return (
     <ApprovalTray
       title={feePickerTitle}

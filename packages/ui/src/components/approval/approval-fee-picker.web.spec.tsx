@@ -56,6 +56,23 @@ function picker(props: Partial<PickerProps> = {}) {
   );
 }
 
+const rateLabel = 'Rate in sat/vB';
+
+type CustomRate = NonNullable<PickerProps['options'][number]['customRate']>;
+
+function customOptions(
+  rate: Pick<CustomRate, 'value' | 'isValid' | 'hint'>
+): PickerProps['options'] {
+  return [
+    {
+      id: 'custom',
+      speed: 'custom',
+      label: 'Custom',
+      customRate: { label: rateLabel, onChange: vi.fn(), ...rate },
+    },
+  ];
+}
+
 function apply() {
   return screen.getByRole('button', { name: 'Apply fee' });
 }
@@ -235,6 +252,7 @@ describe(ApprovalFeePicker.name, () => {
           label: 'Rate in sat/vB',
           value: '7',
           hint: 'Checked against recent blocks.',
+          isValid: true,
           onChange,
         },
       },
@@ -250,16 +268,70 @@ describe(ApprovalFeePicker.name, () => {
   });
 
   test('an invalid custom rate cannot be applied', () => {
-    const custom: PickerProps['options'] = [
-      {
-        id: 'custom',
-        speed: 'custom',
-        label: 'Custom',
-        customRate: { label: 'Rate in sat/vB', value: '', isInvalid: true, onChange: vi.fn() },
-      },
-    ];
-    renderInTrayHost(picker({ options: custom, value: 'custom' }));
+    const onApply = vi.fn();
+    renderInTrayHost(
+      picker({ options: customOptions({ value: '', isValid: false }), value: 'custom', onApply })
+    );
+    advanceTime(armTimeMs);
     expect(apply()).toHaveProperty('disabled', true);
+    fireEvent.click(apply());
+    expect(onApply).not.toHaveBeenCalled();
+  });
+
+  test('a valid custom rate can be applied', () => {
+    const onApply = vi.fn();
+    renderInTrayHost(
+      picker({ options: customOptions({ value: '7', isValid: true }), value: 'custom', onApply })
+    );
+    advanceTime(armTimeMs);
+    expect(apply()).toHaveProperty('disabled', false);
+    fireEvent.click(apply());
+    expect(onApply).toHaveBeenCalledWith('custom');
+  });
+
+  test.each(['-5', '0', '1e9', '1,5', ''])(
+    'a custom rate of %j that the caller has not marked valid cannot be applied',
+    value => {
+      const onApply = vi.fn();
+      const rate = { label: rateLabel, value, isValid: true, onChange: vi.fn() };
+      Reflect.deleteProperty(rate, 'isValid');
+      const custom: PickerProps['options'] = [
+        { id: 'custom', speed: 'custom', label: 'Custom', customRate: rate },
+      ];
+      renderInTrayHost(picker({ options: custom, value: 'custom', onApply }));
+      advanceTime(armTimeMs);
+      expect(apply()).toHaveProperty('disabled', true);
+      fireEvent.click(apply());
+      expect(onApply).not.toHaveBeenCalled();
+    }
+  );
+
+  test('an invalid custom rate marks the field and shows the hint as its error', () => {
+    renderInTrayHost(
+      picker({
+        options: customOptions({ value: 'abc', isValid: false, hint: 'Enter a number.' }),
+        value: 'custom',
+      })
+    );
+    const field = screen.getByLabelText(rateLabel);
+    const hint = screen.getByText('Enter a number.');
+    expect(field.closest('[data-has-error="true"]')).not.toBeNull();
+    expect(field.getAttribute('aria-invalid')).toBe('true');
+    expect(field.getAttribute('aria-describedby')).toBe(hint.id);
+    expect(hint.className).toContain('red.text-primary');
+  });
+
+  test.each([
+    ['a valid rate', { value: '7', isValid: true }],
+    ['an empty field', { value: '', isValid: false }],
+  ])('%s shows no error', (_, rate) => {
+    renderInTrayHost(
+      picker({ options: customOptions({ ...rate, hint: 'Enter a number.' }), value: 'custom' })
+    );
+    const field = screen.getByLabelText(rateLabel);
+    expect(document.querySelector('[data-has-error="true"]')).toBeNull();
+    expect(field.getAttribute('aria-invalid')).toBeNull();
+    expect(screen.getByText('Enter a number.').className).not.toContain('red.text-primary');
   });
 
   test('the note is drawn under the choices, and a blank one is not', () => {
