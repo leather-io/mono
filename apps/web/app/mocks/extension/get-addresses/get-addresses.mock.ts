@@ -1,4 +1,11 @@
+import {
+  isQuantumVaultTestnetAddressMocked,
+  mockQuantumVaultTestnetAddress,
+} from '~/mocks/extension/quantum-vault/quantum-vault-mock-answers';
+
 import { getAddresses } from '@leather.io/rpc';
+
+const mockMainnetStxAddress = 'SP32YZPY7SEF52D2R4AD103SCDP4E7ATVBF1CTEST';
 
 export function createMockGetAddressesResponse(id: string) {
   return getAddresses.response.parse({
@@ -30,7 +37,9 @@ export function createMockGetAddressesResponse(id: string) {
         {
           symbol: 'STX',
           kind: 'single-sig',
-          address: 'SP32YZPY7SEF52D2R4AD103SCDP4E7ATVBF1CTEST',
+          address: isQuantumVaultTestnetAddressMocked()
+            ? mockQuantumVaultTestnetAddress
+            : mockMainnetStxAddress,
           publicKey: '03bb26a318d5b88f493cb648e5b04ebbb363cda8135c2f8e4cd26d22cdaaa2ae42',
         },
       ],

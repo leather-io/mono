@@ -36,6 +36,7 @@ const principalMempoolTransactionsSchema = z.object({
     z.object({
       tx_id: z.string(),
       status: z.string(),
+      sender_address: z.string(),
       contract_call: z.object({ contract_id: z.string(), function_name: z.string() }).optional(),
     })
   ),
