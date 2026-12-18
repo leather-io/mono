@@ -10,11 +10,31 @@ export const approvalGroupSurface = css({
   borderRadius: 'md',
 });
 
+export const approvalInteractiveTrigger = css({
+  px: 'space.03',
+  py: 'space.02',
+  minHeight: '40px',
+  borderRadius: 'md',
+  bg: 'ink.component-background-default',
+  '&:hover': {
+    backgroundImage:
+      'linear-gradient(token(colors.ink.component-background-hover), token(colors.ink.component-background-hover))',
+  },
+});
+
 export const approvalFocusRing = css({
   outline: 'none',
   _focusVisible: {
     outline: '2px solid {colors.blue.action-primary-default}',
     outlineOffset: '2px',
+  },
+});
+
+export const approvalInsetFocusRing = css({
+  outline: 'none',
+  _focusVisible: {
+    outline: '2px solid {colors.blue.action-primary-default}',
+    outlineOffset: '-2px',
   },
 });
 
@@ -46,6 +66,10 @@ export const approvalSectionBoundary = css({
   '& button': { scrollMarginBlock: 'token(spacing.space.01)' },
 });
 
+export const approvalFlushNextSection = css({
+  '& + [data-approval-section]': { '--approval-section-before': '0px' },
+});
+
 export const approvalNoteInsetStyle = {
   paddingInline: `var(--approval-note-inset, ${approvalInset})`,
 };
@@ -70,4 +94,9 @@ export const approvalFieldDividers = css({
 
 export const approvalDimmedDigits = css({
   color: 'color-mix(in srgb, currentColor 62%, token(colors.ink.background-primary))',
+});
+
+export const approvalVisibleScrollbar = css({
+  '&::-webkit-scrollbar': { width: '8px' },
+  '&::-webkit-scrollbar-thumb': { bg: 'ink.text-subdued', borderRadius: 'round' },
 });
