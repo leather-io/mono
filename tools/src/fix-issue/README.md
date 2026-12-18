@@ -15,7 +15,7 @@ dispatch (issue, brief)
 fetch-issue ─▶ round 1 ─▶ round 2? ─▶ round 3? ─▶ round finish ─▶ strip-forbidden
   ─▶ screenshots capture ─▶ patch
                  │
-                 └─ fix (Claude) ─▶ round verify ─▶ review (Claude) ─▶ simplify review (Claude)
+                 └─ fix (Claude) ─▶ round verify ─▶ simplify review (Claude) ─▶ review (Claude)
                                      ─▶ round check-review ─▶ round end
   │
   ▼  job open-pull-request: write token, runs only dev's code
@@ -49,8 +49,8 @@ open-pull-request --pull-request ─▶ signed commit on top of the branch head,
 | `status.json`                         | fixer, then `round finish` and `strip-forbidden` | every step; schema in `status.ts`                          |
 | `verify.md`                           | `round verify` on failure                        | `round end`, next fixer                                    |
 | `review-snapshot.txt`                 | `round verify`                                   | `round check-review`                                       |
+| `simplify-review.json`                | simplify reviewer                                | reviewer, then the same as `review.json`, in its schema    |
 | `review.json`                         | reviewer                                         | `round check-review`, `round end`; schema in `review.ts`   |
-| `simplify-review.json`                | simplify reviewer                                | the same as `review.json`, in the same schema              |
 | `rounds/<n>/`                         | `round end`                                      | next fixer and reviewer, `round finish`                    |
 | `run.json`                            | `round end`                                      | `round end`, `round finish`                                |
 | `screenshot-specs/*.spec.ts`          | fixer                                            | `screenshots capture`                                      |
@@ -109,7 +109,7 @@ fetch public issue text, which the prompt, auto mode's classifier and the pull r
 are what stand against.
 
 The fix runs in up to three rounds of the composite action `.github/actions/fix-issue-round`, each
-fix → verify → review → simplify review:
+fix → verify → simplify review → review:
 
 - **Fix.** Round 1 follows `.github/prompts/fix-issue.md`; later rounds follow
   `.github/prompts/fix-issue-round.md` and fix only what the previous round reported.
@@ -123,20 +123,22 @@ fix → verify → review → simplify review:
   dependents. A failure is written to `verify.md` with the tail of the failing output and sends the
   change back to fix; the review is skipped. When nothing changed, a `blocked` status or one with
   handoffs skips the gate and the review, and a `done` status fails.
-- **Review.** A separate Claude pass with `.github/prompts/fix-issue-review.md` writes `review.json`:
+- **Simplify review.** A separate Claude pass with `.github/prompts/fix-issue-simplify-review.md`
+  writes `simplify-review.json`, in the shape of `review.json` below. It looks only at code the
+  change added, for what the change did not need: code the repository already has, code nothing
+  uses, and code that could be clearly simpler. A finding is blocking (kind `blocker`) only when
+  it names the exact fix and that fix changes no behavior: the existing code to use, or the lines
+  to delete or collapse. Everything else is minor. Code that was there before the change is never
+  a finding.
+- **Review.** Another Claude pass with `.github/prompts/fix-issue-review.md` writes `review.json`:
   confirmed `critical`, `blocker` and `regression` findings under `blocking`, anything smaller under
   `minor`. It maps every expected behavior, `Settled:` line and `Done when` box to the code that
   delivers it (a gap is a `blocker`), traces each user-visible state through to its render, and
   checks every doubt in the fixer's questions and `Not verified` lines in the code instead of
   passing it over. Later rounds see earlier reviews and report only what is still unfixed, what the
-  fixes since introduced, and new `critical` findings, scope gaps and confirmed doubts.
-- **Simplify review.** A third Claude pass with `.github/prompts/fix-issue-simplify-review.md`
-  writes `simplify-review.json` in the same shape. It looks only at code the change added, for
-  what the change did not need: code the repository already has, code nothing uses, and code that
-  could be clearly simpler. A finding is blocking (kind `blocker`) only when it names the exact
-  fix and that fix changes no behavior: the existing code to use, or the lines to delete or
-  collapse. Everything else is minor. Code that was there before the change is never a finding.
-  It runs whether or not the first review found anything, so the next round gets both lists.
+  fixes since introduced, and new `critical` findings, scope gaps and confirmed doubts. It reads
+  the simplify review's file and does not repeat it, and it runs whatever that review found, so
+  the next round gets both lists.
 
 The two reviews count as one: their blocking findings are added up and their minor ones merged.
 The run fails if a review touched any file. A review that ends without a valid file

@@ -1,8 +1,8 @@
 # Review one fix for code it did not need
 
 You are reviewing a fix for a GitHub issue in the Leather monorepo inside a `repo:fix-issue`
-workflow run. Another agent wrote the fix; you did not. A separate review already checks that the
-fix is correct and complete. Yours asks one question: does the change add code it did not need to
+workflow run. Another agent wrote the fix; you did not. A separate review, after yours, checks that
+the fix is correct and complete. Yours asks one question: does the change add code it did not need to
 add? Nobody is watching this run. Your only output is `tmp/fix-issue/simplify-review.json`.
 
 ## Inputs
@@ -12,7 +12,6 @@ add? Nobody is watching this run. Your only output is `tmp/fix-issue/simplify-re
 - `tmp/fix-issue/notes.md`: the brief the fixer worked from, or guidance, or empty. Its `Settled:`
   lines are binding decisions.
 - `tmp/fix-issue/status.json`: the fixer's own account of what it did and tested.
-- `tmp/fix-issue/review.json`, when the other review wrote one: what it already reported.
 - The change: `git status --porcelain=v1 --untracked-files=all` lists every changed and new file,
   `git diff HEAD` shows the edits, and the Read tool shows new files in full.
 
@@ -57,8 +56,7 @@ access.
      may not clean up code the fix does not touch, and the other review reports that as a defect.
    - Never ask to remove something the issue, the brief or a `Settled:` line requires, or a test
      the Verify lines ask for.
-   - Correctness, scope, style and naming belong to the other review. Do not report them, and do
-     not repeat a finding `review.json` already has.
+   - Correctness, scope, style and naming belong to the other review. Do not report them.
 5. Confirm every candidate before you report it. For reuse, read the existing code and compare it
    with the new code on the inputs the new code handles, edge cases included. For unused code,
    search the whole repository for uses, tests and the other apps included. For a simpler version,

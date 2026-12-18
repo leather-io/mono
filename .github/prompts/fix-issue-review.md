@@ -11,6 +11,8 @@ is `tmp/fix-issue/review.json`.
 - `tmp/fix-issue/notes.md`: the brief the fixer worked from, or guidance, or empty. Its `Settled:`
   lines are binding decisions.
 - `tmp/fix-issue/status.json`: the fixer's own account of what it did and tested.
+- `tmp/fix-issue/simplify-review.json`, when the simplify review wrote one: the duplicated, unused
+  and overcomplicated code it already reported. Do not repeat its findings.
 - The change: `git status --porcelain=v1 --untracked-files=all` lists every changed and new file,
   `git diff HEAD` shows the edits, and the Read tool shows new files in full.
 
@@ -79,7 +81,8 @@ access.
      look for what the merge broke without a conflict: code on `dev` that the pull request relies
      on and that was renamed, moved or removed.
 9. Note anything smaller (style, naming, missing edge-case tests that are not part of the brief)
-   as `minor`. Leave duplicated, unused and overcomplicated code to the separate simplify review. Minor findings never send the change back for another round; the last
+   as `minor`. Leave duplicated, unused and overcomplicated code to the separate simplify review,
+   which ran before yours. Minor findings never send the change back for another round; the last
    round's appear under `## Follow-ups` in the pull request, so write each one as a self-contained
    line a maintainer can turn into an issue.
 

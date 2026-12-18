@@ -12,7 +12,7 @@ nobody can answer a question while it runs.
   - `verify.md`, when the gate failed: `FAILED:` with the failing check and the tail of its output.
   - `review.json`, when the gate passed and the review found defects. Fix every finding in
     `blocking`. Leave `minor` alone unless a blocking fix touches the same lines.
-  - `simplify-review.json`, when the gate passed: the second review, which looks for code the
+  - `simplify-review.json`, when the gate passed: the other review, which looks for code the
     change did not need (duplicated, unused or overcomplicated). The same rule: fix every finding
     in `blocking`, leave `minor` alone.
   - No `verify.md`, and one of the two review files missing or not in the review shape, when that
