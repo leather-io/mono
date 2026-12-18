@@ -31,9 +31,9 @@ function publicKeyOf(privateKey: string) {
   return compressPublicKey(privateKeyToPublic(privateKey));
 }
 
-export const privateKey = `${'0123456789abcdef'.repeat(4)}01`;
+const privateKey = `${'0123456789abcdef'.repeat(4)}01`;
 export const publicKey = publicKeyOf(privateKey);
-export const sender = privateKeyToAddress(privateKey, 'testnet');
+const sender = privateKeyToAddress(privateKey, 'testnet');
 export const recipient = 'ST3TB3AJ0XMZ9S6CGY2CQ6R06H1Z6DJQ1SK5QGMWP';
 export const mainnetAddress = 'SP3TB3AJ0XMZ9S6CGY2CQ6R06H1Z6DJQ1SH15ZP2H';
 export const singleSig: StacksTransactionReadingContext = {
@@ -44,16 +44,16 @@ export const singleSig: StacksTransactionReadingContext = {
 };
 
 export const firstPrivateKey = `${'1'.repeat(64)}01`;
-export const secondPrivateKey = `${'2'.repeat(64)}01`;
-export const thirdPrivateKey = `${'3'.repeat(64)}01`;
-export const outsiderPrivateKey = `${'4'.repeat(64)}01`;
+const secondPrivateKey = `${'2'.repeat(64)}01`;
+const thirdPrivateKey = `${'3'.repeat(64)}01`;
+const outsiderPrivateKey = `${'4'.repeat(64)}01`;
 export const firstKey = publicKeyOf(firstPrivateKey);
 export const secondKey = publicKeyOf(secondPrivateKey);
 export const thirdKey = publicKeyOf(thirdPrivateKey);
 export const outsiderKey = publicKeyOf(outsiderPrivateKey);
-export const memberKeys = [firstKey, secondKey, thirdKey];
+const memberKeys = [firstKey, secondKey, thirdKey];
 export const threshold = 2;
-export const savedPolicy: StacksVaultPolicy = { publicKeys: memberKeys, threshold };
+const savedPolicy: StacksVaultPolicy = { publicKeys: memberKeys, threshold };
 
 export function vaultAddress(keys: string[], hashMode = AddressHashMode.P2SHNonSequential) {
   return addressToString(
@@ -67,7 +67,6 @@ export function vaultAddress(keys: string[], hashMode = AddressHashMode.P2SHNonS
 }
 
 export const testnetVaultAddress = vaultAddress(memberKeys);
-export const sequentialVaultAddress = vaultAddress(memberKeys, AddressHashMode.P2SH);
 
 export function buildVaultTransfer(keys = memberKeys, useNonSequentialMultiSig = true) {
   return makeUnsignedSTXTokenTransfer({
@@ -82,20 +81,12 @@ export function buildVaultTransfer(keys = memberKeys, useNonSequentialMultiSig =
   });
 }
 
-export function buildSequentialTransfer() {
-  return buildVaultTransfer(memberKeys, false);
-}
-
 export function vault(
   signerPublicKey: string,
   policy: StacksVaultPolicy = savedPolicy,
   address = testnetVaultAddress
 ): StacksExpectedSender {
   return { kind: 'vault', address, signerPublicKey, savedPolicy: policy };
-}
-
-export function unsavedVault(signerPublicKey: string): StacksExpectedSender {
-  return { kind: 'vault', address: testnetVaultAddress, signerPublicKey };
 }
 
 export function sign(transaction: StacksTransactionWire, ...privateKeys: string[]) {
