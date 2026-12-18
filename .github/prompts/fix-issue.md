@@ -94,6 +94,9 @@ differently and which parts of this file still apply.
   worth fixing outside the issue, write it under `followUps` instead of changing it. Run formatters
   only through `pnpm format`. If `pnpm-lock.yaml` changes lines for packages you did not add, leave them: that
   is pnpm re-resolving peers, and hand-editing the lockfile breaks installs.
+- Before you write a helper, hook, type, constant, component, fixture or mock, search for one that
+  exists and use it. Add nothing the fix does not use, and no abstraction for a single caller. A
+  separate review looks for duplicated, unused and overcomplicated code and sends it back.
 - Never commit, push, stage, or create branches. The workflow commits for you.
 - No Claude or Claude Code attribution anywhere: not in code, tests, the status file or anything
   that becomes the commit or the pull request.

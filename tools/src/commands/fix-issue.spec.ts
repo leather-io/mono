@@ -188,11 +188,12 @@ describe('fix-issue command actions', () => {
       expect(logs).toContain('fix-issue-round: Round 1: state is done but nothing changed');
     });
 
-    test('check-review reports a missing review, then the number of blocking findings', async () => {
+    test('check-review reports a missing review, then the number of blocking findings of both reviews', async () => {
       repo.writeStatus(doneStatus);
       writeFileSync(repo.paths.reviewSnapshot, treeSnapshot(repo.root));
       await run(['round', 'check-review', '--round', '1']);
       writeFileSync(repo.paths.reviewFile, JSON.stringify({ blocking: [], minor: [] }));
+      writeFileSync(repo.paths.simplifyReviewFile, JSON.stringify({ blocking: [], minor: [] }));
       await run(['round', 'check-review', '--round', '1']);
       expect(logs).toEqual([
         'fix-issue-round: round 1 review left no valid review file; the round fails',
