@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { type ComponentProps, type ReactNode, useState } from 'react';
 
 import { Box, Flex, styled } from 'leather-styles/jsx';
 import { CopyAddress } from '~/components/copy-address';
@@ -43,26 +43,14 @@ import {
   mockActivityItems,
   mockVaultNames,
 } from '../../data/activity-mock-data';
-import { ApprovalAssetRowsGallery } from './approval/approval-asset-rows-gallery';
-import { ApprovalControlsGallery } from './approval/approval-controls-gallery';
-import { ApprovalFooterGallery } from './approval/approval-footer-gallery';
-import { feeSpeeds } from './approval/approval-gallery-fixtures';
-import { ApprovalIdentityGallery } from './approval/approval-identity-gallery';
-import { ApprovalLedgerGallery } from './approval/approval-ledger-gallery';
-import { ApprovalLegGallery } from './approval/approval-leg-gallery';
-import { ApprovalNoticesGallery } from './approval/approval-notices-gallery';
-import { ApprovalQueueGallery } from './approval/approval-queue-gallery';
-import { ApprovalRowsGallery } from './approval/approval-rows-gallery';
-import { ApprovalSectionGallery } from './approval/approval-section-gallery';
-import { ApprovalShellGallery } from './approval/approval-shell-gallery';
-import { ApprovalTrayGallery } from './approval/approval-tray-gallery';
-import { ADDR_2, ADDR_3, ME, galleryAddress } from './gallery-addresses';
-import { Section, Slot } from './gallery-layout';
 
 // Living playground area: every multisig view-surface and component permutation
 // stacked on one page with mock data, so the real components can be eyeballed
 // and tweaked without the wallet/backend gate.
 const NETWORK: AuthNetworkId = 'stx:mainnet';
+const ME = 'SP2J6ZY48GV1EZ5V2V5RB9MP66SW86PYKKQVX8X0G';
+const ADDR_2 = 'SP3FBR2AGK5H9QBDH3EEN6DF8EK8JY7RX8QJ5SVTE';
+const ADDR_3 = 'SP1H1733V5MZ3SZ9XRW9FKYGEZT0JDGEB8Y634C7R';
 
 const members: VaultMember[] = [
   { membershipId: 'm1', address: ME, name: 'Me', membershipStatus: 'joined', user: null },
@@ -111,18 +99,57 @@ const account: VaultAccount = {
 };
 
 const orangeTheme = vaultThemeFromName('Orange').id;
-
 const blueTheme = vaultThemeFromName('Blue').id;
 
-const badgeVariants: BadgeVariant[] = ['default', 'error', 'info', 'pending', 'success', 'warning'];
+function Section({ title, note, children }: { title: string; note?: string; children: ReactNode }) {
+  return (
+    <Box mb="space.11">
+      <styled.h2
+        textStyle="heading.05"
+        mb="space.01"
+        pb="space.02"
+        borderBottomWidth="1px"
+        borderBottomStyle="solid"
+        borderBottomColor="ink.border-default"
+      >
+        {title}
+      </styled.h2>
+      {note && (
+        <styled.p textStyle="caption.01" color="ink.text-subdued" mb="space.05">
+          {note}
+        </styled.p>
+      )}
+      <Box mt="space.05">{children}</Box>
+    </Box>
+  );
+}
 
-const uiBadgeSizes: NonNullable<UiBadgeProps['size']>[] = ['xs', 'sm', 'md'];
+function Slot({ label, width, children }: { label: string; width?: string; children: ReactNode }) {
+  return (
+    <Box width={width ?? '420px'} maxWidth="100%">
+      <styled.div textStyle="caption.01" color="ink.text-subdued" mb="space.02">
+        {label}
+      </styled.div>
+      {children}
+    </Box>
+  );
+}
+
+const badgeVariants: BadgeVariant[] = ['default', 'error', 'info', 'pending', 'success', 'warning'];
+const uiBadgeSizes: NonNullable<UiBadgeProps['size']>[] = ['sm', 'md'];
+const feeSpeeds: ComponentProps<typeof FeeSpeedIcon>['speed'][] = [
+  'slow',
+  'standard',
+  'fast',
+  'custom',
+];
+const galleryAddress = 'SP2J6ZY48GV1EZ5V2V5RB9MP66SW86PYKKNRV9EJ7';
 
 export function ComponentGalleryPage() {
   const [isContainedSheetShowing, setIsContainedSheetShowing] = useState(false);
 
   return (
-    <Box py="space.07" px={{ base: '0', md: 'space.07' }} maxWidth="1100px">
+    <Box p="space.07" maxWidth="1100px">
       <styled.h1 textStyle="heading.04" mb="space.02">
         Multisig component gallery
       </styled.h1>
@@ -286,7 +313,7 @@ export function ComponentGalleryPage() {
         note="@leather.io/ui Badge, FeeSpeedIcon, AddressDisplayer and ItemLayout."
       >
         <Flex direction="column" gap="space.06">
-          <Slot label="Badge — xs / sm / md, without and with icon" width="100%">
+          <Slot label="Badge — sm / md, without and with icon" width="100%">
             <Flex gap="space.03" flexWrap="wrap" alignItems="center">
               {uiBadgeSizes.map(size => (
                 <Flex key={size} gap="space.03" alignItems="center">
@@ -502,23 +529,6 @@ export function ComponentGalleryPage() {
           </Slot>
         </Flex>
       </Section>
-
-      <ApprovalNoticesGallery />
-
-      <ApprovalIdentityGallery />
-
-      <ApprovalRowsGallery />
-
-      <ApprovalAssetRowsGallery />
-
-      <ApprovalControlsGallery />
-      <ApprovalFooterGallery />
-      <ApprovalShellGallery />
-      <ApprovalTrayGallery />
-      <ApprovalSectionGallery />
-      <ApprovalQueueGallery />
-      <ApprovalLedgerGallery />
-      <ApprovalLegGallery />
     </Box>
   );
 }

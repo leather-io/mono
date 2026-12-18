@@ -159,6 +159,10 @@ export class SwitchAccountPage {
     await this.clickMenuItem('Create new wallet');
   }
 
+  policyMenuItem(name: string) {
+    return this.page.getByRole('menuitem', { name });
+  }
+
   clickMenuItem(name: string) {
     return this.page.getByRole('menuitem', { name }).click();
   }
