@@ -1,17 +1,10 @@
-import { useMemo, useState } from 'react';
 import { Navigate, useNavigate } from 'react-router';
 
-import { hexToBytes } from '@noble/hashes/utils';
-import * as btc from '@scure/btc-signer';
 import { SendCryptoAssetSelectors } from '@tests/selectors/send.selectors';
 import { SharedComponentsSelectors } from '@tests/selectors/shared-component.selectors';
 import { Stack } from 'leather-styles/jsx';
 
-import {
-  breakDownSpendBySource,
-  decodeBitcoinTx,
-  summarizeSpendSources,
-} from '@leather.io/bitcoin';
+import { breakDownSpendBySource, summarizeSpendSources } from '@leather.io/bitcoin';
 import type { CryptoCurrency } from '@leather.io/models';
 import { Button } from '@leather.io/ui';
 import {
@@ -37,7 +30,6 @@ import { SpendSourcesBreakdownRows } from '@app/components/spend-sources/spend-s
 import { SpendSourcesTaprootCallout } from '@app/components/spend-sources/spend-sources-taproot-callout';
 import { PageHeader } from '@app/features/container/headers/page.header';
 import { invalidateActivityQueries } from '@app/query/activity/blockchain-activity.query';
-import { useBitcoinBroadcastTransaction } from '@app/query/bitcoin/transaction/use-bitcoin-broadcast-transaction';
 import { useMatchWalletUtxos } from '@app/query/bitcoin/utxos/use-match-wallet-utxos';
 import { useCurrentUtxos } from '@app/query/bitcoin/utxos/utxos.hooks';
 import { useCryptoCurrencyMarketData } from '@app/query/common/market-data/market-data.hooks';
@@ -46,44 +38,42 @@ import type { BtcSentSummaryState } from '../../../sent-summary/btc-sent-summary
 import {
   type BtcBroadcastConfirmationRouteState,
   btcConfirmationRouteStateSchema,
-  useSendFormNavigate,
 } from '../../hooks/use-send-form-navigate';
 import { BtcProposeConfirmation } from './btc-propose-confirmation';
+import { readUnsignedBtcSend } from './read-unsigned-btc-send';
+import { useSignAndBroadcastBtcSend } from './use-sign-and-broadcast-btc-send';
 
 const symbol: CryptoCurrency = 'BTC';
 
+const sendFormRoute = RouteUrls.SendCryptoAssetForm.replace(':symbol', 'btc');
+
 export function BtcSendFormConfirmation() {
   const state = useRouteState(btcConfirmationRouteStateSchema.nullable().catch(null));
-  if (!state)
-    return <Navigate to={RouteUrls.SendCryptoAssetForm.replace(':symbol', 'btc')} replace />;
+  if (!state) return <Navigate to={sendFormRoute} replace />;
   if (state.mode === 'propose') return <BtcProposeConfirmation state={state} />;
-  return <BtcBroadcastConfirmation state={state} />;
+  const unsignedTx = readUnsignedBtcSend(state.psbt);
+  if (!unsignedTx) return <Navigate to={sendFormRoute} replace />;
+  return <BtcBroadcastConfirmation state={state} unsignedTx={unsignedTx} />;
 }
 
 interface BtcBroadcastConfirmationProps {
   state: BtcBroadcastConfirmationRouteState;
+  unsignedTx: NonNullable<ReturnType<typeof readUnsignedBtcSend>>;
 }
 
-function BtcBroadcastConfirmation({ state }: BtcBroadcastConfirmationProps) {
-  const [isBroadcasting, setIsBroadcasting] = useState(false);
+function BtcBroadcastConfirmation({ state, unsignedTx }: BtcBroadcastConfirmationProps) {
   const navigate = useNavigate();
-  const { tx, recipient, fee, time: arrivesIn, feeRowValue } = state;
-
-  const transaction = useMemo(() => btc.Transaction.fromRaw(hexToBytes(tx)), [tx]);
+  const { psbt, signingConfig, recipient, fee, time: arrivesIn, feeRowValue } = state;
 
   const { refetchUtxos } = useCurrentUtxos();
 
   const btcMarketData = useCryptoCurrencyMarketData('BTC');
-  const { broadcastTx } = useBitcoinBroadcastTransaction();
-
-  const decodedTx = decodeBitcoinTx(transaction.hex);
+  const { signAndBroadcast, isSending } = useSignAndBroadcastBtcSend();
 
   const matchWalletUtxos = useMatchWalletUtxos();
-  const spendSources = summarizeSpendSources(matchWalletUtxos(decodedTx.inputs));
+  const spendSources = summarizeSpendSources(matchWalletUtxos(unsignedTx.inputs));
 
-  const nav = useSendFormNavigate();
-
-  const transferAmount = satToBtc(String(decodedTx.outputs[0].amount)).toString();
+  const transferAmount = satToBtc(String(unsignedTx.amount)).toString();
   const txFiatValue = formatCurrency(
     baseCurrencyAmountInQuote(createMoneyFromDecimal(Number(transferAmount), symbol), btcMarketData)
   );
@@ -99,37 +89,36 @@ function BtcBroadcastConfirmation({ state }: BtcBroadcastConfirmationProps) {
   });
   const spendSourcesBreakdown = breakDownSpendBySource(
     spendSources,
-    createMoney(Number(decodedTx.outputs[0].amount) + Number(fee), symbol)
+    createMoney(Number(unsignedTx.amount) + Number(fee), symbol)
   );
 
   async function initiateTransaction() {
-    setIsBroadcasting(true);
-    await broadcastTx({
-      tx: transaction.hex,
-      async onSuccess(txid) {
+    await signAndBroadcast({
+      psbt,
+      signingConfig,
+      async onBroadcast(txid) {
         analytics.track('broadcast_transaction', {
           symbol: 'btc',
           amount: Number(transferAmount),
           fee,
-          inputs: decodedTx.inputs.length,
-          outputs: decodedTx.inputs.length,
+          inputs: unsignedTx.inputs.length,
+          outputs: unsignedTx.inputs.length,
         });
         await refetchUtxos();
         void navigate(RouteUrls.SentBtcTxSummary.replace(':txId', `${txid}`), {
+          replace: true,
           state: formBtcTxSummaryState(txid),
         });
 
         // invalidate txs query after some time to ensure that the new tx will be shown in the list
         setTimeout(() => void invalidateActivityQueries(), 2000);
       },
-      onError(e) {
+      onBroadcastError(e) {
         analytics.track('broadcast_btc_error', {
           error: e,
         });
-        void nav.toErrorPage(e);
       },
     });
-    setIsBroadcasting(false);
   }
 
   function formBtcTxSummaryState(txId: string): BtcSentSummaryState {
@@ -160,7 +149,8 @@ function BtcBroadcastConfirmation({ state }: BtcBroadcastConfirmationProps) {
             footer={
               <Button
                 data-testid={SharedComponentsSelectors.InfoCardButton}
-                aria-busy={isBroadcasting}
+                aria-busy={isSending}
+                disabled={isSending}
                 onClick={() => void initiateTransaction()}
                 width="100%"
               >

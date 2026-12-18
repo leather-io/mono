@@ -1,9 +1,13 @@
 import { TEST_TESTNET_ACCOUNT_2_BTC_ADDRESS } from '@tests/mocks/constants';
+import { mockTestAccountBtcBroadcastTransaction } from '@tests/mocks/mock-bitcoin-tx';
+import { mockMainnetNsTransactionsTestAccount } from '@tests/mocks/mock-utxos';
 import { SendCryptoAssetSelectors } from '@tests/selectors/send.selectors';
 import { SharedComponentsSelectors } from '@tests/selectors/shared-component.selectors';
-import { getDisplayerAddress, withNbsp } from '@tests/utils';
+import { expectToSettleAt, getDisplayerAddress, withNbsp } from '@tests/utils';
 
-import { BtcFeeType } from '@leather.io/models';
+import { BITCOIN_API_BASE_URL_TESTNET4, BtcFeeType } from '@leather.io/models';
+
+import { RouteUrls } from '@shared/route-urls';
 
 import { test } from '../../fixtures/fixtures';
 
@@ -81,6 +85,52 @@ test.describe('send btc', () => {
         .innerText();
 
       test.expect(fee).toContain(confirmationFee);
+    });
+
+    test('that confirming the review broadcasts the send once', async ({ context, sendPage }) => {
+      const broadcastTxid = mockMainnetNsTransactionsTestAccount[0].txid;
+      const broadcastUrl = `${BITCOIN_API_BASE_URL_TESTNET4}/tx`;
+      const broadcasts: string[] = [];
+      sendPage.page.on('request', request => {
+        if (request.method() === 'POST' && request.url() === broadcastUrl)
+          broadcasts.push(request.url());
+      });
+      await mockTestAccountBtcBroadcastTransaction(sendPage.page);
+      await context.route(`**/tx/${broadcastTxid}`, route => route.fulfill({ body: '' }));
+
+      await sendPage.amountInput.fill('0.00006');
+      await sendPage.recipientInput.fill(TEST_TESTNET_ACCOUNT_2_BTC_ADDRESS);
+      await sendPage.previewBitcoinTransaction();
+      await sendPage.feesListItem.filter({ hasText: BtcFeeType.Low }).click();
+
+      await test.expect(sendPage.confirmationDetails).toBeVisible();
+      test.expect(broadcasts).toHaveLength(0);
+
+      await sendPage.infoCardButton.dblclick();
+      await test
+        .expect(sendPage.page.getByTestId(SendCryptoAssetSelectors.TaprootUtxoWarningDialog))
+        .toBeVisible();
+      await sendPage.page
+        .getByRole('dialog')
+        .getByRole('button', { name: 'I understand, continue' })
+        .click();
+
+      await test
+        .expect(sendPage.page)
+        .toHaveURL(new RegExp(RouteUrls.SentBtcTxSummary.replace(':txId', broadcastTxid)));
+      await test.expect(sendPage.page.getByText('Sent', { exact: true })).toBeVisible();
+      await expectToSettleAt(() => Promise.resolve(broadcasts.length), 1);
+
+      const [explorerPage] = await Promise.all([
+        context.waitForEvent('page'),
+        sendPage.page.getByRole('button', { name: 'View details' }).click(),
+      ]);
+      await test.expect(explorerPage).toHaveURL(new RegExp(`/tx/${broadcastTxid}$`));
+      await explorerPage.close();
+
+      await sendPage.page.goBack();
+      await test.expect(sendPage.feesListItem.first()).toBeVisible();
+      await test.expect(sendPage.confirmationDetails).toBeHidden();
     });
   });
 });
