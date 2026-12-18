@@ -5,8 +5,15 @@ import type {
   PsbtApprovalInputAmount,
   PsbtApprovalInputOwner,
   PsbtApprovalInputStatus,
+  PsbtApprovalPolicyCompletion,
+  PsbtApprovalPolicyKeyRole,
+  PsbtApprovalPolicyScript,
+  PsbtApprovalPolicySignable,
+  PsbtApprovalPolicyTotals,
+  PsbtApprovalPolicyTrust,
   PsbtApprovalReadingFailure,
   PsbtApprovalRefusal,
+  PsbtApprovalSavedPolicy,
   PsbtApprovalSighashName,
   PsbtApprovalSigningInput,
   PsbtApprovalTaprootKeyPath,
@@ -42,9 +49,13 @@ export interface BitcoinWalletUtxo {
   script: string;
 }
 
+export type BitcoinSavedPolicy = PsbtApprovalSavedPolicy;
+
 export interface BitcoinPsbtApprovalContext extends ApprovalContextBase {
   bitcoinNetwork: BitcoinNetworkModes;
   accountKeys: BitcoinAccountKeys;
+  accountExtendedKey?: string;
+  savedPolicies?: BitcoinSavedPolicy[];
   walletUtxos: BitcoinWalletUtxo[];
   previousTransactions?: string[];
   referenceFeeRate: number;
@@ -79,7 +90,8 @@ export interface BitcoinApprovalLeaf {
 
 export type BitcoinApprovalSpend =
   | { kind: 'native-segwit' }
-  | { kind: 'taproot'; keyPath: PsbtApprovalTaprootKeyPath; leaves: BitcoinApprovalLeaf[] };
+  | { kind: 'taproot'; keyPath: PsbtApprovalTaprootKeyPath; leaves: BitcoinApprovalLeaf[] }
+  | { kind: 'policy' };
 
 export type BitcoinApprovalInputSigning =
   | { status: 'will-sign'; sighash: PsbtApprovalSighashName | null }
@@ -106,7 +118,7 @@ export interface BitcoinApprovalInput {
 
 export type BitcoinApprovalOutputCommitment = 'all-signatures' | 'some-signatures' | 'none';
 
-export type BitcoinApprovalOutputOwner = 'account' | 'other';
+export type BitcoinApprovalOutputOwner = 'account' | 'policy' | 'other';
 
 export interface BitcoinApprovalOutput {
   index: number;
@@ -137,6 +149,25 @@ export interface BitcoinPsbtSignable {
   psbtHex: string;
   inputsToSign: PsbtApprovalSigningInput[];
   broadcast: boolean;
+  policy?: PsbtApprovalPolicySignable;
+}
+
+export interface BitcoinApprovalPolicySigner {
+  publicKey: string;
+  role: PsbtApprovalPolicyKeyRole;
+  isAccount: boolean;
+  hasSigned: boolean;
+}
+
+export interface BitcoinApprovalPolicy {
+  address: string;
+  script: PsbtApprovalPolicyScript;
+  trust: PsbtApprovalPolicyTrust;
+  signaturesPresent: number;
+  signers: BitcoinApprovalPolicySigner[];
+  completion: PsbtApprovalPolicyCompletion;
+  totals: PsbtApprovalPolicyTotals;
+  broadcastRequested: boolean;
 }
 
 export interface BitcoinPsbtApproval
@@ -151,6 +182,7 @@ export interface BitcoinPsbtApproval
   inputs: BitcoinApprovalInput[];
   outputs: BitcoinApprovalOutput[];
   totals: PsbtApprovalTotals;
+  policy: BitcoinApprovalPolicy | null;
   broadcast: boolean;
 }
 

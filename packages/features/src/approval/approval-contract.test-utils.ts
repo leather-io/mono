@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest';
 
+import { approvalOf } from './approval-arbitraries.test-utils';
 import type {
   ApprovalBase,
   ApprovalBlockReason,
@@ -20,9 +21,7 @@ export function describeApprovalContract<TContext extends ApprovalContextBase>(
   contract: ApprovalContractCase<TContext>
 ) {
   function stateOf(context: TContext) {
-    const result = contract.approve(context);
-    if (!result.ok) throw new Error(`expected an approval, got ${result.reason}`);
-    return result.approval.state;
+    return approvalOf(contract.approve(context)).state;
   }
 
   function blockReasonsOf(context: TContext) {

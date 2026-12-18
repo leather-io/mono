@@ -13,6 +13,7 @@ import type {
   StacksTransactionCaution,
   StacksTransactionRefusal,
   StacksVaultSignatures,
+  StacksVaultSigner,
 } from '@leather.io/stacks';
 
 import type {
@@ -23,7 +24,10 @@ import type {
   ApprovalResult,
 } from '../approval.types';
 
-export type StacksApprovalBlockReason = StacksTransactionRefusal | ApprovalRequesterBlockReason;
+export type StacksApprovalBlockReason =
+  | StacksTransactionRefusal
+  | 'insufficient-balance'
+  | ApprovalRequesterBlockReason;
 
 export type StacksApprovalWarningReason =
   | StacksTransactionCaution
@@ -33,15 +37,15 @@ export type StacksApprovalWarningReason =
 export interface StacksTransactionApprovalContext extends ApprovalContextBase {
   expectedSender: StacksExpectedSender;
   chainId: number;
+  availableStxBalance?: bigint;
 }
 
-export interface StacksTransactionApproval
-  extends ApprovalBase<StacksSignable, StacksApprovalBlockReason, StacksApprovalWarningReason> {
-  expectedSender: StacksExpectedSender;
+export interface StacksTransactionView {
   transactionNetwork: StacksApprovalTransactionNetwork;
   sender: string;
   signerMembership: StacksSignerMembership;
   vaultSignatures: StacksVaultSignatures | null;
+  vaultSigners: StacksVaultSigner[] | null;
   payload: StacksApprovalPayload;
   transfers: StacksApprovalTransfer[];
   postConditionMode: StacksPostConditionLevel;
@@ -49,6 +53,13 @@ export interface StacksTransactionApproval
   fee: StacksApprovalFee;
   nonce: bigint;
   anchorMode: StacksApprovalAnchorMode;
+}
+
+export interface StacksTransactionApproval
+  extends ApprovalBase<StacksSignable, StacksApprovalBlockReason, StacksApprovalWarningReason>,
+    StacksTransactionView {
+  expectedSender: StacksExpectedSender;
+  availableStxBalance: bigint | null;
 }
 
 export type StacksTransactionApprovalResult = ApprovalResult<

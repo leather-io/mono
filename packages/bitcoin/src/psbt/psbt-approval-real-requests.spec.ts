@@ -249,12 +249,18 @@ describe('inscription offer built like ord', () => {
 });
 
 describe('multisig vault spend with a descriptor', () => {
-  it('is refused on purpose', () => {
+  it('is refused when the account is not one of the signers', () => {
     withAndWithoutPreviousTransactions(buildMultisigVaultSpendRequest()).forEach(request => {
       const reading = read(request);
-      expect(reading.refusals).toEqual(['descriptor-signing-unsupported', 'nothing-to-sign']);
+      expect(reading.refusals).toEqual(['signer-not-in-vault']);
       expect(reading.signable).toBeNull();
     });
+  });
+
+  it('fails when the wallet gives no extended key', () => {
+    const { psbt, context } = buildMultisigVaultSpendRequest();
+    const result = readPsbtForApproval(psbt, { ...context, accountExtendedKey: undefined });
+    expect(result).toEqual({ ok: false, reason: 'missing-account-extended-key' });
   });
 });
 

@@ -218,6 +218,8 @@ describe('generated requests', () => {
     'empty-transaction': true,
     'invalid-amount': true,
     'invalid-wallet-utxos': true,
+    'invalid-saved-policy': true,
+    'missing-account-extended-key': true,
     'internal-error': false,
   };
 
@@ -279,6 +281,13 @@ describe('generated requests', () => {
     },
     propertyTimeout
   );
+
+  test('fail with a descriptor when the wallet gives no extended key', () => {
+    forEachCase(generated => {
+      const request = { ...generated.request, descriptor: 'wsh(pk(x))' };
+      expect(failure(request, generated.context)).toEqual('missing-account-extended-key');
+    });
+  });
 
   function plainSpends(
     setting: CaseDraft['setting'],

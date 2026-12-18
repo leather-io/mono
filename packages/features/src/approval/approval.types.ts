@@ -6,7 +6,13 @@ export type ApprovalConnection = 'connected' | 'not-connected';
 
 export type ApprovalRequester =
   | { source: 'internal' }
-  | { source: 'external'; origin: string; frameOrigin?: string; connection: ApprovalConnection };
+  | {
+      source: 'external';
+      origin: string;
+      frameOrigin?: string;
+      connection: ApprovalConnection;
+      flagged?: boolean;
+    };
 
 export type ApprovalRequesterView =
   | { source: 'internal' }
@@ -15,6 +21,7 @@ export type ApprovalRequesterView =
       origin: ApprovalOriginDisplay;
       frameOrigin?: ApprovalOriginDisplay;
       connection: ApprovalConnection;
+      flagged?: true;
     };
 
 export type ApprovalSigner = 'software' | 'ledger';
@@ -35,6 +42,7 @@ export type ApprovalNoteReason = never;
 
 export type ApprovalWarningReason =
   | 'embedded-requester'
+  | 'hidden-message-characters'
   | 'unrestricted-post-condition-mode'
   | 'unbounded-sender-outflow'
   | 'unspecified-pox-action'
@@ -45,6 +53,7 @@ export type ApprovalWarningReason =
   | 'high-fee'
   | 'vault-repeated-key'
   | 'vault-signer-unverified'
+  | 'vault-name-changes'
   | 'truncated-value'
   | 'sighash-single'
   | 'sighash-anyone-can-pay'
@@ -59,9 +68,14 @@ export type ApprovalBlockReason =
   | 'sender-kind-mismatch'
   | 'network-mismatch'
   | 'account-mismatch'
+  | 'no-account-for-chains'
+  | 'missing-payment-key'
   | 'chain-id-mismatch'
   | 'recipient-network-mismatch'
   | 'message-signing-transaction'
+  | 'sign-in-domain-mismatch'
+  | 'invalid-message-domain'
+  | 'message-too-large'
   | 'descriptor-signing-unsupported'
   | 'duplicate-input'
   | 'wallet-utxo-mismatch'
@@ -74,9 +88,13 @@ export type ApprovalBlockReason =
   | 'disallowed-sighash'
   | 'outputs-exceed-inputs'
   | 'self-transfer'
+  | 'insufficient-balance'
   | 'invalid-vault-key'
+  | 'duplicate-vault-key'
+  | 'vault-threshold-out-of-range'
   | 'vault-keys-mismatch'
   | 'signer-not-in-vault'
+  | 'input-outside-vault'
   | 'signature-outside-vault'
   | 'signer-already-signed'
   | 'signer-out-of-order'
@@ -89,6 +107,7 @@ export type ApprovalBlockReason =
   | 'ledger-unsupported-spend'
   | 'broadcast-incomplete'
   | 'invalid-requester-origin'
+  | 'flagged-requester'
   | 'requester-not-connected';
 
 export type ApprovalReason = ApprovalWarningReason | ApprovalBlockReason;
@@ -97,7 +116,7 @@ export type ApprovalRequesterWarningReason = Extract<ApprovalWarningReason, 'emb
 
 export type ApprovalRequesterBlockReason = Extract<
   ApprovalBlockReason,
-  'invalid-requester-origin' | 'requester-not-connected'
+  'invalid-requester-origin' | 'flagged-requester' | 'requester-not-connected'
 >;
 
 export type ApprovalReasonTarget =
@@ -106,6 +125,7 @@ export type ApprovalReasonTarget =
   | 'sender'
   | 'signer'
   | 'recipient'
+  | 'message'
   | 'post-condition-mode'
   | 'post-conditions'
   | 'arguments'
@@ -144,6 +164,8 @@ export interface ApprovalBase<
   network: ApprovalNetwork;
   state: ApprovalState<TSignable, TBlockReason, TWarningReason>;
 }
+
+export type ApprovalRequestFailure = 'invalid-request' | 'invalid-account-key';
 
 export type ApprovalResult<TApproval, TFailure> =
   | { ok: true; approval: TApproval }

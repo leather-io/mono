@@ -1,4 +1,10 @@
-import { type PsbtApprovalReading, readPsbtForApproval } from '@leather.io/bitcoin';
+import {
+  type PsbtApprovalOutflow,
+  type PsbtApprovalReading,
+  type PsbtApprovalTotals,
+  isAccountExtendedKey,
+  readPsbtForApproval,
+} from '@leather.io/bitcoin';
 import {
   DEFAULT_MAX_RAW_TX_FEE_RATE_SATS_PER_VBYTE,
   DEFAULT_TRANSACTION_MAXFEE_SATS,
@@ -6,6 +12,7 @@ import {
 } from '@leather.io/constants';
 
 import { createApproval } from '../approval-model';
+import { parseBitcoinAccountKeys } from './bitcoin-account-keys';
 import type {
   BitcoinApprovalInput,
   BitcoinApprovalOutput,
@@ -16,7 +23,6 @@ import type {
 import {
   type BitcoinApprovalModel,
   copyBitcoinExtras,
-  parseAccountKeys,
   parsePreviousTransactions,
   parseWalletUtxos,
   toReferenceFeeRate,
@@ -24,11 +30,12 @@ import {
 import { isTruncatedScript } from './bitcoin-psbt-display';
 import { toApprovalInputs } from './bitcoin-psbt-inputs';
 import { toApprovalOutputs } from './bitcoin-psbt-outputs';
+import { toApprovalPolicy } from './bitcoin-psbt-policy';
 import { parseBitcoinPsbtRequest } from './bitcoin-psbt-request';
 import { getTransaction } from './bitcoin-psbt-transaction';
 
-function exceedsFeeLimits(
-  { fee, feeRate }: PsbtApprovalReading['totals'],
+export function exceedsFeeLimits(
+  { fee, feeRate }: Pick<PsbtApprovalTotals, 'fee' | 'feeRate'>,
   referenceFeeRate: number | null
 ) {
   if (fee.status === 'known' && fee.sats > BigInt(DEFAULT_TRANSACTION_MAXFEE_SATS)) return true;
@@ -40,10 +47,15 @@ function exceedsFeeLimits(
   );
 }
 
-function isHighFee({ totals }: PsbtApprovalReading, referenceFeeRate: number | null) {
+function isPaying(outflow: PsbtApprovalOutflow) {
+  return outflow.status !== 'known' || (outflow.direction === 'pays' && outflow.sats > 0n);
+}
+
+function isHighFee({ totals, policy }: PsbtApprovalReading, referenceFeeRate: number | null) {
   const { accountOutflow } = totals;
   const isReceiving = accountOutflow.status === 'known' && accountOutflow.direction === 'receives';
-  return !isReceiving && exceedsFeeLimits(totals, referenceFeeRate);
+  const isPolicyPaying = policy !== null && isPaying(policy.totals.outflow);
+  return (!isReceiving || isPolicyPaying) && exceedsFeeLimits(totals, referenceFeeRate);
 }
 
 function hasTruncatedValue(inputs: BitcoinApprovalInput[], outputs: BitcoinApprovalOutput[]) {
@@ -79,8 +91,17 @@ export function createBitcoinPsbtApproval(
     const parsed = parseBitcoinPsbtRequest(rawRequest);
     if (!parsed.ok) return parsed;
     const request = parsed.value;
-    const accountKeys = parseAccountKeys(shown.accountKeys);
-    if (!accountKeys.ok) return accountKeys;
+    const accountKeys = parseBitcoinAccountKeys(shown.accountKeys);
+    if (!accountKeys) return { ok: false, reason: 'invalid-account-key' };
+    const { accountExtendedKey } = shown;
+    const { nativeSegwit } = accountKeys;
+    const isPolicyRequest = request.descriptor !== null;
+    const isExtendedKeyUsed = nativeSegwit !== null || isPolicyRequest;
+    const hasOtherExtendedKey =
+      accountExtendedKey !== undefined &&
+      isExtendedKeyUsed &&
+      !isAccountExtendedKey(accountExtendedKey, nativeSegwit);
+    if (hasOtherExtendedKey) return { ok: false, reason: 'invalid-account-key' };
     const walletUtxos = parseWalletUtxos(shown.walletUtxos);
     if (!walletUtxos.ok) return walletUtxos;
     const previousTransactions = parsePreviousTransactions(shown.previousTransactions);
@@ -89,7 +110,9 @@ export function createBitcoinPsbtApproval(
       signingAccount: shown.signingAccount,
       network: shown.network,
       bitcoinNetwork: shown.bitcoinNetwork,
-      accountKeys: accountKeys.value,
+      accountKeys,
+      accountExtendedKey,
+      savedPolicies: shown.savedPolicies,
       walletUtxos: walletUtxos.value,
       previousTransactions: previousTransactions.value,
       signAtIndex: request.signAtIndex,
@@ -101,6 +124,7 @@ export function createBitcoinPsbtApproval(
     });
     if (!result.ok) return result;
     const { reading } = result;
+    const { broadcast } = reading;
     const inputs = toApprovalInputs(reading);
     const outputs = toApprovalOutputs(reading);
     return {
@@ -115,8 +139,8 @@ export function createBitcoinPsbtApproval(
         }),
         signable: reading.signable && {
           psbtHex: request.psbtHex,
-          inputsToSign: reading.signable.inputsToSign,
-          broadcast: request.broadcast,
+          ...reading.signable,
+          broadcast,
         },
         toApproval(base) {
           return {
@@ -127,7 +151,8 @@ export function createBitcoinPsbtApproval(
             inputs,
             outputs,
             totals: reading.totals,
-            broadcast: request.broadcast,
+            policy: reading.policy && toApprovalPolicy(reading.policy, request.broadcast),
+            broadcast: broadcast && (!isPolicyRequest || base.state.status !== 'blocked'),
           };
         },
       },

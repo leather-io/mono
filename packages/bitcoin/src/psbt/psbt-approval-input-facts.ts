@@ -27,11 +27,15 @@ function getTaprootOwner(match: PsbtApprovalAccountMatch): PsbtApprovalInputOwne
 function getInputOwner(
   input: PsbtApprovalInputReading,
   walletMatch: WalletMatch,
-  isScriptKnown: boolean
+  isScriptKnown: boolean,
+  policyScriptHex: string | null
 ): PsbtApprovalInputOwner {
-  if (walletMatch.kind === 'match') return 'account';
   if (!isScriptKnown) return 'unknown';
-  if (input.prevout?.accountScript) return 'account';
+  const scriptHex =
+    walletMatch.kind === 'match' ? walletMatch.utxo.scriptHex : input.prevout?.scriptHex;
+  if (scriptHex === policyScriptHex) return 'policy';
+  const isCoinWithoutData = walletMatch.kind === 'match' && input.prevout === null;
+  if (input.prevout?.accountScript || isCoinWithoutData) return 'account';
   return getTaprootOwner(input.accountMatch) ?? 'other';
 }
 
@@ -42,6 +46,7 @@ export interface InputFacts {
   amount: PsbtApprovalInputAmount;
   isScriptFinal: boolean;
   isProven: boolean;
+  isPolicy: boolean;
 }
 
 function isProvenByData(input: PsbtApprovalInputReading, walletMatch: WalletMatch) {
@@ -71,7 +76,8 @@ function getAmount(
 export function getInputFacts(
   reading: PsbtApprovalFacts,
   binding: PsbtApprovalBinding,
-  walletUtxos: WalletUtxos
+  walletUtxos: WalletUtxos,
+  policyScriptHex: string | null
 ): InputFacts[] {
   return reading.inputs.map(input => {
     const walletMatch = getWalletMatch(input, walletUtxos);
@@ -82,10 +88,11 @@ export function getInputFacts(
     return {
       reading: input,
       walletMatch,
-      owner: getInputOwner(input, walletMatch, isScriptFinal),
+      owner: getInputOwner(input, walletMatch, isScriptFinal, policyScriptHex),
       amount,
       isScriptFinal,
       isProven,
+      isPolicy: policyScriptHex !== null && input.prevout?.scriptHex === policyScriptHex,
     };
   });
 }

@@ -316,7 +316,6 @@ export function psbtDrafts(sighashTypes = usualSighashTypes) {
         [1, 'mainnet']
       ),
       requestedAccount: weighted([18, undefined], [1, 0], [1, 1]),
-      descriptor: weighted([20, undefined], [1, 'wsh(pk(x))']),
     }),
     referenceFeeRate: fc.constantFrom(generousReferenceFeeRate, 100, 1, 0),
   });
@@ -330,7 +329,6 @@ export const plainSetting: CaseDraft['setting'] = {
   selectedNetwork: 'testnet',
   requestedNetwork: undefined,
   requestedAccount: undefined,
-  descriptor: undefined,
 };
 
 export type CaseDraft =
@@ -466,7 +464,6 @@ export function buildCase(draft: CaseDraft): GeneratedCase {
       broadcast: setting.broadcast,
       network: setting.requestedNetwork,
       account: setting.requestedAccount,
-      descriptor: setting.descriptor,
     },
     broadcast,
     isConnected: setting.connection === 'connected',
@@ -503,7 +500,7 @@ export function buildCase(draft: CaseDraft): GeneratedCase {
       signAtIndex: signAtIndex === undefined ? null : [...new Set([signAtIndex].flat())],
       allowedSighash: draft.allowedSighash ?? [],
       broadcast,
-      requestedDescriptor: setting.descriptor ?? null,
+      requestedDescriptor: null,
       requestedNetwork: setting.requestedNetwork ?? null,
       requestedAccount: setting.requestedAccount ?? null,
     },

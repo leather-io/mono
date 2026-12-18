@@ -5,7 +5,8 @@ import type {
   PsbtApprovalFacts,
   PsbtApprovalFeeRate,
   PsbtApprovalInputReading,
-  PsbtApprovalPlannedInput,
+  PsbtApprovalSizedInput,
+  PsbtApprovalWitnessBounds,
 } from './psbt-approval-reading.types';
 import { sighashDefault } from './psbt-approval-sighash';
 
@@ -28,6 +29,10 @@ const maxStandardTransactionWeight = 400_000;
 const centsPerUnit = 100;
 const smallCompactSizeLimit = 0xfd;
 const mediumCompactSizeBytes = 3;
+const maxSignatureItemBytes = 74;
+const minSignatureItemBytes = 10;
+const hashPreimageItemBytes = 33;
+const branchSelectorItemBytes = 2;
 
 function compactSizeBytes(length: number) {
   return length < smallCompactSizeLimit ? 1 : mediumCompactSizeBytes;
@@ -39,6 +44,34 @@ function itemBytes(length: number) {
 
 function witnessItemWeight(length: number) {
   return itemBytes(length);
+}
+
+interface PolicyWitnessShape {
+  scriptBytes: number;
+  signatures: number | null;
+  isBond: boolean;
+}
+
+export function getPolicyWitnessBounds({
+  scriptBytes,
+  signatures,
+  isBond,
+}: PolicyWitnessShape): PsbtApprovalWitnessBounds {
+  const scriptItemBytes = itemBytes(scriptBytes);
+  if (signatures === null)
+    return {
+      atLeast: emptyWitnessWeight + scriptItemBytes,
+      atMost: maxStandardWitnessScriptHashWeight,
+    };
+  const fixedBytes = emptyWitnessWeight + emptyWitnessWeight + scriptItemBytes;
+  return {
+    atLeast:
+      fixedBytes + signatures * minSignatureItemBytes + (isBond ? branchSelectorItemBytes : 0),
+    atMost:
+      fixedBytes +
+      signatures * maxSignatureItemBytes +
+      (isBond ? maxSignatureItemBytes + hashPreimageItemBytes + emptyWitnessWeight : 0),
+  };
 }
 
 function getLeafWitnessWeights(match: PsbtApprovalAccountMatch) {
@@ -53,7 +86,8 @@ function getLeafWitnessWeights(match: PsbtApprovalAccountMatch) {
   );
 }
 
-function getPlannedWeight({ spend, sighash, reading }: PsbtApprovalPlannedInput) {
+function getPlannedWeight({ spend, sighash, reading }: PsbtApprovalSizedInput) {
+  if (spend.kind === 'policy') return spend.witnessBytes.atMost;
   if (spend.kind === 'native-segwit') {
     const isNativeProven = reading.prevout?.source === 'previous-transaction';
     return (
@@ -71,7 +105,8 @@ function getPlannedWeight({ spend, sighash, reading }: PsbtApprovalPlannedInput)
   return Math.max(0, ...keyPathWeights, ...knownLeafWeights);
 }
 
-function getPlannedMinimumWeight({ spend }: PsbtApprovalPlannedInput) {
+function getPlannedMinimumWeight({ spend }: PsbtApprovalSizedInput) {
+  if (spend.kind === 'policy') return spend.witnessBytes.atLeast;
   if (spend.kind === 'native-segwit') return minNativeSegwitWitnessWeight;
   return spend.keyPath === 'standard'
     ? taprootKeyPathWitnessWeight
@@ -125,7 +160,7 @@ function toCeilingSatsPerVbyte(fee: bigint, weight: number) {
 
 interface EstimateFeeRateArgs {
   reading: PsbtApprovalFacts;
-  planned: PsbtApprovalPlannedInput[];
+  planned: PsbtApprovalSizedInput[];
   fee: bigint | null;
 }
 

@@ -1,5 +1,15 @@
 import type { BitcoinNetworkModes, NetworkModes } from '@leather.io/models';
 
+import type {
+  PsbtApprovalPolicyFailure,
+  PsbtApprovalPolicyInput,
+  PsbtApprovalPolicyKey,
+  PsbtApprovalPolicyRefusal,
+  PsbtApprovalPolicyScript,
+  PsbtApprovalPolicyTrust,
+  PsbtApprovalSavedPolicy,
+} from './psbt-approval-policy.types';
+
 export type PsbtApprovalAddressType = 'p2pkh' | 'p2sh' | 'p2wpkh' | 'p2wsh' | 'p2tr';
 
 export type PsbtApprovalDestination =
@@ -123,6 +133,11 @@ export type PsbtApprovalFeeRate =
   | { status: 'bounded'; atLeastSatsPerVbyte: number; atMostSatsPerVbyte: number }
   | { status: 'unknown' };
 
+export interface PsbtApprovalWitnessBounds {
+  atLeast: number;
+  atMost: number;
+}
+
 export type PsbtApprovalSpend =
   | { kind: 'native-segwit' }
   | {
@@ -130,7 +145,15 @@ export type PsbtApprovalSpend =
       keyPath: PsbtApprovalTaprootKeyPath;
       leaves: PsbtApprovalLeaf[];
       signingKey: PsbtApprovalSigningKey;
-    };
+    }
+  | { kind: 'policy'; witnessBytes: PsbtApprovalWitnessBounds };
+
+export interface PsbtApprovalSizedInput {
+  index: number;
+  reading: PsbtApprovalInputReading;
+  spend: PsbtApprovalSpend;
+  sighash: number;
+}
 
 export interface PsbtApprovalPlannedInput {
   index: number;
@@ -149,7 +172,7 @@ export interface PsbtApprovalBinding {
   bindsSequences: boolean;
 }
 
-export type PsbtApprovalInputOwner = 'account' | 'shared' | 'other' | 'unknown';
+export type PsbtApprovalInputOwner = 'account' | 'policy' | 'shared' | 'other' | 'unknown';
 
 export type PsbtApprovalAmountSource =
   | 'previous-transaction'
@@ -165,6 +188,7 @@ export interface PsbtApprovalInputFacts {
   owner: PsbtApprovalInputOwner;
   amount: PsbtApprovalInputAmount;
   isScriptFinal: boolean;
+  isPolicy: boolean;
 }
 
 export type PsbtApprovalTotal = { status: 'known'; sats: bigint } | { status: 'unknown' };
@@ -193,16 +217,31 @@ export interface PsbtApprovalSigningInput {
   leafHashes: string[];
 }
 
+export interface PsbtApprovalPolicySigningInput {
+  index: number;
+  publicKey: string;
+  changeIndex: number;
+  addressIndex: number;
+  sighashType: number;
+  witnessScript: string;
+}
+
+export interface PsbtApprovalPolicySignable {
+  descriptor: string;
+  ledgerDescriptor: string | null;
+  inputsToSign: PsbtApprovalPolicySigningInput[];
+}
+
 export interface PsbtApprovalSignable {
   inputsToSign: PsbtApprovalSigningInput[];
+  policy?: PsbtApprovalPolicySignable;
 }
 
 export type PsbtApprovalRefusal =
   | PsbtApprovalSighashRefusal
-  | 'network-mismatch'
+  | PsbtApprovalPolicyRefusal
   | 'account-mismatch'
   | 'message-signing-transaction'
-  | 'descriptor-signing-unsupported'
   | 'duplicate-input'
   | 'wallet-utxo-mismatch'
   | 'invalid-previous-transaction'
@@ -210,6 +249,8 @@ export type PsbtApprovalRefusal =
   | 'inconsistent-input-scripts'
   | 'inconsistent-taproot-data'
   | 'outputs-exceed-inputs'
+  | 'signature-outside-vault'
+  | 'signer-already-signed'
   | 'sign-index-out-of-range'
   | 'sign-index-not-owned'
   | 'sign-index-finalized'
@@ -222,6 +263,7 @@ export type PsbtApprovalCaution =
   | PsbtApprovalSighashCaution
   | 'unverified-amount'
   | 'shared-input-signature'
+  | 'vault-signer-unverified'
   | 'taproot-script-path'
   | 'taproot-script-tree'
   | 'non-address-output';
@@ -238,6 +280,8 @@ export interface PsbtApprovalReadingContext {
   network: { id: string; mode: NetworkModes };
   bitcoinNetwork: BitcoinNetworkModes;
   accountKeys: PsbtApprovalAccountKeys;
+  accountExtendedKey?: string;
+  savedPolicies?: PsbtApprovalSavedPolicy[];
   walletUtxos: PsbtApprovalWalletUtxo[];
   previousTransactions?: Uint8Array[];
   signAtIndex: number[] | null;
@@ -248,10 +292,33 @@ export interface PsbtApprovalReadingContext {
   requestedAccount: number | null;
 }
 
+export type PsbtApprovalPolicyCompletion = 'complete' | 'incomplete' | 'unknown';
+
+export interface PsbtApprovalPolicyTotals {
+  spend: PsbtApprovalTotal;
+  returned: PsbtApprovalTotal;
+  outflow: PsbtApprovalOutflow;
+}
+
+export interface PsbtApprovalPolicyUse {
+  address: string;
+  scriptHex: string;
+  script: PsbtApprovalPolicyScript;
+  trust: PsbtApprovalPolicyTrust;
+  keys: PsbtApprovalPolicyKey[];
+  accountPublicKey: string;
+  inputs: PsbtApprovalPolicyInput[];
+  targets: PsbtApprovalPolicyInput[];
+  completion: PsbtApprovalPolicyCompletion;
+  totals: PsbtApprovalPolicyTotals;
+}
+
 export interface PsbtApprovalReading extends PsbtApprovalFacts {
   inputFacts: PsbtApprovalInputFacts[];
   binding: PsbtApprovalBinding;
   totals: PsbtApprovalTotals;
+  policy: PsbtApprovalPolicyUse | null;
+  broadcast: boolean;
   refusals: PsbtApprovalRefusal[];
   cautions: PsbtApprovalCaution[];
   signable: PsbtApprovalSignable | null;
@@ -259,8 +326,10 @@ export interface PsbtApprovalReading extends PsbtApprovalFacts {
 
 export type PsbtApprovalReadingFailure =
   | PsbtApprovalFactsFailure
+  | PsbtApprovalPolicyFailure
   | 'empty-transaction'
-  | 'invalid-amount';
+  | 'invalid-amount'
+  | 'missing-account-extended-key';
 
 export type PsbtApprovalReadingResult =
   | { ok: true; reading: PsbtApprovalReading }

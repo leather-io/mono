@@ -14,14 +14,46 @@ import type {
   StacksTransactionApproval,
   StacksTransactionApprovalContext,
   StacksTransactionApprovalResult,
+  StacksTransactionView,
 } from './stacks-transaction-approval.types';
 
 const highFeeMicroStx = BigInt(HIGH_FEE_AMOUNT_STX) * 10n ** BigInt(STX_DECIMALS);
 
-function getTransactionWarningReasons({ cautions, fee }: StacksTransactionReading) {
+export function getTransactionWarningReasons({ cautions, fee }: StacksTransactionReading) {
   const reasons: StacksApprovalWarningReason[] = [...cautions];
   if (fee.payer === 'sender' && fee.senderFee > highFeeMicroStx) reasons.push('high-fee');
   return reasons;
+}
+
+function getStxOwed({ transfers, fee }: StacksTransactionReading) {
+  const transferred = transfers.reduce((total, transfer) => total + transfer.amount, 0n);
+  return fee.payer === 'sender' ? transferred + fee.senderFee : transferred;
+}
+
+export function getTransactionBlockReasons(
+  reading: StacksTransactionReading,
+  balance: bigint | null
+) {
+  const reasons: StacksApprovalBlockReason[] = [...reading.refusals];
+  if (balance !== null && getStxOwed(reading) > balance) reasons.push('insufficient-balance');
+  return reasons;
+}
+
+export function toStacksTransactionView(reading: StacksTransactionReading): StacksTransactionView {
+  return {
+    transactionNetwork: reading.transactionNetwork,
+    sender: reading.sender,
+    signerMembership: reading.signerMembership,
+    vaultSignatures: reading.vaultSignatures,
+    vaultSigners: reading.vaultSigners,
+    payload: reading.payload,
+    transfers: reading.transfers,
+    postConditionMode: reading.postConditionMode,
+    postConditions: reading.postConditions,
+    fee: reading.fee,
+    nonce: reading.nonce,
+    anchorMode: reading.anchorMode,
+  };
 }
 
 function copyExpectedSender(expectedSender: StacksExpectedSender): StacksExpectedSender {
@@ -40,6 +72,7 @@ function copyExpectedSender(expectedSender: StacksExpectedSender): StacksExpecte
 interface StacksApprovalExtras {
   expectedSender: StacksExpectedSender;
   chainId: number;
+  availableStxBalance: bigint | null;
 }
 
 interface StacksApprovalModel {
@@ -55,8 +88,13 @@ interface StacksApprovalModel {
 function copyStacksExtras({
   expectedSender,
   chainId,
+  availableStxBalance,
 }: StacksTransactionApprovalContext): StacksApprovalExtras {
-  return { expectedSender: copyExpectedSender(expectedSender), chainId };
+  return {
+    expectedSender: copyExpectedSender(expectedSender),
+    chainId,
+    availableStxBalance: typeof availableStxBalance === 'bigint' ? availableStxBalance : null,
+  };
 }
 
 export function createStacksTransactionApproval(
@@ -70,24 +108,15 @@ export function createStacksTransactionApproval(
     return {
       ok: true,
       findings: {
-        blockReasons: reading.refusals,
+        blockReasons: getTransactionBlockReasons(reading, shown.availableStxBalance),
         warningReasons: getTransactionWarningReasons(reading),
         signable: reading.signable,
         toApproval(base) {
           return {
             ...base,
+            ...toStacksTransactionView(reading),
             expectedSender: shown.expectedSender,
-            transactionNetwork: reading.transactionNetwork,
-            sender: reading.sender,
-            signerMembership: reading.signerMembership,
-            vaultSignatures: reading.vaultSignatures,
-            payload: reading.payload,
-            transfers: reading.transfers,
-            postConditionMode: reading.postConditionMode,
-            postConditions: reading.postConditions,
-            fee: reading.fee,
-            nonce: reading.nonce,
-            anchorMode: reading.anchorMode,
+            availableStxBalance: shown.availableStxBalance,
           };
         },
       },

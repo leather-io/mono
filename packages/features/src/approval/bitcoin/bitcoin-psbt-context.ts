@@ -1,12 +1,9 @@
 import { hexToBytes } from '@stacks/common';
 
-import {
-  type PsbtApprovalAccountKeys,
-  type PsbtApprovalWalletUtxo,
-  maxMoneySats,
-} from '@leather.io/bitcoin';
+import { type PsbtApprovalWalletUtxo, maxMoneySats, maxSavedPolicies } from '@leather.io/bitcoin';
 import { isEvenLengthHex } from '@leather.io/utils';
 
+import { copyBitcoinAccountKeys } from './bitcoin-account-keys';
 import type {
   BitcoinAccountKeys,
   BitcoinApprovalBlockReason,
@@ -15,6 +12,7 @@ import type {
   BitcoinPsbtApprovalContext,
   BitcoinPsbtApprovalFailure,
   BitcoinPsbtSignable,
+  BitcoinSavedPolicy,
   BitcoinWalletUtxo,
 } from './bitcoin-psbt-approval.types';
 
@@ -32,25 +30,11 @@ export function pass<T>(value: T): Checked<T> {
   return { ok: true, value };
 }
 
-function parseAccountKey(key: string | undefined): Checked<Uint8Array | null> {
-  if (key === undefined) return pass(null);
-  if (!isEvenLengthHex(key)) return fail('invalid-account-key');
-  return pass(hexToBytes(key.toLowerCase()));
-}
-
-export function parseAccountKeys(
-  accountKeys: BitcoinAccountKeys
-): Checked<PsbtApprovalAccountKeys> {
-  const nativeSegwit = parseAccountKey(accountKeys.nativeSegwit);
-  if (!nativeSegwit.ok) return nativeSegwit;
-  const taproot = parseAccountKey(accountKeys.taproot);
-  if (!taproot.ok) return taproot;
-  return pass({ nativeSegwit: nativeSegwit.value, taproot: taproot.value });
-}
-
 interface BitcoinApprovalExtras {
   bitcoinNetwork: BitcoinPsbtApprovalContext['bitcoinNetwork'];
   accountKeys: BitcoinAccountKeys;
+  accountExtendedKey: string | undefined;
+  savedPolicies: BitcoinSavedPolicy[];
   walletUtxos: BitcoinWalletUtxo[];
   previousTransactions: string[];
   referenceFeeRate: number;
@@ -109,14 +93,19 @@ export function toReferenceFeeRate(value: number) {
 export function copyBitcoinExtras({
   bitcoinNetwork,
   accountKeys,
+  accountExtendedKey,
+  savedPolicies,
   walletUtxos,
   previousTransactions,
   referenceFeeRate,
 }: BitcoinPsbtApprovalContext): BitcoinApprovalExtras {
-  const { nativeSegwit, taproot } = accountKeys;
   return {
     bitcoinNetwork,
-    accountKeys: { nativeSegwit, taproot },
+    accountKeys: copyBitcoinAccountKeys(accountKeys),
+    accountExtendedKey,
+    savedPolicies: (savedPolicies ?? [])
+      .slice(0, maxSavedPolicies + 1)
+      .map(({ address, descriptor }) => ({ address, descriptor })),
     walletUtxos: walletUtxos
       .slice(0, maxWalletUtxos + 1)
       .map(({ txid, vout, sats, script }) => ({ txid, vout, sats, script })),

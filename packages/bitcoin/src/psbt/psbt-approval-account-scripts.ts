@@ -2,9 +2,12 @@ import { ProjectivePoint } from '@noble/secp256k1';
 import * as btc from '@scure/btc-signer';
 import { equalBytes } from '@scure/btc-signer/utils';
 
-import type { getBtcSignerLibNetworkConfigByMode } from '../utils/bitcoin.network';
+import type { BitcoinNetworkModes } from '@leather.io/models';
+
+import { getBtcSignerLibNetworkConfigByMode } from '../utils/bitcoin.network';
 import { tryOrNull } from './psbt-approval-decode';
 import type {
+  PsbtApprovalAccountAddresses,
   PsbtApprovalAccountKeys,
   PsbtApprovalAccountScript,
 } from './psbt-approval-reading.types';
@@ -73,6 +76,18 @@ export function getAccountScripts(
   if (accountKeys.nativeSegwit && !nativeSegwit) return null;
   if (accountKeys.taproot && !taproot) return null;
   return { nativeSegwit, taproot };
+}
+
+export function readAccountAddressesForApproval(
+  accountKeys: PsbtApprovalAccountKeys,
+  network: BitcoinNetworkModes
+): PsbtApprovalAccountAddresses | null {
+  const scripts = getAccountScripts(accountKeys, getBtcSignerLibNetworkConfigByMode(network));
+  if (!scripts) return null;
+  return {
+    nativeSegwit: scripts.nativeSegwit?.address ?? null,
+    taproot: scripts.taproot?.address ?? null,
+  };
 }
 
 export function getAccountScript(

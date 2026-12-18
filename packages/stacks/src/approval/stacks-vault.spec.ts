@@ -34,14 +34,14 @@ import {
   vaultAddress,
 } from './stacks-approval-fixtures';
 import type { StacksExpectedSender } from './stacks-transaction-reading.types';
-import { analyseVaultSigner, parsePublicKeyHex } from './stacks-vault';
+import { parsePublicKeyHex, readVaultSigner } from './stacks-vault';
 
 function analyse(
   transaction: StacksTransactionWire,
   expectedSender: StacksExpectedSender,
   sender = testnetVaultAddress
 ) {
-  return analyseVaultSigner({ transaction, expectedSender, sender });
+  return readVaultSigner({ transaction, expectedSender, sender }).analysis;
 }
 
 function appendField(transaction: StacksTransactionWire, field: TransactionAuthFieldWire) {
@@ -86,7 +86,7 @@ describe('membership', () => {
   test('does not apply to a single-sig request', async () => {
     const transaction = await buildVaultTransfer();
     expect(
-      analyseVaultSigner({ transaction, expectedSender: { kind: 'single-sig' }, sender: '' })
+      readVaultSigner({ transaction, expectedSender: { kind: 'single-sig' }, sender: '' }).analysis
     ).toEqual({
       membership: 'not-applicable',
       signatures: null,
@@ -298,7 +298,7 @@ describe('repeated keys', () => {
   test('flags repeated keys carried by the transaction when no policy is saved', async () => {
     const transaction = await buildVaultTransfer(repeatedKeys);
     repeatedKeys.forEach(key => transaction.appendPubkey(key));
-    const analysis = analyseVaultSigner({
+    const { analysis } = readVaultSigner({
       transaction,
       expectedSender: { kind: 'vault', address: repeatedAddress, signerPublicKey: secondKey },
       sender: repeatedAddress,

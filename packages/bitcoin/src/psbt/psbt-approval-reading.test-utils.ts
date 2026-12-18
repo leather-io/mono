@@ -363,7 +363,6 @@ export function psbtDrafts(sighashTypes = usualSighashTypes) {
         [1, 'mainnet']
       ),
       requestedAccount: weighted([18, undefined], [1, 0], [1, 1]),
-      descriptor: weighted([20, undefined], [1, 'wsh(pk(x))']),
     }),
     hasExtraWalletData: fc.boolean(),
   });
@@ -376,7 +375,6 @@ export const plainSetting: CaseDraft['setting'] = {
   selectedNetwork: 'testnet',
   requestedNetwork: undefined,
   requestedAccount: undefined,
-  descriptor: undefined,
 };
 
 export type CaseDraft =
@@ -604,7 +602,7 @@ export function buildCase(draft: CaseDraft, firstSalt = 0): GeneratedCase {
       signAtIndex,
       allowedSighash: draft.allowedSighash ?? [],
       broadcast: setting.broadcast,
-      requestedDescriptor: setting.descriptor ?? null,
+      requestedDescriptor: null,
       requestedNetwork: setting.requestedNetwork ?? null,
       requestedAccount: setting.requestedAccount ?? null,
       signingAccount: { address: setting.address, index: 0, signer: setting.signer },
@@ -918,6 +916,7 @@ export function violations(view: SignatureView, candidate: Candidate) {
     const isShared = actual.kind === 'shared' || actual.kind === 'accountVerifyLeaf';
     const labels: Record<PsbtApprovalInputOwner, boolean> = {
       account: isAccount,
+      policy: false,
       shared: isShared,
       other: !isAccount && !isShared,
       unknown: true,
@@ -1127,7 +1126,6 @@ export function expectedOutcome(generated: GeneratedCase) {
   if (selectedNetwork !== 'testnet' || asksOtherNetwork) blocks.add('network-mismatch');
   const asksOtherAccount = requestedAccount !== undefined && requestedAccount !== 0;
   if (asksOtherAccount || setting.address === otherAddress) blocks.add('account-mismatch');
-  if (setting.descriptor !== undefined) blocks.add('descriptor-signing-unsupported');
   const signsEmptyDataAlone = planned.some(
     ({ sighash, index }) => outputModeOf(sighash) === sameIndexOutput && isEmptyData(outputs[index])
   );

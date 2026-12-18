@@ -70,7 +70,7 @@ export function toApprovalInputs(reading: PsbtApprovalReading) {
           }
         : null,
       owner: fact.owner,
-      spend: toSpend(input.accountMatch),
+      spend: fact.isPolicy ? { kind: 'policy' } : toSpend(input.accountMatch),
       signing: plannedInput
         ? { status: 'will-sign', sighash: getSighashName(plannedInput.sighash) }
         : { status: 'will-not-sign' },

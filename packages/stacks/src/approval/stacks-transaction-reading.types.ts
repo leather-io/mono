@@ -166,6 +166,12 @@ export type StacksVaultSignatures =
   | { status: 'known'; required: number; present: number; signerHasSigned: boolean }
   | { status: 'unknown'; required: number };
 
+export interface StacksVaultSigner {
+  publicKey: string;
+  isAccount: boolean;
+  hasSigned: boolean;
+}
+
 export interface StacksSignable {
   serializedTransaction: string;
   txid: string;
@@ -213,6 +219,7 @@ export interface StacksTransactionReading {
   isMultiSigSender: boolean;
   signerMembership: StacksSignerMembership;
   vaultSignatures: StacksVaultSignatures | null;
+  vaultSigners: StacksVaultSigner[] | null;
   payload: StacksApprovalPayload;
   transfers: StacksApprovalTransfer[];
   postConditionMode: StacksPostConditionLevel;

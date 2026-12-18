@@ -110,6 +110,7 @@ export type {
   StacksTransactionApproval,
   StacksTransactionApprovalContext,
   StacksTransactionApprovalResult,
+  StacksTransactionView,
 } from './approval/stacks/stacks-transaction-approval.types';
 export { createStacksTransactionApproval } from './approval/stacks/stacks-transaction-approval';
 export type {
@@ -122,6 +123,8 @@ export type {
   BitcoinApprovalLeaf,
   BitcoinApprovalLockTime,
   BitcoinApprovalOutput,
+  BitcoinApprovalPolicy,
+  BitcoinApprovalPolicySigner,
   BitcoinApprovalPrevout,
   BitcoinApprovalOutputCommitment,
   BitcoinApprovalOutputOwner,
@@ -137,5 +140,90 @@ export type {
   BitcoinPsbtApprovalFailure,
   BitcoinPsbtApprovalResult,
   BitcoinPsbtSignable,
+  BitcoinSavedPolicy,
 } from './approval/bitcoin/bitcoin-psbt-approval.types';
 export { createBitcoinPsbtApproval } from './approval/bitcoin/bitcoin-psbt-approval';
+export type { ApprovalText } from './approval/approval-text';
+export type {
+  StacksApprovalMessage,
+  StacksApprovalMessageDomain,
+  StacksMessageApproval,
+  StacksMessageApprovalContext,
+  StacksMessageApprovalFailure,
+  StacksMessageApprovalResult,
+  StacksMessageBlockReason,
+  StacksMessageSignable,
+  StacksMessageWarningReason,
+} from './approval/stacks/stacks-message-approval.types';
+export {
+  createStacksMessageApproval,
+  createStacksStructuredMessageApproval,
+} from './approval/stacks/stacks-message-approval';
+export type {
+  BitcoinMessageApproval,
+  BitcoinMessageApprovalContext,
+  BitcoinMessageApprovalFailure,
+  BitcoinMessageApprovalResult,
+  BitcoinMessageBlockReason,
+  BitcoinMessagePaymentType,
+  BitcoinMessageSignable,
+  BitcoinMessageWarningReason,
+} from './approval/bitcoin/bitcoin-message-approval.types';
+export { createBitcoinMessageApproval } from './approval/bitcoin/bitcoin-message-approval';
+export type {
+  ConnectAddress,
+  ConnectApproval,
+  ConnectApprovalContext,
+  ConnectApprovalFailure,
+  ConnectApprovalResult,
+  ConnectBitcoinKey,
+  ConnectBlockReason,
+  ConnectChain,
+  ConnectMethod,
+  ConnectPolicyAccount,
+  ConnectSignable,
+  ConnectWarningReason,
+} from './approval/connect-approval.types';
+export { createConnectApproval } from './approval/connect-approval';
+export type {
+  AddAccountApprovalFailure,
+  AddAccountBlockReason,
+  AddAccountMode,
+  AddAccountSavedPolicy,
+  AddAccountSigner,
+  AddAccountWarningReason,
+  BitcoinAddAccountApproval,
+  BitcoinAddAccountApprovalResult,
+  BitcoinAddAccountContext,
+  BitcoinAddAccountSignable,
+  BitcoinPolicyRecord,
+  StacksAddAccountApproval,
+  StacksAddAccountApprovalResult,
+  StacksAddAccountContext,
+  StacksAddAccountSignable,
+  StacksPolicyRecord,
+} from './approval/add-account-approval.types';
+export {
+  createBitcoinAddAccountApproval,
+  createStacksAddAccountApproval,
+} from './approval/add-account-approval';
+export type {
+  BitcoinProposalApproval,
+  BitcoinProposalApprovalContext,
+  BitcoinProposalApprovalResult,
+  BitcoinProposalBlockReason,
+  BitcoinProposalOutput,
+  BitcoinProposalSignable,
+  BitcoinProposalWarningReason,
+} from './approval/bitcoin/bitcoin-proposal-approval.types';
+export { createBitcoinProposalApproval } from './approval/bitcoin/bitcoin-proposal-approval';
+export type {
+  StacksProposalApproval,
+  StacksProposalApprovalContext,
+  StacksProposalApprovalFailure,
+  StacksProposalApprovalResult,
+  StacksProposalBlockReason,
+  StacksProposalSignable,
+  StacksProposalWarningReason,
+} from './approval/stacks/stacks-proposal-approval.types';
+export { createStacksProposalApproval } from './approval/stacks/stacks-proposal-approval';

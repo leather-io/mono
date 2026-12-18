@@ -44,7 +44,7 @@ export function createToSpendTx(
   return { virtualToSpend, script };
 }
 
-function createToSignTx(
+export function createToSignTx(
   toSpendTx: bitcoin.Transaction,
   script: Uint8Array,
   network: BitcoinNetworkModes

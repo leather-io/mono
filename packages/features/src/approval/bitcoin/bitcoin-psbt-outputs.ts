@@ -1,5 +1,6 @@
 import {
   type PsbtApprovalBinding,
+  type PsbtApprovalOutputReading,
   type PsbtApprovalReading,
   commitsToAllOutputs,
   commitsToSameIndexOutput,
@@ -25,17 +26,25 @@ function getOutputCommitments(binding: PsbtApprovalBinding, outputCount: number)
   });
 }
 
+function getOutputOwner(
+  output: PsbtApprovalOutputReading,
+  policyScriptHex: string | null
+): BitcoinApprovalOutput['owner'] {
+  if (output.scriptHex === policyScriptHex) return 'policy';
+  return output.accountScript === 'native-segwit' || output.accountScript === 'taproot'
+    ? 'account'
+    : 'other';
+}
+
 export function toApprovalOutputs(reading: PsbtApprovalReading) {
+  const policyScriptHex = reading.policy?.scriptHex ?? null;
   const commitments = getOutputCommitments(reading.binding, reading.outputs.length);
   return reading.outputs.map(
     (output, index): BitcoinApprovalOutput => ({
       index,
       script: toBitcoinApprovalScript(output.destination, output.scriptHex),
       amount: output.amount,
-      owner:
-        output.accountScript === 'native-segwit' || output.accountScript === 'taproot'
-          ? 'account'
-          : 'other',
+      owner: getOutputOwner(output, policyScriptHex),
       commitment: commitments[index] ?? 'none',
     })
   );

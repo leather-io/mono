@@ -3,6 +3,7 @@ import { unique } from 'remeda';
 import { bitcoinNetworkModeToCoreNetworkMode } from '../utils/bitcoin.utils';
 import type { InputFacts } from './psbt-approval-input-facts';
 import { type SigningPlan, type UnsignableInput, toSpend } from './psbt-approval-plan';
+import type { PolicyRequest } from './psbt-approval-policy-plan';
 import type {
   PsbtApprovalCaution,
   PsbtApprovalFacts,
@@ -11,28 +12,45 @@ import type {
   PsbtApprovalRefusal,
 } from './psbt-approval-reading.types';
 import {
+  commitsToAllOutputs,
   commitsToSameIndexOutput,
   getSighashBlockReasons,
+  getSighashName,
   getSighashWarningReasons,
 } from './psbt-approval-sighash';
 import { toOutpointKey } from './psbt-approval-wallet-utxos';
 
 const emptyOpReturnScript = '6a';
 
+function getCosignerSighashTypes(policyRequest: PolicyRequest | null) {
+  return policyRequest?.use?.policy.inputs.flatMap(input => input.otherSighashTypes) ?? [];
+}
+
 interface CautionArgs {
   reading: PsbtApprovalFacts;
   planned: PsbtApprovalPlannedInput[];
   isAccountUnknown: boolean;
   hasSharedPlan: boolean;
+  policyRequest: PolicyRequest | null;
 }
 
-export function getCautions({ reading, planned, isAccountUnknown, hasSharedPlan }: CautionArgs) {
-  const cautions = new Set<PsbtApprovalCaution>();
+export function getCautions({
+  reading,
+  planned,
+  isAccountUnknown,
+  hasSharedPlan,
+  policyRequest,
+}: CautionArgs) {
+  const cautions = new Set<PsbtApprovalCaution>(
+    getCosignerSighashTypes(policyRequest).flatMap(getSighashWarningReasons)
+  );
   planned.forEach(input =>
     getSighashWarningReasons(input.sighash).forEach(reason => cautions.add(reason))
   );
   if (isAccountUnknown) cautions.add('unverified-amount');
   if (hasSharedPlan) cautions.add('shared-input-signature');
+  if (policyRequest?.use?.policy.trust.status === 'unverified')
+    cautions.add('vault-signer-unverified');
   if (planned.some(input => input.spend.kind === 'taproot' && input.spend.leaves.length > 0))
     cautions.add('taproot-script-path');
   if (planned.some(input => input.spend.kind === 'taproot' && input.spend.keyPath === 'tweaked'))
@@ -52,6 +70,7 @@ interface RefusalArgs {
   plan: SigningPlan;
   facts: InputFacts[];
   fee: bigint | null;
+  policyRequest: PolicyRequest | null;
 }
 
 function hasUnsignable(plan: SigningPlan, reason: UnsignableInput) {
@@ -94,11 +113,13 @@ function hasInvalidPreviousTransaction({ reading }: RefusalArgs) {
   return reading.inputs.some(input => input.prevout?.matchesOutpoint === false);
 }
 
-function isUnprovenAccountInput({ reading, walletMatch, isProven }: InputFacts) {
+function isUnprovenAccountInput({ reading, walletMatch, isProven, isPolicy }: InputFacts) {
   if (isProven || walletMatch.kind === 'mismatch') return false;
   if (reading.prevout?.matchesOutpoint === false) return false;
   return (
-    toSpend(reading.accountMatch) !== null || reading.prevout?.accountScript === 'nested-segwit'
+    toSpend(reading.accountMatch) !== null ||
+    reading.prevout?.accountScript === 'nested-segwit' ||
+    isPolicy
   );
 }
 
@@ -106,19 +127,26 @@ function hasUnprovenAccountInput({ facts }: RefusalArgs) {
   return facts.some(isUnprovenAccountInput);
 }
 
-function hasInconsistentScripts({ reading }: RefusalArgs) {
-  return reading.inputs.some(input => !input.hasConsistentScripts);
+function hasInconsistentScripts({ reading, policyRequest }: RefusalArgs) {
+  return (
+    reading.inputs.some(input => !input.hasConsistentScripts) ||
+    policyRequest?.use?.policy.inputs.some(input => input.hasOtherWitnessScript) === true
+  );
 }
 
 function hasInconsistentTaprootData({ reading }: RefusalArgs) {
   return reading.inputs.some(input => input.accountMatch.kind === 'inconsistent');
 }
 
-function isNetworkMismatch({ context }: RefusalArgs) {
+function isNetworkMismatch({ context, policyRequest }: RefusalArgs) {
   const accountNetworkMode = bitcoinNetworkModeToCoreNetworkMode(context.bitcoinNetwork);
   const isRequestedNetworkDifferent =
     context.requestedNetwork !== null && context.requestedNetwork !== context.network.id;
-  return accountNetworkMode !== context.network.mode || isRequestedNetworkDifferent;
+  return (
+    accountNetworkMode !== context.network.mode ||
+    isRequestedNetworkDifferent ||
+    policyRequest?.refusal === 'network-mismatch'
+  );
 }
 
 function isAccountMismatch({ reading, context }: RefusalArgs) {
@@ -129,8 +157,29 @@ function isAccountMismatch({ reading, context }: RefusalArgs) {
   return isRequestedAccountDifferent || (address !== nativeSegwit && address !== taproot);
 }
 
-function asksDescriptorSigning({ context }: RefusalArgs) {
-  return context.requestedDescriptor !== null;
+function asksUnsupportedDescriptor({ policyRequest }: RefusalArgs) {
+  return policyRequest?.refusal === 'descriptor-signing-unsupported';
+}
+
+function isSignerNotInVault({ policyRequest }: RefusalArgs) {
+  return policyRequest?.refusal === 'signer-not-in-vault';
+}
+
+function hasSignatureOutsideVault({ policyRequest }: RefusalArgs) {
+  return policyRequest?.use?.policy.inputs.some(input => input.hasSignatureOutsidePolicy) === true;
+}
+
+function hasSignerAlreadySigned({ policyRequest }: RefusalArgs) {
+  const use = policyRequest?.use;
+  return use !== null && use !== undefined && use.targets.length > 0 && use.indexes.length === 0;
+}
+
+function commitsToNoOutput(sighash: number) {
+  return !commitsToAllOutputs(sighash) && !commitsToSameIndexOutput(sighash);
+}
+
+function hasCosignerSighashNone({ policyRequest }: RefusalArgs) {
+  return getCosignerSighashTypes(policyRequest).some(commitsToNoOutput);
 }
 
 function isEmptyOpReturn(output: PsbtApprovalFacts['outputs'][number] | undefined) {
@@ -147,8 +196,10 @@ function isMessageSigningTransaction({ reading, plan }: RefusalArgs) {
   return isMessageShape || signsEmptyOpReturnAlone;
 }
 
-function hasNothingToSign({ plan }: RefusalArgs) {
-  return plan.planned.length === 0 && !hasUnsignable(plan, 'data-missing');
+function hasNothingToSign({ plan, policyRequest }: RefusalArgs) {
+  if (hasUnsignable(plan, 'data-missing')) return false;
+  if (policyRequest) return policyRequest.use?.targets.length === 0;
+  return plan.planned.length === 0;
 }
 
 function isLedgerUnsupportedSpend({ context, plan }: RefusalArgs) {
@@ -164,7 +215,8 @@ function outputsExceedInputs({ fee }: RefusalArgs) {
   return fee !== null && fee < 0n;
 }
 
-function isBroadcastIncomplete({ reading, context, plan }: RefusalArgs) {
+function isBroadcastIncomplete({ reading, context, plan, policyRequest }: RefusalArgs) {
+  if (policyRequest) return false;
   const plannedIndexes = new Set(plan.planned.map(input => input.index));
   const hasUnsignedOtherInput = reading.inputs.some(
     (input, index) => !plannedIndexes.has(index) && input.status === 'unsigned'
@@ -185,8 +237,12 @@ const refusalChecks: [PsbtApprovalRefusal, (args: RefusalArgs) => boolean][] = [
   ['inconsistent-taproot-data', hasInconsistentTaprootData],
   ['network-mismatch', isNetworkMismatch],
   ['account-mismatch', isAccountMismatch],
-  ['descriptor-signing-unsupported', asksDescriptorSigning],
+  ['descriptor-signing-unsupported', asksUnsupportedDescriptor],
+  ['signer-not-in-vault', isSignerNotInVault],
+  ['signature-outside-vault', hasSignatureOutsideVault],
+  ['sighash-none', hasCosignerSighashNone],
   ['message-signing-transaction', isMessageSigningTransaction],
+  ['signer-already-signed', hasSignerAlreadySigned],
   ['nothing-to-sign', hasNothingToSign],
   ['ledger-unsupported-spend', isLedgerUnsupportedSpend],
   ['outputs-exceed-inputs', outputsExceedInputs],
@@ -196,14 +252,17 @@ const refusalChecks: [PsbtApprovalRefusal, (args: RefusalArgs) => boolean][] = [
 function getPlannedSighashRefusals(
   input: PsbtApprovalPlannedInput,
   { reading, context }: RefusalArgs
-) {
-  return getSighashBlockReasons({
+): PsbtApprovalRefusal[] {
+  const refusals = getSighashBlockReasons({
     sighash: input.sighash,
     isTaproot: input.spend.kind === 'taproot',
     inputIndex: input.index,
     outputCount: reading.outputs.length,
     allowedSighash: context.allowedSighash,
   });
+  const isOtherPolicySighash =
+    input.spend.kind === 'policy' && getSighashName(input.sighash) !== 'all';
+  return isOtherPolicySighash && refusals.length === 0 ? ['disallowed-sighash'] : refusals;
 }
 
 export function getRefusals(args: RefusalArgs): PsbtApprovalRefusal[] {

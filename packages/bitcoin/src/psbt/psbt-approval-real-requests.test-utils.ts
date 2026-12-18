@@ -604,7 +604,11 @@ export function buildMultisigVaultSpendRequest(): RealRequest {
   });
   return {
     psbt: psbt.toBuffer(),
-    context: { ...walletContext, requestedDescriptor: descriptor },
+    context: {
+      ...walletContext,
+      requestedDescriptor: descriptor,
+      accountExtendedKey: root.derive("m/84'/0'/0'").publicExtendedKey,
+    },
     previousTransactions: [coin.raw],
   };
 }

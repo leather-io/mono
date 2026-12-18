@@ -46,15 +46,17 @@ export interface ApprovalFindings<TModel extends ApprovalModelTypes> {
   ): TModel['approval'];
 }
 
-type ApprovalDerivation<TModel extends ApprovalModelTypes> =
+export type ApprovalDerivation<TModel extends ApprovalModelTypes> =
   | { ok: true; findings: ApprovalFindings<TModel> }
   | { ok: false; reason: TModel['failure'] };
 
 function copyRequester(requester: ApprovalRequester): ApprovalRequester {
   if (requester.source === 'internal') return { source: 'internal' };
   const { origin, frameOrigin, connection } = requester;
-  if (frameOrigin === undefined) return { source: 'external', origin, connection };
-  return { source: 'external', origin, frameOrigin, connection };
+  const copy: ApprovalRequester = { source: 'external', origin, connection };
+  if (frameOrigin !== undefined) copy.frameOrigin = frameOrigin;
+  if (requester.flagged === true) copy.flagged = true;
+  return copy;
 }
 
 function copyContext({
@@ -84,10 +86,17 @@ function toSignableState<
   return { ...state, signable };
 }
 
+interface ApprovalFlowOptions {
+  needsConnection: boolean;
+}
+
+const defaultFlowOptions: ApprovalFlowOptions = { needsConnection: true };
+
 export function createApproval<TModel extends ApprovalModelTypes>(
   context: TModel['context'],
   copyExtras: (context: TModel['context']) => TModel['extras'],
-  derive: (shown: ApprovalShownContext<TModel>) => ApprovalDerivation<TModel>
+  derive: (shown: ApprovalShownContext<TModel>) => ApprovalDerivation<TModel>,
+  { needsConnection }: ApprovalFlowOptions = defaultFlowOptions
 ): ApprovalResult<TModel['approval'], TModel['failure']> {
   try {
     const base = copyContext(context);
@@ -98,7 +107,10 @@ export function createApproval<TModel extends ApprovalModelTypes>(
     const requester = toApprovalRequesterView(base.requester);
     const state = toSignableState(
       resolveApprovalState({
-        blockReasons: [...findings.blockReasons, ...getRequesterBlockReasons(requester)],
+        blockReasons: [
+          ...findings.blockReasons,
+          ...getRequesterBlockReasons(requester, needsConnection),
+        ],
         warningReasons: [...getRequesterWarningReasons(requester), ...findings.warningReasons],
         noteReasons: [],
         signable: findings.signable,

@@ -158,6 +158,12 @@ describe('failures', () => {
     ).toEqual('invalid-account-key');
   });
 
+  test('fails with a descriptor when the wallet gives no extended key', () => {
+    expect(failure(simplePayment, { ...context, requestedDescriptor: 'wsh(pk(x))' })).toEqual(
+      'missing-account-extended-key'
+    );
+  });
+
   test('fails without throwing when the context cannot be read', () => {
     const unreadable: PsbtApprovalReadingContext = {
       ...context,
@@ -180,6 +186,8 @@ describe('generated psbts', () => {
     'invalid-previous-transactions': true,
     'empty-transaction': true,
     'invalid-amount': true,
+    'invalid-saved-policy': true,
+    'missing-account-extended-key': true,
     'internal-error': false,
   };
 

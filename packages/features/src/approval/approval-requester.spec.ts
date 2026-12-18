@@ -69,6 +69,19 @@ describe(getRequesterBlockReasons.name, () => {
     });
     expect(getRequesterBlockReasons(requester)).toEqual(['requester-not-connected']);
   });
+
+  test('lets a request that asks to connect skip only the connection check', () => {
+    const requester = toApprovalRequesterView({
+      source: 'external',
+      origin: 'data:text/html,hi',
+      connection: 'not-connected',
+      flagged: true,
+    });
+    expect(getRequesterBlockReasons(requester, false)).toEqual([
+      'invalid-requester-origin',
+      'flagged-requester',
+    ]);
+  });
 });
 
 describe(getRequesterWarningReasons.name, () => {
@@ -110,5 +123,32 @@ describe(getRequesterWarningReasons.name, () => {
     expect(
       getRequesterWarningReasons(view('https://app.example.com', 'javascript:alert(1)'))
     ).toEqual([]);
+  });
+});
+
+describe('a flagged requester', () => {
+  test('is blocked ahead of the connection check', () => {
+    const requester = toApprovalRequesterView({
+      source: 'external',
+      origin: 'https://app.example.com',
+      connection: 'not-connected',
+      flagged: true,
+    });
+    expect(requester).toMatchObject({ flagged: true });
+    expect(getRequesterBlockReasons(requester)).toEqual([
+      'flagged-requester',
+      'requester-not-connected',
+    ]);
+  });
+
+  test('is not blocked when the wallet says it is not flagged', () => {
+    const requester = toApprovalRequesterView({
+      source: 'external',
+      origin: 'https://app.example.com',
+      connection: 'connected',
+      flagged: false,
+    });
+    expect('flagged' in requester).toEqual(false);
+    expect(getRequesterBlockReasons(requester)).toEqual([]);
   });
 });
