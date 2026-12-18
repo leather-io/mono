@@ -1,0 +1,58 @@
+name: tmp-check-chrome-oauth
+
+on:
+  push:
+    branches:
+      - chore/check-chrome-oauth
+
+permissions: {}
+
+jobs:
+  repo-secrets:
+    runs-on: ubuntu-latest
+    steps:
+      - name: exchange-refresh-token
+        env:
+          CLIENT_ID: ${{ secrets.CHROME_CLIENT_ID }}
+          CLIENT_SECRET: ${{ secrets.CHROME_CLIENT_SECRET }}
+          REFRESH_TOKEN: ${{ secrets.CHROME_REFRESH_TOKEN }}
+        run: |
+          set -eu
+          for name in CLIENT_ID CLIENT_SECRET REFRESH_TOKEN; do
+            if [ -z "${!name}" ]; then echo "$name is empty"; fi
+          done
+          body="$RUNNER_TEMP/body.json"
+          status=$(curl -sS -o "$body" -w '%{http_code}' https://oauth2.googleapis.com/token \
+            --data-urlencode "client_id=${CLIENT_ID}" \
+            --data-urlencode "client_secret=${CLIENT_SECRET}" \
+            --data-urlencode "refresh_token=${REFRESH_TOKEN}" \
+            --data-urlencode "grant_type=refresh_token")
+          echo "http=${status}"
+          echo "error=$(jq -r '.error // "none"' "$body")"
+          echo "description=$(jq -r '.error_description // "none"' "$body")"
+          echo "scope=$(jq -r '.scope // "none"' "$body")"
+          rm -f "$body"
+
+  environment-client:
+    runs-on: ubuntu-latest
+    environment: extension:production
+    steps:
+      - name: probe-client-credentials
+        env:
+          CLIENT_ID: ${{ secrets.CHROME_CLIENT_ID }}
+          CLIENT_SECRET: ${{ secrets.CHROME_CLIENT_SECRET }}
+        run: |
+          set -eu
+          for name in CLIENT_ID CLIENT_SECRET; do
+            if [ -z "${!name}" ]; then echo "$name is empty"; fi
+          done
+          body="$RUNNER_TEMP/body.json"
+          status=$(curl -sS -o "$body" -w '%{http_code}' https://oauth2.googleapis.com/token \
+            --data-urlencode "client_id=${CLIENT_ID}" \
+            --data-urlencode "client_secret=${CLIENT_SECRET}" \
+            --data-urlencode "refresh_token=not-a-real-token" \
+            --data-urlencode "grant_type=refresh_token")
+          echo "http=${status}"
+          echo "error=$(jq -r '.error // "none"' "$body")"
+          echo "description=$(jq -r '.error_description // "none"' "$body")"
+          rm -f "$body"
