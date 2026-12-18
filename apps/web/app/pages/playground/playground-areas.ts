@@ -18,13 +18,7 @@
 // Extension UI is browser-renderable web tech, so it can plausibly get
 // playground areas later; mobile (Expo/React Native) can't render here and is
 // deliberately absent.
-export const playgroundSections = [
-  { id: 'multisig', label: 'Multisig' },
-  { id: 'web-app', label: 'Web App' },
-  { id: 'extension', label: 'Extension' },
-] as const;
-
-export type PlaygroundSectionId = (typeof playgroundSections)[number]['id'];
+type PlaygroundSectionId = 'multisig' | 'web-app' | 'extension';
 
 export interface PlaygroundArea {
   slug: string;
@@ -50,6 +44,15 @@ export const playgroundAreas: PlaygroundArea[] = [
     description: 'Complete fixture-only receive flow using the Leather Design Toolkit.',
     status: 'living',
     section: 'extension',
+  },
+  {
+    slug: 'sent-summary',
+    title: 'Send flow and transaction details',
+    description:
+      'The extension’s in-wallet send, walkable from Home to Done for STX and BTC. F is the chosen direction: Review turns into transaction details in place on Confirm, with a status banner under the amount, and the same screen opens from Activity and token details. D is its plain-row sibling. Today, D and the earlier explorations (A, B, C and E) are kept under Other explorations.',
+    status: 'exploration',
+    section: 'extension',
+    issue: 3052,
   },
   {
     slug: 'staking-acknowledgment',

@@ -4,11 +4,11 @@ import { Box, Flex, Stack, styled } from 'leather-styles/jsx';
 
 import { ChevronLeftIcon, ChevronRightIcon, Pressable } from '@leather.io/ui';
 
-import { dockClearance } from '../../components/playground-dock';
 import { ClickThrough } from './click-through';
 import {
   type ExplorationConfig,
   type FlowTransition,
+  type PrototypeStart,
   type ScreenProps,
   compareFlowId,
   conceptIds,
@@ -16,9 +16,19 @@ import {
   screenJob,
   todayCuts,
   todayKept,
+  variantDefaultScreen,
   variantFlow,
+  variantModes,
+  variantNavigation,
   variantTitle,
 } from './exploration-config';
+import {
+  type ModeId,
+  type PrototypeLink,
+  findFlow,
+  focusedScreen,
+  modeHref,
+} from './exploration-modes';
 import { DeviceFrame, frameIds, frameLayout, frameSizeIds, frameSizes, themeIds } from './frame';
 import { InfoRail } from './info-rail';
 import { LightboxProvider } from './lightbox';
@@ -30,9 +40,11 @@ import {
   hasToday,
   isToday,
 } from './navigator-rail';
+import { PrototypeMode } from './prototype-mode';
 import { Kbd, plainPressable, useRailOpen } from './rail';
 import { ScaleToFit } from './scale-to-fit';
 import { CanvasBoundary, ScreenBoundary } from './screen-boundary';
+import { ScreensGrid } from './screens-mode';
 import {
   type TodayCoverage,
   TodayFrame,
@@ -64,17 +76,82 @@ function FramedScreen<V extends string, S extends string>({
   params,
   screen,
   onNavigate,
-}: CanvasProps<V, S> & { screen: S; onNavigate?(screen: string): void }) {
+  run,
+  link,
+}: CanvasProps<V, S> & {
+  screen: S;
+  onNavigate?(screen: string): void;
+  run?: PrototypeRun;
+  link?: PrototypeLink;
+}) {
   const Screen: ComponentType<ScreenProps> = config.variants[params.variant].module.screens[screen];
   return (
     <DeviceFrame frame={params.frame} theme={params.theme} variant={params.variant} screen={screen}>
       <ScreenBoundary
-        key={`${params.variant}-${screen}`}
+        key={`${params.variant}-${screen}-${run?.count ?? 0}`}
         label={viewLabel(config, params.variant, screen)}
       >
-        <Screen frame={frameLayout(params.frame)} theme={params.theme} onNavigate={onNavigate} />
+        <Screen
+          frame={frameLayout(params.frame)}
+          theme={params.theme}
+          onNavigate={onNavigate}
+          start={run?.start}
+          prototype={link}
+        />
       </ScreenBoundary>
     </DeviceFrame>
+  );
+}
+
+interface PrototypeRun {
+  start: string | undefined;
+  count: number;
+}
+
+interface PrototypeControlsProps {
+  starts: PrototypeStart[];
+  onStart(start: string | undefined): void;
+}
+
+function PrototypeControls({ starts, onStart }: PrototypeControlsProps) {
+  const controls = [{ id: undefined, label: 'Restart' }, ...starts];
+  return (
+    <Flex
+      gap="space.02"
+      flexWrap="wrap"
+      alignItems="center"
+      flex="1"
+      minWidth={0}
+      data-prototype-controls
+    >
+      <styled.span textStyle="caption.02" color="ink.text-subdued">
+        Prototype
+      </styled.span>
+      {controls.map(control => (
+        <Pressable
+          {...plainPressable}
+          key={control.label}
+          type="button"
+          width="auto"
+          onClick={() => onStart(control.id)}
+          data-prototype-start={control.id ?? 'restart'}
+          px="space.03"
+          py="space.01"
+          borderWidth={1}
+          borderStyle="solid"
+          borderColor="ink.border-default"
+          borderRadius="round"
+          bg="ink.background-primary"
+          cursor="pointer"
+          _hover={{ bg: 'ink.component-background-hover' }}
+          _focusVisible={{ outline: 'focus', outlineOffset: '2px' }}
+        >
+          <styled.span textStyle="label.03" color="ink.text-primary">
+            {control.label}
+          </styled.span>
+        </Pressable>
+      ))}
+    </Flex>
   );
 }
 
@@ -138,9 +215,22 @@ function NavButton({ onClick, disabled, label, shortcut, children }: NavButtonPr
   );
 }
 
-function StepNav({ onPrevious, onNext }: { onPrevious?(): void; onNext?(): void }) {
+interface StepNavProps {
+  onPrevious?(): void;
+  onNext?(): void;
+  leading?: ReactNode;
+}
+
+function StepNav({ onPrevious, onNext, leading }: StepNavProps) {
   return (
-    <Flex justifyContent="flex-end" gap="space.02" width="100%" flexShrink={0}>
+    <Flex
+      justifyContent="flex-end"
+      alignItems="flex-start"
+      gap="space.02"
+      width="100%"
+      flexShrink={0}
+    >
+      {leading}
       <NavButton onClick={onPrevious} disabled={!onPrevious} label="Previous screen" shortcut="←">
         <ChevronLeftIcon variant="small" />
       </NavButton>
@@ -237,9 +327,16 @@ function SingleLayout({
   );
 }
 
+interface ScreenFocus<S extends string> {
+  header: ReactNode;
+  previous: S | undefined;
+  next: S | undefined;
+}
+
 interface SingleScreenProps<V extends string, S extends string> extends CanvasProps<V, S> {
   showHotspots: boolean;
   onGo(screen: S): void;
+  focus?: ScreenFocus<S>;
 }
 
 function SingleScreen<V extends string, S extends string>({
@@ -247,6 +344,7 @@ function SingleScreen<V extends string, S extends string>({
   params,
   showHotspots,
   onGo,
+  focus,
 }: SingleScreenProps<V, S>) {
   const size = frameSizes[params.frame];
   const flow = variantFlow(config, params.variant);
@@ -261,8 +359,20 @@ function SingleScreen<V extends string, S extends string>({
       current.size === next.size && [...next].every(item => current.has(item)) ? current : next
     );
   }, []);
-  const previous = index > 0 ? flow.order[index - 1] : undefined;
-  const next = index >= 0 && index < flow.order.length - 1 ? flow.order[index + 1] : undefined;
+  const flowPrevious = index > 0 ? flow.order[index - 1] : undefined;
+  const flowNext = index >= 0 && index < flow.order.length - 1 ? flow.order[index + 1] : undefined;
+  const previous = focus ? focus.previous : flowPrevious;
+  const next = focus ? focus.next : flowNext;
+  const prototype = config.screens[params.screen].prototype;
+  const starts = prototype?.starts ?? [];
+  const controls =
+    prototype && (!focus || starts.length > 0) ? (
+      <PrototypeControls
+        starts={starts}
+        onStart={start => setRun(current => ({ start, count: current.count + 1 }))}
+      />
+    ) : undefined;
+  const [run, setRun] = useState<PrototypeRun>({ start: undefined, count: 0 });
 
   return (
     <SingleLayout
@@ -270,6 +380,16 @@ function SingleScreen<V extends string, S extends string>({
         <StepNav
           onPrevious={previous ? () => onGo(previous) : undefined}
           onNext={next ? () => onGo(next) : undefined}
+          leading={
+            focus ? (
+              <>
+                {focus.header}
+                {controls}
+              </>
+            ) : (
+              controls
+            )
+          }
         />
       }
       stage={
@@ -288,6 +408,7 @@ function SingleScreen<V extends string, S extends string>({
                 config={config}
                 params={params}
                 screen={params.screen}
+                run={run}
                 onNavigate={to => {
                   const target = config.screenIds.find(id => id === to);
                   if (target) onGo(target);
@@ -307,7 +428,25 @@ function SingleScreen<V extends string, S extends string>({
           ) : null}
         </Flex>
       }
-      footer={<FromHere transitions={outgoing} found={found} labelOf={labelOf} onNavigate={onGo} />}
+      footer={
+        <>
+          {prototype ? (
+            <styled.span
+              textStyle="caption.02"
+              color="ink.text-subdued"
+              textAlign="center"
+              maxWidth="72ch"
+              flexShrink={0}
+              data-prototype-note
+            >
+              {prototype.note ?? 'Prototype: click through inside the frame.'}
+            </styled.span>
+          ) : null}
+          {prototype && outgoing.length === 0 ? null : (
+            <FromHere transitions={outgoing} found={found} labelOf={labelOf} onNavigate={onGo} />
+          )}
+        </>
+      }
     />
   );
 }
@@ -554,13 +693,15 @@ function Overview<V extends string, S extends string>({
   onOpenSheet,
 }: SheetViewProps<V, S> & { onOpenSheet(variant: V): void }) {
   const recreated = recreatedToday(config);
+  const { featured, others } = variantNavigation(config);
+  const concepts = featured ? [featured, ...others] : others;
   return (
     <Stack gap="space.07" p="space.05">
       {hasToday(config) ? (
         <Stack as="section" gap="space.04" data-overview="today">
           <SheetHeading
             title="Today"
-            meta={recreated ? 'Recreated flow' : 'Screenshots'}
+            meta={recreated ? 'Current flow' : 'Screenshots'}
             onOpen={onOpenToday}
           />
           {recreated ? (
@@ -570,7 +711,7 @@ function Overview<V extends string, S extends string>({
           )}
         </Stack>
       ) : null}
-      {conceptIds(config).map((variant, index) => (
+      {concepts.map((variant, index) => (
         <Stack
           as="section"
           key={variant}
@@ -654,6 +795,8 @@ function canvasLabel<V extends string, S extends string>(
   if (params.overview) return 'All';
   if (params.actual) return 'Today';
   if (params.sheet) return `${viewLabel(config, params.variant)} · contact sheet`;
+  if (params.mode === 'prototype') return `${viewLabel(config, params.variant)} · Prototype`;
+  if (params.grid) return `${viewLabel(config, params.variant)} · Screens`;
   return viewLabel(config, params.variant, params.screen);
 }
 
@@ -689,6 +832,8 @@ export function ExplorationCanvas<V extends string, S extends string>({
   const [pinnedHotspots, setPinnedHotspots] = useState(false);
   const [heldHotspots, setHeldHotspots] = useState(false);
   const showHotspots = pinnedHotspots || heldHotspots;
+  const [flowRuns, setFlowRuns] = useState(0);
+  const [copy, setCopy] = useState('Copy link');
 
   const recreated = recreatedToday(config);
   const concepts = conceptIds(config);
@@ -696,6 +841,9 @@ export function ExplorationCanvas<V extends string, S extends string>({
   const flow = variantFlow(config, params.variant);
   const steps = todaySteps(config.today);
   const today = isToday(config, params);
+  const modes = params.mode ? variantModes(config, params.variant) : undefined;
+  const focus =
+    modes && !params.grid ? focusedScreen(modes, params.show, params.screen) : undefined;
 
   useEffect(() => {
     if (!hasToday(config) && params.actual) {
@@ -706,25 +854,59 @@ export function ExplorationCanvas<V extends string, S extends string>({
       update({ actual: true, variant: concepts[0] });
   });
 
+  async function copyLink() {
+    try {
+      await navigator.clipboard.writeText(window.location.href);
+      setCopy('Copied');
+    } catch {
+      setCopy('Copy failed');
+    }
+    window.setTimeout(() => setCopy('Copy link'), 1800);
+  }
+
   function go(screen: S) {
-    update({ screen, sheet: false });
+    update({ screen, sheet: false, grid: false, mode: params.mode ? 'screens' : null });
   }
 
   function openScreen(variant: V, screen: S) {
-    update({ overview: false, actual: false, variant, screen, sheet: false });
+    update({ overview: false, actual: false, variant, screen, sheet: false, grid: false });
+  }
+
+  function selectMode(mode: ModeId) {
+    update({ mode, grid: true, flowStep: 0 });
   }
 
   function openStep(step: string) {
     update({ overview: false, actual: true, step, sheet: false });
   }
 
+  function screenIn(variant: V) {
+    if (variantFlow(config, variant).order.includes(params.screen)) return params.screen;
+    return variantDefaultScreen(config, variant);
+  }
+
   function selectToday(view?: Partial<ExplorationParams<V, S>>) {
-    if (recreated) update({ overview: false, actual: false, variant: recreated, ...view });
+    if (recreated)
+      update({
+        overview: false,
+        actual: false,
+        variant: recreated,
+        screen: screenIn(recreated),
+        ...view,
+      });
     else update({ overview: false, actual: true, ...view });
   }
 
   function selectVariant(variant: V, view?: Partial<ExplorationParams<V, S>>) {
-    update({ overview: false, actual: false, variant, ...view });
+    update({
+      overview: false,
+      actual: false,
+      variant,
+      screen: screenIn(variant),
+      mode: 'screens',
+      grid: true,
+      ...view,
+    });
   }
 
   function selectView(view: ViewId) {
@@ -744,6 +926,12 @@ export function ExplorationCanvas<V extends string, S extends string>({
       const entry = currentStep(steps, params.step);
       const next = steps[steps.indexOf(entry) + delta];
       if (next) update({ step: next.step.name, sheet: false });
+      return;
+    }
+    if (params.mode === 'prototype' || params.grid) return;
+    if (focus) {
+      const target = delta > 0 ? focus.next : focus.previous;
+      if (target) go(target);
       return;
     }
     const next = flow.order[flow.order.indexOf(params.screen) + delta];
@@ -775,11 +963,13 @@ export function ExplorationCanvas<V extends string, S extends string>({
     else if (key === ']') moveVariant(1);
     else if (key === '[') moveVariant(-1);
     else if (key === 'o') selectView('overview');
+    else if (key === 's' && modes) selectMode('screens');
+    else if (key === 'p' && modes?.prototype) selectMode('prototype');
     else if (key === 's') selectView(view === 'single' ? 'sheet' : 'single');
     else if (key === 'c' && hasToday(config) && !params.actual && !params.overview)
       update({ compare: !params.compare });
     else if (key === 'd') update({ theme: cycle(themeIds, params.theme, 1) });
-    else if (key === 'f' && view === 'single')
+    else if (key === 'f' && view === 'single' && !params.grid)
       update({ frame: cycle(params.actual ? frameIds : frameSizeIds, params.frame, 1) });
     else if (key === '\\') setNavOpen(!navOpen);
     else if (key === 'i') setInfoOpen(!infoOpen);
@@ -805,7 +995,65 @@ export function ExplorationCanvas<V extends string, S extends string>({
     onOpenToday: () => selectToday({ sheet: true }),
   };
 
+  function modeCanvas() {
+    if (!modes) return null;
+    const flowChoice = findFlow(modes, params.flow);
+    const { search } = window.location;
+    if (params.mode === 'prototype' && modes.prototype && flowChoice)
+      return (
+        <PrototypeMode
+          key={flowRuns}
+          flow={flowChoice}
+          initialStep={params.flowStep}
+          flows={modes.prototype.flows}
+          today={
+            params.compare && hasToday(config) ? (
+              <TodayRail
+                today={config.today}
+                job={screenJob(config, params.variant, params.screen)}
+                notInToday={config.screens[params.screen].notInToday}
+                flowId={compareFlowId(config, params.variant)}
+                frame={frameLayout(params.frame)}
+                theme={params.theme}
+              />
+            ) : null
+          }
+          frameLabel={[
+            frameSizes[params.frame].label,
+            params.theme === 'dark' ? 'Dark' : 'Light',
+          ].join(' · ')}
+          onStep={flowStep => {
+            if (flowStep !== params.flowStep) update({ flowStep });
+          }}
+          renderFrame={(run, link) => (
+            <FramedScreen
+              config={config}
+              params={params}
+              screen={params.screen}
+              run={run}
+              link={link}
+            />
+          )}
+        />
+      );
+    return (
+      <ScreensGrid
+        config={config}
+        params={params}
+        modes={modes}
+        labelOf={screen => config.screens[screen].label}
+        hrefFor={screen =>
+          modeHref(search, { v: params.variant, mode: 'screens', screen, sheet: null })
+        }
+        onOpen={go}
+        onBack={() => update({ grid: true })}
+        onCompare={() => update({ compare: !params.compare })}
+      />
+    );
+  }
+
   function canvas() {
+    if (modes) return modeCanvas();
     if (params.overview)
       return (
         <Overview
@@ -850,15 +1098,12 @@ export function ExplorationCanvas<V extends string, S extends string>({
               onSelectScreen={go}
               onSelectStep={step => update({ step, sheet: false })}
               onSelectView={selectView}
+              onSelectMode={selectMode}
+              onSelectFlow={(flowId, flowStep = 0) => {
+                setFlowRuns(count => count + 1);
+                update({ mode: 'prototype', flow: flowId, flowStep });
+              }}
               onChange={update}
-            />
-          </CanvasBoundary>
-          <CanvasBoundary key={`info-${selection}`} label={`${config.title} · information`}>
-            <InfoRail
-              config={config}
-              params={params}
-              open={infoOpen}
-              onToggleOpen={() => setInfoOpen(!infoOpen)}
             />
           </CanvasBoundary>
           <Flex
@@ -869,13 +1114,54 @@ export function ExplorationCanvas<V extends string, S extends string>({
             height="100vh"
             aria-label={centerLabel}
           >
-            <Box key={`${selection}-${view}`} flex="1" minHeight="0" overflowY="auto">
+            {modes ? (
+              <Flex
+                alignItems="center"
+                justifyContent="space-between"
+                px="space.04"
+                height="56px"
+                flexShrink={0}
+                bg="ink.background-primary"
+                borderBottomWidth={1}
+                borderColor="ink.border-default"
+              >
+                <styled.span textStyle="label.02" truncate>
+                  {variantTitle(config, params.variant)}
+                </styled.span>
+                <Pressable
+                  {...plainPressable}
+                  width="auto"
+                  flexShrink={0}
+                  textStyle="label.03"
+                  color="ink.text-primary"
+                  cursor="pointer"
+                  onClick={() => void copyLink()}
+                  aria-live="polite"
+                >
+                  {copy}
+                </Pressable>
+              </Flex>
+            ) : null}
+            <Box
+              key={`${selection}-${view}-${params.mode}-${params.grid}`}
+              flex="1"
+              minHeight="0"
+              overflowY="auto"
+            >
               <CanvasBoundary key={`${selection}-${view}-${params.screen}`} label={centerLabel}>
                 {canvas()}
               </CanvasBoundary>
             </Box>
-            <Box aria-hidden flexShrink={0} style={{ height: dockClearance }} />
           </Flex>
+          <CanvasBoundary key={`info-${selection}`} label={`${config.title} · information`}>
+            <InfoRail
+              config={config}
+              params={params}
+              onCompare={compare => update({ compare })}
+              open={infoOpen}
+              onToggleOpen={() => setInfoOpen(!infoOpen)}
+            />
+          </CanvasBoundary>
         </Flex>
         <HotspotHint visible={heldHotspots && view === 'single' && !params.actual} />
       </LightboxProvider>

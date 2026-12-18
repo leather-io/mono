@@ -17,6 +17,7 @@ export default defineProject({
     include: ['app/**/*.spec.{ts,tsx}', 'app/**/*.test.{ts,tsx}', 'workers/**/*.spec.ts'],
     environmentMatchGlobs: [
       ['app/pages/playground/shared/recipes/**/*.spec.tsx', 'jsdom'],
+      ['app/pages/playground/shared/exploration/**/*.spec.tsx', 'jsdom'],
       ['app/features/bitcoin-staking/**/*.spec.tsx', 'jsdom'],
       ['app/pages/multisig/components/vault-activity-row.spec.tsx', 'jsdom'],
       ['app/pages/multisig/tx/components/signer-rollcall.spec.tsx', 'jsdom'],
