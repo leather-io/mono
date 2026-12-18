@@ -52,6 +52,15 @@ export const playgroundAreas: PlaygroundArea[] = [
     section: 'extension',
   },
   {
+    slug: 'sent-summary',
+    title: 'Send flow and transaction details',
+    description:
+      'The extension’s in-wallet send, walkable from Home to Done for STX and BTC. F is the chosen direction: Review turns into transaction details in place on Confirm, with a status banner under the amount, and the same screen opens from Activity and token details. D is its plain-row sibling. Today, D and the earlier explorations (A, B, C and E) are kept under Other explorations.',
+    status: 'exploration',
+    section: 'extension',
+    issue: 3052,
+  },
+  {
     slug: 'staking-acknowledgment',
     title: 'Staking acknowledgment',
     description: 'Review the start-staking and switch-pool acknowledgment across payout models.',
