@@ -89,12 +89,14 @@ describe('approvalReasonTargets', () => {
 });
 
 describe('properties of generated reasons', () => {
-  const everyBlockReason: ApprovalBlockReason[] = [
+  const blockReasonsInOrder: ApprovalBlockReason[] = [
+    'invalid-requester-origin',
+    'requester-not-connected',
+    'network-mismatch',
+    'chain-id-mismatch',
+    'account-mismatch',
     'sender-mismatch',
     'sender-kind-mismatch',
-    'network-mismatch',
-    'account-mismatch',
-    'chain-id-mismatch',
     'recipient-network-mismatch',
     'message-signing-transaction',
     'descriptor-signing-unsupported',
@@ -123,8 +125,6 @@ describe('properties of generated reasons', () => {
     'input-data-missing',
     'ledger-unsupported-spend',
     'broadcast-incomplete',
-    'invalid-requester-origin',
-    'requester-not-connected',
   ];
   const everyWarningReason: ApprovalWarningReason[] = [
     'embedded-requester',
@@ -138,8 +138,10 @@ describe('properties of generated reasons', () => {
   }
 
   const cases = fc.record({
-    blockReasons: fc.array(fc.constantFrom(...everyBlockReason), { maxLength: 20, size: 'max' }),
-    everyReason: fc.shuffledSubarray(everyBlockReason, { minLength: everyBlockReason.length }),
+    blockReasons: fc.array(fc.constantFrom(...blockReasonsInOrder), { maxLength: 20, size: 'max' }),
+    everyReason: fc.shuffledSubarray(blockReasonsInOrder, {
+      minLength: blockReasonsInOrder.length,
+    }),
     warningReasons: fc.shuffledSubarray(everyWarningReason),
   });
 
@@ -154,8 +156,10 @@ describe('properties of generated reasons', () => {
         }
         const reordered = everyReason.filter(reason => blockReasons.includes(reason));
         expect(state).toEqual(resolve(reordered, []));
-        expect(state.reasons).toEqual(full.reasons.filter(reason => blockReasons.includes(reason)));
-        expect(full.reasons).toHaveLength(everyBlockReason.length);
+        expect(full.reasons).toEqual(blockReasonsInOrder);
+        expect(state.reasons).toEqual(
+          blockReasonsInOrder.filter(reason => blockReasons.includes(reason))
+        );
         expect('signable' in state).toBe(false);
       })
     );

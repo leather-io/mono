@@ -6,7 +6,11 @@ import { originArbitrary } from './approval-generators.test-utils';
 
 describe(displayOrigin.name, () => {
   test('drops a default port and lowercases the host', () => {
-    expect(displayOrigin('https://LEATHER.io:443')).toEqual({ ok: true, origin: 'leather.io' });
+    expect(displayOrigin('https://LEATHER.io:443')).toEqual({
+      ok: true,
+      origin: 'leather.io',
+      webOrigin: 'https://leather.io',
+    });
   });
 });
 
@@ -41,6 +45,17 @@ describe('properties of generated origins', () => {
           ? result.origin
           : `https://${result.origin}`;
         expect(displayOrigin(shown)).toEqual(result);
+      })
+    );
+  });
+
+  test('keeps a full origin with its scheme that displays as the same origin again', () => {
+    fc.assert(
+      fc.property(originArbitrary, ({ origin }) => {
+        const result = displayOrigin(origin);
+        if (!result.ok) return;
+        expect(result.webOrigin).toMatch(/^https?:\/\//);
+        expect(displayOrigin(result.webOrigin)).toEqual(result);
       })
     );
   });

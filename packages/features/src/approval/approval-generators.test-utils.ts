@@ -66,7 +66,11 @@ function webOriginArbitrary(parts: fc.Arbitrary<OriginParts>): fc.Arbitrary<Gene
       const hostAndPort = port === null ? host : `${host}:${port}`;
       return {
         origin: shape.hasSlash ? `${shown}/` : shown,
-        display: { ok: true, origin: scheme === 'https' ? hostAndPort : `http://${hostAndPort}` },
+        display: {
+          ok: true,
+          origin: scheme === 'https' ? hostAndPort : `http://${hostAndPort}`,
+          webOrigin: `${scheme}://${hostAndPort}`,
+        },
       };
     });
 }

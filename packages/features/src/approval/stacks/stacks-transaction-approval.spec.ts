@@ -194,8 +194,12 @@ describe('properties of generated approvals', () => {
     result: StacksTransactionApprovalResult;
     resultAtCall: StacksTransactionApprovalResult;
     mutation: string;
+    feeOrNonceMutation: string;
   }
 
+  const nonceOffsetBytes = 27;
+  const feeOffsetBytes = 35;
+  const amountBytes = 8;
   const coverageSeed = 20261225;
   const coverageRuns = 100;
   const caseArbitrary = fc.record({
@@ -245,6 +249,7 @@ describe('properties of generated approvals', () => {
         const hex = transaction.serialize();
         const index = (change.position % (hex.length / 2)) * 2;
         const changed = `${hex.slice(0, index)}${change.byte}${hex.slice(index + 2)}`;
+        const fieldIndex = (nonceOffsetBytes + (change.position % (amountBytes * 2))) * 2;
         const callContext = structuredClone(generated.context);
         const result = createStacksTransactionApproval(
           isPrefixedUpperCase ? `0x${hex.toUpperCase()}` : hex,
@@ -258,6 +263,7 @@ describe('properties of generated approvals', () => {
           result,
           resultAtCall: structuredClone(result),
           mutation: `${changed.slice(0, changed.length - change.cutBytes * 2)}${change.addedBytes}`,
+          feeOrNonceMutation: `${hex.slice(0, fieldIndex)}${change.byte}${hex.slice(fieldIndex + 2)}`,
         });
       }),
       { numRuns }
@@ -373,6 +379,23 @@ describe('properties of generated approvals', () => {
       const { state } = result.approval;
       if (state.status !== 'blocked')
         expect(state.signable.serializedTransaction).toEqual(mutation);
+    });
+  });
+
+  test('signs exactly the transaction it read when only its fee or nonce was changed', () => {
+    function readAmount(hex: string, offsetBytes: number) {
+      return BigInt(`0x${hex.slice(offsetBytes * 2, (offsetBytes + amountBytes) * 2)}`);
+    }
+    return checkCases(25, ({ feeOrNonceMutation, context, blockReasons }) => {
+      fc.pre(blockReasons.length === 0);
+      const result = createStacksTransactionApproval(feeOrNonceMutation, context);
+      if (!result.ok) throw new Error(`Expected an approval, got ${result.reason}`);
+      const { state, nonce, fee } = result.approval;
+      if (state.status === 'blocked')
+        throw new Error(`Expected a signable, got ${state.reasons.join()}`);
+      expect(state.signable.serializedTransaction).toEqual(feeOrNonceMutation);
+      expect(nonce).toEqual(readAmount(feeOrNonceMutation, nonceOffsetBytes));
+      expect(fee.senderFee).toEqual(readAmount(feeOrNonceMutation, feeOffsetBytes));
     });
   });
 

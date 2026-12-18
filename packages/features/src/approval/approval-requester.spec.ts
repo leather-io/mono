@@ -19,7 +19,7 @@ describe(toApprovalRequesterView.name, () => {
       })
     ).toEqual({
       source: 'external',
-      origin: { ok: true, origin: 'app.example.com' },
+      origin: { ok: true, origin: 'app.example.com', webOrigin: 'https://app.example.com' },
       frameOrigin: { ok: false, reason: 'unsupported-scheme' },
       connection: 'connected',
     });
