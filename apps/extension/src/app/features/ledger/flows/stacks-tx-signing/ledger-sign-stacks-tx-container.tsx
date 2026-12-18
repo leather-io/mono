@@ -85,7 +85,7 @@ export function LedgerSignStacksTxContainer({ request }: LedgerSignStacksTxConta
         if (settleOnRejection) {
           ledgerNavigate.settleLedgerAction(request, toSigningFailure(resp.errorMessage));
         } else {
-          ledgerNavigate.toDevicePayloadInvalid();
+          ledgerNavigate.toDevicePayloadInvalid(resp.errorMessage);
         }
         return;
       }

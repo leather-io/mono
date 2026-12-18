@@ -84,6 +84,36 @@ function toLedgerSignResponse(response: unknown): ResponseSign {
   return parsedResponse.data;
 }
 
+const dataIsInvalidPrefix = 'Data is invalid :';
+
+export type LedgerInvalidPayloadReason =
+  | { kind: 'blind-signing-required' }
+  | { kind: 'too-many-review-items'; reason: string }
+  | { kind: 'app-update-needed' }
+  | { kind: 'unknown'; reason: string }
+  | { kind: 'none' };
+
+export function parseLedgerInvalidPayloadReason(errorMessage?: string): LedgerInvalidPayloadReason {
+  const message = (errorMessage ?? '').split('\0')[0] ?? '';
+  const reason = (
+    message.startsWith(dataIsInvalidPrefix) ? message.slice(dataIsInvalidPrefix.length) : message
+  ).trim();
+
+  switch (reason) {
+    case '':
+    case 'Data is invalid':
+      return { kind: 'none' };
+    case 'Blind signing must be enabled':
+      return { kind: 'blind-signing-required' };
+    case 'Value out of range':
+      return { kind: 'too-many-review-items', reason };
+    case 'display_idx_out_of_range':
+      return { kind: 'app-update-needed' };
+    default:
+      return { kind: 'unknown', reason };
+  }
+}
+
 export interface StacksAppKeysResponseItem {
   path: string;
   stxPublicKey: string;

@@ -7,9 +7,15 @@ import { ConnectLedgerErr } from '@app/features/ledger/illustrations/ledger-illu
 import { LedgerWrapper } from '../../components/ledger-wrapper';
 
 interface LedgerDeviceInvalidPayloadLayoutProps {
+  title: string;
+  body: string;
+  deviceReason?: string;
   onClose(): void;
 }
 export function LedgerDeviceInvalidPayloadLayout({
+  title,
+  body,
+  deviceReason,
   onClose,
 }: LedgerDeviceInvalidPayloadLayoutProps) {
   return (
@@ -18,11 +24,16 @@ export function LedgerDeviceInvalidPayloadLayout({
         <ConnectLedgerErr />
       </Box>
       <styled.span mt="space.06" textStyle="label.01">
-        Data Invalid
+        {title}
       </styled.span>
       <styled.span mt="space.03" lineHeight="24px" textStyle="caption.01">
-        Your Ledger device has rejected the payload stating it is invalid
+        {body}
       </styled.span>
+      {deviceReason ? (
+        <styled.span mt="space.03" lineHeight="24px" textStyle="caption.01">
+          {`Your Ledger returned: "${deviceReason}"`}
+        </styled.span>
+      ) : null}
       <Flex mt="space.04">
         <Button variant="outline" mr="space.03" onClick={onClose}>
           Close

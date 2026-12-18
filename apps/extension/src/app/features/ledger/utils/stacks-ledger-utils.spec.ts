@@ -17,6 +17,7 @@ import {
   getStacksAppVersion,
   isStxAddressResponseRejected,
   isStxAddressResponseSuccess,
+  parseLedgerInvalidPayloadReason,
   showStxAddressOnDevice,
   signStacksTransactionWithSignature,
   stacksChainIdToSingleSigAddressVersion,
@@ -226,5 +227,56 @@ describe(validateStacksAppVersion.name, () => {
     expect(validateStacksAppVersion({ major: 0, minor: 26, patch: 20 }).meetsMinimum).toBe(true);
     expect(validateStacksAppVersion({ major: 0, minor: 27, patch: 0 }).meetsMinimum).toBe(true);
     expect(validateStacksAppVersion({ major: 1, minor: 0, patch: 0 }).meetsMinimum).toBe(true);
+  });
+});
+
+describe(parseLedgerInvalidPayloadReason.name, () => {
+  test('detects that blind signing must be enabled', () => {
+    expect(
+      parseLedgerInvalidPayloadReason('Data is invalid : Blind signing must be enabled')
+    ).toEqual({ kind: 'blind-signing-required' });
+  });
+
+  test('detects too many review items and keeps the device reason', () => {
+    expect(parseLedgerInvalidPayloadReason('Data is invalid : Value out of range')).toEqual({
+      kind: 'too-many-review-items',
+      reason: 'Value out of range',
+    });
+  });
+
+  test('detects an app version that cannot show every review screen', () => {
+    expect(parseLedgerInvalidPayloadReason('Data is invalid : display_idx_out_of_range')).toEqual({
+      kind: 'app-update-needed',
+    });
+  });
+
+  test('keeps an unknown reason without the prefix', () => {
+    expect(parseLedgerInvalidPayloadReason('Data is invalid : Unexpected post-condition')).toEqual({
+      kind: 'unknown',
+      reason: 'Unexpected post-condition',
+    });
+  });
+
+  test('ignores trailing whitespace and NUL characters', () => {
+    expect(
+      parseLedgerInvalidPayloadReason('Data is invalid : Blind signing must be enabled \0\0')
+    ).toEqual({ kind: 'blind-signing-required' });
+    expect(parseLedgerInvalidPayloadReason('Data is invalid : Value out of range\n')).toEqual({
+      kind: 'too-many-review-items',
+      reason: 'Value out of range',
+    });
+  });
+
+  test('matches a reason without the prefix', () => {
+    expect(parseLedgerInvalidPayloadReason('Blind signing must be enabled')).toEqual({
+      kind: 'blind-signing-required',
+    });
+  });
+
+  test('returns no reason for an empty or missing message', () => {
+    expect(parseLedgerInvalidPayloadReason('')).toEqual({ kind: 'none' });
+    expect(parseLedgerInvalidPayloadReason(undefined)).toEqual({ kind: 'none' });
+    expect(parseLedgerInvalidPayloadReason('Data is invalid : ')).toEqual({ kind: 'none' });
+    expect(parseLedgerInvalidPayloadReason('Data is invalid')).toEqual({ kind: 'none' });
   });
 });

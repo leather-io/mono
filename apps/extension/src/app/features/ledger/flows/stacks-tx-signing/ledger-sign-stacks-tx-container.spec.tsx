@@ -282,10 +282,10 @@ describe('LedgerSignStacksTxContainer', () => {
     expect(mocks.disconnect).toHaveBeenCalledWith({ sessionId: fakeLedgerSessionId });
   });
 
-  test('shows the invalid payload step for other flows', async () => {
+  test('shows the invalid payload step with the device reason for other flows', async () => {
     const { context } = setupSignTransaction({
       returnCode: LedgerError.DataIsInvalid,
-      errorMessage: 'Data is invalid : bad tx',
+      errorMessage: 'Data is invalid : Blind signing must be enabled',
     });
 
     await act(async () => {
@@ -293,6 +293,9 @@ describe('LedgerSignStacksTxContainer', () => {
     });
 
     expect(mocks.toDevicePayloadInvalid).toHaveBeenCalledOnce();
+    expect(mocks.toDevicePayloadInvalid).toHaveBeenCalledWith(
+      'Data is invalid : Blind signing must be enabled'
+    );
     expect(mocks.settleLedgerAction).not.toHaveBeenCalled();
   });
 });
