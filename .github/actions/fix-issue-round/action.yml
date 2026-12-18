@@ -1,5 +1,5 @@
 name: fix-issue-round
-description: One repo:fix-issue round - fix, verify, review - reporting whether another round should run
+description: One repo:fix-issue round - fix, verify, review, simplify review - reporting whether another round should run
 inputs:
   round:
     description: 'The round number; round 1 runs the fixer prompt, later rounds fix what the previous round found'
@@ -33,7 +33,7 @@ runs:
         claude_code_oauth_token: ${{ inputs.claude-code-oauth-token }}
         github_token: ${{ inputs.github-token }}
         claude_args: >-
-          --model opus
+          --model claude-fable-5-2
           --permission-mode auto
           --permission-prompts none
         show_full_output: ${{ github.repository != 'leather-io/mono' }}
@@ -58,7 +58,7 @@ runs:
         claude_code_oauth_token: ${{ inputs.claude-code-oauth-token }}
         github_token: ${{ inputs.github-token }}
         claude_args: >-
-          --model opus
+          --model claude-fable-5-2
           --permission-mode auto
           --permission-prompts none
         show_full_output: ${{ github.repository != 'leather-io/mono' }}
@@ -67,6 +67,24 @@ runs:
           {"hooks": {"Stop": [{"hooks": [{"type": "command",
           "command": "node \"$CLAUDE_PROJECT_DIR/tools/dist/lt.js\" fix-issue stop-guard --output review"}]}]}}
         prompt: Follow the instructions in .github/prompts/fix-issue-review.md.
+
+    - name: simplify-review
+      if: steps.verify.outputs.verified == 'true'
+      continue-on-error: true
+      uses: anthropics/claude-code-action@ae68417a745a5df4b2124873632bd73a2255e6f6 # v1.0.259
+      with:
+        claude_code_oauth_token: ${{ inputs.claude-code-oauth-token }}
+        github_token: ${{ inputs.github-token }}
+        claude_args: >-
+          --model claude-fable-5-2
+          --permission-mode auto
+          --permission-prompts none
+        show_full_output: ${{ github.repository != 'leather-io/mono' }}
+        path_to_bun_executable: ${{ inputs.bun-executable }}
+        settings: >-
+          {"hooks": {"Stop": [{"hooks": [{"type": "command",
+          "command": "node \"$CLAUDE_PROJECT_DIR/tools/dist/lt.js\" fix-issue stop-guard --output simplify-review"}]}]}}
+        prompt: Follow the instructions in .github/prompts/fix-issue-simplify-review.md.
 
     - name: check-review
       if: steps.verify.outputs.verified == 'true'

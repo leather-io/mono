@@ -78,8 +78,8 @@ access.
      pull request is for is a `blocker`, and a conflict marker left in a file is `critical`. Then
      look for what the merge broke without a conflict: code on `dev` that the pull request relies
      on and that was renamed, moved or removed.
-9. Note anything smaller (style, naming, simplification, missing edge-case tests that are not part
-   of the brief) as `minor`. Minor findings never send the change back for another round; the last
+9. Note anything smaller (style, naming, missing edge-case tests that are not part of the brief)
+   as `minor`. Leave duplicated, unused and overcomplicated code to the separate simplify review. Minor findings never send the change back for another round; the last
    round's appear under `## Follow-ups` in the pull request, so write each one as a self-contained
    line a maintainer can turn into an issue.
 
@@ -89,7 +89,7 @@ access.
   written and valid only gets you sent back to finish it.
 
 Do not edit, create or delete any file other than `tmp/fix-issue/review.json`. The workflow checks the
-tree before and after this step and fails the run if anything else changed.
+tree before and after the reviews and fails the run if anything else changed.
 
 ## Review file
 
