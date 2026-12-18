@@ -944,6 +944,12 @@ export function violations(view: SignatureView, candidate: Candidate) {
         : -totals.accountOutflow.sats;
     if (totals.accountOutflow.sats < 0n || signed !== spend - returned) found.push('outflow');
   }
+  if (valid.length === view.signatures.length) {
+    if (totals.signedSpend.status === 'known' && totals.signedSpend.sats > spend)
+      found.push('signed-spend');
+    if (totals.guaranteedReturn.status === 'known' && totals.guaranteedReturn.sats > returned)
+      found.push('guaranteed-return');
+  }
   if (totals.fee.status === 'known' && totals.fee.sats !== fee) found.push('fee');
   if (totals.fee.status === 'known' && totals.fee.sats === fee) {
     const virtualBytes = Math.ceil(realWeight(candidate) / 4);
@@ -1154,7 +1160,9 @@ export function expectedOutcome(generated: GeneratedCase) {
   const leavesUnsigned = truths.some(
     truth => !truth.isPlanned && truth.input.status === 'unsigned'
   );
-  if (generated.broadcast && leavesUnsigned) blocks.add('broadcast-incomplete');
+  const waitsForOtherSigners = planned.some(({ input }) => input.script === jointTree.script);
+  if (generated.broadcast && (leavesUnsigned || waitsForOtherSigners))
+    blocks.add('broadcast-incomplete');
 
   const owners = truths.map(ownerOf);
   const isAccountUnknown = owners.some(owner => owner === 'unknown' || owner === 'shared');

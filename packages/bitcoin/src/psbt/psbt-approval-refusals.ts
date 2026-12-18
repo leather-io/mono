@@ -1,11 +1,16 @@
+import { bytesToHex, hexToBytes } from '@noble/hashes/utils';
+import * as btc from '@scure/btc-signer';
+import { TAP_LEAF_VERSION } from '@scure/btc-signer/payment';
 import { unique } from 'remeda';
 
 import { bitcoinNetworkModeToCoreNetworkMode } from '../utils/bitcoin.utils';
+import { tryOrNull } from './psbt-approval-decode';
 import type { InputFacts } from './psbt-approval-input-facts';
 import { type SigningPlan, type UnsignableInput, toSpend } from './psbt-approval-plan';
 import type {
   PsbtApprovalCaution,
   PsbtApprovalFacts,
+  PsbtApprovalLeaf,
   PsbtApprovalPlannedInput,
   PsbtApprovalReadingContext,
   PsbtApprovalRefusal,
@@ -18,6 +23,7 @@ import {
 import { toOutpointKey } from './psbt-approval-wallet-utxos';
 
 const emptyOpReturnScript = '6a';
+const leafKeyBytes = 32;
 
 interface CautionArgs {
   reading: PsbtApprovalFacts;
@@ -164,12 +170,30 @@ function outputsExceedInputs({ fee }: RefusalArgs) {
   return fee !== null && fee < 0n;
 }
 
+function holdsOtherKey(leaf: PsbtApprovalLeaf, accountKey: string) {
+  if (leaf.leafVersion !== TAP_LEAF_VERSION) return true;
+  const decoded = tryOrNull(() => btc.Script.decode(hexToBytes(leaf.scriptHex)));
+  if (!decoded) return true;
+  return decoded.some(
+    element =>
+      element instanceof Uint8Array &&
+      element.length === leafKeyBytes &&
+      bytesToHex(element) !== accountKey
+  );
+}
+
+function needsOtherSigners({ spend, publicKey }: PsbtApprovalPlannedInput) {
+  if (spend.kind !== 'taproot' || spend.keyPath !== 'none') return false;
+  const accountKey = publicKey.slice(-leafKeyBytes * 2);
+  return spend.leaves.every(leaf => holdsOtherKey(leaf, accountKey));
+}
+
 function isBroadcastIncomplete({ reading, context, plan }: RefusalArgs) {
   const plannedIndexes = new Set(plan.planned.map(input => input.index));
   const hasUnsignedOtherInput = reading.inputs.some(
     (input, index) => !plannedIndexes.has(index) && input.status === 'unsigned'
   );
-  return context.broadcast && hasUnsignedOtherInput;
+  return context.broadcast && (hasUnsignedOtherInput || plan.planned.some(needsOtherSigners));
 }
 
 const refusalChecks: [PsbtApprovalRefusal, (args: RefusalArgs) => boolean][] = [

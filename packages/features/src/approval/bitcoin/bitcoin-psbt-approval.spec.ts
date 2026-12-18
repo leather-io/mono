@@ -88,9 +88,34 @@ describe('main flows', () => {
         signingAccount: { ...context.signingAccount, address: mainnetAddress },
       }
     );
-    expect(approval.inputs[0]?.prevout?.script).toMatchObject({ address: mainnetAddress });
+    expect(approval.inputs[0]?.prevout?.script).toMatchObject({
+      status: 'proven',
+      script: { address: mainnetAddress },
+    });
     expect(approval.accountAddresses.nativeSegwit).toEqual(mainnetAddress);
     expect(approval.state.status).toEqual('ready');
+  });
+
+  test('an input known only from the request shows its script as claimed and no spend', () => {
+    const psbt = makePsbt({
+      inputs: [
+        nonWitnessInput(accountWpkh.script, 100_000n),
+        witnessInput(firstTxid, accountWpkh.script, 50_000n),
+      ],
+      outputs: [payment(otherWpkh.script, 149_000n)],
+    });
+    const [proven, claimed] = approve({ hex: psbt, signAtIndex: [0] }).inputs;
+    const script = { kind: 'address', type: 'p2wpkh', address: accountWpkh.address };
+    expect(proven).toMatchObject({
+      owner: 'account',
+      prevout: { script: { status: 'proven', script } },
+      spend: { kind: 'native-segwit' },
+    });
+    expect(claimed).toMatchObject({
+      owner: 'unknown',
+      prevout: { script: { status: 'unproven', claimed: script }, amount: { status: 'unknown' } },
+      spend: null,
+    });
   });
 });
 
@@ -352,6 +377,8 @@ describe('generated requests', () => {
             psbtStatus: input.psbtStatus,
             owner: input.owner,
             amount: input.prevout?.amount ?? null,
+            scriptStatus: input.prevout?.script.status ?? null,
+            hasSpend: input.spend !== null,
             willSign: input.signing.status === 'will-sign',
             relativeLock: input.relativeLock,
           }))

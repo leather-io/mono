@@ -5,7 +5,7 @@ const trailingDot = /\.$/;
 const defaultPorts: Record<string, string> = { 'http:': '80', 'https:': '443' };
 
 export type ApprovalOriginDisplay =
-  | { ok: true; origin: string }
+  | { ok: true; origin: string; webOrigin: string }
   | { ok: false; reason: 'unparseable-origin' | 'unsupported-scheme' | 'not-an-origin' };
 
 function parseOrigin(origin: string) {
@@ -31,8 +31,9 @@ export function displayOrigin(origin: string): ApprovalOriginDisplay {
   if (!webProtocols.has(url.protocol)) return { ok: false, reason: 'unsupported-scheme' };
   if (!url.hostname) return { ok: false, reason: 'unparseable-origin' };
   if (!isPureOrigin(url, origin)) return { ok: false, reason: 'not-an-origin' };
-  if (url.protocol === httpsProtocol) return { ok: true, origin: url.host };
-  return { ok: true, origin: `${url.protocol}//${url.host}` };
+  const webOrigin = url.origin;
+  if (url.protocol === httpsProtocol) return { ok: true, origin: url.host, webOrigin };
+  return { ok: true, origin: `${url.protocol}//${url.host}`, webOrigin };
 }
 
 function isDigit(character: string | undefined) {

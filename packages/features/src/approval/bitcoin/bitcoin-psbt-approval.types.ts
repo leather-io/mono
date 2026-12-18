@@ -66,8 +66,12 @@ export type BitcoinApprovalScript =
   | { kind: 'op-return'; data: BitcoinApprovalData }
   | { kind: 'unknown'; script: BitcoinApprovalHex };
 
+export type BitcoinApprovalPrevoutScript =
+  | { status: 'proven'; script: BitcoinApprovalScript }
+  | { status: 'unproven'; claimed: BitcoinApprovalScript };
+
 export interface BitcoinApprovalPrevout {
-  script: BitcoinApprovalScript;
+  script: BitcoinApprovalPrevoutScript;
   amount: PsbtApprovalInputAmount;
 }
 

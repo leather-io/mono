@@ -67,7 +67,12 @@ function getLeafKeys({ taproot, nativeSegwit }: AccountScripts): LeafKeys {
 
 type LeafCheck =
   | { kind: 'skip' }
-  | { kind: 'match'; leaf: PsbtApprovalLeaf; signingKey: PsbtApprovalSigningKey }
+  | {
+      kind: 'match';
+      leaf: PsbtApprovalLeaf;
+      signingKey: PsbtApprovalSigningKey;
+      internalKey: Uint8Array;
+    }
   | { kind: 'bad' };
 
 type TapLeafScript = NonNullable<TransactionInput['tapLeafScript']>[number];
@@ -94,6 +99,7 @@ function checkLeaf(entry: TapLeafScript, keys: LeafKeys, outputKey: Uint8Array):
   return {
     kind: 'match',
     signingKey: taprootControl === null ? 'native-segwit' : 'taproot',
+    internalKey: controlBlock.internalKey,
     leaf: {
       scriptHex: bytesToHex(script),
       leafVersion,
@@ -133,13 +139,17 @@ function getKeyPath(
   input: TransactionInput,
   xOnly: Uint8Array,
   outputKey: Uint8Array,
-  isAccountScript: boolean
+  isAccountScript: boolean,
+  hasProvenLeaf: boolean
 ): PsbtApprovalTaprootKeyPath | null {
   const merkleRoot = input.tapMerkleRoot ?? emptyBytes;
   const hasInternalKey = input.tapInternalKey !== undefined;
   if (input.tapInternalKey && !equalBytes(input.tapInternalKey, xOnly))
     return isAccountScript ? null : 'none';
-  if (!isKeyPathOf(input, xOnly, outputKey)) return hasInternalKey ? null : 'none';
+  if (!isKeyPathOf(input, xOnly, outputKey)) {
+    const isRootOmitted = input.tapMerkleRoot === undefined && hasProvenLeaf;
+    return hasInternalKey && !isRootOmitted ? null : 'none';
+  }
   return merkleRoot.length === 0 ? 'standard' : 'tweaked';
 }
 
@@ -166,9 +176,16 @@ function matchOutputKey({
   if (nativeSegwit && isNativeSegwitKeyPath(input, nativeSegwit, prevoutScript, outputKey))
     return { kind: 'inconsistent' };
   const isAccountScript = taproot !== null && equalBytes(prevoutScript, taproot.script);
-  const keyPath = taproot ? getKeyPath(input, taproot.xOnly, outputKey, isAccountScript) : 'none';
-  if (keyPath === null) return { kind: 'inconsistent' };
   const matches = checks.flatMap(check => (check.kind === 'match' ? [check] : []));
+  const hasProvenLeaf =
+    taproot !== null &&
+    matches.some(
+      match => match.signingKey === 'taproot' && equalBytes(match.internalKey, taproot.xOnly)
+    );
+  const keyPath = taproot
+    ? getKeyPath(input, taproot.xOnly, outputKey, isAccountScript, hasProvenLeaf)
+    : 'none';
+  if (keyPath === null) return { kind: 'inconsistent' };
   const leaves = matches.map(match => match.leaf);
   const hasInternalKey = input.tapInternalKey !== undefined;
   const hasNativeSegwitLeaf = matches.some(match => match.signingKey === 'native-segwit');

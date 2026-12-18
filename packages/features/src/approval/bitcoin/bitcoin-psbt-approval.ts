@@ -9,6 +9,7 @@ import { createApproval } from '../approval-model';
 import type {
   BitcoinApprovalInput,
   BitcoinApprovalOutput,
+  BitcoinApprovalPrevoutScript,
   BitcoinApprovalWarningReason,
   BitcoinPsbtApprovalContext,
   BitcoinPsbtApprovalResult,
@@ -46,12 +47,16 @@ function isHighFee({ totals }: PsbtApprovalReading, referenceFeeRate: number | n
   return !isReceiving && exceedsFeeLimits(totals, referenceFeeRate);
 }
 
+function toShownScript(prevoutScript: BitcoinApprovalPrevoutScript) {
+  return prevoutScript.status === 'proven' ? prevoutScript.script : prevoutScript.claimed;
+}
+
 function hasTruncatedValue(inputs: BitcoinApprovalInput[], outputs: BitcoinApprovalOutput[]) {
   return (
     outputs.some(output => isTruncatedScript(output.script)) ||
     inputs.some(
       input =>
-        (input.prevout !== null && isTruncatedScript(input.prevout.script)) ||
+        (input.prevout !== null && isTruncatedScript(toShownScript(input.prevout.script))) ||
         (input.spend?.kind === 'taproot' && input.spend.leaves.some(leaf => leaf.script.truncated))
     )
   );

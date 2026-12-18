@@ -23,11 +23,11 @@ describe(readHexInput.name, () => {
 });
 
 describe(isEvenLengthHex.name, () => {
-  test.each([[''], ['ab'], ['ABcd']])('accepts %j', text => {
+  test.each([['ab'], ['ABcd']])('accepts %j', text => {
     expect(isEvenLengthHex(text)).toEqual(true);
   });
 
-  test.each([['a'], ['abc'], ['zz'], ['0xab']])('rejects %j', text => {
+  test.each([[''], ['a'], ['abc'], ['zz'], ['0xab']])('rejects %j', text => {
     expect(isEvenLengthHex(text)).toEqual(false);
   });
 });

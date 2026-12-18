@@ -115,6 +115,26 @@ describe('sBTC reclaim built like the sBTC bridge', () => {
     });
     expect(reading.refusals).toEqual(['ledger-unsupported-spend']);
   });
+
+  function readForBroadcast(reclaimLeaf: SbtcReclaimLeaf) {
+    const request = withPreviousTransactions(buildSbtcReclaimRequest(reclaimLeaf));
+    return read({ ...request, context: { ...request.context, broadcast: true } });
+  }
+
+  it.each<SbtcReclaimLeaf>(['native-segwit', 'taproot'])(
+    'is allowed for broadcast when the %s reclaim leaf holds only the account key',
+    reclaimLeaf => {
+      const reading = readForBroadcast(reclaimLeaf);
+      expect(reading.refusals).toEqual([]);
+      expect(reading.signable).toEqual({ inputsToSign: [sbtcReclaimSigningInput(reclaimLeaf)] });
+    }
+  );
+
+  it('is refused for broadcast when the reclaim leaf also holds keys of other signers', () => {
+    const reading = readForBroadcast('asigna-multisig');
+    expect(reading.refusals).toEqual(['broadcast-incomplete']);
+    expect(reading.signable).toBeNull();
+  });
 });
 
 describe('ordinals marketplace buy built like msigner', () => {
@@ -148,13 +168,20 @@ describe('ordinals marketplace buy built like msigner', () => {
     }
   );
 
+  it.each(sellerInputs)(
+    'lets the buyer sign without a fee when inputs carry only witness utxos and the seller input is %s',
+    sellerInput => {
+      const reading = read(buildMarketplaceBuyRequest({ utxoData: 'witness-utxo', sellerInput }));
+      expectBuyerSigns(reading);
+      expect(reading.totals.fee).toEqual({ status: 'unknown' });
+    }
+  );
+
   it.fails.each(sellerInputs)(
     'shows what the account pays when inputs carry only witness utxos and the seller input is %s',
     sellerInput => {
       const reading = read(buildMarketplaceBuyRequest({ utxoData: 'witness-utxo', sellerInput }));
-      expectBuyerSigns(reading);
       expectAccountAmounts(reading);
-      expect(reading.totals.fee).toEqual({ status: 'unknown' });
     }
   );
 
@@ -210,9 +237,19 @@ describe('ordinals marketplace listing built like msigner', () => {
     });
   });
 
-  it.fails('shows the coin given and the payout the signature commits to', () => {
-    const reading = read(buildMarketplaceListingRequest({ allowsSighash: true }));
-    expectAccountFlow(reading, marketplaceListing);
+  it('shows the coin given and the payout the signature commits to', () => {
+    withAndWithoutPreviousTransactions(
+      buildMarketplaceListingRequest({ allowsSighash: true })
+    ).forEach(request => {
+      const { totals } = read(request);
+      expect(totals.signedSpend).toEqual({ status: 'known', sats: marketplaceListing.spent });
+      expect(totals.guaranteedReturn).toEqual({
+        status: 'known',
+        sats: marketplaceListing.returned,
+      });
+      expect(totals.accountSpend).toEqual({ status: 'unknown' });
+      expect(totals.accountReturn).toEqual({ status: 'unknown' });
+    });
   });
 
   it('is refused when the app does not allow the sighash', () => {
@@ -294,21 +331,45 @@ describe('staking withdrawal built like the Babylon staking library', () => {
     'shows the stake as the account coin when the staker key is %s',
     stakerKey => {
       const reading = read(withPreviousTransactions(buildBabylonWithdrawRequest(stakerKey)));
-      expectAccountFlow(reading, babylonWithdraw);
+      expect(reading.totals.accountSpend).toEqual({
+        status: 'known',
+        sats: babylonWithdraw.spent,
+      });
     }
   );
 });
 
 describe('swap refund from a P2WSH hash time lock built like chainify', () => {
-  it.fails.each([false, true])(
-    'is signable and shows the refund (previous transaction supplied: %s)',
+  const previousTransactionCases = [false, true];
+
+  function readRefund(hasPreviousTransactions: boolean) {
+    const request = buildHtlcRefundRequest();
+    return read(hasPreviousTransactions ? withPreviousTransactions(request) : request);
+  }
+
+  it.each(previousTransactionCases)(
+    'is refused as an input of another owner (previous transaction supplied: %s)',
     hasPreviousTransactions => {
-      const request = buildHtlcRefundRequest();
-      const reading = read(hasPreviousTransactions ? withPreviousTransactions(request) : request);
-      expect(reading.refusals).toEqual([]);
-      expect(signedIndexes(reading)).toEqual([0]);
-      expectAccountFlow(reading, htlcRefund);
-      expectFee(reading, htlcRefund.fee);
+      const reading = readRefund(hasPreviousTransactions);
+      expect(reading.refusals).toEqual(['sign-index-not-owned', 'nothing-to-sign']);
+      expect(reading.signable).toBeNull();
+    }
+  );
+
+  it.fails.each(previousTransactionCases)(
+    'is signable (previous transaction supplied: %s)',
+    hasPreviousTransactions => {
+      expect(readRefund(hasPreviousTransactions).refusals).toEqual([]);
+    }
+  );
+
+  it.fails.each(previousTransactionCases)(
+    'shows the locked coin as the account coin (previous transaction supplied: %s)',
+    hasPreviousTransactions => {
+      expect(readRefund(hasPreviousTransactions).totals.accountSpend).toEqual({
+        status: 'known',
+        sats: htlcRefund.spent,
+      });
     }
   );
 });

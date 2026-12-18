@@ -123,6 +123,7 @@ export type {
   BitcoinApprovalLockTime,
   BitcoinApprovalOutput,
   BitcoinApprovalPrevout,
+  BitcoinApprovalPrevoutScript,
   BitcoinApprovalOutputCommitment,
   BitcoinApprovalOutputOwner,
   BitcoinApprovalRelativeLock,

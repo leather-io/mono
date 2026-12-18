@@ -107,6 +107,65 @@ describe(readPsbtFacts.name, () => {
     expect(sameKey?.accountMatch).toMatchObject({ kind: 'taproot', keyPath: 'standard' });
   });
 
+  test('reads an account-key tree without a merkle root by its proven leaf', () => {
+    const soleScript = btc.p2tr_pk(taprootXOnly).script;
+    const otherScript = btc.p2tr_pk(otherXOnly).script;
+    const tree = treeOf(taprootXOnly, soleScript, otherScript);
+    const withoutRoot = { ...treeInput(tree), tapMerkleRoot: undefined };
+    const unproven = treeOf(taprootXOnly, otherScript);
+    const [rooted, rootless, unnamed, unprovenRootless] = readInputs([
+      treeInput(tree),
+      { ...withoutRoot, index: 1 },
+      { ...withoutRoot, index: 2, tapInternalKey: undefined },
+      { ...treeInput(unproven), index: 3, tapMerkleRoot: undefined },
+    ]);
+    const leaves = [expect.objectContaining({ control: 'sole' })];
+    expect(rooted?.accountMatch).toMatchObject({ kind: 'taproot', keyPath: 'tweaked', leaves });
+    expect(rootless?.accountMatch).toEqual({
+      kind: 'taproot',
+      keyPath: 'none',
+      hasInternalKey: true,
+      leaves,
+      signingKey: 'taproot',
+    });
+    expect(unnamed?.accountMatch).toMatchObject({ kind: 'taproot', keyPath: 'none', leaves });
+    expect(unprovenRootless?.accountMatch).toEqual({ kind: 'inconsistent' });
+  });
+
+  test('accepts a redeem or witness script only when the spent script commits to it', () => {
+    const otherKey = Uint8Array.from([2, ...otherXOnly]);
+    const ownWitness = btc.p2pk(nativeSegwitKey);
+    const otherWitness = btc.p2pk(otherKey);
+    const nested = btc.p2wsh(ownWitness, network);
+    const spends: [Uint8Array, Partial<InputUpdate>][] = [
+      [btc.p2sh(accountWpkh, network).script, { redeemScript: accountWpkh.script }],
+      [btc.p2sh(otherWpkh, network).script, { redeemScript: accountWpkh.script }],
+      [btc.p2wsh(ownWitness, network).script, { witnessScript: ownWitness.script }],
+      [btc.p2wsh(otherWitness, network).script, { witnessScript: ownWitness.script }],
+      [
+        btc.p2sh(nested, network).script,
+        { redeemScript: nested.script, witnessScript: ownWitness.script },
+      ],
+      [
+        btc.p2sh(nested, network).script,
+        { redeemScript: nested.script, witnessScript: otherWitness.script },
+      ],
+      [btc.p2sh(nested, network).script, { witnessScript: ownWitness.script }],
+    ];
+    const inputs = readInputs(
+      spends.map(([script, fields], index) => ({ ...witnessInput(script), index, ...fields }))
+    );
+    expect(inputs.map(input => input.hasConsistentScripts)).toEqual([
+      true,
+      false,
+      true,
+      false,
+      true,
+      false,
+      false,
+    ]);
+  });
+
   test('rejects required lock times that conflict', () => {
     const inputs = [
       { ...witnessInput(accountWpkh.script), requiredTimeLocktime: 600_000_000 },

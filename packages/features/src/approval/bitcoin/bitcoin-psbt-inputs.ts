@@ -7,7 +7,9 @@ import {
 
 import type {
   BitcoinApprovalInput,
+  BitcoinApprovalPrevoutScript,
   BitcoinApprovalRelativeLock,
+  BitcoinApprovalScript,
   BitcoinApprovalSpend,
 } from './bitcoin-psbt-approval.types';
 import { toBitcoinApprovalHex, toBitcoinApprovalScript } from './bitcoin-psbt-display';
@@ -30,6 +32,13 @@ function toSpend(match: PsbtApprovalAccountMatch): BitcoinApprovalSpend | null {
       leafHash: leaf.leafHash,
     })),
   };
+}
+
+function toPrevoutScript(
+  script: BitcoinApprovalScript,
+  isScriptFinal: boolean
+): BitcoinApprovalPrevoutScript {
+  return isScriptFinal ? { status: 'proven', script } : { status: 'unproven', claimed: script };
 }
 
 function getRelativeLock(
@@ -65,12 +74,15 @@ export function toApprovalInputs(reading: PsbtApprovalReading) {
       ),
       prevout: input.prevout
         ? {
-            script: toBitcoinApprovalScript(input.prevout.destination, input.prevout.scriptHex),
+            script: toPrevoutScript(
+              toBitcoinApprovalScript(input.prevout.destination, input.prevout.scriptHex),
+              fact.isScriptFinal
+            ),
             amount: fact.amount,
           }
         : null,
       owner: fact.owner,
-      spend: toSpend(input.accountMatch),
+      spend: fact.isScriptFinal ? toSpend(input.accountMatch) : null,
       signing: plannedInput
         ? { status: 'will-sign', sighash: getSighashName(plannedInput.sighash) }
         : { status: 'will-not-sign' },

@@ -553,6 +553,12 @@ export const shownOutputScripts = new Map<Uint8Array, unknown>([
   [outputScriptOf.emptyData, { kind: 'op-return', data: { hex: '', text: '', truncated: false } }],
 ]);
 
+const accountSpendKinds = new Set(['native-segwit', 'taproot']);
+
+function scriptStatusOf(isScriptFinal: boolean) {
+  return isScriptFinal ? 'proven' : 'unproven';
+}
+
 export function expectedDisplay({ outputs }: GeneratedCase, reading: PsbtApprovalReading) {
   const { binding, inputFacts, lockTime, version } = reading;
   const { planned, bindsInputSet, bindsAllOutputs, bindsSequences } = binding;
@@ -586,6 +592,8 @@ export function expectedDisplay({ outputs }: GeneratedCase, reading: PsbtApprova
       psbtStatus: fact.reading.status,
       owner: fact.owner,
       amount: fact.reading.prevout ? fact.amount : null,
+      scriptStatus: fact.reading.prevout ? scriptStatusOf(fact.isScriptFinal) : null,
+      hasSpend: fact.isScriptFinal && accountSpendKinds.has(fact.reading.accountMatch.kind),
       willSign: plannedIndexes.has(index),
       relativeLock: relativeLockOf(
         fact.reading.sequence,
