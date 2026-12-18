@@ -24,7 +24,7 @@ export type RequesterOrigin = RequesterSite | UnknownRequester;
 function splitHost(url: URL) {
   const port = url.port ? `:${url.port}` : '';
   const unsplit = { subdomainLabels: [], registrable: url.host };
-  const domain = getDomain(url.hostname, { allowPrivateDomains: true });
+  const domain = getDomain(url.hostname, { allowPrivateDomains: true, validateHostname: false });
   if (!domain) return unsplit;
   const domainSuffix = `.${domain}`;
   if (!url.hostname.endsWith(domainSuffix)) return unsplit;
