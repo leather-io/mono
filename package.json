@@ -116,7 +116,8 @@
     "patchedDependencies": {
       "pofile@1.1.4": "patches/pofile@1.1.4.patch",
       "react-native-webview@14.0.1": "patches/react-native-webview@14.0.1.patch",
-      "expo-secure-store@58.0.3": "patches/expo-secure-store@58.0.3.patch"
+      "expo-secure-store@58.0.3": "patches/expo-secure-store@58.0.3.patch",
+      "@gorhom/bottom-sheet@5.2.14": "patches/@gorhom__bottom-sheet@5.2.14.patch"
     },
     "onlyBuiltDependencies": [
       "better-sqlite3",
