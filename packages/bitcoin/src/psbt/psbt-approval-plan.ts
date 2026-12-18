@@ -30,7 +30,16 @@ export function toSigningKeys({ nativeSegwit, taproot }: PsbtApprovalAccountKeys
 export function toSpend(match: PsbtApprovalAccountMatch): PsbtApprovalSpend | null {
   if (match.kind === 'native-segwit') return { kind: 'native-segwit' };
   if (match.kind !== 'taproot') return null;
-  return { kind: 'taproot', keyPath: match.keyPath, leaves: match.leaves };
+  return {
+    kind: 'taproot',
+    keyPath: match.keyPath,
+    leaves: match.leaves,
+    signingKey: match.signingKey,
+  };
+}
+
+function getSigningKey(spend: PsbtApprovalSpend): PsbtApprovalSigningKey {
+  return spend.kind === 'taproot' ? spend.signingKey : 'native-segwit';
 }
 
 export type UnsignableInput = 'out-of-range' | 'not-owned' | 'finalized' | 'data-missing';
@@ -46,7 +55,7 @@ function planInput(
   signingKeys: SigningKeys
 ): PsbtApprovalPlannedInput | null {
   const spend = toSpend(reading.accountMatch);
-  const publicKey = spend && signingKeys[spend.kind];
+  const publicKey = spend && signingKeys[getSigningKey(spend)];
   if (!spend || !publicKey || reading.status === 'finalized') return null;
   return {
     index,
@@ -127,7 +136,7 @@ export function toSigningInput(input: PsbtApprovalPlannedInput): PsbtApprovalSig
     };
   return {
     index: input.index,
-    key: 'taproot',
+    key: input.spend.signingKey,
     publicKey: input.publicKey,
     supplyInternalKey: input.spend.keyPath !== 'none' && !input.hasInternalKey,
     sighashType: input.sighash,

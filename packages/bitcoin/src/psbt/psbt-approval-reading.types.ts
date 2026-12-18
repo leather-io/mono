@@ -22,6 +22,8 @@ export interface PsbtApprovalLeaf {
 
 export type PsbtApprovalTaprootKeyPath = 'standard' | 'tweaked' | 'none';
 
+export type PsbtApprovalSigningKey = 'native-segwit' | 'taproot';
+
 export type PsbtApprovalAccountMatch =
   | { kind: 'none' }
   | { kind: 'native-segwit' }
@@ -30,6 +32,7 @@ export type PsbtApprovalAccountMatch =
       keyPath: PsbtApprovalTaprootKeyPath;
       hasInternalKey: boolean;
       leaves: PsbtApprovalLeaf[];
+      signingKey: PsbtApprovalSigningKey;
     }
   | { kind: 'inconsistent' };
 
@@ -122,7 +125,12 @@ export type PsbtApprovalFeeRate =
 
 export type PsbtApprovalSpend =
   | { kind: 'native-segwit' }
-  | { kind: 'taproot'; keyPath: PsbtApprovalTaprootKeyPath; leaves: PsbtApprovalLeaf[] };
+  | {
+      kind: 'taproot';
+      keyPath: PsbtApprovalTaprootKeyPath;
+      leaves: PsbtApprovalLeaf[];
+      signingKey: PsbtApprovalSigningKey;
+    };
 
 export interface PsbtApprovalPlannedInput {
   index: number;
@@ -174,8 +182,6 @@ export interface PsbtApprovalTotals {
   fee: PsbtApprovalTotal;
   feeRate: PsbtApprovalFeeRate;
 }
-
-export type PsbtApprovalSigningKey = 'native-segwit' | 'taproot';
 
 export interface PsbtApprovalSigningInput {
   index: number;

@@ -17,6 +17,7 @@ import type {
   PsbtApprovalAccountMatch,
   PsbtApprovalLeaf,
   PsbtApprovalLeafControl,
+  PsbtApprovalSigningKey,
   PsbtApprovalTaprootKeyPath,
 } from './psbt-approval-reading.types';
 
@@ -64,7 +65,10 @@ function getLeafKeys({ taproot, nativeSegwit }: AccountScripts): LeafKeys {
   return { taproot: taprootKey, nativeSegwit: isSameKey ? null : nativeSegwitKey };
 }
 
-type LeafCheck = { kind: 'skip' } | { kind: 'match'; leaf: PsbtApprovalLeaf } | { kind: 'bad' };
+type LeafCheck =
+  | { kind: 'skip' }
+  | { kind: 'match'; leaf: PsbtApprovalLeaf; signingKey: PsbtApprovalSigningKey }
+  | { kind: 'bad' };
 
 type TapLeafScript = NonNullable<TransactionInput['tapLeafScript']>[number];
 
@@ -75,8 +79,10 @@ function checkLeaf(entry: TapLeafScript, keys: LeafKeys, outputKey: Uint8Array):
   const script = scriptWithVersion.slice(0, -1);
   const decoded = tryOrNull(() => btc.Script.decode(script));
   if (!decoded) return { kind: 'skip' };
-  if (keys.nativeSegwit && hasKeyPush(decoded, keys.nativeSegwit)) return { kind: 'bad' };
-  const control = keys.taproot ? getKeyControl(decoded, keys.taproot) : null;
+  const taprootControl = keys.taproot ? getKeyControl(decoded, keys.taproot) : null;
+  const nativeSegwitControl = keys.nativeSegwit ? getKeyControl(decoded, keys.nativeSegwit) : null;
+  if (taprootControl !== null && nativeSegwitControl !== null) return { kind: 'bad' };
+  const control = taprootControl ?? nativeSegwitControl;
   if (control === null) return { kind: 'skip' };
   const leafHash = tapLeafHash(script, leafVersion);
   const merkleRoot = computeMerkleRoot(leafHash, controlBlock.merklePath);
@@ -87,6 +93,7 @@ function checkLeaf(entry: TapLeafScript, keys: LeafKeys, outputKey: Uint8Array):
     return { kind: 'bad' };
   return {
     kind: 'match',
+    signingKey: taprootControl === null ? 'native-segwit' : 'taproot',
     leaf: {
       scriptHex: bytesToHex(script),
       leafVersion,
@@ -158,14 +165,24 @@ function matchOutputKey({
   const nativeSegwit = keys.nativeSegwit ? accountScripts.nativeSegwit : null;
   if (nativeSegwit && isNativeSegwitKeyPath(input, nativeSegwit, prevoutScript, outputKey))
     return { kind: 'inconsistent' };
-  if (!taproot) return { kind: 'none' };
-  const isAccountScript = equalBytes(prevoutScript, taproot.script);
-  const keyPath = getKeyPath(input, taproot.xOnly, outputKey, isAccountScript);
+  const isAccountScript = taproot !== null && equalBytes(prevoutScript, taproot.script);
+  const keyPath = taproot ? getKeyPath(input, taproot.xOnly, outputKey, isAccountScript) : 'none';
   if (keyPath === null) return { kind: 'inconsistent' };
-  const leaves = checks.flatMap(check => (check.kind === 'match' ? [check.leaf] : []));
+  const matches = checks.flatMap(check => (check.kind === 'match' ? [check] : []));
+  const leaves = matches.map(match => match.leaf);
+  const hasInternalKey = input.tapInternalKey !== undefined;
+  const hasNativeSegwitLeaf = matches.some(match => match.signingKey === 'native-segwit');
+  if (hasNativeSegwitLeaf) {
+    const isOnlySigningKey =
+      keyPath === 'none' && matches.every(match => match.signingKey === 'native-segwit');
+    return isOnlySigningKey
+      ? { kind: 'taproot', keyPath, hasInternalKey, leaves, signingKey: 'native-segwit' }
+      : { kind: 'inconsistent' };
+  }
+  if (!taproot) return { kind: 'none' };
   if (keyPath === 'none' && leaves.length === 0)
     return isAccountScript ? { kind: 'inconsistent' } : { kind: 'none' };
-  return { kind: 'taproot', keyPath, hasInternalKey: input.tapInternalKey !== undefined, leaves };
+  return { kind: 'taproot', keyPath, hasInternalKey, leaves, signingKey: 'taproot' };
 }
 
 export function matchTaproot({

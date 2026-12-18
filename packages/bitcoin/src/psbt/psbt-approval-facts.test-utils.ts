@@ -182,13 +182,33 @@ const jointScript = btc.Script.encode([
   'ENDIF',
   'CHECKSIG',
 ]);
+const nativeSoleScript = btc.p2tr_pk(nativeXOnly).script;
+const nativeJointScript = btc.Script.encode([
+  10,
+  'CHECKSEQUENCEVERIFY',
+  'DROP',
+  nativeXOnly,
+  'CHECKSIG',
+]);
+const bothKeysScript = btc.Script.encode([taprootXOnly, 'CHECKSIGVERIFY', nativeXOnly, 'CHECKSIG']);
 const trees = {
   tweakedTree: treeOf(taprootXOnly, btc.p2tr_pk(otherXOnly).script),
   soleTree: treeOf(otherXOnly, soleScript, btc.p2tr_pk(otherXOnly).script),
-  nativeLeafTree: treeOf(otherXOnly, soleScript, btc.p2tr_pk(nativeXOnly).script),
+  nativeLeafTree: treeOf(otherXOnly, soleScript, nativeSoleScript),
+  bothKeysLeafTree: treeOf(otherXOnly, bothKeysScript),
+  nativeSoleTree: treeOf(otherXOnly, nativeSoleScript, btc.p2tr_pk(otherXOnly).script),
+  nativeJointTree: treeOf(otherXOnly, nativeJointScript),
   jointTree: treeOf(otherXOnly, jointScript),
 };
-const leafScripts = { soleTree: soleScript, jointTree: jointScript };
+const leafScripts: Partial<Record<string, Uint8Array>> = {
+  soleTree: soleScript,
+  jointTree: jointScript,
+  nativeSoleTree: nativeSoleScript,
+  nativeJointTree: nativeJointScript,
+};
+const treesByKind: Partial<Record<string, ReturnType<typeof treeOf>>> = trees;
+const soleLeafKinds = new Set<string>(['soleTree', 'nativeSoleTree']);
+const nativeLeafKinds = new Set<string>(['nativeSoleTree', 'nativeJointTree']);
 const payments = {
   accountWpkh,
   accountTaproot,
@@ -215,6 +235,9 @@ const addressTypes: Record<ReaderKind, 'p2wpkh' | 'p2tr' | 'p2sh' | 'p2pkh'> = {
   strayLeaf: 'p2tr',
   offCurveLeaf: 'p2tr',
   nativeLeafTree: 'p2tr',
+  bothKeysLeafTree: 'p2tr',
+  nativeSoleTree: 'p2tr',
+  nativeJointTree: 'p2tr',
   tweakedTree: 'p2tr',
   soleTree: 'p2tr',
   jointTree: 'p2tr',
@@ -257,6 +280,9 @@ export function readerDrafts() {
           'strayLeaf',
           'offCurveLeaf',
           'nativeLeafTree',
+          'bothKeysLeafTree',
+          'nativeSoleTree',
+          'nativeJointTree',
           'tweakedTree',
           'soleTree',
           'jointTree'
@@ -314,9 +340,9 @@ function destinationOf(kind: ReaderKind): PsbtApprovalDestination {
 }
 
 function leafOf(kind: ReaderKind): PsbtApprovalLeaf | null {
-  if (kind !== 'soleTree' && kind !== 'jointTree') return null;
   const script = leafScripts[kind];
-  const entry = trees[kind].tapLeafScript?.find(
+  if (!script) return null;
+  const entry = treesByKind[kind]?.tapLeafScript?.find(
     ([, leaf]) => bytesToHex(leaf.slice(0, -1)) === bytesToHex(script)
   );
   const [controlBlock] = entry ?? [];
@@ -324,7 +350,7 @@ function leafOf(kind: ReaderKind): PsbtApprovalLeaf | null {
     scriptHex: bytesToHex(script),
     leafVersion: 0xc0,
     leafHash: bytesToHex(tapLeafHash(script)),
-    control: kind === 'soleTree' ? 'sole' : 'joint',
+    control: soleLeafKinds.has(kind) ? 'sole' : 'joint',
     scriptBytes: script.length,
     controlBlockBytes: controlBlock ? btc.TaprootControlBlock.encode(controlBlock).length : 0,
   };
@@ -341,11 +367,6 @@ function offCurveLeaves() {
   );
 }
 
-function treeKindOf(kind: ReaderKind) {
-  if (kind === 'soleTree' || kind === 'jointTree' || kind === 'nativeLeafTree') return kind;
-  return 'tweakedTree';
-}
-
 function taprootFields(kind: ReaderKind, internalKey: InternalKey): Partial<InputUpdate> {
   if (addressTypes[kind] !== 'p2tr') return {};
   const keys = {
@@ -356,8 +377,9 @@ function taprootFields(kind: ReaderKind, internalKey: InternalKey): Partial<Inpu
   if (kind === 'offCurveLeaf') return { ...keys[internalKey], tapLeafScript: offCurveLeaves() };
   if (kind === 'strayLeaf')
     return { ...keys[internalKey], tapLeafScript: trees.soleTree.tapLeafScript };
-  if (!(kind in trees)) return keys[internalKey];
-  const { tapMerkleRoot, tapLeafScript } = trees[treeKindOf(kind)];
+  const tree = treesByKind[kind];
+  if (!tree) return keys[internalKey];
+  const { tapMerkleRoot, tapLeafScript } = tree;
   if (kind === 'tweakedTree') return { ...keys[internalKey], tapMerkleRoot };
   return { ...keys[internalKey], tapMerkleRoot, tapLeafScript };
 }
@@ -367,6 +389,7 @@ const inconsistentKinds = new Set<ReaderKind>([
   'strayLeaf',
   'offCurveLeaf',
   'nativeLeafTree',
+  'bothKeysLeafTree',
 ]);
 
 function accountMatchOf(kind: ReaderKind, internalKey: InternalKey): PsbtApprovalAccountMatch {
@@ -377,15 +400,21 @@ function accountMatchOf(kind: ReaderKind, internalKey: InternalKey): PsbtApprova
   if (kind === 'accountTaproot')
     return internalKey === 'other'
       ? { kind: 'inconsistent' }
-      : { kind: 'taproot', keyPath: 'standard', hasInternalKey, leaves: [] };
+      : { kind: 'taproot', keyPath: 'standard', hasInternalKey, leaves: [], signingKey: 'taproot' };
   if (kind === 'tweakedTree')
     return internalKey === 'other'
       ? { kind: 'none' }
-      : { kind: 'taproot', keyPath: 'tweaked', hasInternalKey, leaves: [] };
+      : { kind: 'taproot', keyPath: 'tweaked', hasInternalKey, leaves: [], signingKey: 'taproot' };
   if (leaf)
     return internalKey === 'own'
       ? { kind: 'inconsistent' }
-      : { kind: 'taproot', keyPath: 'none', hasInternalKey, leaves: [leaf] };
+      : {
+          kind: 'taproot',
+          keyPath: 'none',
+          hasInternalKey,
+          leaves: [leaf],
+          signingKey: nativeLeafKinds.has(kind) ? 'native-segwit' : 'taproot',
+        };
   return kind === 'otherTaproot' && internalKey === 'own'
     ? { kind: 'inconsistent' }
     : { kind: 'none' };
