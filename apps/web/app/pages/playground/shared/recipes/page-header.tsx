@@ -40,8 +40,8 @@ function HeaderSlot({ align, children }: { align: 'start' | 'end'; children: Rea
   return (
     <Flex
       justifySelf={align === 'end' ? 'end' : 'start'}
-      width="40px"
-      height="40px"
+      width="headerContainerHeight"
+      height="headerContainerHeight"
       alignItems="center"
       justifyContent="center"
     >
@@ -54,7 +54,7 @@ export function PageHeader({ title, onBack, onClose, trailing }: PageHeaderProps
   return (
     <Grid
       as="header"
-      gridTemplateColumns="1fr auto 1fr"
+      gridTemplateColumns="auto minmax(0, 1fr) auto"
       alignItems="center"
       gap="space.02"
       minHeight="popupHeaderHeight"
@@ -65,7 +65,12 @@ export function PageHeader({ title, onBack, onClose, trailing }: PageHeaderProps
       <HeaderSlot align="start">
         {onBack ? <IconButton icon={<ArrowLeftIcon />} aria-label="Back" onClick={onBack} /> : null}
       </HeaderSlot>
-      <styled.h1 textStyle="heading.05" color="ink.text-primary" whiteSpace="nowrap">
+      <styled.h1
+        textStyle="heading.05"
+        color="ink.text-primary"
+        textAlign="center"
+        overflowWrap="anywhere"
+      >
         {title}
       </styled.h1>
       <HeaderSlot align="end">

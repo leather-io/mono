@@ -28,6 +28,12 @@ the code disagree, the code wins. Note the mismatch in the PR so it can be fixed
 bring the missing pattern and a focused proposal to design, with alternatives only for
 consequential choices. The answer becomes a recipe or a component.
 
+Before composing a popup, find the closest shipped screen and follow its recipe's `mirrors`.
+Check [hierarchy and grouping](../../../docs/design/recipes.md#compose-the-smallest-useful-screen)
+before adding controls. If only a test brief calls for a new pattern, keep it in the test.
+In the December blind review, static checks missed content that appeared only after interaction.
+Check first paint and exercise each action in both themes.
+
 ## Specs
 
 **Colour.** Use semantic tokens only: `ink.*`, `red.*`, `green.*`, `yellow.*`, `blue.*`,

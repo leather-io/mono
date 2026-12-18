@@ -16,6 +16,15 @@ things a rule can't see. Work through the steps in order. Most PRs are settled b
       not a nit.
 - [ ] Playground explorations: the recreated today screens match the baseline, and the baseline has a clean state plus edge states.
 
+- [ ] In both themes, inspect the first paint and the settled screen without clicking or selecting text.
+      Reopen the link and check that text, visual indicators and actions remain visible.
+- [ ] Try the longest label next to a real value or action at popup width. Check the right gutter,
+      caption and focus ring. Activate each row action by keyboard and verify its feedback.
+- [ ] Remove repeated headings and status copy. Keep help that changes the user's decision.
+      Check that every chevron leads somewhere and every icon action has a clear name.
+- [ ] Separate the preferred starting point from readiness to ship. Record rendering failures
+      as blocked comparisons and describe any adjustments needed before release.
+
 ## 1b. Every change from shipped UI has a reason
 
 - [ ] Unchanged parts are the real components or the extension's exact composition (recipes

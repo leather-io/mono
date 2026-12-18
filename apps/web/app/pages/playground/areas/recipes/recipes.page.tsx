@@ -65,7 +65,7 @@ export function RecipesPage() {
   const frame = pick(searchParams.get('frame'), frameSizeIds, 'popup');
   return (
     <Box minHeight="100vh" bg="ink.background-secondary" color="ink.text-primary">
-      <Stack gap="space.05" px="space.07" py="space.06">
+      <Stack gap="space.05" px={{ base: '0', md: 'space.07' }} py="space.06">
         <styled.h1 textStyle="label.01">Composition recipes</styled.h1>
         <Flex gap="space.05" flexWrap="wrap" alignItems="flex-start">
           {recipe ? (
