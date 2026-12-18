@@ -27,7 +27,7 @@ export interface AccountScripts {
 
 export type BtcNetwork = ReturnType<typeof getBtcSignerLibNetworkConfigByMode>;
 
-function toXOnlyAccountKey(publicKey: Uint8Array) {
+export function toXOnlyAccountKey(publicKey: Uint8Array) {
   if (publicKey.length === xOnlyPublicKeyLength) return publicKey;
   const [prefix] = publicKey;
   const hasKeyPrefix = prefix === evenKeyPrefix || prefix === oddKeyPrefix;
