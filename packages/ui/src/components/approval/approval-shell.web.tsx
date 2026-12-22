@@ -38,6 +38,20 @@ export function useApprovalShellParts() {
   return useContext(ApprovalShellContext);
 }
 
+const trayParts: ApprovalShellParts = { hasScroller: true };
+
+interface ApprovalTrayBoundaryProps {
+  children: ReactNode;
+}
+
+export function ApprovalTrayBoundary({ children }: ApprovalTrayBoundaryProps) {
+  return (
+    <ApprovalShellContext.Provider value={trayParts}>
+      <ApprovalLaunchStateProvider isLaunching={false}>{children}</ApprovalLaunchStateProvider>
+    </ApprovalShellContext.Provider>
+  );
+}
+
 const bodyFloorPx = 160;
 const pinnedRows = `auto minmax(${bodyFloorPx}px, 1fr) auto`;
 const pageRows = 'auto max-content auto';

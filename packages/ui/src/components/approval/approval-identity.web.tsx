@@ -398,7 +398,7 @@ interface ApprovalAccountSummaryProps {
 const pickerBodyMinWidth = '96px';
 const cardAddressSeparator = '·';
 
-function ApprovalAccountSummary({
+export function ApprovalAccountSummary({
   account,
   bitcoinAddress,
   badge,
@@ -425,7 +425,9 @@ function ApprovalAccountSummary({
           >
             {toShownName(account.name)}
           </styled.span>
-          {account.signer === 'ledger' && <styled.span srOnly>{ledgerSignerLabel}</styled.span>}
+          {account.signer === 'ledger' && !hasDecorativeAvatar && (
+            <styled.span srOnly>{ledgerSignerLabel}</styled.span>
+          )}
           {badge}
         </Flex>
         <Flex
