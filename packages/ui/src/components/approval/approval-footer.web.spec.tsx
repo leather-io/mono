@@ -497,6 +497,30 @@ describe('ApprovalFooter hold', () => {
     expect(onPrimaryClick).not.toHaveBeenCalled();
   });
 
+  test.each(cancelledHolds)('never completes when %s before the press is drawn', (_, gesture) => {
+    const onPrimaryClick = vi.fn();
+    render(footer({ confirmation: hold }, onPrimaryClick));
+    advanceTime(reviewTimeMs);
+    act(() => {
+      fireEvent.pointerDown(holdButton(), { button: 0 });
+      gesture(holdButton());
+    });
+    advanceTime(holdDurationMs * 2);
+    expect(onPrimaryClick).not.toHaveBeenCalled();
+    expect(holdButton().getAttribute('data-hold-state')).toBe('idle');
+  });
+
+  test('a release after a completed hold keeps it done', () => {
+    const onPrimaryClick = vi.fn();
+    render(footer({ confirmation: hold }, onPrimaryClick));
+    advanceTime(reviewTimeMs);
+    fireEvent.pointerDown(holdButton(), { button: 0 });
+    advanceTime(holdDurationMs);
+    fireEvent.pointerUp(primary());
+    expect(onPrimaryClick).toHaveBeenCalledOnce();
+    expect(primary().getAttribute('data-hold-state')).toBe('done');
+  });
+
   test('does not start before the review time', () => {
     const onPrimaryClick = vi.fn();
     render(footer({ confirmation: hold }, onPrimaryClick));
