@@ -1,24 +1,10 @@
+import fc from 'fast-check';
 import { describe, expect, test } from 'vitest';
 
 import { displayOrigin, splitTrailingZeros } from './approval-format';
+import { originArbitrary } from './approval-generators.test-utils';
 
 describe(displayOrigin.name, () => {
-  test('drops the https scheme', () => {
-    expect(displayOrigin('https://app.bitflow.finance')).toEqual({
-      ok: true,
-      origin: 'app.bitflow.finance',
-      webOrigin: 'https://app.bitflow.finance',
-    });
-  });
-
-  test('keeps the http scheme and the port', () => {
-    expect(displayOrigin('http://localhost:3000')).toEqual({
-      ok: true,
-      origin: 'http://localhost:3000',
-      webOrigin: 'http://localhost:3000',
-    });
-  });
-
   test('drops a default port and lowercases the host', () => {
     expect(displayOrigin('https://LEATHER.io:443')).toEqual({
       ok: true,
@@ -26,82 +12,52 @@ describe(displayOrigin.name, () => {
       webOrigin: 'https://leather.io',
     });
   });
+});
 
-  test('accepts a single root slash', () => {
-    expect(displayOrigin('https://leather.io/')).toEqual({
-      ok: true,
-      origin: 'leather.io',
-      webOrigin: 'https://leather.io',
-    });
+describe('properties of generated origins', () => {
+  const httpScheme = 'http://';
+
+  test('shows a web origin as its lowercase host and port, with the scheme only for http, and refuses anything else', () => {
+    fc.assert(
+      fc.property(originArbitrary, ({ origin, display }) => {
+        expect(displayOrigin(origin)).toEqual(display);
+      }),
+      { numRuns: 150 }
+    );
   });
 
-  test.each([
-    'https://app.leather.io.evil.com.',
-    'https://.',
-    'https://user@evil.com',
-    'https://user:pass@evil.com',
-    'https://leather.io/path',
-    'https://leather.io?',
-    'https://leather.io/?q=1',
-    'https://leather.io#top',
-  ])('refuses %s because it is not a pure origin', origin => {
-    expect(displayOrigin(origin)).toEqual({ ok: false, reason: 'not-an-origin' });
+  test('never shows an origin without its scheme unless it was given as https', () => {
+    fc.assert(
+      fc.property(originArbitrary, ({ origin }) => {
+        const result = displayOrigin(origin);
+        if (!result.ok || result.origin.startsWith(httpScheme)) return;
+        expect(origin.toLowerCase().startsWith('https://')).toBe(true);
+      })
+    );
   });
 
-  test('keeps a punycode host as punycode', () => {
-    expect(displayOrigin('https://xn--lather-3of.io')).toEqual({
-      ok: true,
-      origin: 'xn--lather-3of.io',
-      webOrigin: 'https://xn--lather-3of.io',
-    });
+  test('shows a displayed origin as itself again', () => {
+    fc.assert(
+      fc.property(originArbitrary, ({ origin }) => {
+        const result = displayOrigin(origin);
+        if (!result.ok) return;
+        const shown = result.origin.startsWith(httpScheme)
+          ? result.origin
+          : `https://${result.origin}`;
+        expect(displayOrigin(shown)).toEqual(result);
+      })
+    );
   });
 
-  test('accepts an explicit default port', () => {
-    expect(displayOrigin('http://leather.io:80/')).toEqual({
-      ok: true,
-      origin: 'http://leather.io',
-      webOrigin: 'http://leather.io',
-    });
-  });
-
-  test.each([
-    'https://l\u{435}ather.io',
-    'https://leather.io/..',
-    'https://leather.io/.',
-    'https://leather.io/%2e',
-    'https://leather.io\\',
-    'https://leather.io//',
-    ' https://leather.io',
-    'https://leather.io:0443',
-  ])('refuses %j because the raw input is not the origin', origin => {
-    expect(displayOrigin(origin)).toEqual({ ok: false, reason: 'not-an-origin' });
-  });
-
-  test('keeps an IPv4 host and port', () => {
-    expect(displayOrigin('http://127.0.0.1:3000')).toEqual({
-      ok: true,
-      origin: 'http://127.0.0.1:3000',
-      webOrigin: 'http://127.0.0.1:3000',
-    });
-  });
-
-  test('keeps an IPv6 host and port', () => {
-    expect(displayOrigin('http://[::1]:3000')).toEqual({
-      ok: true,
-      origin: 'http://[::1]:3000',
-      webOrigin: 'http://[::1]:3000',
-    });
-  });
-
-  test.each(['data:text/html,hi', 'javascript:alert(1)', 'file:///etc/passwd'])(
-    'refuses the non-web origin %s',
-    origin => {
-      expect(displayOrigin(origin)).toEqual({ ok: false, reason: 'unsupported-scheme' });
-    }
-  );
-
-  test.each(['', 'not an origin'])('refuses the unparseable origin %j', origin => {
-    expect(displayOrigin(origin)).toEqual({ ok: false, reason: 'unparseable-origin' });
+  test('keeps a full origin with its scheme that displays as the same origin again', () => {
+    fc.assert(
+      fc.property(originArbitrary, ({ origin }) => {
+        const result = displayOrigin(origin);
+        if (!result.ok) return;
+        expect(result.webOrigin).toMatch(/^https?:\/\//);
+        expect(displayOrigin(result.webOrigin)).toEqual(result);
+      })
+    );
   });
 });
 
@@ -112,20 +68,34 @@ describe(splitTrailingZeros.name, () => {
       trailing: '000',
     });
   });
+});
 
-  test('moves the decimal point into the trailing part when all decimals are zero', () => {
-    expect(splitTrailingZeros('250.000000')).toEqual({ significant: '250', trailing: '.000000' });
+describe('properties of generated amounts', () => {
+  const units = fc.stringMatching(/^[0-9,]{0,6}[0-9]$/);
+  const decimals = fc.stringMatching(/^([0-9]{0,5}[1-9])?$/);
+  const zeros = fc.nat({ max: 6 }).map(count => '0'.repeat(count));
+  const splitAmounts = fc.tuple(units, decimals, zeros).map(([whole, fraction, trailing]) => {
+    const amount = `${whole}.${fraction}${trailing}`;
+    if (trailing === '') return { amount, significant: amount, trailing };
+    if (fraction === '') return { amount, significant: whole, trailing: `.${trailing}` };
+    return { amount, significant: `${whole}.${fraction}`, trailing };
   });
+  const unsplitAmounts = fc
+    .oneof(
+      fc.stringMatching(/^[0-9,]{0,8}$/),
+      fc.tuple(fc.constantFrom('', ',', 'x', '1.'), zeros).map(parts => parts.join('.')),
+      fc
+        .tuple(units, decimals, zeros)
+        .map(([whole, fraction, end]) => `${whole}.${fraction},${end}`)
+    )
+    .map(amount => ({ amount, significant: amount, trailing: '' }));
 
-  test('leaves a whole number alone', () => {
-    expect(splitTrailingZeros('1000')).toEqual({ significant: '1000', trailing: '' });
-  });
-
-  test('leaves an amount without trailing zeros alone', () => {
-    expect(splitTrailingZeros('0.00735')).toEqual({ significant: '0.00735', trailing: '' });
-  });
-
-  test('never leaves the significant part empty', () => {
-    expect(splitTrailingZeros('.000')).toEqual({ significant: '.000', trailing: '' });
+  test('splits off exactly the zeros that end the decimals, with the point when no decimal is left, and nothing else', () => {
+    fc.assert(
+      fc.property(fc.oneof(splitAmounts, unsplitAmounts), ({ amount, ...expected }) => {
+        expect(splitTrailingZeros(amount)).toEqual(expected);
+      }),
+      { numRuns: 150 }
+    );
   });
 });
