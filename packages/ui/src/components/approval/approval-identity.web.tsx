@@ -270,7 +270,7 @@ export function ApprovalRequesterIcon({ origin }: ApprovalRequesterIconProps) {
   );
 }
 
-const identityPairOffset = css({ ml: '-space.04', p: '2px', borderRadius: '15px' });
+const identityPairOffset = css({ ml: '-10px', p: '2px', borderRadius: '15px' });
 
 interface ApprovalRequesterAccountPairProps {
   origin: string;
