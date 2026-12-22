@@ -113,7 +113,8 @@ export function useApprovalReviewTime(reviewKey: string, canConfirm: boolean) {
     ref,
     isArmed,
     fire(action: () => void) {
-      if (!isArmed || firedRound.current === round) return false;
+      const hasFired = firedRound.current !== undefined && firedRound.current >= round;
+      if (!isArmed || hasFired) return false;
       firedRound.current = round;
       setRound(round + 1);
       action();
