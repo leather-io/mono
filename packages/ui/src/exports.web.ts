@@ -28,6 +28,7 @@ export { ApprovalFeeIcon } from './components/approval/approval-fee-speed.web';
 export { ApprovalFingerprint } from './components/approval/approval-fingerprint.web';
 export { ApprovalFooter } from './components/approval/approval-footer.web';
 export { ApprovalHeader } from './components/approval/approval-header.web';
+export { ApprovalLedgerDevice } from './components/approval/approval-ledger-device.web';
 export { ApprovalLegRow } from './components/approval/approval-leg-row.web';
 export {
   ApprovalAccountAvatar,
@@ -69,6 +70,7 @@ export {
   ApprovalSection,
 } from './components/approval/approval-section.web';
 export { ApprovalShell } from './components/approval/approval-shell.web';
+export { ApprovalSigners } from './components/approval/approval-signers.web';
 export { ApprovalSourceCheck } from './components/approval/approval-source.web';
 export { ApprovalStatusLabel } from './components/approval/approval-status-label.web';
 export { ApprovalSwitchRow } from './components/approval/approval-switch-row.web';

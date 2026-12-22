@@ -38,6 +38,7 @@
     "expo-linear-gradient": "58.0.4",
     "expo-squircle-view": "1.1.0",
     "framer-motion": "12.23.22",
+    "lottie-react": "2.4.1",
     "prism-react-renderer": "2.4.1",
     "prismjs": "1.30.0",
     "radix-ui": "1.4.2",
