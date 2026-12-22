@@ -260,6 +260,7 @@ function HoldPrimaryButton({
   const [isComplete, setIsComplete] = useState(false);
   const [isDone, setIsDone] = useState(false);
   const frameRef = useRef<number | undefined>(undefined);
+  const isHeldRef = useRef(false);
   const startRef = useRef(0);
   const currentAction = useRef<(() => boolean) | undefined>(undefined);
 
@@ -278,6 +279,7 @@ function HoldPrimaryButton({
     setProgress(next);
     if (next >= 1) {
       stopFrame(frameRef);
+      isHeldRef.current = false;
       setIsHolding(false);
       setIsComplete(true);
       return;
@@ -286,15 +288,17 @@ function HoldPrimaryButton({
   }
 
   function startHold() {
-    if (isDone || isHolding || !isArmed) return;
+    if (isDone || isHeldRef.current || !isArmed) return;
     startRef.current = performance.now();
+    isHeldRef.current = true;
     setIsHolding(true);
     frameRef.current = window.requestAnimationFrame(tick);
   }
 
   function cancelHold() {
-    if (!isHolding) return;
     stopFrame(frameRef);
+    if (!isHeldRef.current) return;
+    isHeldRef.current = false;
     setIsHolding(false);
     setProgress(0);
   }
@@ -302,6 +306,7 @@ function HoldPrimaryButton({
   useLayoutEffect(() => {
     return () => {
       stopFrame(frameRef);
+      isHeldRef.current = false;
       setIsHolding(false);
       setProgress(0);
       setIsDone(false);
