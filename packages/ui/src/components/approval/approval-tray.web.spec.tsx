@@ -617,6 +617,11 @@ describe(ApprovalTray.name, () => {
     expect(dialog().querySelectorAll(waitingMarker)).toHaveLength(0);
   });
 
+  test('the title takes focus without drawing a focus ring', () => {
+    renderInTrayHost(tray());
+    expect(visibleTitle().className).not.toContain('focus');
+  });
+
   test('Cancel, Close and the title are never marked faded', () => {
     renderInTrayHost(tray());
     [trayButton('Cancel'), trayButton('Close'), visibleTitle()].forEach(part => {
