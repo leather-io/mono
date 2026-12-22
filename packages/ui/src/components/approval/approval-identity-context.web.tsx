@@ -5,7 +5,19 @@ import { styled } from 'leather-styles/jsx';
 import { CheckmarkCircleIcon } from '../../icons/checkmark-circle-icon.web';
 import { ErrorTriangleIcon } from '../../icons/error-triangle-icon.web';
 import { InfoCircleIcon } from '../../icons/info-circle-icon.web';
+import { ApprovalStatusLabel } from './approval-status-label.web';
 import type { ApprovalIdentityContext, ApprovalRequesterContext } from './approval.types.shared';
+
+interface ApprovalIdentityContextProps {
+  context: ApprovalIdentityContext;
+}
+
+const contextTone = {
+  clear: 'success',
+  neutral: 'neutral',
+  caution: 'warning',
+  blocked: 'error',
+} satisfies Record<ApprovalIdentityContext['status'], 'success' | 'neutral' | 'warning' | 'error'>;
 
 interface IdentityContextIconProps {
   status: ApprovalIdentityContext['status'];
@@ -26,9 +38,18 @@ const contextIcons: Record<ApprovalIdentityContext['status'], ContextIcon> = {
   blocked: { Icon: ErrorTriangleIcon, color: 'red.action-primary-default' },
 };
 
-function IdentityContextIcon({ status, size = 16 }: IdentityContextIconProps) {
+export function IdentityContextIcon({ status, size = 16 }: IdentityContextIconProps) {
   const { Icon, color } = contextIcons[status];
   return <Icon variant="small" width={size} height={size} color={color} />;
+}
+
+export function ApprovalIdentityContextLabel({ context }: ApprovalIdentityContextProps) {
+  return (
+    <ApprovalStatusLabel tone={contextTone[context.status]}>
+      <IdentityContextIcon status={context.status} />
+      {context.label}
+    </ApprovalStatusLabel>
+  );
 }
 
 interface ApprovalIdentityContextMarkProps {

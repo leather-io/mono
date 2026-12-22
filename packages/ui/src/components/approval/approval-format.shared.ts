@@ -55,10 +55,29 @@ export function hasVisibleCharacter(text: string) {
   return visibleCharacter.test(text);
 }
 
+const lineBreak = '\n';
+const hiddenCharacter =
+  /[\p{Cc}\p{Cf}\p{Co}\p{Cs}\p{Cn}\p{Zl}\p{Zp}\p{Default_Ignorable_Code_Point}\u2800\uFFFC]|(?! )\p{Zs}/u;
+
+function showCharacter(character: string) {
+  if (character === lineBreak || !hiddenCharacter.test(character)) return character;
+  return `\\u{${(character.codePointAt(0) ?? 0).toString(16)}}`;
+}
+
+export function showHiddenCharacters(text: string) {
+  return Array.from(text, showCharacter).join('');
+}
+
 const printableAscii = /^[\x21-\x7E]+$/;
 
 export const noAddressLabel = 'No address';
 
 export function isPrintableAscii(text: string) {
   return printableAscii.test(text);
+}
+
+export function splitContractId(contractId: string) {
+  const dotIndex = contractId.indexOf('.');
+  if (dotIndex === -1) return { address: contractId, name: undefined };
+  return { address: contractId.slice(0, dotIndex), name: contractId.slice(dotIndex + 1) };
 }

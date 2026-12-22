@@ -2,7 +2,7 @@ import { expect } from 'vitest';
 
 export const longUnbroken = 'x'.repeat(180);
 export const textShorteningStyles = ['nowrap', 'trunc_', 'lc_', 'tov_', 'title=', '…'];
-const shorteningStyles = [...textShorteningStyles, 'ov_hidden'];
+export const shorteningStyles = [...textShorteningStyles, 'ov_hidden'];
 export const resizeCallbacks: (() => void)[] = [];
 
 export class ResizeObserverStub {
