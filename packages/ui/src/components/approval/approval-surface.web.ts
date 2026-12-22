@@ -38,6 +38,8 @@ export const approvalInsetFocusRing = css({
   },
 });
 
+export const approvalNoOutline = css({ outline: 'none' });
+
 export const approvalInkFocusRing = css({
   _focusVisible: { outline: '2px solid', outlineColor: 'ink.text-primary' },
 });

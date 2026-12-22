@@ -21,6 +21,7 @@ import { approvalContentInsetStyle, approvalInset } from './approval-spacing.web
 import {
   approvalFlushNextSection,
   approvalInsetFocusRing,
+  approvalNoOutline,
   approvalVisibleScrollbar,
 } from './approval-surface.web';
 import { ApprovalTrayHostProvider, useApprovalTrayGate } from './approval-tray-host.web';
@@ -200,7 +201,7 @@ export function ApprovalShell({
                     id={titleId}
                     ref={titleRef}
                     tabIndex={-1}
-                    className={approvalInsetFocusRing}
+                    className={approvalNoOutline}
                     textStyle="heading.03"
                     overflowWrap="anywhere"
                   >
