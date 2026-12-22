@@ -31,7 +31,11 @@ import {
   approvalInset,
   approvalSectionGap,
 } from './approval-spacing.web';
-import { approvalInsetFocusRing, approvalVisibleScrollbar } from './approval-surface.web';
+import {
+  approvalInsetFocusRing,
+  approvalNoOutline,
+  approvalVisibleScrollbar,
+} from './approval-surface.web';
 import {
   type ApprovalTrayHost,
   approvalTrayMark,
@@ -319,7 +323,7 @@ function TrayContent({
               minWidth={0}
               textStyle="label.01"
               overflowWrap="anywhere"
-              className={approvalInsetFocusRing}
+              className={approvalNoOutline}
               style={trayTitleStyle}
             >
               {shownTitle}

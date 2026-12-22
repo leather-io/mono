@@ -391,6 +391,12 @@ describe('ApprovalShell focus', () => {
     expect(focus).toHaveBeenCalledWith({ preventScroll: true });
   });
 
+  test('the title takes focus without drawing a focus ring', () => {
+    render(shell());
+    expect(document.activeElement).toBe(heading());
+    expect(heading().className).not.toContain('focus');
+  });
+
   test('starts on the blocked reason when the request is blocked from the first render', () => {
     const focus = vi.spyOn(HTMLElement.prototype, 'focus');
     render(shell({ footer: { blockedReason } }));
