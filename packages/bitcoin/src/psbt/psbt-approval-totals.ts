@@ -55,12 +55,11 @@ function getSignedSpend(facts: InputFacts[], { planned }: PsbtApprovalBinding) {
 
 function getGuaranteedReturn({ outputs }: PsbtApprovalFacts, { planned }: PsbtApprovalBinding) {
   if (planned.length === 0) return null;
-  const bindsAllOutputs = planned.some(input => commitsToAllOutputs(input.sighash));
-  const sameIndexOutputs = new Set(
-    planned.filter(input => commitsToSameIndexOutput(input.sighash)).map(input => input.index)
-  );
+  const narrowSigners = planned.filter(input => !commitsToAllOutputs(input.sighash));
   return outputs
-    .filter((_, index) => bindsAllOutputs || sameIndexOutputs.has(index))
+    .filter((_, index) =>
+      narrowSigners.every(input => commitsToSameIndexOutput(input.sighash) && input.index === index)
+    )
     .filter(isAccountOutput)
     .reduce((total, output) => total + output.amount, 0n);
 }

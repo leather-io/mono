@@ -944,12 +944,11 @@ export function violations(view: SignatureView, candidate: Candidate) {
         : -totals.accountOutflow.sats;
     if (totals.accountOutflow.sats < 0n || signed !== spend - returned) found.push('outflow');
   }
-  if (valid.length === view.signatures.length) {
-    if (totals.signedSpend.status === 'known' && totals.signedSpend.sats > spend)
-      found.push('signed-spend');
-    if (totals.guaranteedReturn.status === 'known' && totals.guaranteedReturn.sats > returned)
-      found.push('guaranteed-return');
-  }
+  const hasEverySignature = valid.length === view.signatures.length;
+  if (hasEverySignature && totals.signedSpend.status === 'known' && totals.signedSpend.sats > spend)
+    found.push('signed-spend');
+  if (totals.guaranteedReturn.status === 'known' && totals.guaranteedReturn.sats > returned)
+    found.push('guaranteed-return');
   if (totals.fee.status === 'known' && totals.fee.sats !== fee) found.push('fee');
   if (totals.fee.status === 'known' && totals.fee.sats === fee) {
     const virtualBytes = Math.ceil(realWeight(candidate) / 4);
@@ -1029,6 +1028,14 @@ function toInputTruth(generated: GeneratedCase, input: CaseInput, index: number)
 
 function outputModeOf(sighash: number) {
   return sighash === 0x00 ? allOutputs : sighash & 0x03;
+}
+
+export function committedReturn({ inputs, outputs }: GeneratedCase, index: number) {
+  const stated = inputs[index]?.sighashType ?? 0x00;
+  const mode = outputModeOf(stated);
+  return outputs
+    .filter((_, at) => mode === allOutputs || (mode === sameIndexOutput && at === index))
+    .reduce((total, output) => total + (output.isAccount ? output.amount : 0n), 0n);
 }
 
 function lacksCoinData({ input }: InputTruth) {
