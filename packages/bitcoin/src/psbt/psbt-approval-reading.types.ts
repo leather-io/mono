@@ -179,6 +179,8 @@ export interface PsbtApprovalTotals {
   accountSpend: PsbtApprovalTotal;
   accountReturn: PsbtApprovalTotal;
   accountOutflow: PsbtApprovalOutflow;
+  signedSpend: PsbtApprovalTotal;
+  guaranteedReturn: PsbtApprovalTotal;
   fee: PsbtApprovalTotal;
   feeRate: PsbtApprovalFeeRate;
 }
