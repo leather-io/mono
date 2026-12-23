@@ -13,7 +13,11 @@ import { getLeatherMockMode } from '~/constants/environment';
 import { type StxCallContractParams, leather } from '~/utils/leather-sdk';
 import { type WalletAddressEntry, normalizeWalletAddresses } from '~/utils/wallet-addresses';
 
-import { RpcErrorCode } from '@leather.io/rpc';
+import {
+  RpcErrorCode,
+  stxSignPqVaultAction,
+  stxSignPqVaultActionRequestSchema,
+} from '@leather.io/rpc';
 import { delay } from '@leather.io/utils';
 
 const userRejectionErrorCode: number = JsonRpcErrorCode.UserRejection;
@@ -35,7 +39,7 @@ const connectAddressesParams: ConnectAddressesParams = {
 const revokePermissionsTimeoutMs = 2000;
 
 interface RawWalletProvider {
-  request(method: string): Promise<unknown>;
+  request(method: string, params?: unknown): Promise<unknown>;
 }
 
 function hasRequestFunction(value: unknown) {
@@ -50,6 +54,8 @@ function hasRequestFunction(value: unknown) {
 const rawWalletProviderSchema = z.custom<RawWalletProvider>(hasRequestFunction);
 
 const stacksProviderSchema = z.custom<StacksProvider>(hasRequestFunction);
+
+const rpcResultResponseSchema = z.object({ result: z.unknown() });
 
 const contractIdStringSchema = z.templateLiteral([z.string(), '.', z.string()]);
 
@@ -184,4 +190,27 @@ export async function walletStxCallContract(
   });
 }
 
-export const wallet = { stxCallContract: walletStxCallContract };
+type StxSignPqVaultActionResult = z.infer<typeof stxSignPqVaultAction.result>;
+
+type StxSignPqVaultActionParams = z.input<typeof stxSignPqVaultActionRequestSchema>;
+
+async function walletStxSignPqVaultAction(
+  params: StxSignPqVaultActionParams
+): Promise<StxSignPqVaultActionResult> {
+  if (getLeatherMockMode()) {
+    return stxSignPqVaultAction.result.parse(
+      await leather.stxSignPqVaultAction(stxSignPqVaultActionRequestSchema.parse(params))
+    );
+  }
+  const parsedProvider = rawWalletProviderSchema.safeParse(getSelectedProvider());
+  if (!parsedProvider.success) throw new WalletProviderUnavailableError();
+  const rawResponse = await parsedProvider.data.request(stxSignPqVaultAction.method, params);
+  const response = rpcResultResponseSchema.safeParse(rawResponse);
+  if (!response.success) throw rawResponse;
+  return stxSignPqVaultAction.result.parse(response.data.result);
+}
+
+export const wallet = {
+  stxCallContract: walletStxCallContract,
+  stxSignPqVaultAction: walletStxSignPqVaultAction,
+};

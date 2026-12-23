@@ -39,6 +39,7 @@ export default [
   ...multisigRoutes,
   ...playgroundRoutes,
   ...bitcoinStakingRoutes,
+  route('quantumvault', 'pages/quantum-vault/quantum-vault.route.tsx'),
   // SEO resource routes
   route('robots.txt', 'pages/seo/robots.route.ts'),
   route('sitemap.xml', 'pages/seo/sitemap.route.ts'),
