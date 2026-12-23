@@ -28,6 +28,11 @@ interface SignStacksMessageLedgerFlowRequest {
   message: UnsignedMessage;
 }
 
+interface SignPqVaultSeedLedgerFlowRequest {
+  kind: 'sign-pq-vault-seed';
+  keyIndexes: number[];
+}
+
 interface RequestKeysLedgerFlowRequest {
   kind: 'request-keys';
   chain: SupportedBlockchains;
@@ -69,12 +74,14 @@ interface LedgerSigningRequests {
   'sign-bitcoin-tx': SignBitcoinTxLedgerFlowRequest;
   'sign-stacks-tx': SignStacksTxLedgerFlowRequest;
   'sign-stacks-message': SignStacksMessageLedgerFlowRequest;
+  'sign-pq-vault-seed': SignPqVaultSeedLedgerFlowRequest;
 }
 
 export interface LedgerSigningResults {
   'sign-bitcoin-tx': btc.Transaction;
   'sign-stacks-tx': StacksTransactionWire;
   'sign-stacks-message': SignatureData;
+  'sign-pq-vault-seed': Uint8Array[];
 }
 
 export type LedgerSigningKind = keyof LedgerSigningResults;

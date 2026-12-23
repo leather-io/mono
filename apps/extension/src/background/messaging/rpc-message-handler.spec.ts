@@ -12,6 +12,7 @@ import {
   stxDeployContract,
   stxGetAddresses,
   stxSignMessage,
+  stxSignPqVaultAction,
   stxSignStructuredMessage,
   stxSignTransaction,
   stxTransferSip9Nft,
@@ -77,6 +78,9 @@ vi.mock('./rpc-methods/stx-call-contract', () => ({
 vi.mock('./rpc-methods/stx-deploy-contract', () => ({
   stxDeployContractHandler: mocks.defineHandler('stx_deployContract'),
 }));
+vi.mock('./rpc-methods/stx-sign-pq-vault-action', () => ({
+  stxSignPqVaultActionHandler: mocks.defineHandler('stx_signPqVaultAction'),
+}));
 vi.mock('./rpc-methods/stx-sign-transaction', () => ({
   stxSignTransactionHandler: mocks.defineHandler('stx_signTransaction'),
 }));
@@ -118,6 +122,10 @@ describe('methodsRequiringConnectedWallet', () => {
 
     for (const endpoint of unguarded)
       expect(methodsRequiringConnectedWallet.has(endpoint.method)).toBe(false);
+  });
+
+  test('leaves the vault action to its handler, which checks the allowlist first', () => {
+    expect(methodsRequiringConnectedWallet.has(stxSignPqVaultAction.method)).toBe(false);
   });
 });
 
