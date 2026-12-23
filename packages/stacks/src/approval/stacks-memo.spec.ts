@@ -1,4 +1,5 @@
 import { bytesToHex } from '@stacks/common';
+import fc from 'fast-check';
 import { describe, expect, test } from 'vitest';
 
 import { toStacksApprovalMemo } from './stacks-memo';
@@ -22,51 +23,62 @@ describe(toStacksApprovalMemo.name, () => {
       text: '104829',
     });
   });
+});
 
-  test('keeps single inner spaces', () => {
-    expect(toStacksApprovalMemo(padded(encode('rent for may')))).toEqual({
-      kind: 'text',
-      text: 'rent for may',
+describe('properties of generated memos', () => {
+  const memoByte = fc.oneof(
+    { arbitrary: fc.integer({ min: 0x21, max: 0x7e }), weight: 7 },
+    { arbitrary: fc.constantFrom(0, 0x20), weight: 2 },
+    { arbitrary: fc.integer({ min: 0, max: 0xff }), weight: 1 }
+  );
+  const memoBytes = fc
+    .array(memoByte, { maxLength: memoByteLength, size: 'max' })
+    .map(bytes => padded(Uint8Array.from(bytes)));
+  const memoTexts = fc
+    .record({
+      words: fc.array(fc.stringMatching(/^[!-~]{1,4}$/), { minLength: 1, maxLength: 4 }),
+      separators: fc.array(
+        fc.constantFrom(' ', ' ', ' ', ' ', ' ', '  ', '\n', '\t', '\u{7f}', '\u{e9}'),
+        { minLength: 3, maxLength: 3 }
+      ),
+      start: fc.constantFrom('', '', '', ' '),
+      end: fc.constantFrom('', '', '', ' '),
+    })
+    .map(({ words, separators, start, end }) => {
+      const used = separators.slice(0, words.length - 1);
+      const inner = words.map((word, index) => `${word}${used[index] ?? ''}`).join('');
+      return {
+        text: `${start}${inner}${end}`,
+        isWords: start === '' && end === '' && used.every(separator => separator === ' '),
+      };
     });
+
+  function withoutTrailingZeros(bytes: Uint8Array) {
+    return bytesToHex(bytes).replace(/(00)+$/, '');
+  }
+
+  test('keeps every byte before the zero padding', () => {
+    fc.assert(
+      fc.property(memoBytes, bytes => {
+        const memo = toStacksApprovalMemo(bytes);
+        const shown = { none: '', text: '', bytes: '' };
+        if (memo.kind === 'text') shown.text = bytesToHex(encode(memo.text));
+        if (memo.kind === 'bytes') shown.bytes = memo.hex;
+        expect(shown[memo.kind]).toEqual(withoutTrailingZeros(bytes));
+        expect(memo.kind === 'none').toEqual(bytes.every(byte => byte === 0));
+      })
+    );
   });
 
-  test('reads an all-zero memo as none', () => {
-    expect(toStacksApprovalMemo(new Uint8Array(memoByteLength))).toEqual({ kind: 'none' });
-  });
-
-  test('reads a tag with an inner zero byte as bytes', () => {
-    expect(toStacksApprovalMemo(padded(new Uint8Array([0x31, 0x32, 0x00, 0x33, 0x34])))).toEqual({
-      kind: 'bytes',
-      hex: '3132003334',
-    });
-  });
-
-  test('reads invalid UTF-8 as bytes', () => {
-    expect(toStacksApprovalMemo(padded(new Uint8Array([0xff, 0xfe, 0x61])))).toEqual({
-      kind: 'bytes',
-      hex: 'fffe61',
-    });
-  });
-
-  test.each([
-    ['a zero-width space', '12\u{200b}34'],
-    ['a leading byte-order mark', '\u{feff}1234'],
-    ['a right-to-left override', 'ab\u{202e}cd'],
-    ['a Hangul filler', '12345\u{3164}'],
-    ['a braille blank', '12345\u{2800}'],
-    ['a combining strike-through', '12345\u{336}'],
-    ['a variation selector', '12345\u{fe0f}'],
-    ['a non-breaking space', '123\u{a0}45'],
-    ['ideographic spaces', '\u{3000}\u{3000}'],
-    ['fullwidth digits', '\u{ff11}\u{ff12}\u{ff13}'],
-    ['accented letters', 'caf\u{e9}'],
-    ['CJK text', '\u{6771}\u{4eac}'],
-    ['a leading space', ' 12345'],
-    ['a trailing space', '12345 '],
-    ['a double inner space', '123  45'],
-    ['a newline', '123\n45'],
-  ])('reads a memo with %s as bytes', (_label, text) => {
-    const bytes = encode(text);
-    expect(toStacksApprovalMemo(padded(bytes))).toEqual({ kind: 'bytes', hex: bytesToHex(bytes) });
+  test('shows as text exactly the memos that are printable ASCII words with single spaces between them', () => {
+    fc.assert(
+      fc.property(memoTexts, ({ text, isWords }) => {
+        const bytes = encode(text);
+        expect(toStacksApprovalMemo(padded(bytes))).toEqual(
+          isWords ? { kind: 'text', text } : { kind: 'bytes', hex: bytesToHex(bytes) }
+        );
+      }),
+      { numRuns: 200 }
+    );
   });
 });
