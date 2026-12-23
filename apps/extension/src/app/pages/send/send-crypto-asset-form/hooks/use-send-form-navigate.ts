@@ -40,9 +40,15 @@ export const btcChooseFeeRouteStateSchema = z.object({
 
 type BtcChooseFeeRouteState = z.infer<typeof btcChooseFeeRouteStateSchema>;
 
+const btcInputSigningConfigSchema = z.object({
+  index: z.number(),
+  derivationPath: z.string(),
+});
+
 const btcBroadcastConfirmationRouteStateSchema = z.object({
   mode: z.literal('broadcast'),
-  tx: z.string(),
+  psbt: z.string(),
+  signingConfig: z.array(btcInputSigningConfigSchema),
   recipient: z.string(),
   fee: z.number(),
   feeRowValue: z.string(),
