@@ -12,11 +12,10 @@ export function AssetSelectorSheet({ isOpen, onClose, children }: AssetSelectorS
   const sheetRef = useRef<SheetInstance>(null);
 
   useEffect(() => {
-    if (isOpen) {
-      sheetRef.current?.present();
-    } else {
-      sheetRef.current?.dismiss();
-    }
+    if (!isOpen) return;
+    const sheet = sheetRef.current;
+    sheet?.present();
+    return () => sheet?.dismiss();
   }, [isOpen]);
 
   return (

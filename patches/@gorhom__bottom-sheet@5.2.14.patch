@@ -1,0 +1,63 @@
+diff --git a/lib/commonjs/components/bottomSheetModal/BottomSheetModal.js b/lib/commonjs/components/bottomSheetModal/BottomSheetModal.js
+index ee51e76824b2ac36661a1dc2eb41d90726fd22d4..034e96607ee9958fa0647c21bf7c9077a87fbdd3 100644
+--- a/lib/commonjs/components/bottomSheetModal/BottomSheetModal.js
++++ b/lib/commonjs/components/bottomSheetModal/BottomSheetModal.js
+@@ -272,6 +272,7 @@ function BottomSheetModalComponent(props, ref) {
+       });
+     }
+     if (statusRef.current === _constants.MODAL_STATUS.INITIAL) {
++      unmountPortal(key);
+       return;
+     }
+ 
+@@ -286,7 +287,7 @@ function BottomSheetModalComponent(props, ref) {
+     statusRef.current = _constants.MODAL_STATUS.DISMISSING;
+     willUnmountSheet(key);
+     bottomSheetRef.current?.close();
+-  }, [key, unmount, willUnmountSheet]);
++  }, [key, unmount, unmountPortal, willUnmountSheet]);
+   const handlePortalRender = (0, _react.useCallback)(function handlePortalRender(render) {
+     if (__DEV__) {
+       (0, _utilities.print)({
+diff --git a/lib/module/components/bottomSheetModal/BottomSheetModal.js b/lib/module/components/bottomSheetModal/BottomSheetModal.js
+index 94fabdb5fd49cbd7deb0e971f9bf6b3ca3639010..98975a821b40bbe768cf67daedcb314a4c4a4dfd 100644
+--- a/lib/module/components/bottomSheetModal/BottomSheetModal.js
++++ b/lib/module/components/bottomSheetModal/BottomSheetModal.js
+@@ -265,6 +265,7 @@ function BottomSheetModalComponent(props, ref) {
+       });
+     }
+     if (statusRef.current === MODAL_STATUS.INITIAL) {
++      unmountPortal(key);
+       return;
+     }
+ 
+@@ -279,7 +280,7 @@ function BottomSheetModalComponent(props, ref) {
+     statusRef.current = MODAL_STATUS.DISMISSING;
+     willUnmountSheet(key);
+     bottomSheetRef.current?.close();
+-  }, [key, unmount, willUnmountSheet]);
++  }, [key, unmount, unmountPortal, willUnmountSheet]);
+   const handlePortalRender = useCallback(function handlePortalRender(render) {
+     if (__DEV__) {
+       print({
+diff --git a/src/components/bottomSheetModal/BottomSheetModal.tsx b/src/components/bottomSheetModal/BottomSheetModal.tsx
+index 2954b3f4282e28c1973ab88f479eb2d7889913c5..7f4bc3bb599e268141bc41a6d0a2379b02d0fa74 100644
+--- a/src/components/bottomSheetModal/BottomSheetModal.tsx
++++ b/src/components/bottomSheetModal/BottomSheetModal.tsx
+@@ -374,6 +374,7 @@ function BottomSheetModalComponent<T = never>(
+       }
+ 
+       if (statusRef.current === MODAL_STATUS.INITIAL) {
++        unmountPortal(key);
+         return;
+       }
+ 
+@@ -394,7 +395,7 @@ function BottomSheetModalComponent<T = never>(
+       willUnmountSheet(key);
+       bottomSheetRef.current?.close();
+     },
+-    [key, unmount, willUnmountSheet]
++    [key, unmount, unmountPortal, willUnmountSheet]
+   );
+   const handlePortalRender = useCallback(function handlePortalRender(
+     render: () => void

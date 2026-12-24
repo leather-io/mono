@@ -23,6 +23,14 @@ type ComplianceStatus = 'compliant' | 'non_compliant' | 'unavailable';
 
 const notFound = { error: 'Not found' };
 
+const onramperWidgetSignature = {
+  sigV2: 'e2e-signature',
+  sigV2Timestamp: '2026-01-01T00:00:00.000Z',
+  sigV2Nonce: '00000000-0000-4000-8000-000000000000',
+  sigV2Fields: 'apiKey',
+  endUserIpHash: 'e2e-ip-hash',
+};
+
 function mapFormat<T>(data: T) {
   return { format: 'map', data };
 }
@@ -129,4 +137,7 @@ export const leatherApiHandlers = [
   http.get(leatherApiUrl('/v1/app-config'), () => HttpResponse.json(appConfig)),
   http.get(leatherApiUrl('/v1/swap/dexes'), () => HttpResponse.json(swapDexes)),
   http.post(leatherApiUrl('/v1/notifications/register'), () => HttpResponse.json({})),
+  http.post(leatherApiUrl('/v1/onramp/widget-signature'), () =>
+    HttpResponse.json(onramperWidgetSignature)
+  ),
 ];

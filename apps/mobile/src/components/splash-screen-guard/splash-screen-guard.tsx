@@ -91,6 +91,14 @@ export function SplashScreenGuard({ children }: HasChildren) {
     onAppBackground,
   });
 
+  const isAwaitingSplash =
+    !authState.isUnlocked &&
+    (authState.status === 'passed-on-first' || authState.status === 'passed-afterwards');
+
+  useEffect(() => {
+    if (isAwaitingSplash) playSplash();
+  }, [isAwaitingSplash, playSplash]);
+
   function lockApp() {
     lockManually();
   }
