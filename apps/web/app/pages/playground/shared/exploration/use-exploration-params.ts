@@ -1,18 +1,22 @@
 import { useSearchParams } from 'react-router';
 
+import {
+  type ModeParams,
+  type VariantModes,
+  readModeParams,
+  writeModeParams,
+} from './exploration-modes';
 import { type FrameSizeId, type ThemeId, frameSizeIds, themeIds } from './frame';
 
 const todayActualId = 'actual';
 
-export interface ExplorationParams<V extends string, S extends string> {
+export interface ExplorationParams<V extends string, S extends string> extends ModeParams<S> {
   overview: boolean;
   variant: V;
-  screen: S;
   actual: boolean;
   step: string | null;
   theme: ThemeId;
   frame: FrameSizeId;
-  sheet: boolean;
   compare: boolean;
 }
 
@@ -25,6 +29,8 @@ interface UseExplorationParamsArgs<V extends string, S extends string> {
   screenIds: readonly S[];
   defaultVariant: V;
   defaultScreen: S;
+  variants?: Record<V, { defaultScreen?: S; modes?: VariantModes<S> }>;
+  featuredVariant?: V;
 }
 
 export function useExplorationParams<V extends string, S extends string>({
@@ -32,21 +38,37 @@ export function useExplorationParams<V extends string, S extends string>({
   screenIds,
   defaultVariant,
   defaultScreen,
+  variants,
+  featuredVariant,
 }: UseExplorationParamsArgs<V, S>) {
   const [searchParams, setSearchParams] = useSearchParams();
 
   function read(query: URLSearchParams): ExplorationParams<V, S> {
     const v = query.get('v');
     const remembered = v === null || v === todayActualId;
+    const opensFeatured = featuredVariant !== undefined && v === null && !query.has('from');
+    const variant = pick(
+      remembered ? query.get('from') : v,
+      variantIds,
+      opensFeatured ? featuredVariant : defaultVariant
+    );
+    const overview = v === null && !opensFeatured;
+    const actual = v === todayActualId;
     return {
-      overview: v === null,
-      variant: pick(remembered ? query.get('from') : v, variantIds, defaultVariant),
-      screen: pick(query.get('screen'), screenIds, defaultScreen),
-      actual: v === todayActualId,
+      overview,
+      variant,
+      ...readModeParams(query, overview || actual ? undefined : variants?.[variant].modes, {
+        screen: pick(
+          query.get('screen'),
+          screenIds,
+          variants?.[variant].defaultScreen ?? defaultScreen
+        ),
+        sheet: query.get('sheet') === '1',
+      }),
+      actual,
       step: query.get('step'),
       theme: pick(query.get('theme'), themeIds, 'light'),
       frame: pick(query.get('frame'), frameSizeIds, 'popup'),
-      sheet: query.get('sheet') === '1',
       compare: query.get('compare') === '1',
     };
   }
@@ -78,6 +100,11 @@ export function useExplorationParams<V extends string, S extends string>({
         else query.delete('sheet');
         if (merged.compare) query.set('compare', '1');
         else query.delete('compare');
+        writeModeParams(
+          query,
+          merged.overview || merged.actual ? undefined : variants?.[merged.variant].modes,
+          merged
+        );
         return query;
       },
       { replace: true, preventScrollReset: true }
