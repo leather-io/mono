@@ -4,6 +4,7 @@ import { Box, HStack, styled } from 'leather-styles/jsx';
 
 import {
   Avatar,
+  BasicTooltip,
   IconButton,
   InlineIcon,
   type InlineIconProps,
@@ -79,6 +80,7 @@ function ListRow({
   const hasActions = rowActions.length > 0;
   const content = (
     <ItemLayout
+      columnGap={value || valueCaption || navigates ? 'space.02' : 'space.00'}
       img={leading}
       titleLeft={title}
       captionLeft={caption ?? null}
@@ -118,12 +120,14 @@ function ListRow({
         zIndex={1}
       >
         {rowActions.map(action => (
-          <IconButton
-            key={action.label}
-            icon={action.icon}
-            aria-label={action.label}
-            onClick={action.onClick}
-          />
+          <BasicTooltip key={action.label} label={action.label} asChild>
+            <IconButton
+              icon={action.icon}
+              aria-label={action.label}
+              onClick={action.onClick}
+              _hover={onClick ? { bg: 'transparent' } : undefined}
+            />
+          </BasicTooltip>
         ))}
       </HStack>
     </Box>
@@ -231,7 +235,18 @@ export function AddressRow({
     <ListRow
       leading={leading ?? <Avatar icon={<UserIcon />} />}
       title={name ?? short}
-      caption={caption}
+      caption={
+        caption ? (
+          <styled.span
+            textStyle="caption.01"
+            color="ink.text-secondary"
+            whiteSpace="normal"
+            overflowWrap="anywhere"
+          >
+            {caption}
+          </styled.span>
+        ) : null
+      }
       navigates={navigates}
       actions={actions}
       onClick={onClick}
