@@ -69,7 +69,14 @@ export function useProposeStacksSendTransaction() {
       analytics.track('propose_multisig_transaction', { symbol: 'stx' });
 
       void navigate(RouteUrls.SentProposalSummary, {
-        state: { ...summary, proposalId: proposal.id },
+        state: {
+          ...summary,
+          proposalId: proposal.id,
+          status: proposal.status,
+          network: proposal.network,
+          vaultAccountId: proposal.vaultAccountId,
+          createdAt: proposal.createdAt,
+        },
       });
     } catch (error) {
       // Absolute path: with a Ledger wallet the popup is on the nested ledger
