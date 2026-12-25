@@ -44,7 +44,7 @@ test.describe('send stx: tests on testnet', () => {
 
     await sendPage.previewSendTxButton.click();
 
-    await page.getByTestId(SendCryptoAssetSelectors.HighFeeWarningSheet).isVisible();
+    await test.expect(page.getByTestId(SendCryptoAssetSelectors.HighFeeWarningSheet)).toBeVisible();
     await page.getByTestId(SendCryptoAssetSelectors.HighFeeWarningSheetSubmit).click();
 
     await test.expect(sendPage.confirmationDetails).toBeVisible();
