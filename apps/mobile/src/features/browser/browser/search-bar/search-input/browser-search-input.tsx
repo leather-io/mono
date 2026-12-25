@@ -11,6 +11,8 @@ export function BrowserSearchInput({
   textUrl,
   setTextUrl,
   onSubmit,
+  onFocus,
+  onBlur,
 }: SearchInputProps) {
   const theme = useTheme();
 
@@ -22,7 +24,11 @@ export function BrowserSearchInput({
     <Box>
       <GenericSearchTextInput
         ref={textInputRef}
-        onBlur={() => void dismissKeyboard()}
+        onFocus={onFocus}
+        onBlur={() => {
+          onBlur();
+          void dismissKeyboard();
+        }}
         onChangeText={setTextUrl}
         value={textUrl}
         onSubmitEditing={onSubmit}
