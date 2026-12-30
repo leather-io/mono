@@ -34,6 +34,15 @@ auditConfig:
     # 3.0.4+ is published and micromatch and chokidar pick it up.
     - GHSA-vfj7-8cjw-p6xm
     - GHSA-fc5q-39xc-vjpf
+    # domutils CPU-exhaustion DoS through deeply nested or wide documents and
+    # through nested feed items. Reached only through css-select 5 and 6:
+    # svgo in react-native-svg-transformer, which runs at build time on our own
+    # SVG assets, and react-native-svg's SvgCss components, which no app code
+    # renders. The patched line is domutils 4, which is ESM-only and needs
+    # domhandler 6, while css-select 5 and 6 require domutils 3. Remove these
+    # entries once react-native-svg and svgo depend on css-select 7 (domutils ^4).
+    - GHSA-42h4-gpjh-8xhf
+    - GHSA-67qx-9g9r-35qr
 minimumReleaseAge: 4320
 minimumReleaseAgeExclude:
   - axios
