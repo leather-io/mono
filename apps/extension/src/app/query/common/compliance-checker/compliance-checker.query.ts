@@ -4,6 +4,7 @@ import { useQueries } from '@tanstack/react-query';
 
 import type { ComplianceScreeningPoint } from '@leather.io/analytics';
 import { createAddressComplianceCheckQueryConfig } from '@leather.io/queries';
+import type { AddressComplianceCheckWait } from '@leather.io/services';
 import { ensureArray, isEmptyString, uniqueArray } from '@leather.io/utils';
 
 import { analytics } from '@shared/utils/analytics';
@@ -11,17 +12,22 @@ import { analytics } from '@shared/utils/analytics';
 import { useUserSettings } from '@app/hooks/use-user-settings';
 import { useCurrentAccountNativeSegwitIndexZeroPayerNullable } from '@app/store/accounts/blockchain/bitcoin/native-segwit-account.hooks';
 
-function useCheckAddressComplianceQueries(addresses: string[]) {
+export function useCheckAddressComplianceQueries(
+  addresses: string[],
+  requireAnswerWithin?: AddressComplianceCheckWait
+) {
   const settings = useUserSettings();
   const uniqueAddresses = uniqueArray(addresses.filter(address => !isEmptyString(address)));
   const results = useQueries({
     queries: uniqueAddresses.map(address =>
-      createAddressComplianceCheckQueryConfig(address, settings)
+      createAddressComplianceCheckQueryConfig(address, settings, requireAnswerWithin)
     ),
   });
   return results.map((result, index) => ({
     address: uniqueAddresses[index],
     check: result.data,
+    isChecking: result.isFetching,
+    checkAgain: result.refetch,
   }));
 }
 
