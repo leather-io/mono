@@ -50,6 +50,15 @@ describe('decideStop', () => {
     expect(decideStop(repo.paths, 'review')).toBeNull();
   });
 
+  test('keeps the simplify reviewer working until simplify-review.json is valid', () => {
+    writeFileSync(repo.paths.reviewFile, JSON.stringify(cleanReview));
+    expect(decideStop(repo.paths, 'simplify-review')?.reason).toMatch(
+      /simplify-review\.json does not exist yet/
+    );
+    writeFileSync(repo.paths.simplifyReviewFile, JSON.stringify(cleanReview));
+    expect(decideStop(repo.paths, 'simplify-review')).toBeNull();
+  });
+
   test(`gives up after ${maxStopBlocks} blocks so a stuck agent cannot loop forever`, () => {
     for (let block = 0; block < maxStopBlocks; block++) {
       expect(decideStop(repo.paths, 'review')).not.toBeNull();

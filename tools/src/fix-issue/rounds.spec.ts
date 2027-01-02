@@ -34,6 +34,19 @@ const blockingReview = {
   minor: [],
 };
 
+const noFindings = { blocking: [], minor: [] };
+const blockingSimplifyReview = {
+  blocking: [
+    {
+      kind: 'blocker',
+      location: 'apps/extension/fee-row.tsx:3',
+      defect: 'formats the fee by hand',
+      scenario: 'use formatMoney from packages/utils/src/money.ts',
+    },
+  ],
+  minor: [{ location: 'apps/extension/fee-row.tsx:7', note: 'the wrapper has one caller' }],
+};
+
 const handoffStatus = {
   ...doneStatus,
   handoff: [
@@ -48,13 +61,19 @@ describe('rounds', () => {
   });
   afterEach(() => repo.cleanup());
 
-  function writeReview(review: unknown) {
+  function writeReview(review: unknown, simplifyReview: unknown = noFindings) {
     writeFileSync(repo.paths.reviewFile, JSON.stringify(review));
+    writeFileSync(repo.paths.simplifyReviewFile, JSON.stringify(simplifyReview));
   }
 
-  function reviewedRound(round: number, review: unknown, fail?: string) {
+  function reviewedRound(
+    round: number,
+    review: unknown,
+    fail?: string,
+    simplifyReview: unknown = noFindings
+  ) {
     if (verifyRound(repo.paths, round, fakePnpm(repo, { fail }).run)) {
-      writeReview(review);
+      writeReview(review, simplifyReview);
       checkReview(repo.paths);
     }
     return endRound(repo.paths, round);
@@ -69,6 +88,7 @@ describe('rounds', () => {
     writeReview(cleanReview);
     expect(verifyRound(repo.paths, 2, fakePnpm(repo).run)).toBe(false);
     expect(existsSync(repo.paths.reviewFile)).toBe(false);
+    expect(existsSync(repo.paths.simplifyReviewFile)).toBe(false);
   });
 
   test('a revise that only answers the feedback ends clean without a gate or a review', () => {
@@ -151,6 +171,30 @@ describe('rounds', () => {
     });
   });
 
+  test('blocking simplify review findings continue to the next round', () => {
+    repo.makeFix();
+    repo.writeStatus(doneStatus);
+    expect(reviewedRound(1, cleanReview, undefined, blockingSimplifyReview)).toEqual({
+      outcome: 'failed',
+      continue: true,
+      summary: 'Round 1: review found 1 critical, blocker or regression findings',
+    });
+    expect(existsSync(roundFile(1, 'simplify-review.json'))).toBe(true);
+  });
+
+  test('a round whose simplify review never wrote its file fails and continues', () => {
+    repo.makeFix();
+    repo.writeStatus(doneStatus);
+    expect(verifyRound(repo.paths, 1, fakePnpm(repo).run)).toBe(true);
+    writeFileSync(repo.paths.reviewFile, JSON.stringify(cleanReview));
+    expect(checkReview(repo.paths)).toBeNull();
+    expect(endRound(repo.paths, 1)).toEqual({
+      outcome: 'failed',
+      continue: true,
+      summary: 'Round 1: the simplify review ended without writing its review file',
+    });
+  });
+
   test('a blocked fixer stops the rounds', () => {
     repo.writeStatus(blockedStatus);
     verifyRound(repo.paths, 1, fakePnpm(repo).run);
@@ -193,7 +237,7 @@ describe('rounds', () => {
     expect(verifyRound(repo.paths, 1, fakePnpm(repo).run)).toBe(true);
     repo.write('packages/utils/extra.ts', 'export const extra = 1;\n');
     writeReview(cleanReview);
-    expect(() => checkReview(repo.paths)).toThrow(/the review changed files/);
+    expect(() => checkReview(repo.paths)).toThrow(/a review changed files/);
   });
 
   test.each([
@@ -337,6 +381,31 @@ describe('rounds', () => {
       '`apps/extension/fee-row.tsx:1`: name the constant',
       '`packages/utils/run.sh:1`: quote the variable',
     ]);
+  });
+
+  test('finishing carries the minor findings of both reviews into follow-ups', () => {
+    repo.makeFix();
+    repo.writeStatus(doneStatus);
+    reviewedRound(1, cleanReview, undefined, { ...blockingSimplifyReview, blocking: [] });
+    finishRounds(repo.paths);
+    const status = readStatus(repo.paths.statusFile);
+    expect(status.ok && status.status.followUps).toEqual([
+      '`apps/extension/fee-row.tsx:1`: name the constant',
+      '`apps/extension/fee-row.tsx:7`: the wrapper has one caller',
+    ]);
+  });
+
+  test('a blocked fixer is asked about the findings of one review when the other wrote none', () => {
+    repo.makeFix();
+    repo.writeStatus(blockedStatus);
+    verifyRound(repo.paths, 1, fakePnpm(repo).run);
+    writeFileSync(repo.paths.simplifyReviewFile, JSON.stringify(blockingSimplifyReview));
+    endRound(repo.paths, 1);
+    finishRounds(repo.paths);
+    const status = readStatus(repo.paths.statusFile);
+    expect(status.ok && status.status.questions.at(-1)).toContain(
+      'blocker at apps/extension/fee-row.tsx:3: formats the fee by hand'
+    );
   });
 
   test('finishing drops minor findings on files the fixer already named and formats every entry alike', () => {

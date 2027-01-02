@@ -276,7 +276,10 @@ export function registerFixIssueCommands(program: Command): void {
     .description(
       'Claude Code Stop hook: keep the agent working until its output file is written and valid'
     )
-    .requiredOption('--output <output>', 'The file the agent must write: status or review')
+    .requiredOption(
+      '--output <output>',
+      'The file the agent must write: status, review or simplify-review'
+    )
     .action(({ output }: { readonly output: string }) => {
       const block = decideStop(paths(), guardedOutputSchema.parse(output));
       if (block) console.log(JSON.stringify(block));

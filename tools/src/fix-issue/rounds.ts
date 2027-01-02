@@ -47,7 +47,12 @@ function writeRunState(paths: FixIssuePaths, state: RunState): void {
 
 function clearRound(paths: FixIssuePaths, round: number): void {
   resetStopGuards(paths);
-  for (const file of [paths.verifyReport, paths.reviewFile, paths.reviewSnapshot]) {
+  for (const file of [
+    paths.verifyReport,
+    paths.reviewFile,
+    paths.simplifyReviewFile,
+    paths.reviewSnapshot,
+  ]) {
     rmSync(file, { force: true });
   }
   mkdirSync(roundDir(paths, round), { recursive: true });
@@ -79,21 +84,44 @@ export function checkReview(paths: FixIssuePaths): number | null {
   }
   if (treeSnapshot(paths.root) !== readFileSync(paths.reviewSnapshot, 'utf8')) {
     const changed = runCommand('git', ['status', '--short'], { cwd: paths.root }).stdout;
-    throw new Error(`the review changed files; it may only write the review file\n${changed}`);
+    throw new Error(`a review changed files; each may only write its own review file\n${changed}`);
   }
-  const review = tryReadReview(paths.reviewFile);
-  return 'problem' in review ? null : review.review.blocking.length;
+  const reviews = readReviews(paths);
+  return reviews.problem === null ? reviews.blocking.length : null;
 }
 
-type ReviewRead = { readonly review: Review } | { readonly problem: string };
+interface ReviewsRead {
+  readonly blocking: Review['blocking'];
+  readonly minor: Review['minor'];
+  readonly problem: string | null;
+}
 
-function tryReadReview(file: string): ReviewRead {
-  if (!existsSync(file)) return { problem: 'the review ended without writing its review file' };
+function tryReadReview(name: string, file: string): Review | string {
+  if (!existsSync(file)) return `the ${name} ended without writing its review file`;
   try {
-    return { review: readReview(file) };
+    return readReview(file);
   } catch {
-    return { problem: 'the review wrote an invalid review file' };
+    return `the ${name} wrote an invalid review file`;
   }
+}
+
+function readReviews(paths: FixIssuePaths, dir = paths.workDir): ReviewsRead {
+  const blocking: Review['blocking'] = [];
+  const minor: Review['minor'] = [];
+  const problems: string[] = [];
+  for (const { name, file } of [
+    { name: 'review', file: paths.reviewFile },
+    { name: 'simplify review', file: paths.simplifyReviewFile },
+  ]) {
+    const read = tryReadReview(name, path.join(dir, path.basename(file)));
+    if (typeof read === 'string') {
+      problems.push(read);
+    } else {
+      blocking.push(...read.blocking);
+      minor.push(...read.minor);
+    }
+  }
+  return { blocking, minor, problem: problems[0] ?? null };
 }
 
 function checksSummary(paths: FixIssuePaths): string | null {
@@ -102,9 +130,9 @@ function checksSummary(paths: FixIssuePaths): string | null {
     return firstLine.replace(/^FAILED: /, '');
   }
   if (!existsSync(paths.reviewSnapshot)) return null;
-  const read = tryReadReview(paths.reviewFile);
-  if ('problem' in read) return read.problem;
-  const blocking = read.review.blocking.length;
+  const reviews = readReviews(paths);
+  if (reviews.problem !== null) return reviews.problem;
+  const blocking = reviews.blocking.length;
   return blocking === 0
     ? 'checks passed and review found no critical, blocker or regression findings'
     : `review found ${blocking} critical, blocker or regression findings`;
@@ -128,9 +156,9 @@ function decideOutcome(
   if (checks === null) {
     throw new Error(`round ${round} has neither a verify report nor a review`);
   }
-  const read = tryReadReview(paths.reviewFile);
+  const reviews = readReviews(paths);
   const passed =
-    !existsSync(paths.verifyReport) && 'review' in read && read.review.blocking.length === 0;
+    !existsSync(paths.verifyReport) && reviews.problem === null && reviews.blocking.length === 0;
   return { outcome: passed ? 'clean' : 'failed', summary: `Round ${round}: ${checks}` };
 }
 
@@ -139,10 +167,7 @@ function oneLine(text: string): string {
 }
 
 function unfixedFindingsQuestion(paths: FixIssuePaths, round: number): string | null {
-  const file = path.join(roundDir(paths, round), path.basename(paths.reviewFile));
-  const read = tryReadReview(file);
-  if ('problem' in read) return null;
-  const { blocking } = read.review;
+  const { blocking } = readReviews(paths, roundDir(paths, round));
   if (blocking.length === 0) return null;
   const findings = blocking.map(
     finding => `${finding.kind} at ${oneLine(finding.location)}: ${oneLine(finding.defect)}`
@@ -165,7 +190,7 @@ export function endRound(paths: FixIssuePaths, round: number): RoundEnd {
   const { outcome, summary } = decideOutcome(paths, round);
   const dir = roundDir(paths, round);
   mkdirSync(dir, { recursive: true });
-  for (const file of [paths.verifyReport, paths.reviewFile]) {
+  for (const file of [paths.verifyReport, paths.reviewFile, paths.simplifyReviewFile]) {
     if (existsSync(file)) copyFileSync(file, path.join(dir, path.basename(file)));
   }
   const state = readRunState(paths);
@@ -201,9 +226,7 @@ function parseOwnFollowUp(entry: string): FollowUp {
 }
 
 function reviewFollowUps(paths: FixIssuePaths, round: number): FollowUp[] {
-  const read = tryReadReview(path.join(roundDir(paths, round), path.basename(paths.reviewFile)));
-  if ('problem' in read) return [];
-  return read.review.minor.map(finding => ({
+  return readReviews(paths, roundDir(paths, round)).minor.map(finding => ({
     file: finding.location.replace(/:\d+$/, ''),
     line: formatFollowUp(finding.location, finding.note),
   }));

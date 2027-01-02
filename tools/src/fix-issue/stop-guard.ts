@@ -6,7 +6,7 @@ import type { FixIssuePaths } from './paths.js';
 import { readReview } from './review.js';
 import { readStatus } from './status.js';
 
-export const guardedOutputSchema = z.enum(['status', 'review']);
+export const guardedOutputSchema = z.enum(['status', 'review', 'simplify-review']);
 type GuardedOutput = z.infer<typeof guardedOutputSchema>;
 
 export const maxStopBlocks = 3;
@@ -17,7 +17,8 @@ interface StopBlock {
 }
 
 function outputFile(paths: FixIssuePaths, output: GuardedOutput): string {
-  return output === 'status' ? paths.statusFile : paths.reviewFile;
+  if (output === 'status') return paths.statusFile;
+  return output === 'review' ? paths.reviewFile : paths.simplifyReviewFile;
 }
 
 function counterFile(paths: FixIssuePaths, output: GuardedOutput): string {

@@ -15,8 +15,8 @@ dispatch (issue, brief)
 fetch-issue ─▶ round 1 ─▶ round 2? ─▶ round 3? ─▶ round finish ─▶ strip-forbidden
   ─▶ screenshots capture ─▶ patch
                  │
-                 └─ fix (Claude) ─▶ round verify ─▶ review (Claude) ─▶ round check-review
-                                     ─▶ round end
+                 └─ fix (Claude) ─▶ round verify ─▶ simplify review (Claude) ─▶ review (Claude)
+                                     ─▶ round check-review ─▶ round end
   │
   ▼  job open-pull-request: write token, runs only dev's code
 open-pull-request ─▶ signed commit on a new bot/fix-issue-<n>-<run id>, co-authored by the dispatcher
@@ -49,6 +49,7 @@ open-pull-request --pull-request ─▶ signed commit on top of the branch head,
 | `status.json`                         | fixer, then `round finish` and `strip-forbidden` | every step; schema in `status.ts`                          |
 | `verify.md`                           | `round verify` on failure                        | `round end`, next fixer                                    |
 | `review-snapshot.txt`                 | `round verify`                                   | `round check-review`                                       |
+| `simplify-review.json`                | simplify reviewer                                | reviewer, then the same as `review.json`, in its schema    |
 | `review.json`                         | reviewer                                         | `round check-review`, `round end`; schema in `review.ts`   |
 | `rounds/<n>/`                         | `round end`                                      | next fixer and reviewer, `round finish`                    |
 | `run.json`                            | `round end`                                      | `round end`, `round finish`                                |
@@ -108,7 +109,7 @@ fetch public issue text, which the prompt, auto mode's classifier and the pull r
 are what stand against.
 
 The fix runs in up to three rounds of the composite action `.github/actions/fix-issue-round`, each
-fix → verify → review:
+fix → verify → simplify review → review:
 
 - **Fix.** Round 1 follows `.github/prompts/fix-issue.md`; later rounds follow
   `.github/prompts/fix-issue-round.md` and fix only what the previous round reported.
@@ -122,33 +123,44 @@ fix → verify → review:
   dependents. A failure is written to `verify.md` with the tail of the failing output and sends the
   change back to fix; the review is skipped. When nothing changed, a `blocked` status or one with
   handoffs skips the gate and the review, and a `done` status fails.
-- **Review.** A separate Claude pass with `.github/prompts/fix-issue-review.md` writes `review.json`:
+- **Simplify review.** A separate Claude pass with `.github/prompts/fix-issue-simplify-review.md`
+  writes `simplify-review.json`, in the shape of `review.json` below. It looks only at code the
+  change added, for what the change did not need: code the repository already has, code nothing
+  uses, and code that could be clearly simpler. A finding is blocking (kind `blocker`) only when
+  it names the exact fix and that fix changes no behavior: the existing code to use, or the lines
+  to delete or collapse. Everything else is minor. Code that was there before the change is never
+  a finding.
+- **Review.** Another Claude pass with `.github/prompts/fix-issue-review.md` writes `review.json`:
   confirmed `critical`, `blocker` and `regression` findings under `blocking`, anything smaller under
   `minor`. It maps every expected behavior, `Settled:` line and `Done when` box to the code that
   delivers it (a gap is a `blocker`), traces each user-visible state through to its render, and
   checks every doubt in the fixer's questions and `Not verified` lines in the code instead of
   passing it over. Later rounds see earlier reviews and report only what is still unfixed, what the
-  fixes since introduced, and new `critical` findings, scope gaps and confirmed doubts.
-  The run fails if the review touched any file. A review that ends without a valid `review.json`
-  (it crashed, or ended its turn waiting on something) fails the round, not the run, so the next
-  round runs the fix and review again. Both agents may use background commands and sub-agents, but
-  a headless session ends with the agent's turn and is never woken when they finish, so a Claude
-  Code `Stop` hook (`lt fix-issue stop-guard --output status|review`) refuses to let the fixer stop until
-  `status.json` is valid, or the reviewer until `review.json` is, up to three times per round; the
-  failed round above is the backstop. Blocking findings send the change back to fix; minor ones are
-  left for the human review.
+  fixes since introduced, and new `critical` findings, scope gaps and confirmed doubts. It reads
+  the simplify review's file and does not repeat it, and it runs whatever that review found, so
+  the next round gets both lists.
+
+The two reviews count as one: their blocking findings are added up and their minor ones merged.
+The run fails if a review touched any file. A review that ends without a valid file
+(it crashed, or ended its turn waiting on something) fails the round, not the run, so the next
+round runs the fix and both reviews again. All three agents may use background commands and
+sub-agents, but a headless session ends with the agent's turn and is never woken when they finish,
+so a Claude Code `Stop` hook (`lt fix-issue stop-guard --output status|review|simplify-review`)
+refuses to let the fixer stop until `status.json` is valid, or a reviewer until its review file
+is, up to three times per round; the failed round above is the backstop. Blocking findings send
+the change back to fix; minor ones are left for the human review.
 
 ### How rounds end
 
 Each round is kept in `tmp/fix-issue/rounds/<n>/`, which is uploaded with the patch, and recorded
 in `tmp/fix-issue/run.json`, which stays on the runner. `round end` decides what comes next:
 
-| The round                                                               | Outcome   | Next                          |
-| ----------------------------------------------------------------------- | --------- | ----------------------------- |
-| checks passed and the review found nothing blocking                     | `clean`   | finish                        |
-| the fixer set `"state": "blocked"`                                      | `blocked` | finish                        |
-| checks failed while the status lists a `handoff`                        | `failed`  | finish                        |
-| checks failed, or the review found blocking findings or wrote no review | `failed`  | the next round, up to round 3 |
+| The round                                                             | Outcome   | Next                          |
+| --------------------------------------------------------------------- | --------- | ----------------------------- |
+| checks passed and the reviews found nothing blocking                  | `clean`   | finish                        |
+| the fixer set `"state": "blocked"`                                    | `blocked` | finish                        |
+| checks failed while the status lists a `handoff`                      | `failed`  | finish                        |
+| checks failed, or a review found blocking findings or wrote no review | `failed`  | the next round, up to round 3 |
 
 A blocked fixer that changed files is still verified and reviewed, so its draft says how the change
 fared. Then `round finish` adds one `Round <n>: …` entry per round to `tested` and turns any
@@ -213,7 +225,7 @@ no branch and no permission beyond the ones the App has. A dispatch with no brie
 a failure to post it is logged and does not cost the pull request.
 `## Follow-ups` lists what the run deliberately left alone but thinks deserves its own issue: the
 fixer's `followUps` (things it noticed outside the issue, and ideas from changes the review made it
-restore) plus the last review's minor findings, minus those on a file the fixer's entries already
+restore) plus the last round's minor findings from both reviews, minus those on a file the fixer's entries already
 name, each as "`path`: note", 20 at most. Nothing opens issues automatically; turn the ones
 worth keeping into issues by hand.
 
@@ -287,7 +299,8 @@ The rounds are the same, with these differences, all keyed on `revise.json` and 
   request changed against `dev`, not only what the revise touched. A revise that changes nothing
   and only answers is valid and skips the gate and the review; a merge is always checked, even when
   the fixer left it untouched.
-- The reviewer also checks each item against its answer and reads every conflict resolution.
+- The reviewer also checks each item against its answer and reads every conflict resolution. The
+  simplify reviewer looks only at what the revise changed.
 - No screenshots are captured; the description keeps the table it had, with a line saying it
   predates the revise.
 
@@ -324,7 +337,7 @@ at the cache service through that token, so it holds for any code in the job, no
 cache actions. Without it, a `workflow_dispatch` run on `dev` may write the default branch's cache,
 and an entry the fixer wrote would be restored by every workflow on `dev`, including the release
 jobs. The turbo and pnpm caches are off as well (`TURBO_CACHE` and `PNPM_CACHE` in `provision`),
-and the Playwright browsers are installed on every run. The fixer's and the reviewer's full
+and the Playwright browsers are installed on every run. The fixer's and the reviewers' full
 transcripts reach the log only
 outside `leather-io/mono` (`show_full_output`): on the public repository a transcript could carry
 a secret in a form GitHub does not mask, so debug a run there by reproducing it on a fork. What it can reach: its job holds the
